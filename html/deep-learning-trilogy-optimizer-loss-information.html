@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>深度学习底层核心三部曲：优化器、损失函数与信息论</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- KaTeX for crisp mathematical formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              950: '#020617',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+      background-color: #020617;
+      color: #e2e8f0;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .tab-btn-active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(14, 165, 233, 0.2));
+      border-color: rgba(129, 140, 248, 0.6);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.18);
+    }
+    input[type="range"] {
+      accent-color: #818cf8;
+    }
+    .katex {
+      font-size: 1.05em;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Background Ambient Glow -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -right-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-0 left-1/3 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- Sticky Top Header & Chapter Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-slate-950 font-bold text-lg shadow-lg shadow-indigo-500/20">
+            DL
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-white tracking-tight">
+              深度学习底层核心三部曲
+            </h1>
+            <p class="text-xs text-slate-400">优化器 · 损失函数 · 信息论（交互式可视化笔记）</p>
+          </div>
+        </div>
+
+        <!-- Chapter Tabs -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0" aria-label="章节导航">
+          <button id="tab-btn-1" onclick="switchChapter(1)" class="tab-btn tab-btn-active whitespace-nowrap px-3.5 py-2 rounded-xl border border-slate-800 text-xs sm:text-sm font-medium transition-all cursor-pointer">
+            01 优化器迭代史
+          </button>
+          <button id="tab-btn-2" onclick="switchChapter(2)" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 text-xs sm:text-sm font-medium transition-all cursor-pointer">
+            02 损失函数迭代史
+          </button>
+          <button id="tab-btn-3" onclick="switchChapter(3)" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 text-xs sm:text-sm font-medium transition-all cursor-pointer">
+            03 信息论四步通关
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+    <!-- ===================================================================== -->
+    <!-- CHAPTER 1: 优化器迭代史                                                 -->
+    <!-- ===================================================================== -->
+    <section id="chapter-1" class="chapter-section space-y-8">
+      <!-- Hero Banner -->
+      <div class="glass-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-medium mb-4">
+          第一章 · 怎么迈步子改参数
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">
+          优化器迭代史：从梯度下降到 Muon 与斯坦福调参反思
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+          优化器的核心任务是在高维损失函数地形中，找到一条最快、最稳通往“谷底”的路径。几十年来，优化器围绕着
+          <strong class="text-indigo-300">稳方向（动量）</strong>、<strong class="text-cyan-300">调步长（自适应）</strong>、
+          <strong class="text-emerald-300">防过拟合（权重衰减解耦）</strong> 以及 <strong class="text-amber-300">矩阵整体视角（正交化）</strong> 一路演进。
+        </p>
+      </div>
+
+      <!-- Evolution Timeline & Comparison Table -->
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-lg font-bold text-white">核心演进路线与对比总表</h3>
+          <span class="text-xs text-slate-400">核心公式：$\theta_{t+1} = \theta_t - \eta \cdot \text{update}_t$</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+                <th class="py-3 px-4">阶段 / 优化器</th>
+                <th class="py-3 px-4">解决的核心痛点</th>
+                <th class="py-3 px-4">核心机制</th>
+                <th class="py-3 px-4">留下的新问题 / 现状</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-200">
+              <tr class="hover:bg-slate-900/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-white whitespace-nowrap">GD / SGD / Mini-batch</td>
+                <td class="py-3.5 px-4">如何沿下坡方向降低 Loss？</td>
+                <td class="py-3.5 px-4">沿当前梯度的反方向更新；Mini-batch 兼顾计算速度与梯度稳定。</td>
+                <td class="py-3.5 px-4 text-slate-400">狭长山谷易左右剧烈震荡；调小学习率又收敛极慢。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-indigo-300 whitespace-nowrap">Momentum (动量法)</td>
+                <td class="py-3.5 px-4">如何消除震荡、走稳方向？</td>
+                <td class="py-3.5 px-4">引入历史梯度惯性 $v_t = \beta v_{t-1} + g_t$，左右震荡相互抵消，一致方向不断加速。</td>
+                <td class="py-3.5 px-4 text-slate-400">所有参数共用一个全局学习率，无法兼顾梯度量级差异。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-cyan-300 whitespace-nowrap">AdaGrad (2011)</td>
+                <td class="py-3.5 px-4">如何给不同参数定制步长？</td>
+                <td class="py-3.5 px-4">累加每个参数历史梯度平方开根号作分母：大梯度缩步长，稀疏参数保大步长。</td>
+                <td class="py-3.5 px-4 text-slate-400">梯度平方只增不减，后期分母过大导致学习率趋近于 0。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-cyan-300 whitespace-nowrap">RMSProp (2012)</td>
+                <td class="py-3.5 px-4">如何防止学习率衰减到 0？</td>
+                <td class="py-3.5 px-4">改用<strong>指数移动平均 (EMA)</strong> 逐渐“遗忘”远古梯度，只看近期梯度量级。</td>
+                <td class="py-3.5 px-4 text-slate-400">只优化了步长，未结合动量稳定方向。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-emerald-300 whitespace-nowrap">Adam (2014)</td>
+                <td class="py-3.5 px-4">方向与步长能否合二为一？</td>
+                <td class="py-3.5 px-4">Momentum ($m_t$) + RMSProp ($v_t$) + 早期偏差修正 ($\hat{m}_t, \hat{v}_t$)。</td>
+                <td class="py-3.5 px-4 text-slate-400">L2 权重衰减混入梯度后，会被自适应步长干扰，正则化失控。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-emerald-300 whitespace-nowrap">AdamW (2017)</td>
+                <td class="py-3.5 px-4">如何让权重衰减真正生效？</td>
+                <td class="py-3.5 px-4"><strong>解耦权重衰减 (Decoupled Weight Decay)</strong>：直接按比例缩小参数，不进梯度计算。</td>
+                <td class="py-3.5 px-4 text-slate-400">大模型事实标准，但仍为“逐参数微观调整”，忽视矩阵结构。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 transition-colors bg-indigo-950/20">
+                <td class="py-3.5 px-4 font-semibold text-amber-300 whitespace-nowrap">Muon (2024)</td>
+                <td class="py-3.5 px-4">能否从<strong>矩阵整体</strong>视角优化？</td>
+                <td class="py-3.5 px-4">对动量更新矩阵做<strong>正交化</strong>（奇异值归一），并用<strong>牛顿-舒尔茨迭代</strong>提速 18 倍。</td>
+                <td class="py-3.5 px-4 text-amber-200/90">Kimi/GLM 等与 AdamW 混搭：隐藏层 2D 矩阵用 Muon，偏置/Embedding/输出层用 AdamW。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Simulation 1: Narrow Valley Optimizer Trajectory -->
+      <div class="glass-card rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+              互动模拟 1：狭长山谷优化轨迹模拟器
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              损失地形：$f(x, y) = 0.05x^2 + 2y^2$（$y$ 方向极陡峭，$x$ 方向极平缓）。观察不同优化器如何应对震荡与收敛。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="opt-start-btn" onclick="toggleOptimizerSim()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+              开始动画
+            </button>
+            <button onclick="resetOptimizerSim()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+              重置
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Canvas -->
+          <div class="lg:col-span-8 bg-slate-950 rounded-xl border border-slate-800 p-2 relative">
+            <canvas id="valleyCanvas" class="w-full h-72 sm:h-80 rounded-lg block"></canvas>
+            <div class="absolute top-4 right-4 bg-slate-900/90 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-slate-300">
+              步数 (Step): <span id="opt-step-count" class="font-mono font-bold text-white">0</span> / 120
+            </div>
+          </div>
+
+          <!-- Controls & Stats -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-3">
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">选择对比的优化器</div>
+              <label class="flex items-center justify-between text-sm cursor-pointer">
+                <span class="flex items-center gap-2">
+                  <input type="checkbox" id="chk-sgd" checked onchange="resetOptimizerSim()" class="rounded" />
+                  <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                  <span>SGD (易震荡)</span>
+                </span>
+                <span id="loss-sgd" class="font-mono text-xs text-rose-300">Loss: -</span>
+              </label>
+              <label class="flex items-center justify-between text-sm cursor-pointer">
+                <span class="flex items-center gap-2">
+                  <input type="checkbox" id="chk-mom" checked onchange="resetOptimizerSim()" class="rounded" />
+                  <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+                  <span>Momentum (动量)</span>
+                </span>
+                <span id="loss-mom" class="font-mono text-xs text-amber-300">Loss: -</span>
+              </label>
+              <label class="flex items-center justify-between text-sm cursor-pointer">
+                <span class="flex items-center gap-2">
+                  <input type="checkbox" id="chk-adamw" checked onchange="resetOptimizerSim()" class="rounded" />
+                  <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
+                  <span>AdamW (自适应)</span>
+                </span>
+                <span id="loss-adamw" class="font-mono text-xs text-emerald-300">Loss: -</span>
+              </label>
+              <label class="flex items-center justify-between text-sm cursor-pointer">
+                <span class="flex items-center gap-2">
+                  <input type="checkbox" id="chk-muon" checked onchange="resetOptimizerSim()" class="rounded" />
+                  <span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span>
+                  <span>Muon-like (正交均衡)</span>
+                </span>
+                <span id="loss-muon" class="font-mono text-xs text-cyan-300">Loss: -</span>
+              </label>
+            </div>
+
+            <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-4">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">基础学习率 (Learning Rate)</span>
+                  <span id="lr-val" class="font-mono text-indigo-300">0.38</span>
+                </div>
+                <input type="range" id="opt-lr" min="0.10" max="0.48" step="0.02" value="0.38" oninput="updateOptParams()" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">动量系数 ($\beta$)</span>
+                  <span id="beta-val" class="font-mono text-indigo-300">0.85</span>
+                </div>
+                <input type="range" id="opt-beta" min="0.50" max="0.95" step="0.05" value="0.85" oninput="updateOptParams()" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Visual 2: Muon Orthogonalization + Stanford Reflection -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Muon Orthogonalization -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-white">互动演示 2：Muon 矩阵正交化原理</h3>
+              <p class="text-xs text-slate-400 mt-0.5">拖动滑块，观察更新矩阵的奇异值从极度不均 (4 vs 1) 被拉齐到正交均衡 (1 vs 1)</p>
+            </div>
+            <button onclick="animateMuonOrtho()" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-xs font-medium transition-colors cursor-pointer">
+              一键演示正交化
+            </button>
+          </div>
+
+          <div class="bg-slate-950 rounded-xl border border-slate-800 p-2">
+            <canvas id="muonCanvas" class="w-full h-56 block rounded-lg"></canvas>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">正交化程度 (Newton-Schulz 迭代进度)</span>
+              <span id="muon-progress-text" class="font-mono text-cyan-300">0% (原始更新矩阵：$\sigma_1=4.0, \sigma_2=1.0$)</span>
+            </div>
+            <input type="range" id="muon-slider" min="0" max="100" value="0" oninput="drawMuonCanvas()" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Stanford ICLR 2026 Reflection Card -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-6 flex flex-col justify-between space-y-4 border-amber-500/20">
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-medium">
+              行业反思 · 斯坦福 ICLR 2026
+            </div>
+            <h3 class="text-xl font-bold text-white">
+              Muon 真比 AdamW 强那么多？斯坦福：你可能只是没调参
+            </h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              2026 年斯坦福在 ICLR 发表的对比研究给“新优化器热”泼了一盆冷水：市面上许多号称提速 <strong>1.4x ~ 2x</strong> 的新优化器，在把老牌优化器（如 AdamW）的超参数认真调到位后，所谓优势大幅缩水。
+            </p>
+            <div class="bg-slate-900/80 rounded-xl p-4 border border-slate-800 space-y-2 text-xs sm:text-sm">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">宣传常见提速幅度</span>
+                <span class="font-mono text-rose-400 line-through">1.4x ~ 2.0x</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400">大模型规模公平调参后</span>
+                <span class="font-mono font-bold text-amber-300">≈ 1.1x</span>
+              </div>
+            </div>
+          </div>
+          <blockquote class="border-l-2 border-amber-400 pl-3 text-sm text-slate-200 italic">
+            “如果模型练不好，大概率不是优化器不够新，而是炼丹的超参（学习率、权重衰减、Batch Size）还没调明白。”
+          </blockquote>
+        </div>
+      </div>
+
+      <!-- Bottom Chapter Nav -->
+      <div class="flex justify-end">
+        <button onclick="switchChapter(2)" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors cursor-pointer">
+          下一章：损失函数迭代史 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- CHAPTER 2: 损失函数迭代史                                               -->
+    <!-- ===================================================================== -->
+    <section id="chapter-2" class="chapter-section hidden space-y-8">
+      <!-- Hero Banner -->
+      <div class="glass-card rounded-2xl p-6 sm:p-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-medium mb-4">
+          第二章 · 给模型打分挑错
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">
+          损失函数迭代史：大模型烧千亿美元，靠的还是 1948 年的公式
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+          模型本身不知道自己猜得好不好，损失函数就是“阅卷老师”。从回归任务的 MSE/MAE/Huber，到分类任务的交叉熵、目标检测的 Focal Loss、图文对齐的 InfoNCE，兜兜转转，今天顶级大模型的底层引擎依然是 1948 年香农信息论里的<strong class="text-cyan-300">交叉熵 ($-\log p$)</strong>。
+        </p>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <h3 class="text-lg font-bold text-white">主流损失函数全景对比</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+                <th class="py-3 px-4">适用场景</th>
+                <th class="py-3 px-4">损失函数</th>
+                <th class="py-3 px-4">核心公式 / 机制</th>
+                <th class="py-3 px-4">核心优势与局限</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-200">
+              <tr class="hover:bg-slate-900/50">
+                <td class="py-3.5 px-4 text-slate-400">数值回归</td>
+                <td class="py-3.5 px-4 font-semibold text-white">MSE (均方误差)</td>
+                <td class="py-3.5 px-4">$\frac{1}{n}\sum(y - \hat{y})^2$</td>
+                <td class="py-3.5 px-4">平滑好求导，但<strong>极怕异常值</strong>（1 条误差 100 的脏数据平方后变 10000）。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50">
+                <td class="py-3.5 px-4 text-slate-400">数值回归</td>
+                <td class="py-3.5 px-4 font-semibold text-white">MAE (平均绝对误差)</td>
+                <td class="py-3.5 px-4">$\frac{1}{n}\sum|y - \hat{y}|$</td>
+                <td class="py-3.5 px-4">对异常值鲁棒，但 0 点不可导，且误差再小梯度也不衰减。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50">
+                <td class="py-3.5 px-4 text-slate-400">数值回归</td>
+                <td class="py-3.5 px-4 font-semibold text-indigo-300">Huber Loss</td>
+                <td class="py-3.5 px-4">误差 $\le \delta$ 用 MSE，$> \delta$ 用 MAE</td>
+                <td class="py-3.5 px-4">集两家之长：小误差平滑收敛，大误差线性抗异常值。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50 bg-cyan-950/20">
+                <td class="py-3.5 px-4 text-cyan-300">分类 / 大模型</td>
+                <td class="py-3.5 px-4 font-semibold text-cyan-300">Cross Entropy (交叉熵)</td>
+                <td class="py-3.5 px-4">$-\log(p_{\text{true}})$</td>
+                <td class="py-3.5 px-4">猜得越错且越自信罚得越狠（$p=0.01$ 时 Loss 飙至 4.605，而 MSE 仅 0.98）。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50">
+                <td class="py-3.5 px-4 text-slate-400">目标检测</td>
+                <td class="py-3.5 px-4 font-semibold text-amber-300">Focal Loss (2017)</td>
+                <td class="py-3.5 px-4">$-(1-p)^\gamma \log(p)$</td>
+                <td class="py-3.5 px-4">何恺明团队提出：压低简单背景样本权重，逼着模型死磕难样本。</td>
+              </tr>
+              <tr class="hover:bg-slate-900/50">
+                <td class="py-3.5 px-4 text-slate-400">图文对比</td>
+                <td class="py-3.5 px-4 font-semibold text-emerald-300">InfoNCE (CLIP 2021)</td>
+                <td class="py-3.5 px-4">相似度矩阵 $/ \tau \to \text{Softmax} \to$ 交叉熵</td>
+                <td class="py-3.5 px-4">拉近匹配图文特征，推远不匹配图文，本质仍是交叉熵。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 1: Regression Losses -->
+        <div class="glass-card rounded-2xl p-6 space-y-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">互动图表 1：回归损失对比 (MSE vs MAE vs Huber)</h3>
+            <p class="text-xs text-slate-400 mt-1">调节 Huber 阈值 $\delta$ 与测试误差值，直观感受异常值对三种损失的冲击。</p>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="regLossChart"></canvas>
+          </div>
+          <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Huber 切换阈值 ($\delta$)</span>
+                <span id="huber-delta-val" class="font-mono text-indigo-300">1.5</span>
+              </div>
+              <input type="range" id="huber-delta" min="0.5" max="4.0" step="0.1" value="1.5" oninput="updateRegChart()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">模拟异常值误差大小 ($|y - \hat{y}|$)</span>
+                <span id="outlier-err-val" class="font-mono text-rose-300">10.0</span>
+              </div>
+              <input type="range" id="outlier-err" min="0.5" max="20" step="0.5" value="10" oninput="updateRegChart()" class="w-full" />
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="bg-slate-950/80 rounded-lg p-2 border border-rose-500/20">
+                <div class="text-[11px] text-slate-400">MSE 惩罚</div>
+                <div id="val-mse" class="font-mono text-sm font-bold text-rose-400">100.0</div>
+              </div>
+              <div class="bg-slate-950/80 rounded-lg p-2 border border-amber-500/20">
+                <div class="text-[11px] text-slate-400">MAE 惩罚</div>
+                <div id="val-mae" class="font-mono text-sm font-bold text-amber-400">10.0</div>
+              </div>
+              <div class="bg-slate-950/80 rounded-lg p-2 border border-cyan-500/20">
+                <div class="text-[11px] text-slate-400">Huber 惩罚</div>
+                <div id="val-huber" class="font-mono text-sm font-bold text-cyan-400">13.88</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 2: Classification Losses (CE vs Focal Loss) -->
+        <div class="glass-card rounded-2xl p-6 space-y-4">
+          <div>
+            <h3 class="text-lg font-bold text-white">互动图表 2：分类损失对比 (交叉熵 vs Focal Loss)</h3>
+            <p class="text-xs text-slate-400 mt-1">横轴为模型给正确类别的预测概率 $p$。调大 $\gamma$，看简单样本 ($p > 0.6$) 的 Loss 如何被大幅压缩。</p>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="clsLossChart"></canvas>
+          </div>
+          <div class="bg-slate-900/70 rounded-xl p-4 border border-slate-800 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Focal Loss 调节指数 ($\gamma$，为 0 时即标准交叉熵)</span>
+                <span id="focal-gamma-val" class="font-mono text-amber-300">2.0</span>
+              </div>
+              <input type="range" id="focal-gamma" min="0" max="5" step="0.5" value="2.0" oninput="updateClsChart()" class="w-full" />
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-950/80 rounded-lg p-2.5 border border-slate-800">
+                <div class="text-slate-400">简单样本 ($p = 0.9$) 权重保留：</div>
+                <div id="focal-easy-ratio" class="font-mono text-sm font-bold text-emerald-400 mt-0.5">1.0%</div>
+              </div>
+              <div class="bg-slate-950/80 rounded-lg p-2.5 border border-slate-800">
+                <div class="text-slate-400">困难样本 ($p = 0.1$) 权重保留：</div>
+                <div id="focal-hard-ratio" class="font-mono text-sm font-bold text-rose-400 mt-0.5">81.0%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LLM Pretraining & SFT Card -->
+      <div class="glass-card rounded-2xl p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">大模型预训练 (Pre-training)</div>
+          <h4 class="text-base font-bold text-white">“10 万选 1”的超大型多分类交叉熵</h4>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            自回归大模型每次预测下一个 Token（词元），如果词表大小是 10 万，本质就是在做一道 10 万选 1 的多分类题。把整句话每个 Token 的交叉熵求平均，就是最终 Loss。
+          </p>
+        </div>
+        <div class="space-y-2 md:border-l md:border-slate-800 md:pl-6">
+          <div class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">指令微调 (SFT)</div>
+          <h4 class="text-base font-bold text-white">Mask 掉提问，只算回答的交叉熵</h4>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            SFT 阶段用的依然是交叉熵。唯一区别是把用户输入（Prompt）那部分的 Loss 遮蔽（Mask）掉不参与优化，只计算模型回答（Answer）部分的交叉熵，教模型学会如何响应人类指令。
+          </p>
+        </div>
+      </div>
+
+      <!-- Bottom Chapter Nav -->
+      <div class="flex justify-between">
+        <button onclick="switchChapter(1)" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
+          ← 上一章：优化器迭代史
+        </button>
+        <button onclick="switchChapter(3)" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition-colors cursor-pointer">
+          下一章：信息论四步通关 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- CHAPTER 3: 信息论四步通关                                               -->
+    <!-- ===================================================================== -->
+    <section id="chapter-3" class="chapter-section hidden space-y-8">
+      <!-- Hero Banner -->
+      <div class="glass-card rounded-2xl p-6 sm:p-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium mb-4">
+          第三章 · 高中数学彻底搞懂底层公式
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">
+          信息论四步通关：信息量 → 信息熵 → 交叉熵 → KL 散度
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+          交叉熵里的“交叉”是什么意思？“熵”又是什么？为什么训练大模型要最小化交叉熵而不是 KL 散度？用高中对数和“猜数字游戏”，四步打通信息论的任督二脉。
+        </p>
+      </div>
+
+      <!-- 4-Step Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Step 1 -->
+        <div class="glass-card rounded-2xl p-5 space-y-3 border-t-2 border-t-indigo-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-400 uppercase">Step 1 · 信息量</span>
+            <span class="font-mono text-xs bg-slate-900 px-2.5 py-1 rounded-lg text-indigo-200">$I(x) = -\log_2 P(x)$</span>
+          </div>
+          <h3 class="text-base font-bold text-white">越意想不到，信息量越大</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            用二分法猜 1~8 的数字（概率 $1/8$）需要问 3 次，即 $2^n = 1/p \implies n = -\log_2 p$。一句话的信息量，就是它帮你省掉的提问次数。100% 发生的事（太阳东升西落），信息量为 0。
+          </p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="glass-card rounded-2xl p-5 space-y-3 border-t-2 border-t-cyan-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-400 uppercase">Step 2 · 信息熵</span>
+            <span class="font-mono text-xs bg-slate-900 px-2.5 py-1 rounded-lg text-cyan-200">$H(P) = -\sum P(x)\log_2 P(x)$</span>
+          </div>
+          <h3 class="text-base font-bold text-white">整个系统的平均混乱度</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            信息量的数学期望（加权平均）。概率分布越均匀越难猜，熵越大；越确定，熵越小。调大模型 API 的 <strong>Temperature（温度）</strong>，本质上就是在调高或压低输出分布的信息熵。
+          </p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="glass-card rounded-2xl p-5 space-y-3 border-t-2 border-t-emerald-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-400 uppercase">Step 3 · 交叉熵</span>
+            <span class="font-mono text-xs bg-slate-900 px-2.5 py-1 rounded-lg text-emerald-200">$H(P,Q) = -\sum P(x)\log_2 Q(x)$</span>
+          </div>
+          <h3 class="text-base font-bold text-white">用真实世界 $P$，考模型预测 $Q$</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            公式交叉使用了两个分布：权重用真实世界概率 $P$，意外程度用模型预测概率 $Q$。<strong>不能用 $Q$ 自己加权</strong>，否则就成了模型“自己出题、自己答题、自己给自己打分”。
+          </p>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="glass-card rounded-2xl p-5 space-y-3 border-t-2 border-t-amber-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-400 uppercase">Step 4 · KL 散度</span>
+            <span class="font-mono text-xs bg-slate-900 px-2.5 py-1 rounded-lg text-amber-200">$D_{KL}(P\|Q) = H(P,Q) - H(P)$</span>
+          </div>
+          <h3 class="text-base font-bold text-white">模型比真实世界多出来的“意外”</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            衡量两个分布的差距。因为训练时数据集固定，真实世界的熵 $H(P)$ 是一个<strong>常数</strong>，所以<strong>最小化 KL 散度完全等价于最小化交叉熵</strong>。
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Lab: Information Theory & LLM Temperature -->
+      <div class="glass-card rounded-2xl p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              互动实验室：信息论与大模型温度 ($\tau$) 实验室
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              场景：输入“今天天气真___”，真实世界分布 $P = [0.50, 0.25, 0.125, 0.125]$（信息熵恒为 1.75 bits）。调节模型预测与温度，实时观察四大指标变化。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="fitPerfectQ()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+              一键完美拟合 (Q=P)
+            </button>
+            <button onclick="resetInfoLab()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+              重置均匀分布
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Bar Chart + Metrics -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="h-64 bg-slate-950/70 rounded-xl border border-slate-800 p-3">
+              <canvas id="infoLabChart"></canvas>
+            </div>
+
+            <!-- 4 Live Metric Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800">
+                <div class="text-[11px] text-slate-400">真实世界熵 $H(P)$</div>
+                <div id="metric-hp" class="font-mono text-lg font-bold text-slate-200 mt-1">1.750</div>
+                <div class="text-[10px] text-slate-500">常数 (bits)</div>
+              </div>
+              <div class="bg-slate-900/80 rounded-xl p-3 border border-cyan-500/20">
+                <div class="text-[11px] text-slate-400">模型输出熵 $H(Q)$</div>
+                <div id="metric-hq" class="font-mono text-lg font-bold text-cyan-400 mt-1">2.000</div>
+                <div class="text-[10px] text-slate-500">受温度影响</div>
+              </div>
+              <div class="bg-slate-900/80 rounded-xl p-3 border border-emerald-500/20">
+                <div class="text-[11px] text-slate-400">交叉熵 $H(P,Q)$</div>
+                <div id="metric-ce" class="font-mono text-lg font-bold text-emerald-400 mt-1">2.000</div>
+                <div class="text-[10px] text-slate-500">训练 Loss</div>
+              </div>
+              <div class="bg-slate-900/80 rounded-xl p-3 border border-amber-500/20">
+                <div class="text-[11px] text-slate-400">KL 散度 $D_{KL}$</div>
+                <div id="metric-kl" class="font-mono text-lg font-bold text-amber-400 mt-1">0.250</div>
+                <div class="text-[10px] text-slate-500">$H(P,Q) - H(P)$</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="lg:col-span-5 bg-slate-900/70 rounded-xl p-5 border border-slate-800 space-y-4">
+            <div class="pb-3 border-b border-slate-800">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="font-semibold text-cyan-300">大模型温度参数 (Temperature $\tau$)</span>
+                <span id="temp-val" class="font-mono font-bold text-cyan-300">1.00</span>
+              </div>
+              <input type="range" id="temp-slider" min="0.2" max="2.5" step="0.05" value="1.0" oninput="updateInfoLab()" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                <span>0.2 (更确定 / 低熵)</span>
+                <span>2.5 (更随机 / 高熵)</span>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="text-xs font-semibold text-slate-400 uppercase">调节模型原始打分 (Logits)</div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-200">“好” (真实 $P=0.50$)</span>
+                  <span id="q-prob-0" class="font-mono text-indigo-300">Q = 0.250</span>
+                </div>
+                <input type="range" id="logit-0" min="-3" max="3" step="0.1" value="0" oninput="updateInfoLab()" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-200">“热” (真实 $P=0.25$)</span>
+                  <span id="q-prob-1" class="font-mono text-indigo-300">Q = 0.250</span>
+                </div>
+                <input type="range" id="logit-1" min="-3" max="3" step="0.1" value="0" oninput="updateInfoLab()" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-200">“棒” (真实 $P=0.125$)</span>
+                  <span id="q-prob-2" class="font-mono text-indigo-300">Q = 0.250</span>
+                </div>
+                <input type="range" id="logit-2" min="-3" max="3" step="0.1" value="0" oninput="updateInfoLab()" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-200">“冷” (真实 $P=0.125$)</span>
+                  <span id="q-prob-3" class="font-mono text-indigo-300">Q = 0.250</span>
+                </div>
+                <input type="range" id="logit-3" min="-3" max="3" step="0.1" value="0" oninput="updateInfoLab()" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ultimate Reflection: Yann LeCun & AGI -->
+      <div class="glass-card rounded-2xl p-6 border-violet-500/25 space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-violet-300 text-xs font-medium">
+          终极思考 · 交叉熵的天花板
+        </div>
+        <h3 class="text-lg font-bold text-white">为什么图灵奖得主杨立昆 (Yann LeCun) 认为纯靠预测下一个词到不了 AGI？</h3>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          点击上方实验室的<strong>“一键完美拟合 (Q=P)”</strong>你会发现：交叉熵最低也只能降到真实世界语料的信息熵 $H(P) = 1.75$（此时 KL 散度归零）。这意味着，即便把基于交叉熵的自回归大模型练到绝对完美，它的理论上限也只是<strong>“完美模仿人类说话的概率分布”</strong>，而未必真正理解物理世界的因果规律。
+        </p>
+      </div>
+
+      <!-- Bottom Chapter Nav -->
+      <div class="flex justify-start">
+        <button onclick="switchChapter(2)" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors cursor-pointer">
+          ← 上一章：损失函数迭代史
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-6 mt-12 text-center text-xs text-slate-500">
+    深度学习底层核心三部曲 · 交互式可视化学习笔记
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CHAPTER NAVIGATION & KATEX RENDERING
+    // =========================================================================
+    let currentChapter = 1;
+
+    function switchChapter(num) {
+      currentChapter = num;
+      // Hide all sections
+      document.querySelectorAll('.chapter-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`chapter-${num}`).classList.remove('hidden');
+
+      // Update tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('tab-btn-active');
+        btn.classList.add('text-slate-300');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${num}`);
+      activeBtn.classList.add('tab-btn-active');
+      activeBtn.classList.remove('text-slate-300');
+
+      // Scroll to top smoothly
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // Resize/redraw canvases & charts for the newly visible chapter
+      setTimeout(() => {
+        if (num === 1) {
+          resizeValleyCanvas();
+          drawValleyCanvas();
+          resizeMuonCanvas();
+          drawMuonCanvas();
+        } else if (num === 2) {
+          if (regChart) regChart.resize();
+          if (clsChart) clsChart.resize();
+        } else if (num === 3) {
+          if (infoChart) infoChart.resize();
+        }
+      }, 50);
+    }
+
+    // =========================================================================
+    // 2. CHAPTER 1: NARROW VALLEY OPTIMIZER SIMULATOR
+    //    Loss function: f(x, y) = 0.05 * x^2 + 2.0 * y^2
+    // =========================================================================
+    const valleyCanvas = document.getElementById('valleyCanvas');
+    const vCtx = valleyCanvas.getContext('2d');
+
+    let optAnimId = null;
+    let optRunning = false;
+    let optStep = 0;
+    const maxOptSteps = 120;
+
+    // Optimizer states
+    let optStates = {};
+
+    function lossFn(x, y) {
+      return 0.05 * x * x + 2.0 * y * y;
+    }
+
+    function gradFn(x, y) {
+      return [0.1 * x, 4.0 * y];
+    }
+
+    function initOptStates() {
+      const startX = -8.5;
+      const startY = 1.6;
+      optStates = {
+        sgd:   { x: startX, y: startY, path: [[startX, startY]], color: '#f43f5e' },
+        mom:   { x: startX, y: startY, vx: 0, vy: 0, path: [[startX, startY]], color: '#fbbf24' },
+        adamw: { x: startX, y: startY, mx: 0, my: 0, vx: 0, vy: 0, t: 0, path: [[startX, startY]], color: '#34d399' },
+        muon:  { x: startX, y: startY, vx: 0, vy: 0, path: [[startX, startY]], color: '#22d3ee' }
+      };
+      optStep = 0;
+      document.getElementById('opt-step-count').textContent = '0';
+      updateLossLabels();
+    }
+
+    function updateLossLabels() {
+      ['sgd', 'mom', 'adamw', 'muon'].forEach(key => {
+        const s = optStates[key];
+        const val = lossFn(s.x, s.y);
+        const el = document.getElementById(`loss-${key}`);
+        if (el) el.textContent = `Loss: ${val < 0.001 ? val.toExponential(1) : val.toFixed(3)}`;
+      });
+    }
+
+    function stepOptimizers() {
+      if (optStep >= maxOptSteps) {
+        optRunning = false;
+        document.getElementById('opt-start-btn').textContent = '开始动画';
+        return;
+      }
+
+      const lr = parseFloat(document.getElementById('opt-lr').value);
+      const beta = parseFloat(document.getElementById('opt-beta').value);
+
+      // 1. SGD
+      if (document.getElementById('chk-sgd').checked) {
+        const s = optStates.sgd;
+        const [gx, gy] = gradFn(s.x, s.y);
+        s.x -= lr * gx;
+        s.y -= lr * gy;
+        s.path.push([s.x, s.y]);
+      }
+
+      // 2. Momentum
+      if (document.getElementById('chk-mom').checked) {
+        const s = optStates.mom;
+        const [gx, gy] = gradFn(s.x, s.y);
+        s.vx = beta * s.vx + (1 - beta) * gx;
+        s.vy = beta * s.vy + (1 - beta) * gy;
+        s.x -= lr * 1.4 * s.vx;
+        s.y -= lr * 1.4 * s.vy;
+        s.path.push([s.x, s.y]);
+      }
+
+      // 3. AdamW
+      if (document.getElementById('chk-adamw').checked) {
+        const s = optStates.adamw;
+        const [gx, gy] = gradFn(s.x, s.y);
+        const b1 = 0.9, b2 = 0.999, eps = 1e-8, wd = 0.01;
+        s.t += 1;
+        s.mx = b1 * s.mx + (1 - b1) * gx;
+        s.my = b1 * s.my + (1 - b1) * gy;
+        s.vx = b2 * s.vx + (1 - b2) * gx * gx;
+        s.vy = b2 * s.vy + (1 - b2) * gy * gy;
+        const mhx = s.mx / (1 - Math.pow(b1, s.t));
+        const mhy = s.my / (1 - Math.pow(b1, s.t));
+        const vhx = s.vx / (1 - Math.pow(b2, s.t));
+        const vhy = s.vy / (1 - Math.pow(b2, s.t));
+        const adamLr = lr * 0.65;
+        s.x = s.x * (1 - adamLr * wd) - adamLr * mhx / (Math.sqrt(vhx) + eps);
+        s.y = s.y * (1 - adamLr * wd) - adamLr * mhy / (Math.sqrt(vhy) + eps);
+        s.path.push([s.x, s.y]);
+      }
+
+      // 4. Muon-like (Normalized / Orthogonalized balanced step across axes)
+      if (document.getElementById('chk-muon').checked) {
+        const s = optStates.muon;
+        const [gx, gy] = gradFn(s.x, s.y);
+        s.vx = beta * s.vx + (1 - beta) * gx;
+        s.vy = beta * s.vy + (1 - beta) * gy;
+        // Simulate spectral balancing: equalize step scale along eigenvectors
+        const normX = Math.tanh(s.vx * 1.8);
+        const normY = Math.tanh(s.vy * 0.45);
+        const muonLr = lr * 0.55;
+        s.x -= muonLr * normX;
+        s.y -= muonLr * normY;
+        s.path.push([s.x, s.y]);
+      }
+
+      optStep++;
+      document.getElementById('opt-step-count').textContent = optStep;
+      updateLossLabels();
+      drawValleyCanvas();
+
+      if (optRunning) {
+        optAnimId = requestAnimationFrame(stepOptimizers);
+      }
+    }
+
+    function toggleOptimizerSim() {
+      if (optRunning) {
+        optRunning = false;
+        cancelAnimationFrame(optAnimId);
+        document.getElementById('opt-start-btn').textContent = '继续动画';
+      } else {
+        if (optStep >= maxOptSteps) initOptStates();
+        optRunning = true;
+        document.getElementById('opt-start-btn').textContent = '暂停';
+        stepOptimizers();
+      }
+    }
+
+    function resetOptimizerSim() {
+      optRunning = false;
+      cancelAnimationFrame(optAnimId);
+      document.getElementById('opt-start-btn').textContent = '开始动画';
+      initOptStates();
+      drawValleyCanvas();
+    }
+
+    function updateOptParams() {
+      document.getElementById('lr-val').textContent = parseFloat(document.getElementById('opt-lr').value).toFixed(2);
+      document.getElementById('beta-val').textContent = parseFloat(document.getElementById('opt-beta').value).toFixed(2);
+      resetOptimizerSim();
+    }
+
+    function resizeValleyCanvas() {
+      const rect = valleyCanvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      valleyCanvas.width = rect.width * window.devicePixelRatio;
+      valleyCanvas.height = rect.height * window.devicePixelRatio;
+      vCtx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+
+    function drawValleyCanvas() {
+      const w = valleyCanvas.getBoundingClientRect().width;
+      const h = valleyCanvas.getBoundingClientRect().height;
+      if (w === 0 || h === 0) return;
+
+      vCtx.clearRect(0, 0, w, h);
+
+      // Coordinate mapping: x in [-10, 10], y in [-3, 3]
+      const toCanvasX = x => ((x + 10) / 20) * w;
+      const toCanvasY = y => ((3 - y) / 6) * h;
+
+      // Draw contour ellipses for f(x, y) = 0.05x^2 + 2y^2 = C
+      const levels = [0.2, 0.6, 1.5, 3.0, 5.0, 8.0, 12.0];
+      levels.forEach((c, idx) => {
+        const rx = Math.sqrt(c / 0.05) * (w / 20);
+        const ry = Math.sqrt(c / 2.0) * (h / 6);
+        vCtx.beginPath();
+        vCtx.ellipse(toCanvasX(0), toCanvasY(0), rx, ry, 0, 0, Math.PI * 2);
+        vCtx.strokeStyle = `rgba(148, 163, 184, ${0.12 + idx * 0.02})`;
+        vCtx.lineWidth = 1;
+        vCtx.stroke();
+      });
+
+      // Draw axes
+      vCtx.beginPath();
+      vCtx.moveTo(0, toCanvasY(0));
+      vCtx.lineTo(w, toCanvasY(0));
+      vCtx.moveTo(toCanvasX(0), 0);
+      vCtx.lineTo(toCanvasX(0), h);
+      vCtx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
+      vCtx.stroke();
+
+      // Draw optimum star at (0,0)
+      vCtx.beginPath();
+      vCtx.arc(toCanvasX(0), toCanvasY(0), 5, 0, Math.PI * 2);
+      vCtx.fillStyle = '#ffffff';
+      vCtx.fill();
+      vCtx.fillStyle = '#94a3b8';
+      vCtx.font = '11px Inter, sans-serif';
+      vCtx.fillText('谷底 (0,0)', toCanvasX(0) + 8, toCanvasY(0) + 4);
+
+      // Draw paths
+      ['sgd', 'mom', 'adamw', 'muon'].forEach(key => {
+        if (!document.getElementById(`chk-${key}`).checked) return;
+        const s = optStates[key];
+        if (!s || s.path.length === 0) return;
+
+        vCtx.beginPath();
+        s.path.forEach((pt, i) => {
+          const cx = toCanvasX(pt[0]);
+          const cy = toCanvasY(pt[1]);
+          if (i === 0) vCtx.moveTo(cx, cy);
+          else vCtx.lineTo(cx, cy);
+        });
+        vCtx.strokeStyle = s.color;
+        vCtx.lineWidth = 2.2;
+        vCtx.stroke();
+
+        // Current head dot
+        const last = s.path[s.path.length - 1];
+        vCtx.beginPath();
+        vCtx.arc(toCanvasX(last[0]), toCanvasY(last[1]), 4.5, 0, Math.PI * 2);
+        vCtx.fillStyle = s.color;
+        vCtx.fill();
+      });
+    }
+
+    // =========================================================================
+    // 3. CHAPTER 1: MUON ORTHOGONALIZATION VISUALIZATION
+    // =========================================================================
+    const muonCanvas = document.getElementById('muonCanvas');
+    const mCtx = muonCanvas.getContext('2d');
+
+    function resizeMuonCanvas() {
+      const rect = muonCanvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      muonCanvas.width = rect.width * window.devicePixelRatio;
+      muonCanvas.height = rect.height * window.devicePixelRatio;
+      mCtx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+
+    function drawMuonCanvas() {
+      const w = muonCanvas.getBoundingClientRect().width;
+      const h = muonCanvas.getBoundingClientRect().height;
+      if (w === 0 || h === 0) return;
+
+      const t = parseInt(document.getElementById('muon-slider').value, 10) / 100;
+      const sigma1 = 4.0 - 3.0 * t; // 4.0 -> 1.0
+      const sigma2 = 1.0;           // 1.0 -> 1.0
+      const angle = -Math.PI / 6;   // -30 deg rotation
+
+      document.getElementById('muon-progress-text').textContent =
+        `${Math.round(t * 100)}% (奇异值：σ₁=${sigma1.toFixed(2)}, σ₂=${sigma2.toFixed(2)})`;
+
+      mCtx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const baseR = Math.min(w, h) * 0.22;
+
+      // Reference unit circle (dashed)
+      mCtx.save();
+      mCtx.beginPath();
+      mCtx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      mCtx.setLineDash([5, 5]);
+      mCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      mCtx.lineWidth = 1.5;
+      mCtx.stroke();
+      mCtx.restore();
+
+      // Transformed ellipse
+      mCtx.save();
+      mCtx.translate(cx, cy);
+      mCtx.rotate(angle);
+
+      const rx = baseR * (0.5 + 0.5 * sigma1); // scaled nicely to fit canvas
+      const ry = baseR * (0.5 + 0.5 * sigma2);
+
+      // Fill glow
+      mCtx.beginPath();
+      mCtx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      mCtx.fillStyle = t > 0.85 ? 'rgba(34, 211, 238, 0.16)' : 'rgba(99, 102, 241, 0.16)';
+      mCtx.fill();
+      mCtx.strokeStyle = t > 0.85 ? '#22d3ee' : '#818cf8';
+      mCtx.lineWidth = 2.5;
+      mCtx.stroke();
+
+      // Principal axes vectors
+      // Major axis (sigma 1)
+      mCtx.beginPath();
+      mCtx.moveTo(0, 0);
+      mCtx.lineTo(rx, 0);
+      mCtx.strokeStyle = '#f43f5e';
+      mCtx.lineWidth = 2.5;
+      mCtx.stroke();
+
+      // Minor axis (sigma 2)
+      mCtx.beginPath();
+      mCtx.moveTo(0, 0);
+      mCtx.lineTo(0, -ry);
+      mCtx.strokeStyle = '#34d399';
+      mCtx.lineWidth = 2.5;
+      mCtx.stroke();
+
+      mCtx.restore();
+
+      // Legend text
+      mCtx.fillStyle = '#94a3b8';
+      mCtx.font = '12px Inter, sans-serif';
+      mCtx.fillText('虚线：理想正交圆', 12, 22);
+      mCtx.fillStyle = '#f43f5e';
+      mCtx.fillText(`主方向拉伸 σ₁ = ${sigma1.toFixed(2)}`, 12, 42);
+      mCtx.fillStyle = '#34d399';
+      mCtx.fillText(`次方向拉伸 σ₂ = ${sigma2.toFixed(2)}`, 12, 60);
+    }
+
+    function animateMuonOrtho() {
+      const slider = document.getElementById('muon-slider');
+      let val = 0;
+      slider.value = 0;
+      const timer = setInterval(() => {
+        val += 4;
+        if (val >= 100) {
+          val = 100;
+          clearInterval(timer);
+        }
+        slider.value = val;
+        drawMuonCanvas();
+      }, 25);
+    }
+
+    // =========================================================================
+    // 4. CHAPTER 2: LOSS FUNCTION CHARTS (CHART.JS)
+    // =========================================================================
+    let regChart = null;
+    let clsChart = null;
+
+    function initChapter2Charts() {
+      // 1. Regression Loss Chart
+      const regCtx = document.getElementById('regLossChart').getContext('2d');
+      regChart = new Chart(regCtx, {
+        type: 'line',
+        data: { labels: [], datasets: [] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 12 } } }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: '预测误差 (y - ŷ)', color: '#94a3b8' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            },
+            y: {
+              title: { display: true, text: 'Loss 损失值', color: '#94a3b8' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.1)' },
+              max: 25
+            }
+          }
+        }
+      });
+      updateRegChart();
+
+      // 2. Classification Loss Chart
+      const clsCtx = document.getElementById('clsLossChart').getContext('2d');
+      clsChart = new Chart(clsCtx, {
+        type: 'line',
+        data: { labels: [], datasets: [] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 12 } } }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: '正确类别的预测概率 p', color: '#94a3b8' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            },
+            y: {
+              title: { display: true, text: 'Loss 损失值', color: '#94a3b8' },
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.1)' },
+              max: 5
+            }
+          }
+        }
+      });
+      updateClsChart();
+    }
+
+    function huberLoss(err, delta) {
+      const a = Math.abs(err);
+      return a <= delta ? 0.5 * a * a : delta * (a - 0.5 * delta);
+    }
+
+    function updateRegChart() {
+      const delta = parseFloat(document.getElementById('huber-delta').value);
+      const outlierErr = parseFloat(document.getElementById('outlier-err').value);
+      document.getElementById('huber-delta-val').textContent = delta.toFixed(1);
+      document.getElementById('outlier-err-val').textContent = outlierErr.toFixed(1);
+
+      // Update live outlier numeric comparison
+      document.getElementById('val-mse').textContent = (outlierErr * outlierErr).toFixed(1);
+      document.getElementById('val-mae').textContent = outlierErr.toFixed(1);
+      document.getElementById('val-huber').textContent = huberLoss(outlierErr, delta).toFixed(2);
+
+      const xs = [];
+      const mseData = [];
+      const maeData = [];
+      const huberData = [];
+      for (let e = -5; e <= 5; e += 0.25) {
+        xs.push(e.toFixed(1));
+        mseData.push(e * e);
+        maeData.push(Math.abs(e));
+        huberData.push(huberLoss(e, delta));
+      }
+
+      regChart.data.labels = xs;
+      regChart.data.datasets = [
+        { label: 'MSE (二次方)', data: mseData, borderColor: '#f43f5e', borderWidth: 2, pointRadius: 0, tension: 0.2 },
+        { label: 'MAE (绝对值)', data: maeData, borderColor: '#fbbf24', borderWidth: 2, pointRadius: 0, tension: 0 },
+        { label: `Huber (δ=${delta.toFixed(1)})`, data: huberData, borderColor: '#22d3ee', borderWidth: 2.5, pointRadius: 0, tension: 0.2 }
+      ];
+      regChart.update('none');
+    }
+
+    function updateClsChart() {
+      const gamma = parseFloat(document.getElementById('focal-gamma').value);
+      document.getElementById('focal-gamma-val').textContent = gamma.toFixed(1);
+
+      const easyFactor = Math.pow(1 - 0.9, gamma) * 100;
+      const hardFactor = Math.pow(1 - 0.1, gamma) * 100;
+      document.getElementById('focal-easy-ratio').textContent = `${easyFactor.toFixed(2)}%`;
+      document.getElementById('focal-hard-ratio').textContent = `${hardFactor.toFixed(1)}%`;
+
+      const ps = [];
+      const ceData = [];
+      const focalData = [];
+      for (let i = 1; i <= 50; i++) {
+        const p = i * 0.02;
+        ps.push(p.toFixed(2));
+        const ce = -Math.log(p);
+        ceData.push(ce);
+        focalData.push(Math.pow(1 - p, gamma) * ce);
+      }
+
+      clsChart.data.labels = ps;
+      clsChart.data.datasets = [
+        { label: '标准交叉熵 (γ=0)', data: ceData, borderColor: '#38bdf8', borderWidth: 2, borderDash: [5, 4], pointRadius: 0, tension: 0.2 },
+        { label: `Focal Loss (γ=${gamma.toFixed(1)})`, data: focalData, borderColor: '#f59e0b', borderWidth: 2.5, pointRadius: 0, tension: 0.2 }
+      ];
+      clsChart.update('none');
+    }
+
+    // =========================================================================
+    // 5. CHAPTER 3: INFORMATION THEORY & TEMPERATURE LAB
+    // =========================================================================
+    const realP = [0.5, 0.25, 0.125, 0.125];
+    const tokenLabels = ['“好”', '“热”', '“棒”', '“冷”'];
+    let infoChart = null;
+
+    function initChapter3Chart() {
+      const ctx = document.getElementById('infoLabChart').getContext('2d');
+      infoChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: tokenLabels,
+          datasets: [
+            {
+              label: '真实世界分布 P',
+              data: realP,
+              backgroundColor: 'rgba(148, 163, 184, 0.45)',
+              borderColor: '#94a3b8',
+              borderWidth: 1.5,
+              borderRadius: 6
+            },
+            {
+              label: '模型预测分布 Q',
+              data: [0.25, 0.25, 0.25, 0.25],
+              backgroundColor: 'rgba(56, 189, 248, 0.65)',
+              borderColor: '#38bdf8',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 12 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#e2e8f0', font: { size: 13 } }, grid: { display: false } },
+            y: {
+              min: 0,
+              max: 1,
+              ticks: { color: '#94a3b8' },
+              grid: { color: 'rgba(148,163,184,0.1)' },
+              title: { display: true, text: '概率值', color: '#94a3b8' }
+            }
+          }
+        }
+      });
+      updateInfoLab();
+    }
+
+    function updateInfoLab() {
+      const temp = parseFloat(document.getElementById('temp-slider').value);
+      document.getElementById('temp-val').textContent = temp.toFixed(2);
+
+      const logits = [0, 1, 2, 3].map(i => parseFloat(document.getElementById(`logit-${i}`).value));
+      // Softmax with temperature
+      const scaled = logits.map(z => z / temp);
+      const maxZ = Math.max(...scaled);
+      const exps = scaled.map(z => Math.exp(z - maxZ));
+      const sumExp = exps.reduce((a, b) => a + b, 0);
+      const q = exps.map(e => Math.max(e / sumExp, 1e-9));
+
+      // Update labels
+      q.forEach((prob, i) => {
+        document.getElementById(`q-prob-${i}`).textContent = `Q = ${prob.toFixed(3)}`;
+      });
+
+      // Compute Information Theory Metrics (in bits, log2)
+      const hp = -realP.reduce((acc, p) => acc + p * Math.log2(p), 0);
+      const hq = -q.reduce((acc, qi) => acc + qi * Math.log2(qi), 0);
+      const ce = -realP.reduce((acc, p, i) => acc + p * Math.log2(q[i]), 0);
+      const kl = Math.max(0, ce - hp);
+
+      document.getElementById('metric-hp').textContent = hp.toFixed(3);
+      document.getElementById('metric-hq').textContent = hq.toFixed(3);
+      document.getElementById('metric-ce').textContent = ce.toFixed(3);
+      document.getElementById('metric-kl').textContent = kl.toFixed(3);
+
+      infoChart.data.datasets[1].data = q;
+      infoChart.update('none');
+    }
+
+    function fitPerfectQ() {
+      document.getElementById('temp-slider').value = 1.0;
+      // Set logits = ln(P) so Softmax(logits) == P
+      realP.forEach((p, i) => {
+        document.getElementById(`logit-${i}`).value = Math.log(p).toFixed(2);
+      });
+      updateInfoLab();
+    }
+
+    function resetInfoLab() {
+      document.getElementById('temp-slider').value = 1.0;
+      [0, 1, 2, 3].forEach(i => {
+        document.getElementById(`logit-${i}`).value = 0;
+      });
+      updateInfoLab();
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Render KaTeX formulas
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      // Chapter 1 init
+      initOptStates();
+      resizeValleyCanvas();
+      drawValleyCanvas();
+      resizeMuonCanvas();
+      drawMuonCanvas();
+
+      // Chapter 2 & 3 charts init
+      initChapter2Charts();
+      initChapter3Chart();
+    });
+
+    window.addEventListener('resize', () => {
+      if (currentChapter === 1) {
+        resizeValleyCanvas();
+        drawValleyCanvas();
+        resizeMuonCanvas();
+        drawMuonCanvas();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mortal 一维残差网络 vs 双流 Transformer：随看随懂知识卡片版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Tier 3 Utilitarian · Self-Contained Knowledge-Card Layout (zero scroll-back) · Every section and step card embeds its own local symbol strip BEFORE any formula or shape, plus exact Input→Output Shape, Data Meaning, and Design Rationale · Cool Slate #F4F6F9 + Crisp White #FFFFFF cards + Teal #0F766E/#115E59 (Mortal) + Indigo #4338CA/#312E81 (Transformer) + Amber #B45309/#78350F (Mahjax) */
+
+    :root {
+      --paper: #F4F6F9;
+      --card: #FFFFFF;
+      --tint-teal: #F0FDFA;
+      --tint-indigo: #EEF2FF;
+      --tint-amber: #FFFBEB;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #4338CA;
+      --accent-text: #312E81;
+      --accent-2: #0F766E;
+      --accent-2-text: #115E59;
+      --amber: #B45309;
+      --amber-text: #78350F;
+      --font-sans: 'Space Grotesk', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 56px clamp(20px, 7vw, 96px) 88px;
+      background: var(--paper);
+    }
+
+    h1 {
+      font-size: clamp(32px, 4vw, 48px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 16px;
+      text-wrap: balance;
+      max-width: 26ch;
+    }
+
+    .deck {
+      font-size: 17.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 68ch;
+      margin: 0 0 36px;
+    }
+
+    h2 {
+      font-size: clamp(23px, 2.3vw, 29px);
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 12px;
+      text-wrap: balance;
+    }
+
+    h3 {
+      font-size: 17px;
+      line-height: 1.38;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 10px;
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--ink2);
+      max-width: 68ch;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      color: var(--accent-text);
+      background: var(--tint-indigo);
+      padding: 1px 5px;
+    }
+
+    code.teal {
+      color: var(--accent-2-text);
+      background: var(--tint-teal);
+    }
+
+    code.amber {
+      color: var(--amber-text);
+      background: #FEF3C7;
+    }
+
+    .sec {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Inline Local Symbol Bar (appears right BEFORE any diagram or card group — zero scroll-back!) */
+    .sym-bar {
+      background: var(--card);
+      border-left: 3px solid var(--ink);
+      border-top: 1px solid var(--hair);
+      border-right: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      padding: 14px 18px;
+      margin: 18px 0 24px;
+    }
+
+    .sym-bar.teal { border-left-color: var(--accent-2); }
+    .sym-bar.indigo { border-left-color: var(--accent); }
+    .sym-bar.amber { border-left-color: var(--amber); }
+
+    .sym-bar-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .sym-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .sym-pills li {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink2);
+    }
+
+    .sym-pills b {
+      font-family: var(--font-mono);
+      font-size: 12.8px;
+      color: var(--ink);
+      margin-right: 4px;
+    }
+
+    /* Knowledge Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin: 22px 0 28px;
+    }
+
+    .card-grid.three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .kcard {
+      background: var(--card);
+      border: 1px solid var(--hair);
+      border-top: 3px solid var(--accent);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .kcard.teal { border-top-color: var(--accent-2); }
+    .kcard.amber { border-top-color: var(--amber); }
+
+    .kcard-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kcard-step {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .kcard.teal .kcard-step { color: var(--accent-2-text); }
+    .kcard.amber .kcard-step { color: var(--amber-text); }
+
+    /* Local mini symbol box inside each card */
+    .card-syms {
+      background: var(--paper);
+      padding: 9px 12px;
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: var(--ink2);
+      border-left: 2px solid var(--hair);
+    }
+
+    .card-syms b {
+      font-family: var(--font-mono);
+      font-size: 12.2px;
+      color: var(--ink);
+    }
+
+    /* Shape transition banner inside each card */
+    .shape-box {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+      padding: 10px 12px;
+      background: var(--tint-indigo);
+      color: var(--accent-text);
+      overflow-x: auto;
+    }
+
+    .kcard.teal .shape-box {
+      background: var(--tint-teal);
+      color: var(--accent-2-text);
+    }
+
+    .kcard.amber .shape-box {
+      background: var(--tint-amber);
+      color: var(--amber-text);
+    }
+
+    .kcard-row {
+      font-size: 14.2px;
+      line-height: 1.6;
+      color: var(--ink2);
+      margin: 0;
+    }
+
+    .kcard-row strong {
+      color: var(--ink);
+    }
+
+    /* Figures */
+    figure.viz {
+      background: var(--card);
+      border: 1px solid var(--hair);
+      padding: 22px 24px 18px;
+      margin: 22px 0 28px;
+      width: 100%;
+    }
+
+    .viz-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 14px;
+      line-height: 1.38;
+    }
+
+    figure.viz svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figure.viz figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--mute);
+      line-height: 1.5;
+    }
+
+    /* Verdict */
+    .verdict {
+      margin: 48px 0 0;
+      padding: 22px 24px;
+      background: var(--card);
+      border: 1px solid var(--hair);
+      border-left: 4px solid var(--accent);
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.52;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Sources */
+    .sources-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: src;
+    }
+
+    .sources-list li {
+      counter-increment: src;
+      position: relative;
+      padding-left: 28px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: var(--ink2);
+    }
+
+    .sources-list li::before {
+      content: counter(src) ".";
+      position: absolute;
+      left: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--mute);
+    }
+
+    @media (max-width: 880px) {
+      .card-grid,
+      .card-grid.three {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Mortal 一维残差网络 vs 双流 Transformer：随看随懂知识卡片版</h1>
+    <p class="deck">
+      每一张知识卡片都自带<strong>“本卡符号速记 + 精确张量形状 + 数据含义 + 设计原因”</strong>，读到哪一步就直接看哪张卡片，全程不需要再往上翻查符号表。
+    </p>
+
+    <!-- Overview Cards -->
+    <div class="sym-bar">
+      <div class="sym-bar-title">开篇三张总览卡用到的符号（随看随用）</div>
+      <ul class="sym-pills">
+        <li><b>M</b>= 百万（参数或步数）</li>
+        <li><b>1D ResNet</b>= 一维深度残差网络</li>
+        <li><b>Dueling DQN</b>= 拆成“局势好坏 + 动作优劣”再相加的 Q 网络</li>
+        <li><b>Cross-Attn</b>= 交叉注意力（用手牌去查牌河）</li>
+        <li><b>JAX / GPU</b>= 显卡原生向量化计算框架与显卡</li>
+        <li><b>SPS</b>= 每秒环境步数（吞吐速度）</li>
+        <li><b>PPO</b>= 近端策略优化强化学习算法</li>
+      </ul>
+    </div>
+
+    <div class="card-grid three">
+      <article class="kcard teal">
+        <div class="kcard-head">
+          <span class="kcard-step">总览卡 A · 成熟工业标杆</span>
+        </div>
+        <h3>Mortal 第四代（1D ResNet）</h3>
+        <div class="shape-box">参数量：10.84M · 40 层 × 192 通道</div>
+        <p class="kcard-row"><strong>核心思路：</strong>用 Rust 引擎 <code>libriichi</code> 把整张牌桌拍平进上千层静态平面，靠 40 层一维卷积硬跑极速吞吐（单张消费级显卡 RTX 4090 可达约 4 万半庄/小时）。</p>
+      </article>
+
+      <article class="kcard">
+        <div class="kcard-head">
+          <span class="kcard-step">总览卡 B · 你的优化方案</span>
+        </div>
+        <h3>双流 Transformer（收拢版）</h3>
+        <div class="shape-box">推荐参数量：4M – 8M · 4–8 层融合</div>
+        <p class="kcard-row"><strong>核心思路：</strong>万筒索共享权重编码 + 统一历史事件流，用 <code>Cross-Attn</code> 让手牌主动检索牌河因果，大幅省去手工堆上千层特征平面的工作量。</p>
+      </article>
+
+      <article class="kcard amber">
+        <div class="kcard-head">
+          <span class="kcard-step">总览卡 C · 2026 显卡模拟平台</span>
+        </div>
+        <h3>Mahjax（JAX GPU 模拟器）</h3>
+        <div class="shape-box">吞吐：1.0M – 2.0M SPS（8×A100）</div>
+        <p class="kcard-row"><strong>核心定位：</strong>它不是现成的天凤十段 AI，而是比 Rust 引擎快 10 倍以上的显卡并行训练环境；单张 GH200 约 5.8 小时可跑完 100M 步 <code>PPO</code>，目前仅验证单局无赤规则。</p>
+      </article>
+    </div>
+
+    <!-- Section 1: Side-by-side overview diagram with its OWN local symbol bar right above -->
+    <section class="sec">
+      <h2>全景对照图：两条路线从输入到输出的一眼对比</h2>
+      <div class="sym-bar">
+        <div class="sym-bar-title">看懂下图只需这几个符号（不用翻页）</div>
+        <ul class="sym-pills">
+          <li><b>B</b>= 一次并行算的牌局数（Batch）</li>
+          <li><b>34</b>= 34 种麻将牌（1-9万/筒/索 + 7字）</li>
+          <li><b>C₀</b>= 单牌基础特征数（约 24）</li>
+          <li><b>D</b>= Transformer 词元宽度（192/256）</li>
+          <li><b>T</b>= 截取的历史事件步数（48–64）</li>
+          <li><b>S</b>= 全局场况标量维（约 16）</li>
+          <li><b>46 / 47</b>= 46 合法动作 / 47=1价值+46优势</li>
+          <li><b>Q_attn / K / V_attn</b>= 注意力查询/键/值</li>
+          <li><b>Q(s,a) / V(s)</b>= 强化学习动作价值 / 状态价值</li>
+          <li><b>mask(−∞)</b>= 非法动作置负无穷屏蔽</li>
+        </ul>
+      </div>
+
+      <figure class="viz">
+        <div class="viz-title">左侧 Mortal 靠 1,012 层静态平面直推吞吐，右侧双流 Transformer 靠花色共享与事件流交叉注意力做读牌</div>
+        <svg viewBox="0 0 720 468" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mortal 1D ResNet 与双流 Transformer 端到端数据流对比图">
+          <defs>
+            <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#0F766E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </marker>
+            <marker id="m-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#4338CA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </marker>
+          </defs>
+
+          <text x="176" y="24" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59">路线一：Mortal v4（1D ResNet）</text>
+          <text x="544" y="24" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#312E81">路线二：双流 Transformer（优化版）</text>
+          <line x1="360" y1="14" x2="360" y2="454" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 5" />
+
+          <!-- LEFT: Mortal v4 -->
+          <rect x="28" y="42" width="296" height="62" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5" />
+          <text x="176" y="65" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">1. 稠密平面输入（libriichi 编码）</text>
+          <text x="176" y="88" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#115E59">obs: float32 [B, 1012, 34]</text>
+
+          <line x1="176" y1="104" x2="176" y2="128" stroke="#0F766E" stroke-width="1.6" marker-end="url(#m-teal)" />
+
+          <rect x="28" y="136" width="296" height="62" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="176" y="159" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">2. 入口 Stem 1D 卷积压缩</text>
+          <text x="176" y="182" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#475569">[B, 1012, 34] → [B, 192, 34]</text>
+
+          <line x1="176" y1="198" x2="176" y2="222" stroke="#0F766E" stroke-width="1.6" marker-end="url(#m-teal)" />
+
+          <rect x="28" y="230" width="296" height="68" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8" />
+          <text x="176" y="254" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">3. Brain：40 层 1D 残差块</text>
+          <text x="176" y="275" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#115E59">Conv1d(k=3,p=1) + (F(x)+x)</text>
+          <text x="176" y="291" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">[B, 192, 34] → 展平得 φ(s) [B, H]</text>
+
+          <line x1="176" y1="298" x2="176" y2="322" stroke="#0F766E" stroke-width="1.6" marker-end="url(#m-teal)" />
+
+          <rect x="28" y="330" width="296" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="176" y="352" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">4. Dueling DQN（拆 1 + 46 再相加）</text>
+          <text x="176" y="374" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#115E59">[B, 47] → V(s)+(A−mean A) → [B, 46]</text>
+
+          <line x1="176" y1="388" x2="176" y2="406" stroke="#0F766E" stroke-width="1.6" marker-end="url(#m-teal)" />
+
+          <rect x="28" y="412" width="296" height="44" rx="8" fill="#0F172A" />
+          <text x="176" y="439" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#99F6E4">mask(−∞) → argmax Q(s,a) + 护栏</text>
+
+          <!-- RIGHT: Dual-Stream Transformer -->
+          <rect x="392" y="42" width="144" height="62" rx="8" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.5" />
+          <text x="464" y="64" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">1a. 牌面 + 场况</text>
+          <text x="464" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#312E81">[B, 34, C₀] + [B, S]</text>
+
+          <rect x="548" y="42" width="144" height="62" rx="8" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.5" />
+          <text x="620" y="64" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">1b. 统一事件流</text>
+          <text x="620" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#312E81">[B, T, 4] (int64)</text>
+
+          <line x1="464" y1="104" x2="464" y2="128" stroke="#4338CA" stroke-width="1.6" marker-end="url(#m-indigo)" />
+          <line x1="620" y1="104" x2="620" y2="128" stroke="#4338CA" stroke-width="1.6" marker-end="url(#m-indigo)" />
+
+          <rect x="392" y="136" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="464" y="158" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">2a. 花色共享编码</text>
+          <text x="464" y="180" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">[B×3,9,C₀]+7 → [B,35,D]</text>
+
+          <rect x="548" y="136" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="620" y="158" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">2b. 事件编码器</text>
+          <text x="620" y="180" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">Emb+Pre-LN → [B,T,D]</text>
+
+          <line x1="464" y1="198" x2="464" y2="222" stroke="#4338CA" stroke-width="1.6" marker-end="url(#m-indigo)" />
+          <line x1="620" y1="198" x2="620" y2="222" stroke="#4338CA" stroke-width="1.6" marker-end="url(#m-indigo)" />
+
+          <rect x="392" y="230" width="300" height="68" rx="8" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.8" />
+          <text x="542" y="254" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">3. 融合主干：Cross-Attn + Self-Attn</text>
+          <text x="542" y="275" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#312E81">Q_attn[B,35,D] 查 K,V_attn[B,T,D]</text>
+          <text x="542" y="291" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">输出 [B, 35, D]（前34牌 + 第35全局）</text>
+
+          <line x1="468" y1="298" x2="468" y2="322" stroke="#4338CA" stroke-width="1.6" marker-end="url(#m-indigo)" />
+          <line x1="618" y1="298" x2="618" y2="322" stroke="#4338CA" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#m-indigo)" />
+
+          <rect x="392" y="330" width="152" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="468" y="352" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">4a. 主动作 + 价值头</text>
+          <text x="468" y="374" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#312E81">logits[B,46]+V(s)[B,1]</text>
+
+          <rect x="554" y="330" width="138" height="58" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="4 3" />
+          <text x="623" y="352" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">4b. Aux 防守头</text>
+          <text x="623" y="374" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">危险张 [B,34] (训练)</text>
+
+          <line x1="468" y1="388" x2="468" y2="406" stroke="#4338CA" stroke-width="1.6" marker-end="url(#m-indigo)" />
+
+          <rect x="392" y="412" width="300" height="44" rx="8" fill="#0F172A" />
+          <text x="542" y="439" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#C7D2FE">mask(−∞) → Softmax/PPO 或 argmax</text>
+        </svg>
+        <figcaption>左侧规格依据 <a href="https://huggingface.co/xzhe121/Mortal-S42-onnx" target="_blank" rel="noopener noreferrer">Mortal-S42 ONNX</a> 与 <a href="https://huggingface.co/Yuchen1457/mortal-582500" target="_blank" rel="noopener noreferrer">mortal-582500</a>。</figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 2: Mortal v4 Knowledge Cards (6 self-contained cards) -->
+    <section class="sec">
+      <h2>路线一知识卡片组：Mortal v4 逐层 Shape 与设计原理（共 6 张）</h2>
+      <p>每张卡独立成篇：先解释本卡符号，再给出精确张量形状、数据含义和为什么要这么设计。</p>
+
+      <div class="card-grid">
+        <article class="kcard teal">
+          <div class="kcard-head"><span class="kcard-step">MORTAL 卡片 1 / 6 · 入口输入</span></div>
+          <h3>把整张牌桌拍平进 1,012 层平面</h3>
+          <div class="card-syms">
+            <b>obs</b>=观测张量 · <b>B</b>=批量局数 · <b>1012</b>=特征平面数 · <b>34</b>=34种牌 · <b>float32</b>=32位小数
+          </div>
+          <div class="shape-box">obs: float32 [B, 1012, 34]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>自家手牌、赤宝牌、四家牌河时序、手切/摸切、副露、现物，以及被复制成整行常数的分差/风位/巡目。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>第 3 维锁死为 <code>34</code> 保证每种牌有固定列；把所有标量也广播成 <code>[1, 34]</code> 平面堆进第 2 维，让第一层卷积同时看见“某张牌手里有几张 + 是不是宝牌 + 现在是否垫底”，零分支拼接成本。</p>
+        </article>
+
+        <article class="kcard teal">
+          <div class="kcard-head"><span class="kcard-step">MORTAL 卡片 2 / 6 · 入口降维</span></div>
+          <h3>Stem 一维卷积：从稀疏压到稠密</h3>
+          <div class="card-syms">
+            <b>Stem</b>=入口投影层 · <b>192</b>=隐藏通道数 · <b>Conv1d</b>=沿 34 牌轴的一维卷积
+          </div>
+          <div class="shape-box">[B, 1012, 34] → Stem Conv1d → [B, 192, 34]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>把 1,012 层极度稀疏的 0/1 原始平面，融合压缩成 192 个信息密集的高维特征通道。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>原始 <code>1012</code> 层绝大部分是 0，直接拿它叠 40 层算力会爆炸；压到 <code>192</code> 通道把计算量砍掉 5 倍以上，同时故意保留长度 <code>34</code> 绝不下采样，确保不丢逐牌定位。</p>
+        </article>
+
+        <article class="kcard teal">
+          <div class="kcard-head"><span class="kcard-step">MORTAL 卡片 3 / 6 · 深度提炼</span></div>
+          <h3>Brain 骨干：40 层残差块反复相加</h3>
+          <div class="card-syms">
+            <b>k=3</b>=卷积核扫相邻3张牌 · <b>p=1</b>=两端补零保长度34 · <b>F(x)+x</b>=增量修正加回原输入
+          </div>
+          <div class="shape-box">[B, 192, 34] → 40 × ResBlock → [B, 192, 34]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>经过 40 层邻牌扫描与通道注意力加权后的深层逐牌语义（顺子、搭子、跨花色做牌与读牌风险）。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>残差相加 <code>F(x) + x</code> 在数学上要求输入输出形状严格一致；每层 <code>k=3, p=1</code> 既能天然捕捉 <code>4m-5m-6m</code> 顺子，叠 40 层后感受野又覆盖全部 34 种牌。</p>
+        </article>
+
+        <article class="kcard teal">
+          <div class="kcard-head"><span class="kcard-step">MORTAL 卡片 4 / 6 · 全局汇合</span></div>
+          <h3>末端压缩与展平：汇总成局面向量</h3>
+          <div class="card-syms">
+            <b>1×1 Conv</b>=逐牌通道压缩 · <b>Flatten</b>=二维拉直成一维 · <b>φ(s)</b>=局面全局特征向量 · <b>H</b>=向量长度
+          </div>
+          <div class="shape-box">[B, 192, 34] → 1×1 Conv + Flatten → φ(s): [B, H]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>整张牌桌所有牌位与场况汇总成的一条确定性高维向量（v2–v4 弃用了 v1 的随机变分采样，收敛更稳）。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>40 层后每个牌位都已包含全桌上下文，此时拉直成 <code>[B, H]</code> 才能交给全连接决策头统一打分，同时训练期的辅助任务头也共享这条 <code>φ(s)</code>。</p>
+        </article>
+
+        <article class="kcard teal">
+          <div class="kcard-head"><span class="kcard-step">MORTAL 卡片 5 / 6 · 价值拆合</span></div>
+          <h3>Dueling DQN：先出 47 维，拆开再相加</h3>
+          <div class="card-syms">
+            <b>47</b>=1状态价值+46动作优势 · <b>V(s)</b>=局面整体分 · <b>A(s,a)</b>=动作相对优劣 · <b>mean A</b>=合法优势均值
+          </div>
+          <div class="shape-box">[B, H] → [B, 47] → V(s)[B,1] + (A − mean A)[B,46] → Q(s,a)[B,46]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>把“这手牌起手烂不烂”交给 <code>V(s) [B, 1]</code>，把“切哪张相对更不亏”交给 <code>A(s, a) [B, 46]</code>，最后广播相加得 46 个动作总分。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>多出 1 维变成 <code>47</code> 才能把顺逆风与选牌好坏解耦；减去 <code>mean A</code> 则防止 <code>V</code> 加 100、<code>A</code> 减 100 导致训练震荡。</p>
+        </article>
+
+        <article class="kcard teal">
+          <div class="kcard-head"><span class="kcard-step">MORTAL 卡片 6 / 6 · 掩码与护栏</span></div>
+          <h3>合法掩码屏蔽 + 规则和牌护栏</h3>
+          <div class="card-syms">
+            <b>mask</b>=46维合法布尔掩码 · <b>−∞</b>=负无穷 · <b>argmax</b>=选最高分索引 · <b>43</b>=和牌动作索引
+          </div>
+          <div class="shape-box">Q[B, 46] + mask[B, 46] → 非法置 −∞ → argmax 选牌</div>
+          <p class="kcard-row"><strong>装了什么：</strong>46 个槽位覆盖 34 常规切牌 + 3 赤5切牌 + 立直/吃/碰/杠/和牌(43)/流局/过牌；非法动作全置 <code>−∞</code>。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>把所有决策统一成 <code>[B, 46]</code> 向量，一次前向同时比完“该切牌还是该吃碰”；最后若最高分是索引 <code>43</code>（和牌）但会锁死吃四，规则护栏会拦截改选次优项。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 3: Dual-Stream Transformer Knowledge Cards (7 self-contained cards) -->
+    <section class="sec">
+      <h2>路线二知识卡片组：双流 Transformer 逐层 Shape 与设计原理（共 7 张）</h2>
+      <p>把你提出的“三花色 + 字牌 + 牌河 + 动作流 + 分差”收拢为清晰的两条流，每张卡片同样自带本步符号说明。</p>
+
+      <div class="card-grid">
+        <article class="kcard">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 1 / 7 · 数牌流</span></div>
+          <h3>万 / 筒 / 索折叠共享权重</h3>
+          <div class="card-syms">
+            <b>B</b>=批量局数 · <b>27</b>=3花色×9张数牌 · <b>B×3</b>=把3花色折进批量维 · <b>C₀</b>=单牌基础特征(~24) · <b>D</b>=词元维(192/256)
+          </div>
+          <div class="shape-box">[B, 27, C₀] → 重排 [B×3, 9, C₀] → 共享小编码器 → [B, 27, D]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>每张数牌的局部状态（手牌张数、赤5标记、宝牌、四家现物、可见余量、副露含该牌）。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>万/筒/索规则完全对称！把 <code>3</code> 折进 <code>B×3</code> 过<strong>同一套</strong>编码器，等于训练数据量凭空 ×3；编完还原 <code>[B, 27, D]</code> 再加花色 <code>Emb</code>（嵌入向量）区分清一色/三色同顺。</p>
+        </article>
+
+        <article class="kcard">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 2 / 7 · 字牌流</span></div>
+          <h3>东南西北白发中单独编码</h3>
+          <div class="card-syms">
+            <b>7</b>=7种字牌 · <b>C₀</b>=单牌基础特征(~24) · <b>D</b>=统一词元宽度(192/256)
+          </div>
+          <div class="shape-box">[B, 7, C₀] → 字牌独立编码器 → [B, 7, D]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>东南西北白发中的手牌数、宝牌标记、四家现物、剩余张数及是否为场风/自风役牌。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>字牌<strong>不能连成顺子</strong>，只有刻子/对子/役牌语义，结构规律和 1–9 数牌完全不同，因此不能共享数牌编码器，但输出最后一维必须对齐到 <code>D</code> 以便拼接。</p>
+        </article>
+
+        <article class="kcard">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 3 / 7 · 场况流</span></div>
+          <h3>把分差、风位、巡目做成 1 个全局词元</h3>
+          <div class="card-syms">
+            <b>S</b>=场况标量维(~16) · <b>Linear</b>=全连接投影 · <b>1</b>=单个全局词元 · <b>D</b>=词元宽度
+          </div>
+          <div class="shape-box">[B, S] → Linear → [B, 1, D]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>四家相对点差、当前顺位、场风、自风、本场棒、供托立直棒、剩余牌山比例。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>Transformer 要求所有词元最后一维同为 <code>D</code>；把全局场况投成 <code>1</code> 个独立词元，就能直接和 34 种牌做注意力交互，不用像 Mortal 那样复制 34 遍浪费显存。</p>
+        </article>
+
+        <article class="kcard">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 4 / 7 · 序列拼接</span></div>
+          <h3>拼成 35 词元的查询序列 Q_attn</h3>
+          <div class="card-syms">
+            <b>Q_attn</b>=注意力查询矩阵 · <b>35</b>=27数牌+7字牌+1场况 · <b>Concat</b>=沿序列维拼接
+          </div>
+          <div class="shape-box">Concat([B,27,D], [B,7,D], [B,1,D]) → Q_attn: [B, 35, D]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>前 34 行严格对应 34 种麻将牌，第 35 行代表全桌顺位与场况总控。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>沿第 2 维（序列维）拼成定长 <code>35</code>，既保住了逐牌索引永不错位，又让场况词元作为“全局枢纽”随时参与每一层的注意力信息交换。</p>
+        </article>
+
+        <article class="kcard">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 5 / 7 · 统一事件流</span></div>
+          <h3>牌河 + 手摸切 + 吃碰杠合成一条流</h3>
+          <div class="card-syms">
+            <b>T</b>=最近历史步数(48–64) · <b>4</b>=4个离散属性 · <b>Emb</b>=查表转向量 · <b>K, V_attn</b>=注意力键/值 · <b>O(L²)</b>=长度平方开销
+          </div>
+          <div class="shape-box">[B, T, 4] (int64) → 4个Emb相加 + 2层因果自注意力 → K, V_attn: [B, T, D]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>每一步历史动作的 <code>[相对座位0–3, 牌号0–34, 动作类型(手切/摸切/吃/碰/杠/立直), 巡目0–18]</code>。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>把“牌河”和“对手动作”合二为一避免重复计算；4 个属性查 <code>Emb</code> 相加进统一 <code>D</code> 维，再把长度截断在 <code>T≤64</code> 控住 <code>O(L²)</code> 延迟，单卡强化学习才跑得动。</p>
+        </article>
+
+        <article class="kcard">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 6 / 7 · 融合主干</span></div>
+          <h3>交叉注意力：让每张手牌主动“查”牌河</h3>
+          <div class="card-syms">
+            <b>Heads</b>=多头数(4/8) · <b>Cross-Attn</b>=牌面查事件流 · <b>Pre-LN</b>=层归一化前置 · <b>SDPA</b>=注意力硬件加速
+          </div>
+          <div class="shape-box">权重 [B, Heads, 35, T] × V_attn[B, T, D] → 输出 [B, 35, D]</div>
+          <p class="kcard-row"><strong>装了什么：</strong>每一张牌位向量主动检索全部 <code>T</code> 步历史事件后，融进了对手立直、副露、手切摸切线索的全新表征。</p>
+          <p class="kcard-row"><strong>为什么是这个 Shape：</strong>注意力输出行数永远等于 <code>Q_attn</code> 行数（<code>35</code>）！所以前 34 行依然一一对应 34 种牌，但每张牌现在已经“查完”整个牌河，天然知道自己是不是危险张。</p>
+        </article>
+
+        <article class="kcard" style="grid-column: 1 / -1;">
+          <div class="kcard-head"><span class="kcard-step">TRANSFORMER 卡片 7 / 7 · 统一输出 + 辅助防守头</span></div>
+          <h3>逐牌打牌 + 全局鸣牌/价值 + 训练期危险张监督</h3>
+          <div class="card-syms">
+            <b>logits</b>=动作原始分 · <b>34+12=46</b>=常规切牌+特殊动作 · <b>V(s)</b>=状态价值 · <b>Aux</b>=训练期危险张辅助头 · <b>Sigmoid</b>=压到0~1概率
+          </div>
+          <div class="shape-box">前34行 → logits[B,34] · 第35行 → 特殊动作[B,12] + V(s)[B,1] · 合并+mask → [B,46] · 旁路 Aux[B,34]</div>
+          <p class="kcard-row"><strong>为什么这样拆合：</strong>前 34 维常规切牌直接由 <code>[B, 34, D]</code> 逐行共享线性层输出（绝不错位）；后 12 维全局动作（赤5/立直/吃碰杠/和/过）和 <code>V(s)</code> 由第 35 行全局词元输出，拼成标准 <code>[B, 46]</code> 再过 <code>mask(−∞)</code>。至于“防什么牌”，不另开互相打架的决策头，而是做成 <code>Aux [B, 34]</code> 经 <code>Sigmoid</code> 预测每张牌的点炮风险，仅在训练期算辅助损失反哺主干，推理时关掉零耗时。</p>
+        </article>
+      </div>
+
+      <!-- Visual diagram of the Dual-Stream internal flow -->
+      <figure class="viz">
+        <div class="viz-title">双流 Transformer 内部张量拆合速览（对应上方卡片 1–7）</div>
+        <svg viewBox="0 0 720 380" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="双流 Transformer 内部花色共享与交叉注意力张量形状流转图">
+          <defs>
+            <marker id="d-ind" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#4338CA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </marker>
+            <marker id="d-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#0F172A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </marker>
+          </defs>
+
+          <rect x="16" y="24" width="146" height="54" rx="8" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.4" />
+          <text x="89" y="46" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">卡1：万/筒/索共享</text>
+          <text x="89" y="66" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#312E81">[B×3, 9, C₀]→[B,27,D]</text>
+
+          <rect x="16" y="96" width="146" height="54" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="89" y="118" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">卡2：字牌独立编码</text>
+          <text x="89" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#475569">[B, 7, C₀] → [B, 7, D]</text>
+
+          <rect x="16" y="168" width="146" height="54" rx="8" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4" />
+          <text x="89" y="190" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">卡3：场况全局词元</text>
+          <text x="89" y="210" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#115E59">[B, S] → [B, 1, D]</text>
+
+          <path d="M 162 51 L 196 51 L 196 122 L 216 122" fill="none" stroke="#4338CA" stroke-width="1.5" marker-end="url(#d-ind)" />
+          <line x1="162" y1="123" x2="216" y2="123" stroke="#0F172A" stroke-width="1.5" marker-end="url(#d-ink)" />
+          <path d="M 162 195 L 196 195 L 196 128 L 216 128" fill="none" stroke="#0F766E" stroke-width="1.5" />
+
+          <rect x="224" y="80" width="136" height="88" rx="8" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.8" />
+          <text x="292" y="106" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">卡4：拼接 Q_attn</text>
+          <text x="292" y="128" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#312E81">[B, 35, D]</text>
+          <text x="292" y="150" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="12" fill="#475569">27数牌 + 7字 + 1全局</text>
+
+          <rect x="16" y="276" width="344" height="74" rx="8" fill="#FFFFFF" stroke="#4338CA" stroke-width="1.5" />
+          <text x="188" y="302" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">卡5：统一事件流 [B, T, 4] → K, V_attn</text>
+          <text x="188" y="324" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.8" fill="#312E81">Emb(座位)+Emb(牌)+Emb(动作)+Emb(巡)</text>
+          <text x="188" y="341" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">2 层因果 Self-Attn → [B, T, D]</text>
+
+          <line x1="360" y1="124" x2="404" y2="124" stroke="#4338CA" stroke-width="1.6" marker-end="url(#d-ind)" />
+          <path d="M 360 313 L 478 313 L 478 214" fill="none" stroke="#4338CA" stroke-width="1.6" marker-end="url(#d-ind)" />
+          <text x="418" y="302" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#312E81">K, V_attn: [B, T, D]</text>
+
+          <rect x="412" y="74" width="132" height="132" rx="8" fill="#4338CA" />
+          <text x="478" y="108" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">卡6：融合主干</text>
+          <text x="478" y="132" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#E0E7FF">Cross-Attn</text>
+          <text x="478" y="152" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#E0E7FF">+ Self-Attn</text>
+          <text x="478" y="174" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#C7D2FE">× 4–6 层</text>
+          <text x="478" y="194" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#C7D2FE">输出 [B, 35, D]</text>
+
+          <path d="M 544 114 L 574 114 L 574 74 L 594 74" fill="none" stroke="#0F172A" stroke-width="1.5" marker-end="url(#d-ink)" />
+          <path d="M 544 140 L 594 140" fill="none" stroke="#0F172A" stroke-width="1.5" marker-end="url(#d-ink)" />
+          <path d="M 544 166 L 574 166 L 574 218 L 594 218" fill="none" stroke="#4338CA" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#d-ind)" />
+
+          <rect x="602" y="42" width="102" height="62" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="653" y="65" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">卡7：打牌</text>
+          <text x="653" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#312E81">logits [B,34]</text>
+
+          <rect x="602" y="114" width="102" height="62" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4" />
+          <text x="653" y="137" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">卡7：全局头</text>
+          <text x="653" y="158" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#312E81">[B,12]+V[B,1]</text>
+
+          <rect x="602" y="186" width="102" height="62" rx="8" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.3" stroke-dasharray="4 3" />
+          <text x="653" y="209" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">卡7：Aux防守</text>
+          <text x="653" y="230" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">[B, 34] (训练)</text>
+        </svg>
+        <figcaption>图中每个模块均标注了对应卡片编号，方便逐卡核对每个张量的 Shape 与原理。</figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 4: Mahjax Knowledge Cards (with its OWN local symbol bar right above) -->
+    <section class="sec">
+      <h2>Mahjax 评估知识卡片：效果怎么样？参数量怎么样？</h2>
+
+      <div class="sym-bar amber">
+        <div class="sym-bar-title">本节 Mahjax 卡片用到的符号（随看随用）</div>
+        <ul class="sym-pills">
+          <li><b>SPS</b>= 每秒环境步数</li>
+          <li><b>A100 / GH200</b>= 数据中心训练显卡型号</li>
+          <li><b>BC</b>= 行为克隆（先模仿规则教师热启动）</li>
+          <li><b>PPO + KL (c_KL)</b>= 带 KL 散度约束的策略优化，防忘掉基础打法</li>
+          <li><b>1v3 / 2.5</b>= 1 个训练模型打 3 个固定基线；4 人实力相等时平均顺位为 2.5（越低越强）</li>
+        </ul>
+      </div>
+
+      <figure class="viz">
+        <div class="viz-title">Mahjax 的真正杀手锏是吞吐量：8×A100 峰值 1.0M–2.0M SPS，超 Rust 引擎 10 倍以上</div>
+        <svg viewBox="0 0 720 280" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mahjax 与 libriichi 峰值吞吐量横向柱状对比图">
+          <line x1="210" y1="30" x2="210" y2="222" stroke="#94A3B8" stroke-width="1.2" />
+          <line x1="210" y1="222" x2="660" y2="222" stroke="#94A3B8" stroke-width="1.2" />
+          <line x1="322" y1="30" x2="322" y2="222" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="435" y1="30" x2="435" y2="222" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="547" y1="30" x2="547" y2="222" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="660" y1="30" x2="660" y2="222" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3" />
+
+          <text x="210" y="244" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">0</text>
+          <text x="322" y="244" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">0.5M</text>
+          <text x="435" y="244" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">1.0M</text>
+          <text x="547" y="244" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">1.5M</text>
+          <text x="660" y="244" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">2.0M SPS</text>
+
+          <text x="198" y="66" text-anchor="end" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0F172A">Mahjax 无赤 (8×A100)</text>
+          <rect x="210" y="44" width="450" height="34" rx="4" fill="#B45309" />
+          <text x="648" y="66" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">2.0M SPS</text>
+
+          <text x="198" y="130" text-anchor="end" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0F172A">Mahjax 含赤 (8×A100)</text>
+          <rect x="210" y="108" width="225" height="34" rx="4" fill="#4338CA" />
+          <text x="445" y="130" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#312E81">1.0M SPS（&gt;10× libriichi）</text>
+
+          <text x="198" y="194" text-anchor="end" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0F172A">libriichi (CPU Rust 基线)</text>
+          <rect x="210" y="172" width="22" height="34" rx="4" fill="#0F766E" />
+          <text x="242" y="194" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#115E59">约 1/10 以下（并发 8 左右遇 CPU 瓶颈）</text>
+        </svg>
+        <figcaption>数据引自 <a href="https://arxiv.org/html/2605.20577v1" target="_blank" rel="noopener noreferrer">Mahjax 论文（arXiv:2605.20577）</a>基准测试。</figcaption>
+      </figure>
+
+      <div class="card-grid">
+        <article class="kcard amber">
+          <div class="kcard-head"><span class="kcard-step">MAHJAX 卡片 1 / 4 · 实战效果</span></div>
+          <h3>稳定跑赢启发式基线，但远未到十段级</h3>
+          <div class="shape-box">100M 步 PPO + KL(c_KL=0.2) → 1v3 平均顺位 &lt; 2.5</div>
+          <p class="kcard-row"><strong>实测细节：</strong>先用启发式规则教师 50 万样本做 <code>BC</code> 初始化，再开 1,024 并行环境跑 <code>100M</code> 步 <code>PPO</code>（单张 GH200 仅需约 5.8 小时），1,000 局 <code>1v3</code> 评测平均顺位稳定优于 <code>2.5</code>。但论文明确写明其目标是验证环境可用性，不是冲天凤十段。</p>
+        </article>
+
+        <article class="kcard amber">
+          <div class="kcard-head"><span class="kcard-step">MAHJAX 卡片 2 / 4 · 模型与参数量</span></div>
+          <h3>论文未公开精确参数量，框架内可自由配</h3>
+          <div class="shape-box">Transformer 编码器 + 策略/价值头（推荐自配 2M–6M）</div>
+          <p class="kcard-row"><strong>为什么不固定参数量：</strong><a href="https://github.com/nissymori/mahjax" target="_blank" rel="noopener noreferrer">Mahjax</a> 的本质是显卡模拟环境（直接吐出手牌索引、动作历史、向听数/分数等结构化字典），不是固定权重模型。你拿它做单卡实验，直接接上面那套 <strong>4M–6M 双流 Transformer</strong> 就能吃满吞吐。</p>
+        </article>
+
+        <article class="kcard amber">
+          <div class="kcard-head"><span class="kcard-step">MAHJAX 卡片 3 / 4 · 当前局限</span></div>
+          <h3>只验证了“单局无赤”，还没跑完整半庄</h3>
+          <div class="shape-box">已测：无赤 + 单局模式 · 未测：完整半庄 / 三麻 / 纯从零 RL</div>
+          <p class="kcard-row"><strong>工程注意：</strong>虽然环境代码支持含赤和半庄模式，但论文里的强化学习实验只跑了简化版的“无赤 + 单局”，尚未验证南四局避四控分等完整半庄策略，也还没真正跑通不靠人类牌谱的纯从零强化学习。</p>
+        </article>
+
+        <article class="kcard amber">
+          <div class="kcard-head"><span class="kcard-step">MAHJAX 卡片 4 / 4 · 选型建议</span></div>
+          <h3>实战对测用 libriichi，高速纯 RL 研究用 Mahjax</h3>
+          <div class="shape-box">天凤半庄实战 → libriichi · 高吞吐纯 RL 实验 → Mahjax</div>
+          <p class="kcard-row"><strong>一句话分工：</strong>想尽快做出能打赢人类高段的四麻半庄 AI 并和开源权重同牌山对测，选 Mortal 的 <code>libriichi</code> 最稳；想在单卡上把几亿步自对弈压缩到几小时内做算法探索，Mahjax 是 2026 年最快的底座。</p>
+        </article>
+      </div>
+
+      <blockquote class="verdict">
+        把“每个符号和形状拆进当前卡片”后可以看到：Mortal 的强在于 40 层定长 <code>[B, 192, 34]</code> 极速卷积，双流 Transformer 的强在于花色折叠 <code>[B×3, 9, C₀]</code> 与交叉注意力 <code>[B, Heads, 35, T]</code> 直接读牌河。
+      </blockquote>
+    </section>
+
+    <!-- Sources -->
+    <section class="sec">
+      <h2>参考来源</h2>
+      <ol class="sources-list">
+        <li><a href="https://arxiv.org/html/2605.20577v1" target="_blank" rel="noopener noreferrer">Mahjax: A GPU-Accelerated Mahjong Simulator for Reinforcement Learning in JAX (arXiv:2605.20577)</a> — 8×A100 峰值 2.0M / 1.0M SPS、GH200 单卡 5.8 小时跑 100M 步 PPO 与局限说明。</li>
+        <li><a href="https://github.com/nissymori/mahjax" target="_blank" rel="noopener noreferrer">nissymori/mahjax | GitHub</a> — Mahjax 开源仓库。</li>
+        <li><a href="https://huggingface.co/haor/Mortal-S42" target="_blank" rel="noopener noreferrer">haor/Mortal-S42 | Hugging Face</a> — Mortal v4 推理参数量（10,835,631）、40×192 ResNet 与 Dueling DQN 规格。</li>
+        <li><a href="https://huggingface.co/xzhe121/Mortal-S42-onnx" target="_blank" rel="noopener noreferrer">xzhe121/Mortal-S42-onnx | Hugging Face</a> — Mortal v4 <code>obs: [B, 1012, 34]</code> 与 <code>mask / Q(s,a): [B, 46]</code> 张量定义。</li>
+        <li><a href="https://huggingface.co/Yuchen1457/mortal-582500" target="_blank" rel="noopener noreferrer">Yuchen1457/mortal-582500 | Hugging Face</a> — Dueling DQN 输出宽度 47（46 动作 + 1 价值头）。</li>
+        <li><a href="https://mortal.ekyu.moe/" target="_blank" rel="noopener noreferrer">Mortal Official Documentation</a> — Rust <code>libriichi</code> 单机 RTX 4090 约 4 万半庄/小时吞吐基准。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

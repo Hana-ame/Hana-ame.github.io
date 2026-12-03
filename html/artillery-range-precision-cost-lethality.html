@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>现代战争火炮与弹药：射程、精度、价格与毁伤能力交互可视化</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(8px);
+    }
+    .tab-active {
+      background-color: #3b82f6;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+    }
+    .tab-inactive {
+      background-color: rgba(30, 41, 59, 0.9);
+      color: #94a3b8;
+    }
+    .tab-inactive:hover {
+      color: #e2e8f0;
+      background-color: rgba(51, 65, 85, 0.9);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Modern Artillery Analytics</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-white mt-0.5">现代战争火炮系统：射程、精度、价格与毁伤能力</h1>
+      </div>
+      <!-- Navigation Tabs -->
+      <nav class="flex flex-wrap gap-1.5" aria-label="主视图切换">
+        <button id="tabBtnCharts" data-tab="charts" class="tab-btn tab-active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          📊 多维图表对比
+        </button>
+        <button id="tabBtnSim" data-tab="sim" class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          🎯 精度(CEP)与毁伤模拟
+        </button>
+        <button id="tabBtnPlatforms" data-tab="platforms" class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          🛡️ 火炮平台列表 (9型)
+        </button>
+        <button id="tabBtnShells" data-tab="shells" class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          💥 炮弹与火箭弹列表 (8型)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 mt-6 space-y-6">
+
+    <!-- Top KPI Summary Row -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 font-medium">身管火炮与火箭炮射程跨度</div>
+        <div class="text-2xl font-bold text-sky-400 mt-1">18 – 150 km</div>
+        <p class="text-xs text-slate-400 mt-1">39/52倍径常规榴弹 18–41 km，增程滑翔弹 40–72 km，GMLRS火箭弹 92–150 km</p>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 font-medium">圆概率误差 (CEP) 精度革命</div>
+        <div class="text-2xl font-bold text-emerald-400 mt-1">267 m → 1 m</div>
+        <p class="text-xs text-slate-400 mt-1">传统无制导最大射程 CEP 139–267 m；PGK引信缩至 &lt;30 m；神剑/激光制导达 1–4 m</p>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 font-medium">火炮平台采购单价区间</div>
+        <div class="text-2xl font-bold text-amber-400 mt-1">$2.0M – $18.5M</div>
+        <p class="text-xs text-slate-400 mt-1">M777牵引炮约 $203万–$374万；卡车炮/K9约 $310万–$450万；重型履带PzH 2000约 €1,700万</p>
+      </div>
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-slate-400 font-medium">单发弹药成本与效费比</div>
+        <div class="text-2xl font-bold text-rose-400 mt-1">$820 – $168,000</div>
+        <p class="text-xs text-slate-400 mt-1">152/155mm常规弹 $820–$3,300；神剑 $6.8万–$11.3万（1发可替代10–50发普通弹）</p>
+      </div>
+    </section>
+
+    <!-- TAB 1: CHARTS VIEW -->
+    <section id="viewCharts" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 1: Platform Range vs Price -->
+        <div class="glass-card rounded-xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">主流火炮平台：常规射程 vs. 增程射程 vs. 单价</h2>
+              <p class="text-xs text-slate-400">对比不同底盘（牵引、轮式卡车、履带式、火箭炮）射程覆盖与平台造价</p>
+            </div>
+            <select id="platformSortSelect" class="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-2.5 py-1.5">
+              <option value="range">按最大增程射程排序</option>
+              <option value="cost">按平台单价从高到低</option>
+              <option value="rof">按最大射速排序</option>
+            </select>
+          </div>
+          <div class="relative h-80">
+            <canvas id="platformChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Munition CEP vs Cost vs Range -->
+        <div class="glass-card rounded-xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">主力炮弹：单发造价 vs. 命中精度 (CEP) 与射程</h2>
+              <p class="text-xs text-slate-400">气泡大小代表有效射程 (km)；X轴为单发造价 (USD)，Y轴为圆概率误差 CEP (m，越小越准)</p>
+            </div>
+            <button id="toggleScaleBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-sky-400 font-medium rounded-lg px-3 py-1.5 transition">
+              当前：对数价格轴 (切换线性)
+            </button>
+          </div>
+          <div class="relative h-80">
+            <canvas id="munitionBubbleChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart 3 & Cost-Effectiveness Calculator -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="glass-card rounded-xl p-5 lg:col-span-2">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">弹药毁伤指标：装药重量 (kg) 与致死破片半径 (m) 对比</h2>
+            <p class="text-xs text-slate-400">对比高爆破片榴弹、滑翔制导炮弹、攻顶末敏弹与227毫米制导火箭弹的战斗部装药及有效杀伤半径</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="lethalityChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Tactical Insights Box -->
+        <div class="glass-card rounded-xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white mb-3">核心战术规律与经济学权衡</h2>
+            <ul class="space-y-3 text-xs text-slate-300 leading-relaxed">
+              <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-4 border-sky-400">
+                <span class="font-semibold text-white block">1. “卡车炮”高性价比崛起</span>
+                法国 <a href="https://en.wikipedia.org/wiki/CAESAR_self-propelled_howitzer" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">CAESAR</a> 与中国 <a href="https://en.wikipedia.org/wiki/PCL-181" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">PCL-181</a> 拥有与重型履带炮相同的52倍径身管（40–55 km射程），但造价仅为 <a href="https://en.wikipedia.org/wiki/Panzerhaubitze_2000" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">PzH 2000</a> 的 1/4，且具备极快“打了就跑”公路机动能力。
+              </li>
+              <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-4 border-emerald-400">
+                <span class="font-semibold text-white block">2. 简易制导引信 (PGK) 的折中方案</span>
+                <a href="https://en.wikipedia.org/wiki/M982_Excalibur" target="_blank" rel="noopener noreferrer" class="text-emerald-400 underline">M982神剑</a> 单价高达 $6.8万–$11.28万；而美军 <a href="https://en.wikipedia.org/wiki/M1156_precision_guidance_kit" target="_blank" rel="noopener noreferrer" class="text-emerald-400 underline">M1156 PGK</a> 制导引信单价低于 $1万–$1.35万，旋入普通M795榴弹即可将 CEP 从 139–267 m 压缩至 &lt;30 m（实测中位数 &lt;10 m）。
+              </li>
+              <li class="p-2.5 rounded-lg bg-slate-800/70 border-l-4 border-amber-400">
+                <span class="font-semibold text-white block">3. 电子战对抗与多模制导</span>
+                纯GPS制导炮弹在强电磁干扰下命中率显著下降，促使俄军扩产 <a href="https://en.wikipedia.org/wiki/Krasnopol_(weapon_system)" target="_blank" rel="noopener noreferrer" class="text-amber-400 underline">2K25红土地</a> 激光制导炮弹，欧美则发展抗干扰GPS（M1156E5）与激光/红外多模导引头（Excalibur S / BONUS）。
+              </li>
+            </ul>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-700/70 flex items-center justify-between text-xs text-slate-400">
+            <span>点击上方“🎯 精度(CEP)与毁伤模拟”体验靶场仿真</span>
+            <button id="jumpToSimBtn" class="text-sky-400 hover:text-sky-300 font-semibold">立即模拟 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE CEP & LETHALITY SIMULATOR -->
+    <section id="viewSim" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Controls Panel -->
+        <div class="glass-card rounded-xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white">靶场弹道散布与毁伤半径仿真器</h2>
+            <p class="text-xs text-slate-400 mt-0.5">直观对比不同弹药在最大有效射程处的圆概率误差 (CEP)、单发致死半径与摧毁目标总账单</p>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="simMunitionSelect" class="block text-xs font-medium text-slate-300 mb-1">选择发射弹药类型</label>
+              <select id="simMunitionSelect" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
+                <option value="m107">155mm M107 传统高爆弹 (CEP ~180m | $1,500)</option>
+                <option value="m795">155mm M795 标准高爆弹 (CEP 139m | $3,000)</option>
+                <option value="of25">152mm 3OF25 俄制高爆榴弹 (CEP ~160m | $1,300)</option>
+                <option value="pgk">155mm M795 + M1156 PGK引信 (CEP 20m | $13,000)</option>
+                <option value="bonus">155mm BONUS 双子末敏攻顶弹 (扫描半径100m | $45,000)</option>
+                <option value="krasnopol">152mm 2K25 红土地激光制导炮弹 (CEP 2m | $40,000)</option>
+                <option value="excalibur" selected>155mm M982A1 神剑GPS制导炮弹 (CEP 4m | $100,000)</option>
+                <option value="gmlrs">227mm M31 GMLRS 海马斯制导火箭弹 (CEP 3m | $168,000)</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-300 mb-1">
+                <label for="simSalvoRange">齐射/连续射击发数</label>
+                <span id="simSalvoLabel" class="text-sky-400 font-bold">5 发</span>
+              </div>
+              <input id="simSalvoRange" type="range" min="1" max="30" value="5" class="w-full accent-sky-500 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-500 mt-0.5">
+                <span>1发 (单发点射)</span>
+                <span>10发 (连齐射)</span>
+                <span>30发 (营级覆盖)</span>
+              </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+              <button id="fireSimBtn" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-semibold py-2 px-4 rounded-lg text-sm transition shadow">
+                🔥 发射并计算落点
+              </button>
+              <button id="resetSimBtn" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium py-2 px-3.5 rounded-lg text-sm transition">
+                重置
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Munition Live Telemetry -->
+          <div id="simStatsBox" class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-700 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">当前弹药：</span>
+              <span id="statName" class="font-semibold text-white">155mm M982A1 神剑</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">圆概率误差 (CEP)：</span>
+              <span id="statCep" class="font-semibold text-emerald-400">4 m</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">致死破片/作用半径：</span>
+              <span id="statRadius" class="font-semibold text-rose-400">35 m</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">本次射击总发数：</span>
+              <span id="statCount" class="font-semibold text-sky-400">5 发</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">目标中心有效覆盖发数：</span>
+              <span id="statHits" class="font-semibold text-amber-400">5 / 5 发 (100%)</span>
+            </div>
+            <div class="pt-2 border-t border-slate-800 flex justify-between text-sm">
+              <span class="text-slate-300 font-medium">本次射击弹药总成本：</span>
+              <span id="statTotalCost" class="font-bold text-amber-400">$500,000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Canvas Display -->
+        <div class="glass-card rounded-xl p-5 lg:col-span-2 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">靶场俯视态势图 (视野范围：600m × 600m，中心为敌方工事目标)</h3>
+              <p class="text-xs text-slate-400">黄色虚线圆 = CEP (50%炮弹落入该圆)；红色半透明圆 = 每发炮弹的致死破片杀伤半径</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> CEP圆</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500/60 inline-block"></span> 致死半径</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> 弹着点</span>
+            </div>
+          </div>
+          <div class="relative w-full h-96 bg-slate-950 rounded-lg border border-slate-800 overflow-hidden flex-1">
+            <canvas id="simCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PLATFORMS TABLE VIEW -->
+    <section id="viewPlatforms" class="hidden space-y-4">
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">现代战争主力火炮发射平台对比列表</h2>
+            <p class="text-xs text-slate-400">涵盖牵引式榴弹炮、轮式卡车炮、履带式自行加榴炮与高机动远程火箭炮，点击列标题可排序</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="platformFilterType" class="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-1.5">
+              <option value="all">全部底盘类型 (9型)</option>
+              <option value="牵引式榴弹炮">牵引式榴弹炮</option>
+              <option value="轮式自行卡车炮">轮式自行卡车炮</option>
+              <option value="履带式自行榴弹炮">履带式自行榴弹炮</option>
+              <option value="轮式多管火箭炮">轮式多管火箭炮</option>
+            </select>
+            <input id="platformSearchInput" type="text" placeholder="搜索型号/国家/口径..." class="bg-slate-800 border border-slate-700 text-xs text-white rounded-lg px-3 py-1.5 w-48" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-300 bg-slate-800/60">
+                <th class="py-3 px-3 font-semibold">型号与国别</th>
+                <th class="py-3 px-3 font-semibold">类型与口径</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-platform="stdRange">常规弹射程 ↕</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-platform="maxRange">增程/制导射程 ↕</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-platform="rof">最大射速 ↕</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-platform="unitCost">单门造价 (USD) ↕</th>
+                <th class="py-3 px-3 font-semibold">战斗全重与战术特点</th>
+                <th class="py-3 px-3 font-semibold">来源</th>
+              </tr>
+            </thead>
+            <tbody id="platformTableBody" class="divide-y divide-slate-800 text-slate-200">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MUNITIONS TABLE VIEW -->
+    <section id="viewShells" class="hidden space-y-4">
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">现代战争主流火炮弹药与制导火箭弹对比列表</h2>
+            <p class="text-xs text-slate-400">涵盖无制导高爆弹、GPS制导引信改装弹、激光半主动制导炮弹、末敏攻顶弹与远程制导火箭弹</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="shellFilterType" class="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-1.5">
+              <option value="all">全部制导/毁伤类别 (8型)</option>
+              <option value="无制导高爆弹">无制导高爆弹</option>
+              <option value="GPS修正引信弹">GPS修正引信弹</option>
+              <option value="激光半主动制导">激光半主动制导</option>
+              <option value="智能攻顶末敏弹">智能攻顶末敏弹</option>
+              <option value="GPS/惯导滑翔制导">GPS/惯导滑翔制导</option>
+              <option value="GPS/惯导制导火箭弹">GPS/惯导制导火箭弹</option>
+            </select>
+            <input id="shellSearchInput" type="text" placeholder="搜索炮弹型号/制导方式..." class="bg-slate-800 border border-slate-700 text-xs text-white rounded-lg px-3 py-1.5 w-48" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-300 bg-slate-800/60">
+                <th class="py-3 px-3 font-semibold">弹药型号与口径</th>
+                <th class="py-3 px-3 font-semibold">类别与制导体制</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-shell="maxRange">有效射程 ↕</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-shell="cep">精度 CEP (m) ↕</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-shell="cost">单发价格 (USD) ↕</th>
+                <th class="py-3 px-3 font-semibold cursor-pointer hover:text-sky-400" data-sort-shell="explosiveKg">战斗部装药 ↕</th>
+                <th class="py-3 px-3 font-semibold">毁伤能力与作战定位</th>
+                <th class="py-3 px-3 font-semibold">来源</th>
+              </tr>
+            </thead>
+            <tbody id="shellTableBody" class="divide-y divide-slate-800 text-slate-200">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // 1. Verified Dataset: Artillery Platforms
+    const platformsData = [
+      {
+        id: 'm777',
+        name: 'M777A2 超轻型榴弹炮',
+        country: '英国 / 美国',
+        type: '牵引式榴弹炮',
+        caliber: '155mm (L/39倍径)',
+        stdRange: 23.5,
+        stdRangeText: '21 – 23.5 km (M107/M795)',
+        maxRange: 40,
+        maxRangeText: '30 km (底排) / 40 km (神剑)',
+        rof: 4,
+        rofText: '正常 2–4 发/分 (峰值 8 发/分)',
+        unitCost: 2.88,
+        unitCostText: '$202.5万 – $373.8万',
+        weightText: '4.2 吨 | 钛合金减重，可由CH-47直升机吊运，数字化火控高但缺乏装甲防护与自走能力',
+        sourceTitle: 'Wikipedia: M777',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M777_howitzer'
+      },
+      {
+        id: 'caesar',
+        name: 'CAESAR (凯撒) 车载榴弹炮',
+        country: '法国',
+        type: '轮式自行卡车炮',
+        caliber: '155mm (L/52倍径)',
+        stdRange: 40,
+        stdRangeText: '40 – 42 km (ERFB底排弹)',
+        maxRange: 55,
+        maxRangeText: '46 km (神剑) / 55 km (火箭增程)',
+        rof: 6,
+        rofText: '6 发/分 (进出阵地约60s/40s)',
+        unitCost: 3.8,
+        unitCostText: '$300万 – $450万',
+        weightText: '17.7–30.2 吨 | 6×6或8×8高机动卡车底盘，公路时速100 km/h，主打“快打快撤”高性价比远程火力',
+        sourceTitle: 'Wikipedia: CAESAR',
+        sourceUrl: 'https://en.wikipedia.org/wiki/CAESAR_self-propelled_howitzer'
+      },
+      {
+        id: 'pcl181',
+        name: 'PCL-181 (外贸SH-15) 车载加榴炮',
+        country: '中国',
+        type: '轮式自行卡车炮',
+        caliber: '155mm (L/52倍径)',
+        stdRange: 40,
+        stdRangeText: '20 – 40 km (常规/底排弹)',
+        maxRange: 72,
+        maxRangeText: '50–53 km (火箭增程) / 72 km (超远程弹)',
+        rof: 6,
+        rofText: '4 – 6 发/分 (半自动输弹)',
+        unitCost: 3.5,
+        unitCostText: '约 $300万 – $400万级',
+        weightText: '25 吨 | 6×6液气悬挂底盘，可由运-9运输机空运，一键自动调炮，兼容激光与卫星制导炮弹',
+        sourceTitle: 'Wikipedia: PCL-181',
+        sourceUrl: 'https://en.wikipedia.org/wiki/PCL-181'
+      },
+      {
+        id: 'k9',
+        name: 'K9 / K9A1 “雷霆” 自行榴弹炮',
+        country: '韩国',
+        type: '履带式自行榴弹炮',
+        caliber: '155mm (L/52倍径)',
+        stdRange: 41,
+        stdRangeText: '18 km (M107) / 41 km (K307底排)',
+        maxRange: 54,
+        maxRangeText: '50 km (神剑) / 54 km (K315增程弹)',
+        rof: 8,
+        rofText: '6 – 8 发/分 (爆发 3发/15秒)',
+        unitCost: 3.5,
+        unitCostText: '约 $310万 – $400万 (韩军采购40亿韩元)',
+        weightText: '47–48.5 吨 | 1000马力液气悬挂，占据全球2000年后履带自行火炮出口市场逾50%份额',
+        sourceTitle: 'Wikipedia: K9 Thunder',
+        sourceUrl: 'https://en.wikipedia.org/wiki/K9_Thunder'
+      },
+      {
+        id: 'm109a7',
+        name: 'M109A7 “帕拉丁” 自行榴弹炮',
+        country: '美国',
+        type: '履带式自行榴弹炮',
+        caliber: '155mm (L/39倍径)',
+        stdRange: 22,
+        stdRangeText: '21 – 22 km (M107/M795)',
+        maxRange: 40,
+        maxRangeText: '30 km (RAP) / 40 km (XM1113/神剑)',
+        rof: 4,
+        rofText: '最大 4 发/分 (持续 1 发/分)',
+        unitCost: 14.4,
+        unitCostText: '约 $1,440万 (含配套弹药车组)',
+        weightText: '38 吨 | 与布雷德利步战车通用底盘动力与600V电力驱动，美军装甲旅核心伴随曲射火力',
+        sourceTitle: 'Wikipedia: M109',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M109_howitzer'
+      },
+      {
+        id: 'pzh2000',
+        name: 'PzH 2000 履带式自行榴弹炮',
+        country: '德国',
+        type: '履带式自行榴弹炮',
+        caliber: '155mm (L/52倍径)',
+        stdRange: 40,
+        stdRangeText: '30–36 km (DM121) / 40–47 km (底排)',
+        maxRange: 67,
+        maxRangeText: '54 – 67 km (M2005 V-LAP增程弹)',
+        rof: 10,
+        rofText: '10 发/分 (爆发 3发/9秒，5发同着)',
+        unitCost: 18.5,
+        unitCostText: '约 €1,700万 ($1,800万–$2,000万)',
+        weightText: '55.8 吨 | 全自动装弹机与重型装甲（防14.5mm及攻顶子弹药），射速与单炮弹幕密度极高但维护复杂',
+        sourceTitle: 'Wikipedia: PzH 2000',
+        sourceUrl: 'https://en.wikipedia.org/wiki/Panzerhaubitze_2000'
+      },
+      {
+        id: 'plz05',
+        name: 'PLZ-05 履带式自行加榴炮',
+        country: '中国',
+        type: '履带式自行榴弹炮',
+        caliber: '155mm (L/52倍径)',
+        stdRange: 39,
+        stdRangeText: '39 – 40 km (ERFB-BB底排弹)',
+        maxRange: 60,
+        maxRangeText: '50 km (底排火箭复合) / 60+ km (WS-35B)',
+        rof: 10,
+        rofText: '8 – 10 发/分 (爆发 4发/15秒)',
+        unitCost: 6.0,
+        unitCostText: '未公开 (重型全自动装填履带平台)',
+        weightText: '35–45 吨 | 配备全自动输弹机与数字化综合火控，重型合成旅主力压制火炮',
+        sourceTitle: 'Wikipedia: PLZ-05',
+        sourceUrl: 'https://en.wikipedia.org/wiki/PLZ-05'
+      },
+      {
+        id: 'msta',
+        name: '2S19 Msta-S (姆斯塔-S) 自行榴弹炮',
+        country: '俄罗斯',
+        type: '履带式自行榴弹炮',
+        caliber: '152.4mm (L/47倍径)',
+        stdRange: 24.7,
+        stdRangeText: '24.7 km (标准弹) / 29 km (底排)',
+        maxRange: 36,
+        maxRangeText: '36 km (火箭增程) / 43 km (红土地-D)',
+        rof: 8,
+        rofText: '6 – 8 发/分 (2S19M2达 10 发/分)',
+        unitCost: 3.2,
+        unitCostText: '约 $300万级',
+        weightText: '42 吨 | 结合T-80行走机构与T-72柴油机，俄军师/旅级主力152毫米履带火炮，广泛发射3OF25与红土地',
+        sourceTitle: 'Wikipedia: 2S19 Msta-S',
+        sourceUrl: 'https://en.wikipedia.org/wiki/2S19_Msta-S'
+      },
+      {
+        id: 'himars',
+        name: 'M142 HIMARS “海马斯” 火箭炮',
+        country: '美国',
+        type: '轮式多管火箭炮',
+        caliber: '227mm (6联装) / 610mm',
+        stdRange: 84,
+        stdRangeText: '15 – 92 km (M30/M31 GMLRS)',
+        maxRange: 150,
+        maxRangeText: '150 km (ER GMLRS) / 300 km (ATACMS)',
+        rof: 6,
+        rofText: '6 发/齐射 (整箱吊装模块化快速换弹)',
+        unitCost: 4.9,
+        unitCostText: '美军 $490万 (FY24) / 外贸配套 $1,900万',
+        weightText: '16.25 吨 | C-130可空运，专司战区纵深指挥所、防空阵地、弹药库与集结地域的精确外科手术打击',
+        sourceTitle: 'Wikipedia: M142 HIMARS',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M142_HIMARS'
+      }
+    ];
+
+    // 2. Verified Dataset: Munitions & Shells
+    const shellsData = [
+      {
+        id: 'm107',
+        name: '155mm M107 传统高爆榴弹',
+        category: '无制导高爆弹',
+        guidance: '无制导 (常规惯性弹道)',
+        maxRange: 18.1,
+        rangeText: '14.6 – 24 km (视倍径与装药)',
+        cep: 180,
+        cepText: '约 150 – 267 m (最大射程处)',
+        cost: 1500,
+        costText: '$500–$1,500 (历史) / €2,500 (乌产现价)',
+        explosiveKg: 6.86,
+        explosiveText: '6.86 kg TNT/B炸药 (全弹43.2 kg)',
+        lethalRadius: 35,
+        lethalityText: '产生约1,950枚破片，致死半径约30–40m；气动外形较老、装药比15.8%，用于低成本火力压制与训练',
+        sourceTitle: 'Wikipedia: M107',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M107_projectile'
+      },
+      {
+        id: 'm795',
+        name: '155mm M795 标准高爆弹 (及L15/底排型)',
+        category: '无制导高爆弹',
+        guidance: '无制导 (全膛/底排增程)',
+        maxRange: 28.5,
+        rangeText: '22.5 km (全膛) / 28.5–40 km (底排)',
+        cep: 139,
+        cepText: '139 m (39倍径最大射程) – 267 m',
+        cost: 3000,
+        costText: '$820 (FY22美军) / $3,000–€8,000 (近期合同)',
+        explosiveKg: 10.8,
+        explosiveText: '10.8 kg TNT或IMX-101 (全弹46.7 kg)',
+        lethalRadius: 50,
+        lethalityText: 'HF1高破片钢壳体，毁伤力较M107提升30%，致死半径约50m，伤亡半径约150–200m，北约消耗量最大主力弹',
+        sourceTitle: 'Wikipedia: M795',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M795_projectile'
+      },
+      {
+        id: 'of25',
+        name: '152mm 3OF25 / 姆斯塔标准与远程榴弹',
+        category: '无制导高爆弹',
+        guidance: '无制导 (常规/远程发射药)',
+        maxRange: 29,
+        rangeText: '24.7 km (全装药) / 29 km (远程底排)',
+        cep: 160,
+        cepText: '约 150 – 250 m (最大射程处)',
+        cost: 1300,
+        costText: '$1,250–$1,300 (常规) / $1,550 (远程装药)',
+        explosiveKg: 6.8,
+        explosiveText: '约 6.5–7.8 kg A-IX-2/TNT高爆装药',
+        lethalRadius: 45,
+        lethalityText: '俄军年采购量超百万发的主力高爆破片弹，单发采购价仅约9.4万–12.4万卢布，依托密集弹幕覆盖阵地',
+        sourceTitle: 'Militarnyi (2026)',
+        sourceUrl: 'https://militarnyi.com/en/news/how-much-do-domestically-produced-155-mm-shells-cost-ukrainian-armor-reveals-the-prices/'
+      },
+      {
+        id: 'pgk',
+        name: '155mm M795 + M1156 PGK 精确制导引信',
+        category: 'GPS修正引信弹',
+        guidance: 'GPS制导 + 固定鸭翼气动修正引信',
+        maxRange: 30,
+        rangeText: '22.5 – 40 km (匹配M795/M549A1/DM111)',
+        cep: 20,
+        cepText: '指标 < 30–50 m (实测中位误差 < 10 m)',
+        cost: 13000,
+        costText: '引信 <$10,000–$13,541 (整发约$1.3万)',
+        explosiveKg: 10.8,
+        explosiveText: '10.8 kg TNT/IMX-101 (保留原弹头装药)',
+        lethalRadius: 50,
+        lethalityText: '旋入普通榴弹引信孔即可将其变为准精确弹药，自带发电机与150m偏航拒爆安全机制，兼具50m大杀伤半径',
+        sourceTitle: 'Wikipedia: M1156 PGK',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M1156_precision_guidance_kit'
+      },
+      {
+        id: 'krasnopol',
+        name: '152/155mm 2K25 “红土地” (Krasnopol/M2)',
+        category: '激光半主动制导',
+        guidance: '惯性初制导 + 末端半主动激光照射制导',
+        maxRange: 25,
+        rangeText: '20–25 km (基本/M2型) / 43 km (D型)',
+        cep: 2,
+        cepText: '约 1 – 2 m (单发直接命中点目标)',
+        cost: 40000,
+        costText: '约 $40,000 / 发',
+        explosiveKg: 11.0,
+        explosiveText: '6.5 kg (原版) – 11.0 kg (M/155M型)',
+        lethalRadius: 30,
+        lethalityText: '配合无人机或前观激光照射器攻顶打击，可命中最高36 km/h移动坦克、自行火炮与坚固火力点，不受GPS干扰但受低云浓烟限制',
+        sourceTitle: 'Wikipedia: Krasnopol',
+        sourceUrl: 'https://en.wikipedia.org/wiki/Krasnopol_(weapon_system)'
+      },
+      {
+        id: 'bonus',
+        name: '155mm Bofors/Nexter BONUS 末敏弹',
+        category: '智能攻顶末敏弹',
+        guidance: '多频红外传感器 + 激光雷达(LiDAR)自主寻的',
+        maxRange: 35,
+        rangeText: '27 km (39倍径) / 35 km (52倍径)',
+        cep: 1.5,
+        cepText: '子弹药扫描直径 ~200m 内自主锁定顶甲',
+        cost: 45000,
+        costText: '约 $35,000 – $60,000 / 发',
+        explosiveKg: 6.0,
+        explosiveText: '2枚智能攻顶子弹药 (爆炸成型穿甲弹EFP)',
+        lethalRadius: 100,
+        lethalityText: '发射后完全自主（发射后不管），2枚子母弹以900 rpm自旋扫描3.2万㎡区域，用EFP高速射流击穿坦克与自行火炮薄弱顶甲',
+        sourceTitle: 'Wikipedia: BONUS',
+        sourceUrl: 'https://en.wikipedia.org/wiki/Bofors/Nexter_Bonus'
+      },
+      {
+        id: 'excalibur',
+        name: '155mm M982 / M982A1 “神剑” (Excalibur)',
+        category: 'GPS/惯导滑翔制导',
+        guidance: 'GPS + 惯性导航 (Excalibur S增加激光寻的)',
+        maxRange: 50,
+        rangeText: '40 km (39倍径) / 50 km (52倍径) / 70 km (58倍径)',
+        cep: 4,
+        cepText: '1.6 – 4 m (K9实测点起爆 < 1 m)',
+        cost: 100000,
+        costText: '$68,000 (批量) – $112,800 (FY21预算)',
+        explosiveKg: 5.4,
+        explosiveText: '5.4 kg PBXN-9 高爆/穿透战斗部 (全弹48 kg)',
+        lethalRadius: 35,
+        lethalityText: '折叠滑翔翼大幅增程，支持空爆/触发/延时侵彻，可在距友军75–150m处近距支援，1发可达成10–50发普通弹的点目标摧毁效果',
+        sourceTitle: 'Wikipedia: M982 Excalibur',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M982_Excalibur'
+      },
+      {
+        id: 'gmlrs',
+        name: '227mm M31 / M30A1 GMLRS 制导火箭弹',
+        category: 'GPS/惯导制导火箭弹',
+        guidance: 'GPS + 惯性导航复合制导',
+        maxRange: 92,
+        rangeText: '15 – 92 km (ER增程型达 150 km)',
+        cep: 3,
+        cepText: '约 1 – 5 m',
+        cost: 168000,
+        costText: '$168,000 (美军FY23) / $434,000 (外贸ER型)',
+        explosiveKg: 23.0,
+        explosiveText: '91 kg战斗部 (含23 kg PBX-109或18.2万枚钨球)',
+        lethalRadius: 75,
+        lethalityText: 'M31单室侵彻高爆弹用于摧毁坚固指挥所与桥梁；M30A1空爆抛洒18.2万枚预制钨球，单发或齐射可瞬间清空大片露天车队与阵地',
+        sourceTitle: 'Wikipedia: M142 HIMARS',
+        sourceUrl: 'https://en.wikipedia.org/wiki/M142_HIMARS'
+      }
+    ];
+
+    // 3. Chart.js Instances & Initialization
+    let platformChartInstance = null;
+    let munitionBubbleChartInstance = null;
+    let lethalityChartInstance = null;
+    let isLogScale = true;
+
+    function initCharts() {
+      renderPlatformChart('range');
+      renderMunitionBubbleChart();
+      renderLethalityChart();
+    }
+
+    function renderPlatformChart(sortBy) {
+      const ctx = document.getElementById('platformChart').getContext('2d');
+      const sorted = [...platformsData].sort((a, b) => {
+        if (sortBy === 'cost') return b.unitCost - a.unitCost;
+        if (sortBy === 'rof') return b.rof - a.rof;
+        return b.maxRange - a.maxRange;
+      });
+
+      if (platformChartInstance) {
+        platformChartInstance.destroy();
+      }
+
+      platformChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: sorted.map(p => p.name.split(' ')[0] + ' (' + p.country.split(' ')[0] + ')'),
+          datasets: [
+            {
+              label: '常规/底排射程 (km)',
+              data: sorted.map(p => p.stdRange),
+              backgroundColor: 'rgba(56, 189, 248, 0.75)',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 4
+            },
+            {
+              label: '增程/制导最大射程 (km)',
+              data: sorted.map(p => p.maxRange),
+              backgroundColor: 'rgba(59, 130, 246, 0.85)',
+              borderColor: '#60a5fa',
+              borderWidth: 1,
+              borderRadius: 4
+            },
+            {
+              label: '平台参考单价 (百万美元 $M)',
+              data: sorted.map(p => p.unitCost),
+              backgroundColor: 'rgba(251, 191, 36, 0.85)',
+              borderColor: '#fbbf24',
+              borderWidth: 1,
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                afterBody: function(context) {
+                  const item = sorted[context[0].dataIndex];
+                  return [
+                    '底盘类型: ' + item.type,
+                    '最大射速: ' + item.rofText,
+                    '造价详情: ' + item.unitCostText
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            },
+            y: {
+              ticks: { color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              title: { display: true, text: '射程 (km) / 单价 ($M)', color: '#94a3b8', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderMunitionBubbleChart() {
+      const ctx = document.getElementById('munitionBubbleChart').getContext('2d');
+      if (munitionBubbleChartInstance) {
+        munitionBubbleChartInstance.destroy();
+      }
+
+      const palette = [
+        '#94a3b8', '#38bdf8', '#fb923c', '#34d399', '#a78bfa', '#f472b6', '#fbbf24', '#f87171'
+      ];
+
+      munitionBubbleChartInstance = new Chart(ctx, {
+        type: 'bubble',
+        data: {
+          datasets: shellsData.map((s, idx) => ({
+            label: s.name.replace('155mm ', '').replace('152mm ', '').replace('227mm ', ''),
+            data: [{
+              x: s.cost,
+              y: s.cep,
+              r: Math.max(6, Math.min(22, s.maxRange / 4.2))
+            }],
+            backgroundColor: palette[idx % palette.length] + 'CC',
+            borderColor: palette[idx % palette.length],
+            borderWidth: 2
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const s = shellsData[context.datasetIndex];
+                  return [
+                    s.name,
+                    '单发价格: ' + s.costText,
+                    '命中精度 (CEP): ' + s.cepText,
+                    '有效射程: ' + s.rangeText,
+                    '战斗部装药: ' + s.explosiveText
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: isLogScale ? 'logarithmic' : 'linear',
+              min: isLogScale ? 800 : 0,
+              max: 220000,
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 10 },
+                callback: function(value) {
+                  if (value >= 1000) return '$' + (value / 1000) + 'k';
+                  return '$' + value;
+                }
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              title: { display: true, text: '单发参考价格 (美元 USD)', color: '#94a3b8', font: { size: 11 } }
+            },
+            y: {
+              ticks: { color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              title: { display: true, text: '圆概率误差 CEP (米，越低越精准)', color: '#94a3b8', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderLethalityChart() {
+      const ctx = document.getElementById('lethalityChart').getContext('2d');
+      if (lethalityChartInstance) {
+        lethalityChartInstance.destroy();
+      }
+
+      lethalityChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: shellsData.map(s => s.name.split(' ')[1] + ' (' + s.name.split(' ')[0] + ')'),
+          datasets: [
+            {
+              label: '战斗部高爆装药重量 (kg)',
+              data: shellsData.map(s => s.explosiveKg),
+              backgroundColor: 'rgba(251, 146, 60, 0.85)',
+              borderColor: '#fb923c',
+              borderWidth: 1,
+              borderRadius: 4
+            },
+            {
+              label: '致死破片半径 / 末敏扫描半径 (m)',
+              data: shellsData.map(s => s.lethalRadius),
+              backgroundColor: 'rgba(244, 63, 94, 0.75)',
+              borderColor: '#f43f5e',
+              borderWidth: 1,
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                afterBody: function(context) {
+                  const s = shellsData[context[0].dataIndex];
+                  return ['毁伤机制: ' + s.lethalityText.slice(0, 48) + '...'];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            },
+            y: {
+              ticks: { color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              title: { display: true, text: '装药质量 (kg) / 作用半径 (m)', color: '#94a3b8', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // 4. Populate & Sort Tables
+    let platformSortState = { key: 'maxRange', asc: false };
+    let shellSortState = { key: 'cost', asc: true };
+
+    function renderPlatformsTable() {
+      const filterType = document.getElementById('platformFilterType').value;
+      const query = document.getElementById('platformSearchInput').value.trim().toLowerCase();
+
+      const filtered = platformsData.filter(p => {
+        const matchType = filterType === 'all' || p.type === filterType;
+        const matchQuery = !query ||
+          p.name.toLowerCase().includes(query) ||
+          p.country.toLowerCase().includes(query) ||
+          p.caliber.toLowerCase().includes(query) ||
+          p.weightText.toLowerCase().includes(query);
+        return matchType && matchQuery;
+      }).sort((a, b) => {
+        const k = platformSortState.key;
+        return platformSortState.asc ? (a[k] - b[k]) : (b[k] - a[k]);
+      });
+
+      const tbody = document.getElementById('platformTableBody');
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-3 px-3">
+            <div class="font-semibold text-white">${p.name}</div>
+            <div class="text-xs text-slate-400">${p.country}</div>
+          </td>
+          <td class="py-3 px-3">
+            <span class="inline-block px-2 py-0.5 rounded bg-slate-800 text-sky-400 text-xs font-medium">${p.type}</span>
+            <div class="text-xs text-slate-400 mt-0.5">${p.caliber}</div>
+          </td>
+          <td class="py-3 px-3 text-slate-200">${p.stdRangeText}</td>
+          <td class="py-3 px-3 font-semibold text-sky-400">${p.maxRangeText}</td>
+          <td class="py-3 px-3 text-emerald-400">${p.rofText}</td>
+          <td class="py-3 px-3 font-semibold text-amber-400">${p.unitCostText}</td>
+          <td class="py-3 px-3 text-xs text-slate-300 max-w-xs leading-relaxed">${p.weightText}</td>
+          <td class="py-3 px-3">
+            <a href="${p.sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 underline text-xs whitespace-nowrap">${p.sourceTitle}</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderShellsTable() {
+      const filterType = document.getElementById('shellFilterType').value;
+      const query = document.getElementById('shellSearchInput').value.trim().toLowerCase();
+
+      const filtered = shellsData.filter(s => {
+        const matchType = filterType === 'all' || s.category === filterType;
+        const matchQuery = !query ||
+          s.name.toLowerCase().includes(query) ||
+          s.guidance.toLowerCase().includes(query) ||
+          s.lethalityText.toLowerCase().includes(query);
+        return matchType && matchQuery;
+      }).sort((a, b) => {
+        const k = shellSortState.key;
+        return shellSortState.asc ? (a[k] - b[k]) : (b[k] - a[k]);
+      });
+
+      const tbody = document.getElementById('shellTableBody');
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-3 px-3 font-semibold text-white">${s.name}</td>
+          <td class="py-3 px-3">
+            <span class="inline-block px-2 py-0.5 rounded bg-slate-800 text-emerald-400 text-xs font-medium">${s.category}</span>
+            <div class="text-xs text-slate-400 mt-0.5">${s.guidance}</div>
+          </td>
+          <td class="py-3 px-3 text-sky-400 font-medium">${s.rangeText}</td>
+          <td class="py-3 px-3 font-semibold text-emerald-400">${s.cepText}</td>
+          <td class="py-3 px-3 font-semibold text-amber-400">${s.costText}</td>
+          <td class="py-3 px-3 text-slate-200">${s.explosiveText}</td>
+          <td class="py-3 px-3 text-xs text-slate-300 max-w-sm leading-relaxed">${s.lethalityText}</td>
+          <td class="py-3 px-3">
+            <a href="${s.sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 underline text-xs whitespace-nowrap">${s.sourceTitle}</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 5. Interactive Target Range CEP & Lethality Simulator
+    let lastSimPoints = [];
+
+    function generateGaussianPair() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      return [mag * Math.cos(2.0 * Math.PI * v), mag * Math.sin(2.0 * Math.PI * v)];
+    }
+
+    function runSimulation(regeneratePoints = true) {
+      const selectedId = document.getElementById('simMunitionSelect').value;
+      const salvoCount = parseInt(document.getElementById('simSalvoRange').value, 10);
+      document.getElementById('simSalvoLabel').textContent = salvoCount + ' 发';
+
+      const shell = shellsData.find(s => s.id === selectedId) || shellsData[6];
+      // Convert CEP (50% circle radius) to standard deviation sigma: CEP ≈ 1.1774 * sigma
+      const sigma = shell.cep / 1.1774;
+
+      if (regeneratePoints || lastSimPoints.length !== salvoCount) {
+        lastSimPoints = [];
+        for (let i = 0; i < salvoCount; i++) {
+          const [gx, gy] = generateGaussianPair();
+          lastSimPoints.push({
+            dx: gx * sigma, // in meters from target center
+            dy: gy * sigma
+          });
+        }
+      }
+
+      // Calculate hits (target destroyed if impact distance <= lethalRadius)
+      let effectiveHits = 0;
+      lastSimPoints.forEach(pt => {
+        const dist = Math.sqrt(pt.dx * pt.dx + pt.dy * pt.dy);
+        if (dist <= shell.lethalRadius) effectiveHits++;
+      });
+
+      // Update Telemetry UI
+      document.getElementById('statName').textContent = shell.name;
+      document.getElementById('statCep').textContent = shell.cep + ' m';
+      document.getElementById('statRadius').textContent = shell.lethalRadius + ' m';
+      document.getElementById('statCount').textContent = salvoCount + ' 发';
+      const hitPct = Math.round((effectiveHits / salvoCount) * 100);
+      document.getElementById('statHits').textContent = `${effectiveHits} / ${salvoCount} 发 (${hitPct}%)`;
+      document.getElementById('statTotalCost').textContent = '$' + (shell.cost * salvoCount).toLocaleString('en-US');
+
+      drawSimCanvas(shell);
+    }
+
+    function drawSimCanvas(shell) {
+      const canvas = document.getElementById('simCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      const ctx = canvas.getContext('2d');
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      // Field of view: 600m across shortest dimension
+      const minDim = Math.min(canvas.width, canvas.height);
+      const metersPerPixel = 600 / minDim;
+      const pxPerMeter = 1 / metersPerPixel;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw range grid rings (50m, 100m, 200m, 250m)
+      const rings = [50, 100, 200, 250];
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      rings.forEach(rMeters => {
+        const rPx = rMeters * pxPerMeter;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.fillText(rMeters + 'm', cx + rPx + 4, cy - 4);
+      });
+
+      // Crosshairs
+      ctx.beginPath();
+      ctx.moveTo(0, cy);
+      ctx.lineTo(canvas.width, cy);
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, canvas.height);
+      ctx.stroke();
+
+      // Draw CEP Circle (Yellow dashed)
+      const cepPx = Math.max(3, shell.cep * pxPerMeter);
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cepPx, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw Each Impact's Lethal Radius & Point
+      const lethalPx = Math.max(4, shell.lethalRadius * pxPerMeter);
+      lastSimPoints.forEach(pt => {
+        const ix = cx + pt.dx * pxPerMeter;
+        const iy = cy + pt.dy * pxPerMeter;
+
+        // Lethal blast/fragmentation circle
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(ix, iy, lethalPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Impact center dot
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(ix, iy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Draw Target Bunker in Center
+      ctx.fillStyle = '#10b981';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(cx - 6, cy - 6, 12, 12);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 6. Event Listeners & Tab Switching
+    function switchTab(tabName) {
+      const views = {
+        charts: document.getElementById('viewCharts'),
+        sim: document.getElementById('viewSim'),
+        platforms: document.getElementById('viewPlatforms'),
+        shells: document.getElementById('viewShells')
+      };
+      const buttons = {
+        charts: document.getElementById('tabBtnCharts'),
+        sim: document.getElementById('tabBtnSim'),
+        platforms: document.getElementById('tabBtnPlatforms'),
+        shells: document.getElementById('tabBtnShells')
+      };
+
+      Object.keys(views).forEach(k => {
+        if (k === tabName) {
+          views[k].classList.remove('hidden');
+          buttons[k].classList.remove('tab-inactive');
+          buttons[k].classList.add('tab-active');
+        } else {
+          views[k].classList.add('hidden');
+          buttons[k].classList.remove('tab-active');
+          buttons[k].classList.add('tab-inactive');
+        }
+      });
+
+      if (tabName === 'sim') {
+        setTimeout(() => runSimulation(false), 30);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      renderPlatformsTable();
+      renderShellsTable();
+      runSimulation(true);
+
+      // Tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      document.getElementById('jumpToSimBtn').addEventListener('click', () => {
+        switchTab('sim');
+      });
+
+      // Chart controls
+      document.getElementById('platformSortSelect').addEventListener('change', (e) => {
+        renderPlatformChart(e.target.value);
+      });
+
+      document.getElementById('toggleScaleBtn').addEventListener('click', (e) => {
+        isLogScale = !isLogScale;
+        e.target.textContent = isLogScale ? '当前：对数价格轴 (切换线性)' : '当前：线性价格轴 (切换对数)';
+        renderMunitionBubbleChart();
+      });
+
+      // Simulator controls
+      document.getElementById('simMunitionSelect').addEventListener('change', () => runSimulation(true));
+      document.getElementById('simSalvoRange').addEventListener('input', () => runSimulation(true));
+      document.getElementById('fireSimBtn').addEventListener('click', () => runSimulation(true));
+      document.getElementById('resetSimBtn').addEventListener('click', () => {
+        document.getElementById('simMunitionSelect').value = 'excalibur';
+        document.getElementById('simSalvoRange').value = '5';
+        runSimulation(true);
+      });
+
+      // Table filters & sorting
+      document.getElementById('platformFilterType').addEventListener('change', renderPlatformsTable);
+      document.getElementById('platformSearchInput').addEventListener('input', renderPlatformsTable);
+      document.querySelectorAll('[data-sort-platform]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.getAttribute('data-sort-platform');
+          if (platformSortState.key === key) {
+            platformSortState.asc = !platformSortState.asc;
+          } else {
+            platformSortState.key = key;
+            platformSortState.asc = false;
+          }
+          renderPlatformsTable();
+        });
+      });
+
+      document.getElementById('shellFilterType').addEventListener('change', renderShellsTable);
+      document.getElementById('shellSearchInput').addEventListener('input', renderShellsTable);
+      document.querySelectorAll('[data-sort-shell]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.getAttribute('data-sort-shell');
+          if (shellSortState.key === key) {
+            shellSortState.asc = !shellSortState.asc;
+          } else {
+            shellSortState.key = key;
+            shellSortState.asc = true;
+          }
+          renderShellsTable();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        if (!document.getElementById('viewSim').classList.contains('hidden')) {
+          runSimulation(false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
