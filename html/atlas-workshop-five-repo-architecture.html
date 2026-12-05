@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas Workshop 五仓库架构设计思路与代码审计报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Utilitarian · Engineering & Developer Tools · answer-first split hero with single P0 emphasis numeral · verdict -> topology & cross-repo fault lines -> issue distribution -> per-repo deep dive -> P0 matrix -> remediation roadmap -> sources · IBM Plex Sans + Noto Sans SC + IBM Plex Mono · Crisp Gallery White (#FFFFFF) with Cobalt (#1D4ED8 / #1E3A8A) + Crimson (#991B1B) + Amber (#92400E) AAA accents · image radius 0px · emphasis numeral 22 P0 · signature element 5-repo topology & fault-line SVG · inline SVG architecture flow + stacked horizontal bar chart */
+
+:root {
+  --paper: #FFFFFF;
+  --ink: #111827;
+  --ink2: #1F2937;
+  --mute: #4B5563;
+  --hair: #D1D5DB;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --accent-2: #991B1B;
+  --accent-2-text: #7F1D1D;
+  --warn: #92400E;
+  --band-bg: #F4F6F8;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.65;
+  padding: 64px clamp(24px, 8vw, 104px) 96px;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: #F3F4F6;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* Grid System */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.col-12 { grid-column: 1 / -1; }
+.col-8 { grid-column: span 8; }
+.col-7 { grid-column: span 7; }
+.col-6 { grid-column: span 6; }
+.col-5 { grid-column: span 5; }
+.col-4 { grid-column: span 4; }
+.col-3 { grid-column: span 3; }
+
+.measure {
+  max-width: 68ch;
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  align-items: end;
+  padding-bottom: 40px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.hero-main {
+  grid-column: 1 / 9;
+}
+
+.hero-stat {
+  grid-column: 9 / 13;
+  border-left: 1px solid var(--hair);
+  padding-left: 24px;
+}
+
+h1 {
+  margin: 0 0 18px;
+  font-size: clamp(2.25rem, 3.6vw, 3.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.deck {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--ink2);
+  max-width: 64ch;
+}
+
+.big-num {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: clamp(3rem, 4.5vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--accent-2-text);
+  margin: 0 0 8px;
+  white-space: nowrap;
+}
+
+.big-num-caption {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mute);
+}
+
+.hero-verdict {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hair);
+  font-size: 1rem;
+  color: var(--ink2);
+  max-width: 72ch;
+}
+
+/* Sections */
+.sec {
+  margin-top: 68px;
+}
+
+.sec-tight {
+  margin-top: 52px;
+}
+
+h2 {
+  margin: 0 0 20px;
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 1.125rem;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+p {
+  margin: 0 0 16px;
+  font-size: 1rem;
+  color: var(--ink2);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+/* Figures & SVGs */
+figure {
+  margin: 32px 0;
+  padding: 0;
+}
+
+.fig-title {
+  margin: 0 0 14px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+figcaption {
+  margin-top: 10px;
+  font-size: 0.8125rem;
+  color: var(--mute);
+  line-height: 1.5;
+}
+
+svg.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Open Tables (max 3) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 24px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+thead th {
+  font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mute);
+  padding: 10px 12px 10px 0;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+  line-height: 1.5;
+}
+
+tbody tr:last-child td {
+  border-bottom: 1px solid var(--ink);
+}
+
+.num-cell {
+  font-family: "IBM Plex Mono", monospace;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Severity Text Indicators (No boxed badges) */
+.sev-p0 {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 600;
+  color: var(--accent-2-text);
+  white-space: nowrap;
+}
+
+.sev-p1 {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 600;
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.sev-p2 {
+  font-family: "IBM Plex Mono", monospace;
+  font-weight: 600;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+/* Open Strips & Hairline Splits (0 cards) */
+.strip-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 24px;
+}
+
+.strip-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 24px;
+}
+
+.strip-item {
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+}
+
+.strip-item-accent {
+  border-top: 2px solid var(--accent);
+  padding-top: 16px;
+}
+
+.strip-item-danger {
+  border-top: 2px solid var(--accent-2);
+  padding-top: 16px;
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 28px;
+  margin-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.split-left {
+  grid-column: 1 / 5;
+}
+
+.split-right {
+  grid-column: 5 / 13;
+}
+
+/* Full-Bleed Band (max 1) */
+.full-band {
+  margin: 64px calc(-1 * clamp(24px, 8vw, 104px));
+  padding: 52px clamp(24px, 8vw, 104px);
+  background: var(--band-bg);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+/* Lists */
+ul.clean-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.clean-list li {
+  position: relative;
+  padding-left: 16px;
+  margin-bottom: 10px;
+  font-size: 0.9375rem;
+  color: var(--ink2);
+  line-height: 1.55;
+}
+
+ul.clean-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+ul.danger-list li::before {
+  background: var(--accent-2);
+}
+
+ol.source-list {
+  margin: 16px 0 0;
+  padding-left: 22px;
+}
+
+ol.source-list li {
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+  color: var(--ink2);
+}
+
+/* Pull Quote */
+.pull-quote {
+  margin: 56px 0;
+  padding: 20px 0 20px 28px;
+  border-left: 3px solid var(--accent);
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 54ch;
+}
+
+.meta-inline {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8125rem;
+  color: var(--mute);
+  margin-bottom: 10px;
+}
+
+@media (max-width: 900px) {
+  .hero-main, .hero-stat, .split-left, .split-right, .col-8, .col-7, .col-6, .col-5, .col-4, .col-3 {
+    grid-column: 1 / -1;
+  }
+  .hero-stat {
+    border-left: none;
+    border-top: 1px solid var(--hair);
+    padding-left: 0;
+    padding-top: 20px;
+  }
+  .strip-3, .strip-2 {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-main">
+    <h1>极简纯 Node 闭环已成型，但跨仓鉴权穿透与契约错配正让自动化链路处于高危状态</h1>
+    <p class="deck">对 <code>atlas-workshop</code>、<code>atlas-hybrid-canvas</code>、<code>elyfn</code>、<code>pi-runner</code> 与 <code>git-gateway</code> 五个仓库源码的联合架构评审与缺陷审计，聚焦整体设计思路、跨服务边界隐患与分优先级整改路径。</p>
+    <p class="hero-verdict"><strong>核心结论：</strong>这套栈以极低的运行时开销（五个服务几乎零重型第三方依赖，统一由单端口 Nginx 零前缀分流）跑通了「画布编排 → 函数调度 → 多后端 AI Coding Agent 执行 → 只读 Git 代理与 Patch-to-PR 闭环」的完整链路。架构分工清晰且取舍克制，但当前存在 <strong>22 项 P0 级安全与可用性缺陷</strong>——其中 <code>elyfn</code> 空执行密钥叠加 SSRF 直接击穿 <code>pi-runner</code> 鉴权墙、<code>watch-ci-and-dispatch.js</code> 与 <code>git-gateway</code> 字段错配导致无人值守修 CI 静默失效、以及单域名同源 <code>sessionStorage</code> 共享放大 XSS 爆炸半径，必须在生产部署前优先止血。</p>
+  </div>
+  <div class="hero-stat">
+    <p class="big-num">22 P0</p>
+    <p class="big-num-caption">跨 5 仓库共检出 72 项具体代码缺陷（22 项 P0 高危、32 项 P1 重要、18 项 P2 优化），全部附带精确文件路径与行号依据。</p>
+  </div>
+</header>
+
+<section class="sec">
+  <h2>五个零重依赖 Node 服务如何拼出“画布驱动的 AI 研发闭环”</h2>
+  <p class="measure">整个系统最鲜明的工程哲学是<strong>反膨胀与强边界分工</strong>：放弃 Python 混合栈与重型消息队列，全部收敛到 Node.js 22 原生能力（<code>git-gateway</code> 与 <code>pi-runner</code> 甚至保持 <code>package.json</code> 零第三方 <code>dependencies</code>），由 <code>atlas-workshop</code> 通过单端口 rootless Nginx（<code>:8080</code>）把四个独立后端拼装成同一个 Web 应用，让画布卡片在留空 <code>baseUrl</code> 时即可无 CORS 同源直连所有服务。</p>
+
+  <figure>
+    <p class="fig-title">单端口网关打通了五仓协作闭环，但四条跨服务边界存在鉴权穿透与契约断裂</p>
+    <svg class="chart" viewBox="0 0 720 410" role="img" aria-label="Atlas Workshop 五仓库拓扑与跨仓风险链路图">
+      <defs>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+        </marker>
+        <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#991B1B"/>
+        </marker>
+        <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B5563"/>
+        </marker>
+      </defs>
+
+      <!-- Top shared-origin warning bar -->
+      <line x1="20" y1="22" x2="700" y2="22" stroke="#991B1B" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="360" y="15" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#7F1D1D">单宿主同源风险带：4 个服务共享浏览器 sessionStorage（任意 XSS 横向盗取全部 Admin Key）</text>
+
+      <!-- Left: atlas-workshop / Nginx -->
+      <rect x="20" y="148" width="132" height="128" fill="#F4F6F8" stroke="#111827" stroke-width="1.5"/>
+      <text x="86" y="176" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">atlas-workshop</text>
+      <text x="86" y="198" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#1F2937">Nginx :8080</text>
+      <text x="86" y="220" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">零前缀分流</text>
+      <text x="86" y="238" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">launcher.js PID 1</text>
+      <text x="86" y="256" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">4 种部署拓扑</text>
+
+      <!-- Middle Column: 4 Core Services -->
+      <!-- 1. atlas-hybrid-canvas -->
+      <rect x="220" y="48" width="210" height="66" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="232" y="72" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1E3A8A">atlas-hybrid-canvas</text>
+      <text x="232" y="92" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#4B5563">:8787 · 混合画布 / CRDT / MCP</text>
+
+      <!-- 2. elyfn -->
+      <rect x="220" y="138" width="210" height="66" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="232" y="162" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1E3A8A">elyfn</text>
+      <text x="232" y="182" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#4B5563">:3000 · JS/TS Worker / Job Store</text>
+
+      <!-- 3. pi-runner -->
+      <rect x="220" y="228" width="210" height="66" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="232" y="252" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1E3A8A">pi-runner</text>
+      <text x="232" y="272" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#4B5563">:4000 · 12 Agent / 5 协议 / Web UI</text>
+
+      <!-- 4. git-gateway -->
+      <rect x="220" y="318" width="210" height="66" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      <text x="232" y="342" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1E3A8A">git-gateway</text>
+      <text x="232" y="362" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#4B5563">:8000 · 只读代理 / Patch-to-PR</text>
+
+      <!-- Nginx to Services Arrows -->
+      <path d="M 152 178 L 214 82" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <path d="M 152 200 L 214 171" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <path d="M 152 222 L 214 261" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <path d="M 152 244 L 214 350" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+      <!-- Right Column: Cross-Repo Interactions & Fault Lines -->
+      <!-- Fault 1: elyfn -> pi-runner -->
+      <path d="M 430 162 C 470 162, 470 250, 436 250" fill="none" stroke="#991B1B" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+      <text x="480" y="196" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#7F1D1D">故障点 1：鉴权穿透 + SSRF</text>
+      <text x="480" y="214" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">空 EXEC_KEY + input.baseUrl 盗密钥</text>
+
+      <!-- Fault 2: elyfn -> git-gateway -->
+      <path d="M 430 176 C 495 176, 495 344, 436 344" fill="none" stroke="#991B1B" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+      <text x="480" y="294" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#7F1D1D">故障点 2：CI 契约错配</text>
+      <text x="480" y="312" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">ci.state 恒为 "open" 静默跳过失败</text>
+
+      <!-- MCP Feedback Loop: pi-runner -> atlas-hybrid-canvas -->
+      <path d="M 430 238 C 520 238, 520 82, 436 82" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+      <text x="530" y="106" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#1E3A8A">MCP 反向回写画布</text>
+      <text x="530" y="124" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">atlas_apply_ops + SSE 多路复用</text>
+
+      <!-- Host mode warning bottom -->
+      <text x="480" y="366" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#92400E">故障点 3：宿主机混合模式 502</text>
+      <text x="480" y="384" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">*_ADDR 优先级覆盖 *_HOST 绑定</text>
+    </svg>
+    <figcaption>数据来源：基于五个仓库当前提交源码（atlas-workshop v1.5.8、atlas-hybrid-canvas v113、elyfn v2.4.2、pi-runner v1.2.0、git-gateway v3.1.0）人工交叉核验。</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>仓库</th>
+          <th>核心定位与设计抽象</th>
+          <th>值得保留的架构亮点</th>
+          <th>当前最大短板</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">atlas-workshop</a></td>
+          <td>多阶段 Docker 装配、单端口 Nginx 零前缀网关、宿主机混合桥接与 <code>elyfn-functions</code> 编排胶水</td>
+          <td>129 行纯 Node <code>launcher.js</code> 替代 <code>supervisord</code>；非破坏性默认函数注入；1,774 行边界端到端测试</td>
+          <td>内置编排函数存在未鉴权提权与 SSRF；<code>watch-ci</code> 字段错配；<code>v1.5.8</code> 文档与代码漂移</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/Hana-ame/atlas-hybrid-canvas" target="_blank" rel="noopener noreferrer">atlas-hybrid-canvas</a></td>
+          <td>DOM + Canvas 2D 混合渲染画布、三环视口裁剪、字段级 LWW CRDT 协同与 stdio MCP 服务端</td>
+          <td>零重渲染底层 Canvas + 迟滞 LOD；单容器组合式 13 类积木注册表；DNS Pinning SSRF 防护与 WS RPC 回环</td>
+          <td><code>/api/pdf/unpack</code> 绕过代理鉴权；<code>PiAgentBlock</code> 存储型 XSS；<code>App.tsx</code>（3,278 行）高耦合</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/Hana-ame/elyfn" target="_blank" rel="noopener noreferrer">elyfn</a></td>
+          <td>面向单开发者的轻量 JS/TS 函数引擎，支持 4 级 TS 降级编译、双 Worker 池与异步 Job Store</td>
+          <td>先测试后 <code>rename</code> 原子热更新；双并发池防公网流量饿死运维；流式字节计数防 chunked 绕过</td>
+          <td><code>fnLock.js</code> 漏写 <code>locks.set</code> 锁完全失效；<code>worker_threads</code> 无真沙箱；缺少持久化队列、Cron 与 Webhook</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/Hana-ame/pi-runner" target="_blank" rel="noopener noreferrer">pi-runner</a></td>
+          <td>零外部依赖的多后端 AI Agent 网关，抽象 12 个 CLI × 5 种协议，自带会话/编辑器/终端/管理 4 个 Web UI</td>
+          <td>字节级 LF JSONL 分帧；<code>PI_ADMIN_KEY</code> 与 <code>ATLAS_AGENT_API_KEY</code> 严格分离；编辑器 ETag 乐观锁</td>
+          <td><code>terminalUi.js</code> 鉴权失效且 URL 泄密；<code>/exec</code> 同步阻塞 120s 且泄露环境变量；缺少 symlink 校验</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/Hana-ame/git-gateway" target="_blank" rel="noopener noreferrer">git-gateway</a></td>
+          <td>面向外部 Agent 的零凭据 Git 只读代理、Patch-to-PR 写口收口、GitHub PR/CI 聚合与 Prompt 引导页</td>
+          <td>apply 前后双层 tree 路径与符号链接防 CI 投毒；零 force-push 自适应增量/全量提交；Token 不落 cmdline</td>
+          <td>路径未校验可注入上游 URL；<code>check_runs</code> 未加 <code>filter=latest</code> 致状态卡死；无缓存无退避易打穿 GitHub 配额</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>系统级共性隐患：跨仓耦合如何放大单点缺陷</h2>
+  <p class="measure">单独审视每个仓库时，部分缺陷看似只是局部工程瑕疵；但将五个仓库放入同一个 <code>:8080</code> 单域名闭环后，四类系统级张力会立刻显现，并直接决定生产可用性。</p>
+
+  <div class="strip-2">
+    <div class="strip-item-danger">
+      <h3>单域名同源导致密钥爆炸半径全域扩散</h3>
+      <p>四个后端为了消除 CORS 摩擦，默认挂载在同一域名下，并将最高权限密钥（<code>PI_ADMIN_KEY</code>、LLM Key、<code>ELYFN_ADMIN_KEY</code>、<code>ggw_admin_token</code>）直接存入浏览器 <code>sessionStorage</code>。一旦 <code>PiAgentBlock</code>、<code>GitGatewayBlock</code> 或 <code>pi-runner/adminUi.js</code> 任一处触发 XSS，攻击者就能在同一来源下一次性盗走整套基础设施的全部控制密钥，并通过篡改 <code>git-gateway</code> Prompt 反向污染所有接入的 AI Agent。</p>
+    </div>
+    <div class="strip-item-danger">
+      <h3>“默认免鉴权 + 密钥透传”击穿下游纵深防御</h3>
+      <p><code>pi-runner</code> 花了大量精力实现 <code>PI_ADMIN_KEY</code> 常量时间比对、IP 防爆破锁定与双密钥隔离，但 <code>atlas-workshop</code> 默认将 <code>ELYFN_EXEC_KEY</code> 留空，同时自动注入 <code>pi/trigger-session.js</code> 并把 <code>PI_ADMIN_KEY</code> 注入 Worker 环境。外部访客只需匿名调用 <code>POST /pi/trigger-session</code> 即可免密提权至 Admin RCE，甚至通过传入 <code>input.baseUrl</code> 将密钥直接外带到攻击者服务器。</p>
+    </div>
+    <div class="strip-item">
+      <h3>跨仓契约与环境变量缺少单一事实源</h3>
+      <p>多处关键链路因命名不统一静默失效：<code>watch-ci-and-dispatch.js</code> 读取 camelCase 字段和 <code>ci.state</code>，而 <code>git-gateway</code> 返回 snake_case 且 <code>state</code> 是 PR 开关状态；宿主机脚本只覆写 <code>*_HOST</code> 却未清除优先级更高的 <code>*_ADDR</code>；Unix Socket 导出 <code>SOCKET_MODE</code> 而 <code>elyfn</code> 读取 <code>ELYFN_SOCKET_MODE</code>；<code>pi-runner</code> 四个 UI 内部甚至同时存在两套 <code>sessionStorage</code> 键名与两套 Admin 路由前缀。</p>
+    </div>
+    <div class="strip-item">
+      <h3>并发控制与进程生命周期普遍偏乐观</h3>
+      <p>五个仓库在单人顺序操作时表现顺滑，但在多 Agent 并发或长任务超时场景下暴露明显短板：<code>elyfn</code> 的函数锁忘写 <code>locks.set</code>、异步超时留下孤儿 CLI 进程；<code>atlas-hybrid-canvas</code> 的 WS 写入与 REST/MCP 写入未共用房间锁；<code>pi-runner</code> 的 <code>/exec</code> 用 <code>spawnSync</code> 冻结主线程 120s 且 PTY 未转发 <code>SIGTERM</code>；<code>git-gateway</code> 缺失跨进程 <code>flock</code> 锁且仓库级粗锁会阻塞并行分支。</p>
+    </div>
+  </div>
+
+  <figure>
+    <p class="fig-title">pi-runner 与 git-gateway 承载最多高危边界，全栈 22 项 P0 集中在鉴权与执行隔离</p>
+    <svg class="chart" viewBox="0 0 720 350" role="img" aria-label="五个仓库按 P0、P1、P2 严重级别统计的问题分布条形图">
+      <!-- Legend -->
+      <rect x="195" y="14" width="14" height="14" fill="#991B1B"/>
+      <text x="215" y="26" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#111827">P0 高危（22）</text>
+      <rect x="330" y="14" width="14" height="14" fill="#B45309"/>
+      <text x="350" y="26" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#111827">P1 重要（32）</text>
+      <rect x="465" y="14" width="14" height="14" fill="#9CA3AF"/>
+      <text x="485" y="26" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#111827">P2 优化（18）</text>
+
+      <!-- Vertical gridlines (scale: 20px per issue, x0=195) -->
+      <line x1="195" y1="46" x2="195" y2="306" stroke="#111827" stroke-width="1"/>
+      <line x1="295" y1="46" x2="295" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+      <line x1="395" y1="46" x2="395" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+      <line x1="495" y1="46" x2="495" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+      <line x1="595" y1="46" x2="595" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+
+      <!-- Row 1: pi-runner (7, 8, 4 = 19) -->
+      <text x="183" y="79" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#111827">pi-runner</text>
+      <rect x="195" y="60" width="140" height="26" fill="#991B1B"/>
+      <rect x="335" y="60" width="160" height="26" fill="#B45309"/>
+      <rect x="495" y="60" width="80" height="26" fill="#9CA3AF"/>
+      <text x="265" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">7</text>
+      <text x="415" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">8</text>
+      <text x="535" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">4</text>
+      <text x="585" y="78" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">19 项</text>
+
+      <!-- Row 2: git-gateway (5, 7, 3 = 15) -->
+      <text x="183" y="131" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#111827">git-gateway</text>
+      <rect x="195" y="112" width="100" height="26" fill="#991B1B"/>
+      <rect x="295" y="112" width="140" height="26" fill="#B45309"/>
+      <rect x="435" y="112" width="60" height="26" fill="#9CA3AF"/>
+      <text x="245" y="130" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">5</text>
+      <text x="365" y="130" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">7</text>
+      <text x="465" y="130" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">3</text>
+      <text x="505" y="130" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">15 项</text>
+
+      <!-- Row 3: atlas-workshop (4, 5, 4 = 13) -->
+      <text x="183" y="183" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#111827">atlas-workshop</text>
+      <rect x="195" y="164" width="80" height="26" fill="#991B1B"/>
+      <rect x="275" y="164" width="100" height="26" fill="#B45309"/>
+      <rect x="375" y="164" width="80" height="26" fill="#9CA3AF"/>
+      <text x="235" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">4</text>
+      <text x="325" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">5</text>
+      <text x="415" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">4</text>
+      <text x="465" y="182" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">13 项</text>
+
+      <!-- Row 4: atlas-hybrid-canvas (2, 7, 4 = 13) -->
+      <text x="183" y="235" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#111827">atlas-hybrid-canvas</text>
+      <rect x="195" y="216" width="40" height="26" fill="#991B1B"/>
+      <rect x="235" y="216" width="140" height="26" fill="#B45309"/>
+      <rect x="375" y="216" width="80" height="26" fill="#9CA3AF"/>
+      <text x="215" y="234" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">2</text>
+      <text x="305" y="234" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">7</text>
+      <text x="415" y="234" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">4</text>
+      <text x="465" y="234" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">13 项</text>
+
+      <!-- Row 5: elyfn (4, 5, 3 = 12) -->
+      <text x="183" y="287" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#111827">elyfn</text>
+      <rect x="195" y="268" width="80" height="26" fill="#991B1B"/>
+      <rect x="275" y="268" width="100" height="26" fill="#B45309"/>
+      <rect x="375" y="268" width="60" height="26" fill="#9CA3AF"/>
+      <text x="235" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">4</text>
+      <text x="325" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#FFFFFF">5</text>
+      <text x="405" y="286" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">3</text>
+      <text x="445" y="286" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#111827">12 项</text>
+
+      <!-- X-axis ticks -->
+      <text x="195" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">0</text>
+      <text x="295" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">5</text>
+      <text x="395" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">10</text>
+      <text x="495" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">15</text>
+      <text x="595" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">20</text>
+      <text x="395" y="346" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">检出问题数量（项）</text>
+    </svg>
+    <figcaption>统计口径：基于各仓库源码逐行静态审查，合计 72 项独立问题（P0: 22、P1: 32、P2: 18）。</figcaption>
+  </figure>
+</section>
+
+<section class="sec">
+  <h2>分仓库深度审计：设计取舍与精确问题定位</h2>
+
+  <!-- 1. atlas-workshop -->
+  <div class="split-row">
+    <div class="split-left">
+      <p class="meta-inline">REPO 01 · v1.5.8 · 编排与单端口网关</p>
+      <h3>atlas-workshop</h3>
+      <p>负责四阶段 Docker 镜像装配、Nginx 零前缀路由、<code>all-in-one / isolated / host-elyfn / host-pi-runner</code> 四种拓扑切换，以及 <code>elyfn-functions/</code> 下的 5 个默认闭环编排脚本。</p>
+    </div>
+    <div class="split-right">
+      <p><strong>核心设计评价：</strong>用 129 行零依赖 <code>scripts/launcher.js</code> 取代 <code>supervisord</code> 是非常干净的收敛；两段式路径按 <code>Method:format:Accept</code> 动态裁决且仅对 <code>POST</code> 限流，兼顾了无前缀体验与轮询可用性。</p>
+      <ul class="clean-list danger-list">
+        <li><span class="sev-p0">P0</span> <strong>匿名提权与 SSRF 盗密钥</strong>：<code>.env.example:36,53</code> 默认空 <code>ELYFN_EXEC_KEY</code> 却透传 <code>ELYFN_FN_PI_ADMIN_KEY</code>；<code>elyfn-functions/pi/trigger-session.js:22-74</code>、<code>watch-canvas-tasks.js:72</code>、<code>watch-ci-and-dispatch.js:76</code> 允许 <code>input.baseUrl</code> / <code>input.piRunnerUrl</code> 覆盖目标并附带 <code>X-Pi-Admin-Key</code> 发往任意外部地址。</li>
+        <li><span class="sev-p0">P0</span> <strong>CI 自动修复链路静默失效</strong>：<code>watch-ci-and-dispatch.js:128,132,136</code> 取 <code>ci.state</code>（<code>git-gateway</code> 返回的是 PR 状态 <code>"open"</code> 而非 CI 结论）、检查 <code>ci.checks</code>（实际为 <code>check_runs</code> / <code>failed_jobs</code>）并用 camelCase 读 <code>headRefOid</code>（实际为 <code>head_sha</code>），导致所有失败 PR 被判无失败且去重键退化为 <code>latest</code>。</li>
+        <li><span class="sev-p0">P0</span> <strong>宿主机混合模式开箱 502 + Bash 注入</strong>：<code>start-host-elyfn.mjs:234-255</code> 与 <code>start-host-pi-runner.mjs:52-76</code> 未清除 <code>.env</code> 中优先级更高的 <code>*_ADDR=127.0.0.1:*</code>；<code>start-host-*.sh:14-33</code> 用 <code>eval</code> 解析双引号 <code>JSON.stringify</code>，存在命令替换与 <code>$</code> 展开漏洞。</li>
+        <li><span class="sev-p1">P1</span> <strong>版本宣称与代码漂移 + 隔离配置残缺</strong>：<code>changelog/v1.5.8.md</code> 宣称的 <code>.sh</code> 委托 <code>.mjs</code>、<code>os.tmpdir()</code> 去重路径、Windows <code>cmd.exe</code> 封装与 <code>GH_HOST_CONFIG_DIR</code> 修复均未落地；去重文件无锁先写后发；<code>docker-compose.isolated.yml</code> 漏传大量 <code>pi-runner</code> 与 <code>ELYFN_FN_*</code> 变量；<code>SOCKET_MODE</code> 与 <code>elyfn</code> 的 <code>ELYFN_SOCKET_MODE</code> 不一致；全局 <code>X-Frame-Options: SAMEORIGIN</code> 与 <code>PI_FRAME_ANCESTORS</code> 冲突。</li>
+        <li><span class="sev-p2">P2</span> <strong>构建不可复现与冗余残留</strong>：<code>Dockerfile</code> 依赖浮动分支与 <code>latest</code> 缓存键；废弃的 <code>config/supervisord.conf</code> 仍在库中；<code>tests/boundaries.test.mjs:37</code> 硬编码开发者本机路径。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2. atlas-hybrid-canvas -->
+  <div class="split-row">
+    <div class="split-left">
+      <p class="meta-inline">REPO 02 · v113 · 37,432 行 · 混合画布与协同</p>
+      <h3>atlas-hybrid-canvas</h3>
+      <p>整个栈的交互中枢：上层 <code>@xyflow/react</code> 三环视口裁剪 DOM，底层 Canvas 2D 零重渲染瓦片与 macro 全景，后端提供房间级 CRDT 协同、原子历史落盘、SSRF 代理与 stdio MCP 服务端。</p>
+    </div>
+    <div class="split-right">
+      <p><strong>核心设计评价：</strong>单一 <code>WidgetNode</code> 容器 + 13 类声明式积木注册表（<code>contentBlockRegistry.tsx</code>）让生态接入零侵入；v111–v113 收敛 <code>PiAgentBlock</code> 只做编排摘要并用 <code>piMuxStream.ts</code> 单条 SSE 多路复用，是非常成熟的架构取舍。</p>
+      <ul class="clean-list danger-list">
+        <li><span class="sev-p0">P0</span> <strong><code>POST /api/pdf/unpack</code> 绕过代理鉴权借用上游密钥</strong>：<code>server/server.ts:1205-1232</code> 不在 <code>/api/proxy</code> 中间件覆盖范围内，仅检匿名会话令牌即可携带真实 <code>PROXY_API_KEY</code> 发起出站请求。</li>
+        <li><span class="sev-p0">P0</span> <strong>存储型 XSS 窃取同源密钥</strong>：<code>src/canvas/PiAgentBlock.tsx:62-64,581-600</code> 与 <code>GitGatewayBlock.tsx:426-435</code> 未对 <code>baseUrl</code> / <code>defaultVars.piBaseUrl</code> / <code>pr.html_url</code> 做 <code>http(s):</code> 协议白名单校验，直接渲染至 <code>&lt;a href&gt;</code>，<code>javascript:</code> 载荷可盗取 <code>sessionStorage</code> 里的 <code>PI_ADMIN_KEY</code> 与 LLM Key。</li>
+        <li><span class="sev-p1">P1</span> <strong>Express 4 裸 <code>async</code> 路由与并发丢写</strong>：<code>server/server.ts:1113,1205,1268,1318</code> 共 4 条路由未包 <code>asyncHandler</code>；<code>roomServer.ts:536-563,638</code> 水合未完即处理 WS 消息且未与 REST/MCP 共用房间串行锁，导致并发人类编辑被 <code>syncPublishedBlueprint</code> 静默覆盖；<code>layeredStore.ts:349-364</code> 联机补丁未同步 <code>fieldRevs</code>。</li>
+        <li><span class="sev-p1">P1</span> <strong>SSE 分片丢 <code>id</code> 与画布状态丢失</strong>：<code>piMuxStream.ts:52,110-155</code> 跨分片丢失 <code>pendingId</code> 且 401/403 下 2s 无限重连；<code>PiAgentBlock.tsx:149-153</code> 停止条件存在本地 <code>useState</code>，缩放到 macro LOD 即重置；输入密钥每键触发重建 SSE；<code>ChunkUnderlayCanvas.tsx:406-455</code> 全景连线无视口裁剪。</li>
+        <li><span class="sev-p2">P2</span> <strong>巨型文件与技术债</strong>：<code>src/App.tsx</code> 达 3,278 行（37 个 <code>useState</code>、57 个 <code>useCallback</code>），<code>server/server.ts</code> 达 1,424 行；<code>fileStore.ts:370-399</code> LRU 淘汰可能与在途写队列竞态；<code>changelog/</code> 膨胀至 166 文件且审计追踪与代码脱节。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. elyfn -->
+  <div class="split-row">
+    <div class="split-left">
+      <p class="meta-inline">REPO 03 · v2.4.2 · 轻量函数引擎</p>
+      <h3>elyfn</h3>
+      <p>自托管 JS/TS 函数托管与异步执行器：支持 4 级 TS 降级编译、测试通过后原子热更新、双 <code>worker_threads</code> 并发池、内存 Job Store 与单文件管理台。</p>
+    </div>
+    <div class="split-right">
+      <p><strong>核心设计评价：</strong><code>execute</code>/<code>test</code> 双池隔离且在 <code>worker.on('exit')</code> 释放槽位、<code>adapter.js</code> 流式字节计数防 chunked 绕过、先测后 <code>rename</code> 切换，作为单机个人函数执行器非常轻巧实用。</p>
+      <ul class="clean-list danger-list">
+        <li><span class="sev-p0">P0</span> <strong>函数并发锁完全失效</strong>：<code>utils/fnLock.js:4-16</code> 读取并清理了 <code>locks</code> Map，却<strong>从未调用 <code>locks.set(key, next)</code></strong>，并发 <code>PUT</code>/<code>DELETE</code> 实际零串行保护。</li>
+        <li><span class="sev-p0">P0</span> <strong><code>worker_threads</code> 无真正沙箱隔离</strong>：<code>utils/workerExecutor.js:8-9</code> 与主进程共享 PID、文件系统与网络，Worker 可直接读 <code>.env</code> 或 <code>/proc/self/environ</code> 获取 <code>ELYFN_ADMIN_KEY</code>，或通过 <code>process.abort()</code> 击溃主进程；<code>manageUi.js:90-95</code> 的 <code>gh_cli</code> 模板直接透传任意 <code>args</code>。</li>
+        <li><span class="sev-p0">P0</span> <strong>默认弱口令未阻断 + 空 <code>EXEC_KEY</code> 泄露全局任务</strong>：<code>server.js:25</code> 校验的默认串与 <code>.env.example:13</code> 不一致导致复制即无告警；<code>EXEC_KEY</code> 为空时 <code>GET /jobs</code> 匿名暴露全部任务结果。</li>
+        <li><span class="sev-p0">P0</span> <strong>孤儿进程泄漏与停机腰斩长任务</strong>：<code>runInWorker.js:117-122</code> 的 <code>worker.terminate()</code> 不会杀掉 <code>child_process</code> 拉起的 <code>pi</code>/<code>agy</code>/<code>gh</code>；<code>server.js:58,78</code> 停机宽限按 5s 同步超时计算，会直接截断 300s 异步任务；<code>execute.js:33-38</code> 槽位检查与占用存在 TOCTOU 竞态。</li>
+        <li><span class="sev-p1">P1</span> <strong>OOM 隐患与中枢调度短板</strong>：<code>jobStore.js</code> 纯内存无定时清理、无单条结果上限且可能驱逐 <code>running</code> 任务；<code>adapter.js:56</code> 全量 <code>arrayBuffer()</code> 缓冲无法流式输出且 413/500 缺 CORS 头；作为中枢缺少持久化队列、Cron、Webhook 回调、重试与取消接口。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 4. pi-runner -->
+  <div class="split-row">
+    <div class="split-left">
+      <p class="meta-inline">REPO 04 · v1.2.0 · 9,761 行 · 多后端 Agent 桥接</p>
+      <h3>pi-runner</h3>
+      <p>零外部依赖的纯 Node ESM 网关，将 12 个 Coding Agent CLI 归一到 5 套协议引擎与统一 SSE 事件流，提供访客权威策略校验与 4 个托管 Web UI。</p>
+    </div>
+    <div class="split-right">
+      <p><strong>核心设计评价：</strong><code>jsonlFramer.js</code> 字节级 LF 分帧规避 <code>U+2028/U+2029</code> 误切、双密钥严格解耦、<code>createPiRunnerServer</code> 依赖注入可测试性（13/13 单测全过）以及编辑器 ETag 乐观锁都做得很到位。</p>
+      <ul class="clean-list danger-list">
+        <li><span class="sev-p0">P0</span> <strong>盲信 <code>X-Forwarded-For</code> 绕过防爆破与限流</strong>：<code>src/auth.js:35-39</code> 与 <code>server.js:936-977</code> 无条件信任首段 <code>XFF</code>，可无限次爆破 <code>PI_ADMIN_KEY</code> 或伪造他人 IP 触发锁定。</li>
+        <li><span class="sev-p0">P0</span> <strong>符号链接路径穿越 + <code>/exec</code> 同步阻塞并泄露全部密钥</strong>：<code>workspaceTools.js:22-30</code> 未做 <code>fs.realpathSync()</code> 校验，工作区 symlink 可越权读写宿主机文件；<code>workspaceTools.js:211-235</code> 的 <code>spawnSync</code> 既阻塞主线程最长 120s，又完整继承包含 <code>PI_ADMIN_KEY</code> 的 <code>process.env</code>。</li>
+        <li><span class="sev-p0">P0</span> <strong>访客沙箱逃逸面 + <code>terminalUi</code> 失效泄密 + <code>adminUi</code> XSS</strong>：<code>sandbox.js:423-462</code> 中 <code>bwrap</code> 未隔离网络且只读挂载 <code>/etc</code>，无 <code>bwrap</code> 时静默降级 <code>direct</code>；<code>terminalUi.js:100-103</code> 把 <code>adminKey</code> 拼进 <code>EventSource</code> URL（后端不认必 401 触发自锁且进日志）；<code>adminUi.js:229-246,342-355</code> 未转义 <code>innerHTML</code>；<code>platform.js:14-19,61-66</code> Windows <code>cmd.exe</code> 转义存在注入与孙进程泄漏。</li>
+        <li><span class="sev-p1">P1</span> <strong>进程泄漏、路由分裂与内存无上限</strong>：<code>streamJsonBridge.js:908</code> 误写 <code>this.safeKillChild(child)</code> 导致 <code>SIGINT</code> 永不发出；<code>terminalBridge.js:33-75</code> Python PTY 未捕获 <code>SIGTERM</code> 遗留孤儿进程；<code>server.js:1169</code> 路由与 UI 的 <code>sessions/</code> 前缀及 <code>sessionStorage</code> 键名分裂；<code>GET /pi/health</code> 未鉴权且串行 <code>spawnSync</code> 最多阻塞 54s；多处流缓冲无上限；<code>closeAll()</code> 漏关单会话 SSE；<code>sessionUi.js</code> 缺失审批弹窗与 SSE 重连。</li>
+        <li><span class="sev-p2">P2</span> <strong>Bridge 一致性与单文件耦合</strong>：<code>acpBridge.js</code> 将 <code>codex</code> 混同 ZCode 私有方法且恢复 <code>sessionId</code> 未调 <code>session/load</code>；<code>server.js</code>（1,646 行）高度耦合；IPv6 <code>Host</code> 解析截断 <code>[::1]</code>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 5. git-gateway -->
+  <div class="split-row">
+    <div class="split-left">
+      <p class="meta-inline">REPO 05 · v3.1.0 · 零凭据 Git / PR / CI 网关</p>
+      <h3>git-gateway</h3>
+      <p>对外仅放行只读 Smart-HTTP 克隆、写操作强制经 <code>POST /patches</code> 转为 <code>&lt;nickname&gt;/&lt;base&gt;</code> 分支 PR，同时聚合 GitHub PR/CI/Logs 与 Agent 引导 Prompt。</p>
+    </div>
+    <div class="split-right">
+      <p><strong>核心设计评价：</strong><code>gitOps.js</code> 在 <code>write-tree</code> 后用 <code>diff-tree -z</code> 双向校验最终树路径与 <code>120000</code> 符号链接，防 CI 投毒非常扎实；302 日志跳转主动剥离 <code>Authorization</code> 头；<code>adminUi.js</code> 全程用 <code>textContent</code> 避免 DOM XSS。</p>
+      <ul class="clean-list danger-list">
+        <li><span class="sev-p0">P0</span> <strong>仓库路径未校验可注入上游 URL</strong>：<code>src/app.js:244</code> 先 <code>decodeURIComponent</code>（非法编码直接 500），<code>config.js:393-429</code> 未校验 <code>owner</code>/<code>repo</code> 字符集，配合 <code>Hana-ame/*</code> 通配规则可向 GitHub API / Proxy 注入 <code>?</code>/<code>#</code>/<code>..</code>。</li>
+        <li><span class="sev-p0">P0</span> <strong>匿名 Proxy 透传高权限 Token + <code>POST /patches</code> 零鉴权</strong>：<code>gitProxy.js:81-82</code> 对所有匿名请求附带宿主 <code>GITHUB_TOKEN</code>，通配规则遗漏排除即泄露私有仓库；<code>POST /patches</code> 无限流无凭证，允许覆盖他人 <code>nickname</code> 分支或打满 512MB <code>tmpfs</code> 与 Actions 配额。</li>
+        <li><span class="sev-p0">P0</span> <strong>CI 状态源误报与 <code>flock</code> 锁缺失</strong>：<code>githubClient.js:162-168</code> 拉取 <code>check-runs</code> 未传 <code>filter=latest</code>，重跑通过后状态永久卡死在 <code>failed</code>；第 272-276 行静默吞掉 <code>getWorkflowJobsForSha</code> 异常；<code>store.js:159-177</code> 无文档宣称的 <code>flock</code> 跨进程锁与 <code>fsync</code>。</li>
+        <li><span class="sev-p1">P1</span> <strong>配置矛盾、配额放大与粗粒度锁</strong>：<code>config.js:253</code> 将 <code>TRUST_PROXY_HEADERS</code> 默认设为 <code>true</code>（与文档相反，存在 Host 投毒）；<code>BLOCKED_PATCH_PATHS</code> 环境变量未接线且未拦截 <code>160000</code> submodule；仓库级串行锁阻塞不同分支；无缓存/退避且 401/429 全部抹平为 502；<code>docker-compose.yml</code> 仍挂载旧路径 <code>/home/gateway/.config/gh</code>。</li>
+        <li><span class="sev-p2">P2</span> <strong>诊断泄露与契约细节</strong>：<code>/health</code> 公开暴露内部路径与隐藏的 <code>repo_aliases</code>；PR 创建失败仍返回 HTTP 200 <code>ok: true</code>；<code>.env.example</code> 与 <code>config.js</code> 多项默认值不一致。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>全栈 22 项 P0 高危缺陷速查矩阵</h2>
+  <p class="measure">下表将五个仓库中必须优先处理的 P0 问题按攻击面与故障后果归集，便于直接排期修复。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>仓库</th>
+          <th>P0 缺陷摘要</th>
+          <th>精确代码位置</th>
+          <th>直接后果</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num-cell">atlas-workshop</td>
+          <td>空 <code>EXEC_KEY</code> 提权 + <code>input.baseUrl</code> SSRF 盗密钥</td>
+          <td><code>.env.example:36,53</code>; <code>elyfn-functions/pi/*.js</code></td>
+          <td>匿名 RCE 宿主机 Agent 并窃取 <code>PI_ADMIN_KEY</code></td>
+        </tr>
+        <tr>
+          <td class="num-cell">atlas-workshop</td>
+          <td><code>watch-ci</code> 读取 <code>ci.state</code> 与 camelCase 字段错配</td>
+          <td><code>elyfn-functions/pi/watch-ci-and-dispatch.js:45,128-136</code></td>
+          <td>失败 PR 全部被跳过，CI 自动修复闭环失效</td>
+        </tr>
+        <tr>
+          <td class="num-cell">atlas-workshop</td>
+          <td>宿主机脚本未清除 <code>*_ADDR</code>，覆盖 <code>*_HOST</code> 绑定</td>
+          <td><code>scripts/start-host-elyfn.mjs:234-255</code>; <code>start-host-pi-runner.mjs:52-76</code></td>
+          <td>混合模式绑定回环地址，容器访问直接 502</td>
+        </tr>
+        <tr>
+          <td class="num-cell">atlas-workshop</td>
+          <td>Bash 启动脚本 <code>eval</code> 解析双引号 <code>.env</code></td>
+          <td><code>scripts/start-host-elyfn.sh:14-33</code>; <code>start-host-pi-runner.sh:14-33</code></td>
+          <td>含 <code>$</code> 密钥被篡改，恶意值触发命令注入</td>
+        </tr>
+        <tr>
+          <td class="num-cell">atlas-hybrid-canvas</td>
+          <td><code>POST /api/pdf/unpack</code> 绕过 <code>/api/proxy</code> 鉴权</td>
+          <td><code>server/server.ts:659-705,1205-1232</code></td>
+          <td>匿名会话可借用真实 <code>PROXY_API_KEY</code> 发请求</td>
+        </tr>
+        <tr>
+          <td class="num-cell">atlas-hybrid-canvas</td>
+          <td><code>PiAgentBlock</code> / <code>GitGatewayBlock</code> 未校验 <code>href</code> 协议</td>
+          <td><code>src/canvas/PiAgentBlock.tsx:62-64,581-600</code>; <code>GitGatewayBlock.tsx:428</code></td>
+          <td>存储型 XSS 盗取同源 <code>sessionStorage</code> 全部密钥</td>
+        </tr>
+        <tr>
+          <td class="num-cell">elyfn</td>
+          <td><code>withFunctionLock</code> 遗漏 <code>locks.set(key, next)</code></td>
+          <td><code>utils/fnLock.js:4-16</code></td>
+          <td>并发上传/删除完全无锁，文件覆盖与误删竞态</td>
+        </tr>
+        <tr>
+          <td class="num-cell">elyfn</td>
+          <td><code>worker_threads</code> 同进程无沙箱 + <code>gh_cli</code> 透传参数</td>
+          <td><code>utils/workerExecutor.js:8-9</code>; <code>handlers/manageUi.js:90-95</code></td>
+          <td>Worker 读取 <code>.env</code> 密钥或直接击溃主进程</td>
+        </tr>
+        <tr>
+          <td class="num-cell">elyfn</td>
+          <td>默认弱口令未阻断 + 空 <code>EXEC_KEY</code> 公开 <code>/jobs</code></td>
+          <td><code>server.js:25-27</code>; <code>.env.example:13</code>; <code>handlers/jobs.js:4-24</code></td>
+          <td>复制示例即无告警，匿名枚举并读取他人任务输出</td>
+        </tr>
+        <tr>
+          <td class="num-cell">elyfn</td>
+          <td>超时/停机不清理子进程树 + 停机宽限忽略异步超时</td>
+          <td><code>utils/runInWorker.js:117-122</code>; <code>server.js:58,74-78</code></td>
+          <td>残留孤儿 CLI 进程，滚动重启直接腰斩长任务</td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td>无条件信任 <code>X-Forwarded-For</code> 首段</td>
+          <td><code>src/auth.js:35-39</code>; <code>src/server.js:936-977</code></td>
+          <td>无限爆破 <code>PI_ADMIN_KEY</code> 或伪造 IP 恶意锁定</td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td>工作区文件操作未用 <code>realpathSync</code> 防符号链接</td>
+          <td><code>src/workspaceTools.js:22-30,86,135-165</code></td>
+          <td>借 symlink 越权读写或删除宿主机任意文件</td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td><code>/exec</code> 用 <code>spawnSync</code> 且完整继承 <code>process.env</code></td>
+          <td><code>src/workspaceTools.js:211-235</code>; <code>src/server.js:1237-1243</code></td>
+          <td>冻结事件循环 120s 并向命令泄露全部敏感密钥</td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td>访客 <code>bwrap</code> 无网络隔离且缺工具静默降级 <code>direct</code></td>
+          <td><code>src/sandbox.js:423-462</code></td>
+          <td>访客提示词注入可读取宿主机文件或访问内网</td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td><code>terminalUi.js</code> 用 Query 传 <code>adminKey</code> 走 <code>EventSource</code></td>
+          <td><code>src/terminalUi.js:100-103</code>; <code>src/auth.js:17-27</code></td>
+          <td>终端页必 401 触发自锁，且日志明文泄露密钥</td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td>管理台未转义 <code>innerHTML</code> 拼接子进程输出</td>
+          <td><code>src/adminUi.js:229-246,342-355</code></td>
+          <td>触发 XSS 盗取 <code>sessionStorage</code> 中的 <code>PI_ADMIN_KEY</code></td>
+        </tr>
+        <tr>
+          <td class="num-cell">pi-runner</td>
+          <td>Windows <code>cmd.exe</code> 参数转义缺陷与孙进程泄漏</td>
+          <td><code>src/platform.js:14-19,61-66,72-90</code></td>
+          <td>Prompt 注入可截断执行多命令，退出残留进程</td>
+        </tr>
+        <tr>
+          <td class="num-cell">git-gateway</td>
+          <td><code>owner</code>/<code>repo</code> 未做字符白名单校验且未捕获 <code>URIError</code></td>
+          <td><code>src/app.js:244</code>; <code>src/config.js:393-429</code></td>
+          <td>通配规则下向上游 GitHub API/Proxy 注入路径</td>
+        </tr>
+        <tr>
+          <td class="num-cell">git-gateway</td>
+          <td>匿名 Proxy 与 API 无条件附加高权限 <code>GITHUB_TOKEN</code></td>
+          <td><code>src/gitProxy.js:81-82</code>; <code>src/githubClient.js:39-40</code></td>
+          <td>通配规则疏漏即对外泄露全部私有仓库与日志</td>
+        </tr>
+        <tr>
+          <td class="num-cell">git-gateway</td>
+          <td><code>POST /patches</code> 零鉴权、无限流且每次全量 <code>clone</code></td>
+          <td><code>src/app.js:450-452</code>; <code>src/gitOps.js:246-272</code></td>
+          <td>Nickname 劫持覆盖他人 PR，打满 512MB tmpfs</td>
+        </tr>
+        <tr>
+          <td class="num-cell">git-gateway</td>
+          <td><code>check_runs</code> 缺 <code>filter=latest</code> 且吞 <code>jobs</code> 异常</td>
+          <td><code>src/githubClient.js:162-168,272-276</code></td>
+          <td>CI 重跑通过仍永久报 <code>failed</code> 或丢失败日志</td>
+        </tr>
+        <tr>
+          <td class="num-cell">git-gateway</td>
+          <td>Node 版缺失文档声称的 <code>flock</code> 锁与 <code>fsync</code></td>
+          <td><code>src/store.js:159-177</code></td>
+          <td>多实例写丢失，异常掉电可能导致配置归零</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="full-band">
+  <h2>三阶段整改路线图：先封死鉴权与断链，再补齐并发与中枢能力</h2>
+  <p class="measure">修复顺序应严格遵循“先堵跨仓穿透与静默失效，再修进程与状态并发，最后推进架构演进”，避免在底座未稳前继续叠加功能。</p>
+
+  <div class="strip-3">
+    <div class="strip-item-danger">
+      <h3>Phase 1 · 立即止血（1–2 天）</h3>
+      <ul class="clean-list danger-list">
+        <li><strong>堵死跨仓提权</strong>：禁止 <code>elyfn-functions/pi/*</code> 从 <code>input</code> 覆盖 URL；启用 <code>ELYFN_FN_PI_ADMIN_KEY</code> 时强制非空 <code>ELYFN_EXEC_KEY</code>；<code>elyfn</code> 弱口令改为 fail-closed。</li>
+        <li><strong>修补 XSS 与越权</strong>：<code>PiAgentBlock</code> / <code>GitGatewayBlock</code> 强制 <code>http(s):</code> 白名单；<code>pi-runner/adminUi.js</code> 改用 DOM API；<code>/api/pdf/unpack</code> 纳入 <code>/api/proxy</code> 鉴权；<code>terminalUi.js</code> 改 <code>fetch</code> SSE 移出 URL 密钥。</li>
+        <li><strong>修通核心断链</strong>：补齐 <code>elyfn/utils/fnLock.js</code> 的 <code>locks.set</code>；按 snake_case 修正 <code>watch-ci-and-dispatch.js</code>；宿主机 <code>.mjs</code> 清除 <code>*_ADDR</code> 并将 <code>.sh</code>/<code>.ps1</code> 改为单行委托；<code>workspaceTools.js</code> 加 <code>realpathSync</code> 并把 <code>/exec</code> 改异步脱敏；<code>git-gateway</code> 加 <code>owner</code>/<code>repo</code> 白名单与 <code>filter=latest</code>。</li>
+      </ul>
+    </div>
+    <div class="strip-item-accent">
+      <h3>Phase 2 · 稳定与并发加固（3–5 天）</h3>
+      <ul class="clean-list">
+        <li><strong>统一进程与连接回收</strong>：修复 <code>streamJsonBridge.js:908</code> 笔误；<code>PY_PTY_BRIDGE</code> 转发 <code>SIGTERM</code>；<code>elyfn</code> 用进程组清理子进程树；<code>pi-runner</code> <code>closeAll()</code> 清理全部 SSE 并限制流缓冲区上限。</li>
+        <li><strong>收口并发与状态一致性</strong>：<code>atlas-hybrid-canvas</code> 补 4 条 <code>asyncHandler</code>，将 WS 写入与水合纳入房间锁；修 <code>piMuxStream</code> 分片 <code>pendingId</code> 与 401 退避；持久化 <code>PiAgentBlock</code> 停止条件；<code>git-gateway</code> 锁粒度细化到分支并加短 TTL 缓存。</li>
+        <li><strong>消除配置漂移</strong>：落地 <code>v1.5.8</code> 遗漏提交；对齐 <code>docker-compose.isolated.yml</code> 与 <code>ELYFN_SOCKET_MODE</code>；将 <code>git-gateway</code> 的 <code>TRUST_PROXY_HEADERS</code> 改回默认 <code>false</code> 并接线 <code>BLOCKED_PATCH_PATHS</code>。</li>
+      </ul>
+    </div>
+    <div class="strip-item">
+      <h3>Phase 3 · 架构演进（中期）</h3>
+      <ul class="clean-list">
+        <li><strong>子域名强隔离</strong>：生产环境默认启用 <code>fn.*</code> / <code>git.*</code> / <code>pi.*</code> 子域名虚拟主机，从根源切断同源 <code>sessionStorage</code> 密钥共享。</li>
+        <li><strong>升级 <code>elyfn</code> 为真正中枢</strong>：引入 SQLite 持久化队列、原生 Cron、出站 Webhook 签名回调与流式日志推送，替代当前无状态内存 Map 与轮询。</li>
+        <li><strong>治理大文件与构建确定性</strong>：拆分 <code>App.tsx</code>（3,278 行）、<code>server.ts</code>（1,424 行）与 <code>pi-runner/server.js</code>（1,646 行）；<code>atlas-workshop</code> 的 <code>Dockerfile</code> 锁定 4 个上游仓库的精确 Commit SHA。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<blockquote class="pull-quote">
+  这套五仓栈最稀缺的价值，是用极简纯 Node 架构跑通了“画布编排 → 多 Agent 执行 → Patch-to-PR”的完整闭环；下一阶段最划算的投入不是继续加积木或新后端，而是把跨仓鉴权边界、接口契约与并发锁彻底拧紧。
+</blockquote>
+
+<section class="sec-tight">
+  <h2>审查仓库列表</h2>
+  <ol class="source-list">
+    <li><a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">Hana-ame/atlas-workshop</a>（一键部署编排、Nginx 路由与默认 <code>elyfn-functions</code>）</li>
+    <li><a href="https://github.com/Hana-ame/atlas-hybrid-canvas" target="_blank" rel="noopener noreferrer">Hana-ame/atlas-hybrid-canvas</a>（混合渲染画布、CRDT 协同与 stdio MCP 服务端）</li>
+    <li><a href="https://github.com/Hana-ame/elyfn" target="_blank" rel="noopener noreferrer">Hana-ame/elyfn</a>（轻量级 JS/TS 函数引擎与异步任务监控）</li>
+    <li><a href="https://github.com/Hana-ame/pi-runner" target="_blank" rel="noopener noreferrer">Hana-ame/pi-runner</a>（多后端 AI Coding Agent 桥接网关与托管 Web UI）</li>
+    <li><a href="https://github.com/Hana-ame/git-gateway" target="_blank" rel="noopener noreferrer">Hana-ame/git-gateway</a>（只读 Git HTTP 代理、Patch-to-PR 与 PR/CI 看板）</li>
+  </ol>
+</section>
+
+</body>
+</html>

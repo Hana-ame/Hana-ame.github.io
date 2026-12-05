@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美国国债历年每月历史数据（2000–2026）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .matrix-cell {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .matrix-cell:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 2px #2563eb inset;
+      z-index: 10;
+      position: relative;
+    }
+    .matrix-cell-selected {
+      box-shadow: 0 0 0 2px #1d4ed8 inset !important;
+      font-weight: 700;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-200 bg-slate-900 px-4 py-3 text-sm text-white shadow-lg transition-opacity duration-200">
+    <div class="flex items-center gap-2.5">
+      <span id="toast-dot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400"></span>
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+          <i data-lucide="landmark" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">美国国债历年每月历史数据</h1>
+          <p class="text-xs text-slate-500">
+            U.S. Total Public Debt Outstanding · 2000年1月 – <span id="header-latest-label">2026年12月</span> · 数据源：美国财政部
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Unit Switcher -->
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium" role="group" aria-label="金额单位切换">
+          <button type="button" data-unit="T" class="unit-btn rounded-md bg-white px-2.5 py-1.5 text-slate-900 shadow-sm transition">万亿美元</button>
+          <button type="button" data-unit="B" class="unit-btn rounded-md px-2.5 py-1.5 text-slate-600 transition hover:text-slate-900">十亿美元</button>
+          <button type="button" data-unit="USD" class="unit-btn rounded-md px-2.5 py-1.5 text-slate-600 transition hover:text-slate-900">精确美元</button>
+        </div>
+
+        <button id="btn-sync" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">
+          <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+          <span>同步财政部最新</span>
+        </button>
+
+        <button id="btn-export" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-slate-800">
+          <i data-lucide="download" class="h-3.5 w-3.5"></i>
+          <span>导出 CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+    <!-- KPI Summary Row -->
+    <section class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>最新月末国债总额</span>
+          <span id="kpi-latest-date" class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">2026-12</span>
+        </div>
+        <div id="kpi-latest-val" class="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">$40.85万亿</div>
+        <div id="kpi-latest-sub" class="mt-1 text-xs text-slate-500 tabular-nums">较上月 -$564.5亿 (-0.14%)</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>近 12 个月同比增量</span>
+          <span class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">YoY</span>
+        </div>
+        <div id="kpi-yoy-val" class="mt-2 text-2xl font-bold tracking-tight text-rose-600 tabular-nums">+$2.34万亿</div>
+        <div id="kpi-yoy-sub" class="mt-1 text-xs text-slate-500 tabular-nums">同比增长 +6.06%</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>2000年以来累计增长</span>
+          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">27年</span>
+        </div>
+        <div id="kpi-cum-val" class="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">+$35.14万亿</div>
+        <div id="kpi-cum-sub" class="mt-1 text-xs text-slate-500 tabular-nums">累计增幅 +615.2% (2000-01起)</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>历史最高单月增量</span>
+          <span id="kpi-max-date" class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">2020-04</span>
+        </div>
+        <div id="kpi-max-val" class="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">+$1.29万亿</div>
+        <div id="kpi-max-sub" class="mt-1 text-xs text-slate-500 tabular-nums">单月环比 +5.43%</div>
+      </div>
+    </section>
+
+    <!-- View Switcher Tabs -->
+    <nav class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="tablist">
+        <button type="button" data-tab="charts" class="tab-btn inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition sm:text-sm">
+          <i data-lucide="line-chart" class="h-4 w-4"></i>
+          <span>趋势与增量图表</span>
+        </button>
+        <button type="button" data-tab="matrix" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:text-sm">
+          <i data-lucide="grid-3x3" class="h-4 w-4"></i>
+          <span>历年×月份矩阵表</span>
+        </button>
+        <button type="button" data-tab="table" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:text-sm">
+          <i data-lucide="table-2" class="h-4 w-4"></i>
+          <span>完整月度明细表</span>
+        </button>
+      </div>
+      <div class="text-xs text-slate-500 tabular-nums">
+        共收录 <span id="total-months-count" class="font-semibold text-slate-800">324</span> 个月度数据点
+      </div>
+    </nav>
+
+    <!-- TAB 1: CHARTS VIEW -->
+    <section id="view-charts" class="space-y-5">
+      <!-- Chart Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600">时间区间：</span>
+          <div class="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
+            <button type="button" data-range="3y" class="range-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900">近3年</button>
+            <button type="button" data-range="5y" class="range-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900">近5年</button>
+            <button type="button" data-range="10y" class="range-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900">近10年</button>
+            <button type="button" data-range="all" class="range-btn rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition">全部 (2000–2026)</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <select id="select-start-year" aria-label="起始年份" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"></select>
+            <span class="text-slate-400">至</span>
+            <select id="select-end-year" aria-label="结束年份" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600">纵轴刻度：</span>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
+            <button type="button" data-scale="linear" class="scale-btn rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition">线性</button>
+            <button type="button" data-scale="logarithmic" class="scale-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900">对数</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Trend Chart -->
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 sm:text-base">美国国债总额月度走势</h2>
+            <p id="trend-chart-subtitle" class="text-xs text-slate-500">2000年1月 – 2026年12月 月末总公共债务余额（含公众持有与政府内部持有）</p>
+          </div>
+          <div id="range-stats-badge" class="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 tabular-nums"></div>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Monthly Net Change Bar Chart -->
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 sm:text-base">单月环比净增减额（MoM Change）</h2>
+            <p class="text-xs text-slate-500">红色表示当月国债净增加，绿色表示当月净减少（如4月报税季盈余或债务上限冻结期）</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-rose-500"></span>净增加</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>净减少</span>
+          </div>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="momChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Milestones & Latest Structure Cards -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+          <h3 class="text-sm font-bold text-slate-900">关键突破里程碑</h3>
+          <p class="mt-0.5 text-xs text-slate-500">美国总公共债务首次突破整数关口时间线</p>
+          <div class="mt-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+              <span class="font-semibold text-slate-800">突破 $40 万亿</span>
+              <span class="text-slate-600 tabular-nums">2026年8月18日（距$39万亿仅154天）</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+              <span class="font-semibold text-slate-800">突破 $39 万亿</span>
+              <span class="text-slate-600 tabular-nums">2026年3月17日（距$38万亿仅147天）</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+              <span class="font-semibold text-slate-800">突破 $38 万亿</span>
+              <span class="text-slate-600 tabular-nums">2025年10月21日（距$37万亿仅71天）</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+              <span class="font-semibold text-slate-800">突破 $30 万亿</span>
+              <span class="text-slate-600 tabular-nums">2022年1月末（$30.01万亿）</span>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
+              <span class="font-semibold text-slate-800">突破 $20 万亿 / $10 万亿</span>
+              <span class="text-slate-600 tabular-nums">2017年9月 / 2008年9月</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+          <h3 class="text-sm font-bold text-slate-900">债务结构与负担快照（2026年11月初）</h3>
+          <p class="mt-0.5 text-xs text-slate-500">来源：美国国会联合经济委员会 (JEC) / 美国财政部月度更新</p>
+          <div class="mt-3.5 grid grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <div class="text-slate-500">公众持有债务</div>
+              <div class="mt-1 text-base font-bold text-slate-900 tabular-nums">$32.77万亿</div>
+              <div class="mt-0.5 text-[11px] text-slate-500">占比约 80.8%</div>
+            </div>
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <div class="text-slate-500">政府内部持有</div>
+              <div class="mt-1 text-base font-bold text-slate-900 tabular-nums">$7.79万亿</div>
+              <div class="mt-0.5 text-[11px] text-slate-500">占比约 19.2%</div>
+            </div>
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <div class="text-slate-500">可流通国债平均利率</div>
+              <div class="mt-1 text-base font-bold text-blue-700 tabular-nums">3.570%</div>
+              <div class="mt-0.5 text-[11px] text-slate-500">截至 2026年10月</div>
+            </div>
+            <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
+              <div class="text-slate-500">人均 / 户均负债</div>
+              <div class="mt-1 text-base font-bold text-slate-900 tabular-nums">$11.86万 / $30.08万</div>
+              <div class="mt-0.5 text-[11px] text-slate-500">按总国债口径估算</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: YEAR x MONTH MATRIX VIEW -->
+    <section id="view-matrix" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-600">矩阵显示指标：</span>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
+            <button type="button" data-matrix-metric="debt" class="matrix-metric-btn rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition">月末总额</button>
+            <button type="button" data-matrix-metric="momDiff" class="matrix-metric-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900">单月环比增减</button>
+            <button type="button" data-matrix-metric="momPct" class="matrix-metric-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900">单月环比涨跌幅 (%)</button>
+          </div>
+        </div>
+        <div class="text-xs text-slate-500">点击任意月份单元格可查看该月详细数据</div>
+      </div>
+
+      <!-- Selected Month Detail Strip -->
+      <div id="matrix-detail-bar" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-slate-800">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <span class="font-bold text-blue-900" id="detail-ym">2026年12月</span>
+          <span>月末总额：<strong id="detail-debt" class="tabular-nums text-slate-900">-</strong></span>
+          <span>环比变动：<strong id="detail-mom" class="tabular-nums">-</strong></span>
+          <span>同比变动：<strong id="detail-yoy" class="tabular-nums">-</strong></span>
+        </div>
+        <span class="text-[11px] text-blue-700">月末余额口径 · 2026年12月截至12月1日</span>
+      </div>
+
+      <!-- Matrix Table -->
+      <div class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <div class="custom-scrollbar overflow-x-auto">
+          <table class="w-full min-w-[980px] border-collapse text-right text-xs tabular-nums">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <th class="sticky left-0 z-20 border-r border-slate-200 bg-slate-50 px-3 py-2.5 text-center font-bold text-slate-800">年份</th>
+                <th class="px-2 py-2.5 font-semibold">1月</th>
+                <th class="px-2 py-2.5 font-semibold">2月</th>
+                <th class="px-2 py-2.5 font-semibold">3月</th>
+                <th class="px-2 py-2.5 font-semibold">4月</th>
+                <th class="px-2 py-2.5 font-semibold">5月</th>
+                <th class="px-2 py-2.5 font-semibold">6月</th>
+                <th class="px-2 py-2.5 font-semibold">7月</th>
+                <th class="px-2 py-2.5 font-semibold">8月</th>
+                <th class="px-2 py-2.5 font-semibold">9月</th>
+                <th class="px-2 py-2.5 font-semibold">10月</th>
+                <th class="px-2 py-2.5 font-semibold">11月</th>
+                <th class="px-2 py-2.5 font-semibold">12月</th>
+                <th class="border-l border-slate-200 bg-slate-100/70 px-3 py-2.5 font-bold text-slate-800">年度净增</th>
+                <th class="bg-slate-100/70 px-3 py-2.5 font-bold text-slate-800">年涨幅</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FULL MONTHLY TABLE VIEW -->
+    <section id="view-table" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <label class="flex items-center gap-1.5 font-medium text-slate-600">
+            <span>年份</span>
+            <select id="filter-year" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none"></select>
+          </label>
+          <label class="flex items-center gap-1.5 font-medium text-slate-600">
+            <span>月份</span>
+            <select id="filter-month" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none">
+              <option value="all">全部月份</option>
+              <option value="1">1月</option>
+              <option value="2">2月</option>
+              <option value="3">3月</option>
+              <option value="4">4月</option>
+              <option value="5">5月</option>
+              <option value="6">6月</option>
+              <option value="7">7月</option>
+              <option value="8">8月</option>
+              <option value="9">9月</option>
+              <option value="10">10月</option>
+              <option value="11">11月</option>
+              <option value="12">12月</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-1.5 font-medium text-slate-600">
+            <span>排序</span>
+            <select id="filter-sort" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-blue-500 focus:outline-none">
+              <option value="date_desc">时间降序（最新在前）</option>
+              <option value="date_asc">时间升序（最早在前）</option>
+              <option value="mom_desc">单月增量最高</option>
+              <option value="mom_asc">单月降幅最大</option>
+            </select>
+          </label>
+          <button id="btn-reset-filters" type="button" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">重置筛选</button>
+        </div>
+        <div class="text-xs text-slate-500 tabular-nums">
+          当前显示 <span id="table-row-count" class="font-semibold text-slate-900">324</span> 条记录
+        </div>
+      </div>
+
+      <div class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <div class="custom-scrollbar max-h-[600px] overflow-auto">
+          <table class="w-full min-w-[700px] border-collapse text-right text-xs tabular-nums">
+            <thead class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-slate-600">
+              <tr>
+                <th class="px-4 py-3 text-left font-bold text-slate-800">年月</th>
+                <th class="px-4 py-3 font-bold text-slate-800">月末国债总额</th>
+                <th class="px-4 py-3 font-semibold">环比增减额 (MoM)</th>
+                <th class="px-4 py-3 font-semibold">环比涨跌幅</th>
+                <th class="px-4 py-3 font-semibold">同比增减额 (YoY)</th>
+                <th class="px-4 py-3 font-semibold">同比涨跌幅</th>
+              </tr>
+            </thead>
+            <tbody id="detail-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="border-t border-slate-200/80 pt-4 pb-6 text-xs text-slate-500">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p>数据说明：统计口径为美国财政部每日公布的公共债务总额（Debt to the Penny / Total Public Debt Outstanding）各月末最后有效交易日余额，包含公众持有债务及政府内部账户持有债务；2026年12月数据截至2026年12月1日。</p>
+        <p class="text-slate-400">数据源：U.S. Department of the Treasury · Fiscal Data</p>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED HISTORICAL MONTHLY DATA (1999-12 baseline + 2000-01 to 2026-12)
+    // Source: U.S. Treasury "Debt to the Penny" end-of-month balances (USD)
+    // =========================================================================
+    const BASE_MONTHLY_RECORDS = [
+      ["1999-12", 5776091314225],
+      ["2000-01", 5711285168951], ["2000-02", 5735333348133], ["2000-03", 5773391634683], ["2000-04", 5685108228595],
+      ["2000-05", 5647169888532], ["2000-06", 5685938087297], ["2000-07", 5658807449907], ["2000-08", 5677822307078],
+      ["2000-09", 5674178209887], ["2000-10", 5657327531667], ["2000-11", 5709699281427], ["2000-12", 5662216013697],
+      ["2001-01", 5716070587057], ["2001-02", 5735859380574], ["2001-03", 5773739949952], ["2001-04", 5661347798003],
+      ["2001-05", 5656181958605], ["2001-06", 5726814835287], ["2001-07", 5718303095621], ["2001-08", 5769875781034],
+      ["2001-09", 5807463412200], ["2001-10", 5815983290402], ["2001-11", 5888896887571], ["2001-12", 5943438563436],
+      ["2002-01", 5937228743476], ["2002-02", 6003453016584], ["2002-03", 6006031606265], ["2002-04", 5984677357214],
+      ["2002-05", 6019332312248], ["2002-06", 6126468760400], ["2002-07", 6159740790009], ["2002-08", 6210481675956],
+      ["2002-09", 6228235965597], ["2002-10", 6282527974378], ["2002-11", 6343460146782], ["2002-12", 6405707456848],
+      ["2003-01", 6401376662047], ["2003-02", 6445790102794], ["2003-03", 6460776256578], ["2003-04", 6460380745789],
+      ["2003-05", 6558143157336], ["2003-06", 6670121155027], ["2003-07", 6751195107063], ["2003-08", 6790040713976],
+      ["2003-09", 6783231062744], ["2003-10", 6872675839107], ["2003-11", 6925065499881], ["2003-12", 6997964247818],
+      ["2004-01", 7009234605728], ["2004-02", 7091943110095], ["2004-03", 7131067950647], ["2004-04", 7133789490581],
+      ["2004-05", 7196382805622], ["2004-06", 7274334972199], ["2004-07", 7316567571233], ["2004-08", 7350950234630],
+      ["2004-09", 7379052696330], ["2004-10", 7429677448545], ["2004-11", 7525209508979], ["2004-12", 7596142802424],
+      ["2005-01", 7627742597775], ["2005-02", 7713137673665], ["2005-03", 7776939047670], ["2005-04", 7764537337364],
+      ["2005-05", 7777880152595], ["2005-06", 7836495788086], ["2005-07", 7887617581196], ["2005-08", 7926933374545],
+      ["2005-09", 7932709661724], ["2005-10", 8027123404214], ["2005-11", 8092322205721], ["2005-12", 8170424541314],
+      ["2006-01", 8196070437600], ["2006-02", 8269885515386], ["2006-03", 8371156293376], ["2006-04", 8355718074718],
+      ["2006-05", 8356776604649], ["2006-06", 8420041947892], ["2006-07", 8444346806853], ["2006-08", 8515033652080],
+      ["2006-09", 8506973899215], ["2006-10", 8584329355565], ["2006-11", 8633245608345], ["2006-12", 8680224380086],
+      ["2007-01", 8707561063967], ["2007-02", 8778110896598], ["2007-03", 8849665208495], ["2007-04", 8840168384431],
+      ["2007-05", 8828992459661], ["2007-06", 8867675276752], ["2007-07", 8932438299900], ["2007-08", 9005648561263],
+      ["2007-09", 9007653372262], ["2007-10", 9079086185866], ["2007-11", 9149341364937], ["2007-12", 9229172659218],
+      ["2008-01", 9238008288942], ["2008-02", 9358051423748], ["2008-03", 9437594138091], ["2008-04", 9377557217133],
+      ["2008-05", 9388666879583], ["2008-06", 9492006123004], ["2008-07", 9585479639200], ["2008-08", 9645725555640],
+      ["2008-09", 10024724896912], ["2008-10", 10574094462968], ["2008-11", 10661174903808], ["2008-12", 10699804864612],
+      ["2009-01", 10632005246737], ["2009-02", 10877144501238], ["2009-03", 11126941485713], ["2009-04", 11238592141959],
+      ["2009-05", 11321599905356], ["2009-06", 11545275346431], ["2009-07", 11669251349505], ["2009-08", 11812870150874],
+      ["2009-09", 11909829003512], ["2009-10", 11893091028361], ["2009-11", 12113047538115], ["2009-12", 12311349677512],
+      ["2010-01", 12278635997967], ["2010-02", 12440068020714], ["2010-03", 12773123096139], ["2010-04", 12948738915857],
+      ["2010-05", 12992539130957], ["2010-06", 13203473753968], ["2010-07", 13237726976890], ["2010-08", 13449652537035],
+      ["2010-09", 13561623030892], ["2010-10", 13668825497341], ["2010-11", 13860773759018], ["2010-12", 14025215218709],
+      ["2011-01", 14131051056011], ["2011-02", 14194764339463], ["2011-03", 14270114530800], ["2011-04", 14287630052323],
+      ["2011-05", 14344668281211], ["2011-06", 14343087640008], ["2011-07", 14342369286196], ["2011-08", 14684292994744],
+      ["2011-09", 14790340328557], ["2011-10", 14993709044141], ["2011-11", 15110498560877], ["2011-12", 15222940045451],
+      ["2012-01", 15356140493616], ["2012-02", 15488891296248], ["2012-03", 15582078681189], ["2012-04", 15692368067305],
+      ["2012-05", 15770685085364], ["2012-06", 15856367214324], ["2012-07", 15933234637494], ["2012-08", 16015769788216],
+      ["2012-09", 16066241407386], ["2012-10", 16261470510721], ["2012-11", 16369548799605], ["2012-12", 16432730050569],
+      ["2013-01", 16433791850294], ["2013-02", 16687289180215], ["2013-03", 16771379006760], ["2013-04", 16828845497184],
+      ["2013-05", 16738821943986], ["2013-06", 16738320054489], ["2013-07", 16738599194295], ["2013-08", 16738649841393],
+      ["2013-09", 16738183526697], ["2013-10", 17156117102204], ["2013-11", 17217151645106], ["2013-12", 17351970784950],
+      ["2014-01", 17293019654984], ["2014-02", 17463228562653], ["2014-03", 17601227291214], ["2014-04", 17508437127662],
+      ["2014-05", 17516958495108], ["2014-06", 17632606234366], ["2014-07", 17687136723411], ["2014-08", 17749172392528],
+      ["2014-09", 17824071380734], ["2014-10", 17937160394873], ["2014-11", 18005549328561], ["2014-12", 18141444135563],
+      ["2015-01", 18082294157510], ["2015-02", 18155853840784], ["2015-03", 18152056197489], ["2015-04", 18152560126788],
+      ["2015-05", 18152851678150], ["2015-06", 18151997510872], ["2015-07", 18151322549157], ["2015-08", 18151150179588],
+      ["2015-09", 18150617666484], ["2015-10", 18152981685748], ["2015-11", 18827322966909], ["2015-12", 18922179009421],
+      ["2016-01", 19012827698418], ["2016-02", 19125455057426], ["2016-03", 19264938619643], ["2016-04", 19187387483983],
+      ["2016-05", 19265451572331], ["2016-06", 19381591140792], ["2016-07", 19427694579787], ["2016-08", 19510296242766],
+      ["2016-09", 19573444713937], ["2016-10", 19805715214642], ["2016-11", 19948064697246], ["2016-12", 19976826951048],
+      ["2017-01", 19937261314503], ["2017-02", 19959593604842], ["2017-03", 19846420062677], ["2017-04", 19846129308636],
+      ["2017-05", 19845941916895], ["2017-06", 19844554182651], ["2017-07", 19844908989217], ["2017-08", 19844533441924],
+      ["2017-09", 20244900016054], ["2017-10", 20442473549889], ["2017-11", 20590391942312], ["2017-12", 20492746546194],
+      ["2018-01", 20493729921940], ["2018-02", 20855671542906], ["2018-03", 21089642954196], ["2018-04", 21068200197433],
+      ["2018-05", 21145215185726], ["2018-06", 21195069635323], ["2018-07", 21313061060202], ["2018-08", 21458849674105],
+      ["2018-09", 21516058183180], ["2018-10", 21702369768174], ["2018-11", 21850093880676], ["2018-12", 21974095705791],
+      ["2019-01", 21982423036475], ["2019-02", 22115526445599], ["2019-03", 22027880157028], ["2019-04", 22027668200019],
+      ["2019-05", 22026423883026], ["2019-06", 22023282617075], ["2019-07", 22022368854863], ["2019-08", 22460466625952],
+      ["2019-09", 22719401753434], ["2019-10", 23008409564495], ["2019-11", 23076198934548], ["2019-12", 23201380134807],
+      ["2020-01", 23223812882713], ["2020-02", 23409959150244], ["2020-03", 23686870812640], ["2020-04", 24974171868164],
+      ["2020-05", 25746260186743], ["2020-06", 26477240853125], ["2020-07", 26524953451578], ["2020-08", 26728835852386],
+      ["2020-09", 26945391194615], ["2020-10", 27135476803126], ["2020-11", 27446288188250], ["2020-12", 27747797947668],
+      ["2021-01", 27784553033005], ["2021-02", 27902363734476], ["2021-03", 28132570303600], ["2021-04", 28174714484167],
+      ["2021-05", 28199008338521], ["2021-06", 28529435873140], ["2021-07", 28427721872419], ["2021-08", 28427317184528],
+      ["2021-09", 28428918570049], ["2021-10", 28908765340554], ["2021-11", 28907986914620], ["2021-12", 29617214856052],
+      ["2022-01", 30012386059238], ["2022-02", 30290352672788], ["2022-03", 30400959928181], ["2022-04", 30374154511898],
+      ["2022-05", 30499618521247], ["2022-06", 30568582029059], ["2022-07", 30595108567190], ["2022-08", 30936075214882],
+      ["2022-09", 30928911613307], ["2022-10", 31238301149360], ["2022-11", 31413322465316], ["2022-12", 31419689421558],
+      ["2023-01", 31454982227739], ["2023-02", 31459291458579], ["2023-03", 31458437575028], ["2023-04", 31457814648416],
+      ["2023-05", 31464457465523], ["2023-06", 32332274184763], ["2023-07", 32608585072666], ["2023-08", 32914149363761],
+      ["2023-09", 33167334044723], ["2023-10", 33699580339128], ["2023-11", 33878679367501], ["2023-12", 34001493655565],
+      ["2024-01", 34191150402394], ["2024-02", 34471083238112], ["2024-03", 34586533479350], ["2024-04", 34616994016251],
+      ["2024-05", 34667115142401], ["2024-06", 34831634431393], ["2024-07", 35104770649301], ["2024-08", 35256056842790],
+      ["2024-09", 35464673929172], ["2024-10", 35951601173936], ["2024-11", 36087362960612], ["2024-12", 36218605311690],
+      ["2025-01", 36220206738048], ["2025-02", 36218923369370], ["2025-03", 36214310420174], ["2025-04", 36213557195811],
+      ["2025-05", 36215818399937], ["2025-06", 36211469351821], ["2025-07", 36916987311998], ["2025-08", 37274265917907],
+      ["2025-09", 37637553494936], ["2025-10", 38040093786521], ["2025-11", 38396211497614], ["2025-12", 38514009184233],
+      ["2026-01", 38521368112342], ["2026-02", 38769805982274], ["2026-03", 39065421393641], ["2026-04", 38967833861543],
+      ["2026-05", 39207759598303], ["2026-06", 39462398380774], ["2026-07", 39771617162467], ["2026-08", 40175641071634],
+      ["2026-09", 40171825101340], ["2026-10", 40524510013062], ["2026-11", 40906043927527], ["2026-12", 40849591170710]
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & DERIVED DATA ENGINE
+    // =========================================================================
+    const state = {
+      rawMap: new Map(BASE_MONTHLY_RECORDS),
+      derived: [],
+      derivedMap: new Map(),
+      activeTab: 'charts',
+      unit: 'T',          // 'T' | 'B' | 'USD'
+      rangePreset: 'all', // '3y' | '5y' | '10y' | 'all' | 'custom'
+      startYear: 2000,
+      endYear: 2026,
+      scaleType: 'linear',
+      matrixMetric: 'debt', // 'debt' | 'momDiff' | 'momPct'
+      selectedYm: '2026-12',
+      tableYear: 'all',
+      tableMonth: 'all',
+      tableSort: 'date_desc'
+    };
+
+    let trendChartInstance = null;
+    let momChartInstance = null;
+    let toastTimer = null;
+
+    function rebuildDerivedData() {
+      const sortedEntries = Array.from(state.rawMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      const byYm = new Map(sortedEntries);
+      const list = [];
+
+      for (let i = 0; i < sortedEntries.length; i++) {
+        const [ym, debt] = sortedEntries[i];
+        const [yStr, mStr] = ym.split('-');
+        const year = Number(yStr);
+        const month = Number(mStr);
+        if (year < 2000) continue; // Keep 1999-12 as baseline only
+
+        const prevEntry = i > 0 ? sortedEntries[i - 1] : null;
+        const prevDebt = prevEntry ? prevEntry[1] : null;
+        const momDiff = prevDebt !== null ? debt - prevDebt : null;
+        const momPct = (prevDebt !== null && prevDebt > 0) ? (momDiff / prevDebt) * 100 : null;
+
+        const prevYearYm = `${year - 1}-${mStr}`;
+        const prevYearDebt = byYm.has(prevYearYm) ? byYm.get(prevYearYm) : null;
+        const yoyDiff = prevYearDebt !== null ? debt - prevYearDebt : null;
+        const yoyPct = (prevYearDebt !== null && prevYearDebt > 0) ? (yoyDiff / prevYearDebt) * 100 : null;
+
+        list.push({ ym, year, month, debt, momDiff, momPct, yoyDiff, yoyPct });
+      }
+
+      state.derived = list;
+      state.derivedMap = new Map(list.map(item => [item.ym, item]));
+      if (list.length > 0) {
+        const latest = list[list.length - 1];
+        if (!state.derivedMap.has(state.selectedYm)) {
+          state.selectedYm = latest.ym;
+        }
+        state.endYear = Math.max(state.endYear, latest.year);
+      }
+    }
+
+    // =========================================================================
+    // 3. FORMATTING HELPERS
+    // =========================================================================
+    function formatAmount(val, unit = state.unit, withSign = false) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      const sign = withSign ? (val > 0 ? '+' : val < 0 ? '-' : '') : (val < 0 ? '-' : '');
+      const abs = Math.abs(val);
+
+      if (unit === 'T') {
+        return `${sign}$${(abs / 1e12).toFixed(2)}万亿`;
+      }
+      if (unit === 'B') {
+        return `${sign}$${(abs / 1e9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}B`;
+      }
+      return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+    }
+
+    function formatDeltaCompact(val, unit = state.unit) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      const sign = val > 0 ? '+' : val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      if (unit === 'USD') {
+        return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+      }
+      if (unit === 'B') {
+        return `${sign}$${(abs / 1e9).toFixed(1)}B`;
+      }
+      // In 'T' mode, show 万亿 if >= 1T, else 亿 for readability
+      if (abs >= 1e12) {
+        return `${sign}$${(abs / 1e12).toFixed(2)}万亿`;
+      }
+      return `${sign}$${(abs / 1e8).toFixed(0)}亿`;
+    }
+
+    function formatMatrixCell(row, metric) {
+      if (!row) return '—';
+      if (metric === 'debt') {
+        if (state.unit === 'T') return (row.debt / 1e12).toFixed(2);
+        if (state.unit === 'B') return Math.round(row.debt / 1e9).toLocaleString('en-US');
+        return (row.debt / 1e12).toFixed(3) + 'T';
+      }
+      if (metric === 'momDiff') {
+        if (row.momDiff === null) return '—';
+        const sign = row.momDiff > 0 ? '+' : row.momDiff < 0 ? '-' : '';
+        const abs = Math.abs(row.momDiff);
+        if (state.unit === 'T') return `${sign}${(abs / 1e9).toFixed(0)}B`;
+        if (state.unit === 'B') return `${sign}${(abs / 1e9).toFixed(1)}B`;
+        return `${sign}${(abs / 1e9).toFixed(1)}B`;
+      }
+      if (metric === 'momPct') {
+        if (row.momPct === null) return '—';
+        const sign = row.momPct > 0 ? '+' : '';
+        return `${sign}${row.momPct.toFixed(2)}%`;
+      }
+      return '—';
+    }
+
+    function formatPct(pct) {
+      if (pct === null || pct === undefined || Number.isNaN(pct)) return '—';
+      const sign = pct > 0 ? '+' : '';
+      return `${sign}${pct.toFixed(2)}%`;
+    }
+
+    function showToast(message, type = 'success') {
+      const el = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      const msg = document.getElementById('toast-msg');
+      msg.textContent = message;
+      dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full ' + (type === 'error' ? 'bg-rose-400' : type === 'info' ? 'bg-blue-400' : 'bg-emerald-400');
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
+    // =========================================================================
+    // 4. UI RENDERERS
+    // =========================================================================
+    function populateYearSelects() {
+      const years = Array.from(new Set(state.derived.map(d => d.year))).sort((a, b) => a - b);
+      const startSel = document.getElementById('select-start-year');
+      const endSel = document.getElementById('select-end-year');
+      const filterYearSel = document.getElementById('filter-year');
+
+      const optsAsc = years.map(y => `<option value="${y}">${y}年</option>`).join('');
+      const optsDesc = [...years].reverse().map(y => `<option value="${y}">${y}年</option>`).join('');
+
+      startSel.innerHTML = optsAsc;
+      endSel.innerHTML = optsAsc;
+      filterYearSel.innerHTML = `<option value="all">全部年份 (${years[0]}–${years[years.length - 1]})</option>` + optsDesc;
+
+      startSel.value = String(state.startYear);
+      endSel.value = String(state.endYear);
+      filterYearSel.value = state.tableYear;
+    }
+
+    function renderKPIs() {
+      const data = state.derived;
+      if (!data.length) return;
+
+      const latest = data[data.length - 1];
+      const first = data[0];
+
+      document.getElementById('header-latest-label').textContent = `${latest.year}年${latest.month}月`;
+      document.getElementById('total-months-count').textContent = String(data.length);
+
+      // KPI 1: Latest
+      document.getElementById('kpi-latest-date').textContent = latest.ym;
+      document.getElementById('kpi-latest-val').textContent = formatAmount(latest.debt);
+      const momText = latest.momDiff !== null
+        ? `较上月 ${formatDeltaCompact(latest.momDiff)} (${formatPct(latest.momPct)})`
+        : '—';
+      document.getElementById('kpi-latest-sub').textContent = momText;
+
+      // KPI 2: YoY
+      const yoyValEl = document.getElementById('kpi-yoy-val');
+      yoyValEl.textContent = formatAmount(latest.yoyDiff, state.unit, true);
+      yoyValEl.className = `mt-2 text-2xl font-bold tracking-tight tabular-nums ${latest.yoyDiff >= 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+      document.getElementById('kpi-yoy-sub').textContent = latest.yoyPct !== null
+        ? `同比增长 ${formatPct(latest.yoyPct)}`
+        : '—';
+
+      // KPI 3: Cumulative since 2000-01
+      const cumDiff = latest.debt - first.debt;
+      const cumPct = first.debt > 0 ? (cumDiff / first.debt) * 100 : 0;
+      document.getElementById('kpi-cum-val').textContent = formatAmount(cumDiff, state.unit, true);
+      document.getElementById('kpi-cum-sub').textContent = `累计增幅 +${cumPct.toFixed(1)}% (${first.ym}起)`;
+
+      // KPI 4: Max single-month increase
+      let maxRow = data[0];
+      for (const row of data) {
+        if (row.momDiff !== null && (maxRow.momDiff === null || row.momDiff > maxRow.momDiff)) {
+          maxRow = row;
+        }
+      }
+      document.getElementById('kpi-max-date').textContent = maxRow.ym;
+      document.getElementById('kpi-max-val').textContent = formatAmount(maxRow.momDiff, state.unit, true);
+      document.getElementById('kpi-max-sub').textContent = `单月环比 ${formatPct(maxRow.momPct)}`;
+    }
+
+    function getFilteredChartData() {
+      const s = Math.min(state.startYear, state.endYear);
+      const e = Math.max(state.startYear, state.endYear);
+      return state.derived.filter(d => d.year >= s && d.year <= e);
+    }
+
+    function renderCharts() {
+      const subset = getFilteredChartData();
+      if (!subset.length) return;
+
+      const first = subset[0];
+      const last = subset[subset.length - 1];
+      const spanDiff = last.debt - first.debt;
+      const spanPct = first.debt > 0 ? (spanDiff / first.debt) * 100 : 0;
+
+      document.getElementById('trend-chart-subtitle').textContent =
+        `${first.year}年${first.month}月 – ${last.year}年${last.month}月 月末总公共债务余额（共 ${subset.length} 个月）`;
+      document.getElementById('range-stats-badge').textContent =
+        `区间净增：${formatAmount(spanDiff, state.unit, true)} (${formatPct(spanPct)})`;
+
+      const labels = subset.map(d => d.ym);
+      const divisor = state.unit === 'T' ? 1e12 : state.unit === 'B' ? 1e9 : 1;
+      const unitSuffix = state.unit === 'T' ? '万亿美元' : state.unit === 'B' ? '十亿美元' : '美元';
+
+      const debtSeries = subset.map(d => d.debt / divisor);
+      const momSeries = subset.map(d => d.momDiff !== null ? d.momDiff / 1e9 : 0); // Always display MoM bars in Billions ($B) for crisp readability
+
+      // Trend Chart
+      const trendCtx = document.getElementById('trendChart').getContext('2d');
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      const gradient = trendCtx.createLinearGradient(0, 0, 0, 320);
+      gradient.addColorStop(0, 'rgba(37, 99, 235, 0.22)');
+      gradient.addColorStop(1, 'rgba(37, 99, 235, 0.01)');
+
+      trendChartInstance = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: `国债总额 (${unitSuffix})`,
+            data: debtSeries,
+            borderColor: '#1d4ed8',
+            backgroundColor: gradient,
+            borderWidth: 2,
+            fill: true,
+            pointRadius: subset.length <= 48 ? 2.5 : 0,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#1d4ed8',
+            tension: 0.15
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              padding: 10,
+              titleFont: { size: 12, weight: 'bold' },
+              bodyFont: { size: 12 },
+              callbacks: {
+                title: (items) => {
+                  const row = subset[items[0].dataIndex];
+                  return `${row.year}年${row.month}月 (${row.ym})`;
+                },
+                label: (ctx) => {
+                  const row = subset[ctx.dataIndex];
+                  return `月末总额：${formatAmount(row.debt)}`;
+                },
+                afterLabel: (ctx) => {
+                  const row = subset[ctx.dataIndex];
+                  const lines = [];
+                  if (row.momDiff !== null) {
+                    lines.push(`环比变动：${formatDeltaCompact(row.momDiff)} (${formatPct(row.momPct)})`);
+                  }
+                  if (row.yoyDiff !== null) {
+                    lines.push(`同比变动：${formatDeltaCompact(row.yoyDiff)} (${formatPct(row.yoyPct)})`);
+                  }
+                  return lines;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                maxTicksLimit: 12,
+                color: '#64748b',
+                font: { size: 11 }
+              }
+            },
+            y: {
+              type: state.scaleType,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                color: '#64748b',
+                font: { size: 11 },
+                callback: (val) => {
+                  if (state.unit === 'T') return `$${Number(val).toFixed(0)}T`;
+                  if (state.unit === 'B') return `$${Number(val).toLocaleString('en-US')}B`;
+                  return `$${(Number(val) / 1e12).toFixed(0)}T`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // MoM Change Bar Chart
+      const momCtx = document.getElementById('momChart').getContext('2d');
+      if (momChartInstance) momChartInstance.destroy();
+
+      momChartInstance = new Chart(momCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '单月环比增量 (十亿美元)',
+            data: momSeries,
+            backgroundColor: momSeries.map(v => v >= 0 ? 'rgba(225, 29, 72, 0.78)' : 'rgba(16, 185, 129, 0.82)'),
+            borderRadius: 2,
+            maxBarThickness: 18
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              padding: 10,
+              callbacks: {
+                title: (items) => {
+                  const row = subset[items[0].dataIndex];
+                  return `${row.year}年${row.month}月 环比变化`;
+                },
+                label: (ctx) => {
+                  const row = subset[ctx.dataIndex];
+                  return `单月净变：${formatDeltaCompact(row.momDiff)} (${formatPct(row.momPct)})`;
+                },
+                afterLabel: (ctx) => {
+                  const row = subset[ctx.dataIndex];
+                  return `当月末总额：${formatAmount(row.debt)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                maxTicksLimit: 12,
+                color: '#64748b',
+                font: { size: 11 }
+              }
+            },
+            y: {
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                color: '#64748b',
+                font: { size: 11 },
+                callback: (val) => `${val > 0 ? '+' : ''}$${val}B`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function getMatrixCellBg(row, metric, maxAbsDebt, maxAbsMom, maxAbsPct) {
+      if (!row) return '';
+      if (metric === 'debt') {
+        const ratio = maxAbsDebt > 0 ? Math.min(1, row.debt / maxAbsDebt) : 0;
+        const alpha = (0.04 + ratio * 0.20).toFixed(3);
+        return `background-color: rgba(37, 99, 235, ${alpha});`;
+      }
+      if (metric === 'momDiff' && row.momDiff !== null) {
+        const ratio = maxAbsMom > 0 ? Math.min(1, Math.abs(row.momDiff) / (maxAbsMom * 0.55)) : 0;
+        const alpha = (0.06 + ratio * 0.28).toFixed(3);
+        return row.momDiff >= 0
+          ? `background-color: rgba(225, 29, 72, ${alpha});`
+          : `background-color: rgba(16, 185, 129, ${alpha});`;
+      }
+      if (metric === 'momPct' && row.momPct !== null) {
+        const ratio = maxAbsPct > 0 ? Math.min(1, Math.abs(row.momPct) / (maxAbsPct * 0.55)) : 0;
+        const alpha = (0.06 + ratio * 0.28).toFixed(3);
+        return row.momPct >= 0
+          ? `background-color: rgba(225, 29, 72, ${alpha});`
+          : `background-color: rgba(16, 185, 129, ${alpha});`;
+      }
+      return '';
+    }
+
+    function updateMatrixDetailBar() {
+      const row = state.derivedMap.get(state.selectedYm);
+      if (!row) return;
+      document.getElementById('detail-ym').textContent = `${row.year}年${row.month}月 (${row.ym})`;
+      document.getElementById('detail-debt').textContent = `${formatAmount(row.debt)} (${formatAmount(row.debt, 'USD')})`;
+
+      const momEl = document.getElementById('detail-mom');
+      momEl.textContent = row.momDiff !== null ? `${formatDeltaCompact(row.momDiff)} (${formatPct(row.momPct)})` : '—';
+      momEl.className = `tabular-nums ${row.momDiff >= 0 ? 'text-rose-700' : 'text-emerald-700'}`;
+
+      const yoyEl = document.getElementById('detail-yoy');
+      yoyEl.textContent = row.yoyDiff !== null ? `${formatDeltaCompact(row.yoyDiff)} (${formatPct(row.yoyPct)})` : '—';
+      yoyEl.className = `tabular-nums ${row.yoyDiff >= 0 ? 'text-rose-700' : 'text-emerald-700'}`;
+    }
+
+    function renderMatrix() {
+      const tbody = document.getElementById('matrix-tbody');
+      const years = Array.from(new Set(state.derived.map(d => d.year))).sort((a, b) => b - a);
+      const maxAbsDebt = Math.max(...state.derived.map(d => d.debt));
+      const maxAbsMom = Math.max(...state.derived.map(d => Math.abs(d.momDiff || 0)));
+      const maxAbsPct = Math.max(...state.derived.map(d => Math.abs(d.momPct || 0)));
+
+      const rowsHtml = years.map(year => {
+        const yearMonths = [];
+        for (let m = 1; m <= 12; m++) {
+          const ym = `${year}-${String(m).padStart(2, '0')}`;
+          yearMonths.push(state.derivedMap.get(ym) || null);
+        }
+
+        // Annual change: last available month of this year vs Dec of previous year
+        const lastAvailable = [...yearMonths].reverse().find(Boolean);
+        const prevYearDec = state.rawMap.get(`${year - 1}-12`) ?? null;
+        const annualDiff = (lastAvailable && prevYearDec !== null) ? lastAvailable.debt - prevYearDec : null;
+        const annualPct = (annualDiff !== null && prevYearDec > 0) ? (annualDiff / prevYearDec) * 100 : null;
+
+        const cellsHtml = yearMonths.map(row => {
+          if (!row) {
+            return `<td class="px-2 py-2 text-slate-300">—</td>`;
+          }
+          const bg = getMatrixCellBg(row, state.matrixMetric, maxAbsDebt, maxAbsMom, maxAbsPct);
+          const isSelected = row.ym === state.selectedYm;
+          const textColor = state.matrixMetric === 'debt'
+            ? 'text-slate-800'
+            : (row.momDiff < 0 ? 'text-emerald-800' : 'text-rose-900');
+
+          return `<td data-ym="${row.ym}" style="${bg}" class="matrix-cell cursor-pointer px-2 py-2 ${textColor} ${isSelected ? 'matrix-cell-selected' : ''}" title="${row.ym}: ${formatAmount(row.debt)}">${formatMatrixCell(row, state.matrixMetric)}</td>`;
+        }).join('');
+
+        const annualColor = annualDiff === null ? 'text-slate-400' : (annualDiff >= 0 ? 'text-rose-700' : 'text-emerald-700');
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="sticky left-0 z-10 border-r border-slate-200 bg-white px-3 py-2 text-center font-bold text-slate-800">${year}</td>
+            ${cellsHtml}
+            <td class="border-l border-slate-200 bg-slate-50/70 px-3 py-2 font-semibold ${annualColor}">${annualDiff !== null ? formatDeltaCompact(annualDiff) : '—'}</td>
+            <td class="bg-slate-50/70 px-3 py-2 font-semibold ${annualColor}">${formatPct(annualPct)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml;
+      updateMatrixDetailBar();
+    }
+
+    function getFilteredTableRows() {
+      let rows = [...state.derived];
+      if (state.tableYear !== 'all') {
+        rows = rows.filter(r => r.year === Number(state.tableYear));
+      }
+      if (state.tableMonth !== 'all') {
+        rows = rows.filter(r => r.month === Number(state.tableMonth));
+      }
+      if (state.tableSort === 'date_desc') {
+        rows.sort((a, b) => b.ym.localeCompare(a.ym));
+      } else if (state.tableSort === 'date_asc') {
+        rows.sort((a, b) => a.ym.localeCompare(b.ym));
+      } else if (state.tableSort === 'mom_desc') {
+        rows.sort((a, b) => (b.momDiff ?? -Infinity) - (a.momDiff ?? -Infinity));
+      } else if (state.tableSort === 'mom_asc') {
+        rows.sort((a, b) => (a.momDiff ?? Infinity) - (b.momDiff ?? Infinity));
+      }
+      return rows;
+    }
+
+    function renderTable() {
+      const rows = getFilteredTableRows();
+      document.getElementById('table-row-count').textContent = String(rows.length);
+
+      const tbody = document.getElementById('detail-tbody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">当前筛选条件下无匹配数据</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const momClass = r.momDiff === null ? 'text-slate-400' : (r.momDiff >= 0 ? 'text-rose-600' : 'text-emerald-600');
+        const yoyClass = r.yoyDiff === null ? 'text-slate-400' : (r.yoyDiff >= 0 ? 'text-rose-600' : 'text-emerald-600');
+        return `
+          <tr class="transition hover:bg-blue-50/40">
+            <td class="px-4 py-2.5 text-left font-semibold text-slate-800">${r.year}年${String(r.month).padStart(2, '0')}月 <span class="ml-1 text-[11px] font-normal text-slate-400">${r.ym}</span></td>
+            <td class="px-4 py-2.5 font-semibold text-slate-900">${formatAmount(r.debt)}</td>
+            <td class="px-4 py-2.5 font-medium ${momClass}">${formatDeltaCompact(r.momDiff)}</td>
+            <td class="px-4 py-2.5 ${momClass}">${formatPct(r.momPct)}</td>
+            <td class="px-4 py-2.5 font-medium ${yoyClass}">${formatDeltaCompact(r.yoyDiff)}</td>
+            <td class="px-4 py-2.5 ${yoyClass}">${formatPct(r.yoyPct)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderKPIs();
+      if (state.activeTab === 'charts') {
+        renderCharts();
+      } else if (state.activeTab === 'matrix') {
+        renderMatrix();
+      } else {
+        renderTable();
+      }
+    }
+
+    // =========================================================================
+    // 5. LIVE SYNC (U.S. TREASURY FISCAL DATA PUBLIC API) & CSV EXPORT
+    // =========================================================================
+    async function syncLatestFromTreasury() {
+      const btn = document.getElementById('btn-sync');
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+      showToast('正在连接美国财政部 Fiscal Data 官方接口...', 'info');
+
+      try {
+        const url = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=120';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const records = Array.isArray(json.data) ? json.data : [];
+
+        // Keep latest record_date per YYYY-MM
+        const monthlyLatest = new Map();
+        for (const rec of records) {
+          if (!rec.record_date || !rec.tot_pub_debt_out_amt) continue;
+          const ym = rec.record_date.slice(0, 7);
+          const val = Math.round(Number(rec.tot_pub_debt_out_amt));
+          if (!Number.isFinite(val) || val <= 0) continue;
+          if (!monthlyLatest.has(ym)) {
+            monthlyLatest.set(ym, val); // sorted desc, so first seen is latest date in that month
+          }
+        }
+
+        let updatedCount = 0;
+        for (const [ym, val] of monthlyLatest.entries()) {
+          if (state.rawMap.get(ym) !== val) {
+            state.rawMap.set(ym, val);
+            updatedCount++;
+          }
+        }
+
+        rebuildDerivedData();
+        populateYearSelects();
+        renderAll();
+
+        if (updatedCount > 0) {
+          showToast(`同步成功！已更新 ${updatedCount} 个月度最新数据`, 'success');
+        } else {
+          showToast('当前已是美国财政部最新月度数据', 'success');
+        }
+      } catch (err) {
+        showToast('实时接口暂不可达，已保留内置 2000–2026 官方历史数据', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
+    }
+
+    function exportCSV() {
+      const rows = state.activeTab === 'table'
+        ? getFilteredTableRows()
+        : [...state.derived].sort((a, b) => b.ym.localeCompare(a.ym));
+
+      const header = ['年份', '月份', '年月', '月末国债总额(美元)', '环比增减额(美元)', '环比涨跌幅(%)', '同比增减额(美元)', '同比涨跌幅(%)'];
+      const lines = [header.join(',')];
+      for (const r of rows) {
+        lines.push([
+          r.year,
+          r.month,
+          r.ym,
+          r.debt,
+          r.momDiff !== null ? r.momDiff : '',
+          r.momPct !== null ? r.momPct.toFixed(4) : '',
+          r.yoyDiff !== null ? r.yoyDiff : '',
+          r.yoyPct !== null ? r.yoyPct.toFixed(4) : ''
+        ].join(','));
+      }
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `us_national_debt_monthly_${state.startYear}_${state.endYear}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${rows.length} 条月度数据为 CSV 文件`, 'success');
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Tab switching
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            const active = b.dataset.tab === state.activeTab;
+            b.className = active
+              ? 'tab-btn inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition sm:text-sm'
+              : 'tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:text-sm';
+          });
+          document.getElementById('view-charts').classList.toggle('hidden', state.activeTab !== 'charts');
+          document.getElementById('view-matrix').classList.toggle('hidden', state.activeTab !== 'matrix');
+          document.getElementById('view-table').classList.toggle('hidden', state.activeTab !== 'table');
+          renderAll();
+        });
+      });
+
+      // Unit switching
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.unit = btn.dataset.unit;
+          document.querySelectorAll('.unit-btn').forEach(b => {
+            const active = b.dataset.unit === state.unit;
+            b.className = active
+              ? 'unit-btn rounded-md bg-white px-2.5 py-1.5 text-slate-900 shadow-sm transition'
+              : 'unit-btn rounded-md px-2.5 py-1.5 text-slate-600 transition hover:text-slate-900';
+          });
+          renderAll();
+        });
+      });
+
+      // Range presets
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = btn.dataset.range;
+          state.rangePreset = preset;
+          const maxYear = state.derived[state.derived.length - 1].year;
+          const minYear = state.derived[0].year;
+          if (preset === '3y') {
+            state.startYear = Math.max(minYear, maxYear - 2);
+            state.endYear = maxYear;
+          } else if (preset === '5y') {
+            state.startYear = Math.max(minYear, maxYear - 4);
+            state.endYear = maxYear;
+          } else if (preset === '10y') {
+            state.startYear = Math.max(minYear, maxYear - 9);
+            state.endYear = maxYear;
+          } else {
+            state.startYear = minYear;
+            state.endYear = maxYear;
+          }
+          document.getElementById('select-start-year').value = String(state.startYear);
+          document.getElementById('select-end-year').value = String(state.endYear);
+          updateRangePresetStyles();
+          renderCharts();
+        });
+      });
+
+      document.getElementById('select-start-year').addEventListener('change', (e) => {
+        state.startYear = Number(e.target.value);
+        state.rangePreset = 'custom';
+        updateRangePresetStyles();
+        renderCharts();
+      });
+
+      document.getElementById('select-end-year').addEventListener('change', (e) => {
+        state.endYear = Number(e.target.value);
+        state.rangePreset = 'custom';
+        updateRangePresetStyles();
+        renderCharts();
+      });
+
+      // Scale switcher
+      document.querySelectorAll('.scale-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.scaleType = btn.dataset.scale;
+          document.querySelectorAll('.scale-btn').forEach(b => {
+            const active = b.dataset.scale === state.scaleType;
+            b.className = active
+              ? 'scale-btn rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition'
+              : 'scale-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900';
+          });
+          renderCharts();
+        });
+      });
+
+      // Matrix metric switcher
+      document.querySelectorAll('.matrix-metric-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.matrixMetric = btn.dataset.matrixMetric;
+          document.querySelectorAll('.matrix-metric-btn').forEach(b => {
+            const active = b.dataset.matrixMetric === state.matrixMetric;
+            b.className = active
+              ? 'matrix-metric-btn rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition'
+              : 'matrix-metric-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900';
+          });
+          renderMatrix();
+        });
+      });
+
+      // Matrix cell click delegation
+      document.getElementById('matrix-tbody').addEventListener('click', (e) => {
+        const cell = e.target.closest('td[data-ym]');
+        if (!cell) return;
+        state.selectedYm = cell.dataset.ym;
+        document.querySelectorAll('#matrix-tbody td.matrix-cell-selected').forEach(el => {
+          el.classList.remove('matrix-cell-selected');
+        });
+        cell.classList.add('matrix-cell-selected');
+        updateMatrixDetailBar();
+      });
+
+      // Table filters
+      document.getElementById('filter-year').addEventListener('change', (e) => {
+        state.tableYear = e.target.value;
+        renderTable();
+      });
+      document.getElementById('filter-month').addEventListener('change', (e) => {
+        state.tableMonth = e.target.value;
+        renderTable();
+      });
+      document.getElementById('filter-sort').addEventListener('change', (e) => {
+        state.tableSort = e.target.value;
+        renderTable();
+      });
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        state.tableYear = 'all';
+        state.tableMonth = 'all';
+        state.tableSort = 'date_desc';
+        document.getElementById('filter-year').value = 'all';
+        document.getElementById('filter-month').value = 'all';
+        document.getElementById('filter-sort').value = 'date_desc';
+        renderTable();
+      });
+
+      // Sync & Export
+      document.getElementById('btn-sync').addEventListener('click', syncLatestFromTreasury);
+      document.getElementById('btn-export').addEventListener('click', exportCSV);
+    }
+
+    function updateRangePresetStyles() {
+      document.querySelectorAll('.range-btn').forEach(b => {
+        const active = b.dataset.range === state.rangePreset;
+        b.className = active
+          ? 'range-btn rounded-md bg-white px-2.5 py-1 text-slate-900 shadow-sm transition'
+          : 'range-btn rounded-md px-2.5 py-1 text-slate-600 transition hover:text-slate-900';
+      });
+    }
+
+    // Boot
+    rebuildDerivedData();
+    populateYearSelects();
+    bindEvents();
+    renderAll();
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

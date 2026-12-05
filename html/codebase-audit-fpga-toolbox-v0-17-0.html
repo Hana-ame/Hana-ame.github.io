@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codebase Audit: hana-ame/fpga_toolbox v0.17.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/*
+  Design decisions:
+  Tier 3 · Utilitarian (Engineering & Developer Tools Codebase Audit)
+  Hero arrangement: Asymmetric split (headline + verdict deck cols 1-8, single emphasis numeral cols 9-12)
+  Section order: Split Hero -> Defect Distribution SVG -> Architecture 2-col -> Security Table -> Full-Bleed Anti-Silent-Pass Band -> Functional Bugs Table -> Test & CI Blind Spots SVG + Prose -> Prioritized Remediation Table
+  Fonts: IBM Plex Sans (display, callout, body) + IBM Plex Mono (table headers, chart ticks, code/file:line values)
+  Palette/theme: Crisp Gallery White (#FFFFFF), Ink (#0F172A), Ink2 (#334155), Mute (#475569), Hair (#CBD5E1), Cobalt Accent (#1D4ED8 / #1E3A8A), Crimson Severity Accent (#B91C1C / #991B1B), Full-Bleed Slate Tint (#F1F5F9)
+  Image radius: 0 (no raster photos; crisp inline SVG charts)
+  Emphasis moment: Hero numeral "29" (High & Critical verified defects)
+  Signature element: Full-bleed anti-silent-pass guardrail breakdown band
+  Chart types: Stacked horizontal bar chart (defects by subsystem & severity) + segmented suite-status bar chart (14 test suites in zero-EDA mode)
+*/
+
+:root {
+  --paper: #FFFFFF;
+  --band: #F1F5F9;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --accent-2: #B91C1C;
+  --accent-2-text: #991B1B;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.page {
+  padding: 56px clamp(24px, 8vw, 108px) 84px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 0;
+}
+
+.span-12 { grid-column: 1 / -1; }
+.span-8 { grid-column: span 8; }
+.span-6 { grid-column: span 6; }
+.span-4 { grid-column: span 4; }
+
+.measure {
+  max-width: 68ch;
+}
+
+/* Hero */
+.hero {
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--hair);
+  align-items: end;
+}
+
+h1 {
+  font-size: clamp(36px, 4.2vw, 52px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin: 0 0 18px;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.deck {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink2);
+  margin: 0;
+  max-width: 62ch;
+}
+
+.hero-stat {
+  border-left: 1px solid var(--hair);
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.hero-num {
+  font-size: clamp(56px, 6vw, 72px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--accent-2-text);
+  margin: 0 0 10px;
+}
+
+.hero-num-label {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink2);
+  margin: 0;
+}
+
+/* Open metric strip under hero */
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.metric-val {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+
+.metric-desc {
+  font-size: 13px;
+  color: var(--mute);
+  line-height: 1.4;
+}
+
+/* Sections */
+.sec {
+  margin-top: 64px;
+}
+
+h2 {
+  font-size: clamp(24px, 2.5vw, 31px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--ink2);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 13px;
+  color: var(--ink);
+  background: #F1F5F9;
+  padding: 1px 5px;
+}
+
+.band code {
+  background: #FFFFFF;
+}
+
+/* Figures & Charts */
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+.fig-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+
+figcaption {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 10px;
+  line-height: 1.45;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Open Lists */
+ul.clean-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ul.clean-list li {
+  position: relative;
+  padding: 12px 0 12px 18px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+ul.clean-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 21px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+
+ul.clean-list.crit li::before {
+  background: var(--accent-2);
+}
+
+ul.clean-list li strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Open Tables (max 3) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+thead th {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--mute);
+  padding: 0 14px 10px 0;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 13px 14px 13px 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+tbody td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sev-crit {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-2-text);
+  white-space: nowrap;
+}
+
+.sev-high {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.loc {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Full-Bleed Band (max 1) */
+.band {
+  margin-top: 64px;
+  margin-left: calc(-1 * clamp(24px, 8vw, 108px));
+  margin-right: calc(-1 * clamp(24px, 8vw, 108px));
+  padding: 52px clamp(24px, 8vw, 108px);
+  background: var(--band);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.band p,
+.band li {
+  color: var(--ink2);
+}
+
+.band .band-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 40px;
+  row-gap: 24px;
+  margin-top: 24px;
+}
+
+.band-item {
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+}
+
+.band-item h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.band-item p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Pull Quote */
+.pull-quote {
+  margin: 48px 0 0;
+  padding: 20px 0 20px 24px;
+  border-left: 3px solid var(--accent);
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 48ch;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .span-8, .span-6, .span-4 {
+    grid-column: 1 / -1;
+  }
+  .hero-stat {
+    border-left: none;
+    border-top: 1px solid var(--hair);
+    padding-left: 0;
+    padding-top: 20px;
+    margin-top: 24px;
+  }
+  .metrics-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  .band .band-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Answer-First Split Hero -->
+  <header class="grid hero">
+    <div class="span-8">
+      <h1>Strong control-plane design, undermined by silent-pass bugs and security gaps</h1>
+      <p class="deck">Audit of <strong>hana-ame/fpga_toolbox v0.17.0</strong> (16,468 LOC across 47 Python modules and 14 test suites). The single-source 26-tool registry, zero-dependency MCP server, and 6-layer invariant gate are well engineered, but live execution and code inspection surfaced 48 verified defects—including two out-of-the-box test failures, three high-impact security flaws, and silent false passes inside the verification guardrails themselves.</p>
+    </div>
+    <div class="span-4 hero-stat">
+      <div class="hero-num">29</div>
+      <p class="hero-num-label"><strong>Critical &amp; High defects</strong> verified by code inspection and local reproduction (plus 19 Medium findings across all 5 subsystems).</p>
+    </div>
+  </header>
+
+  <!-- Open Metric Strip -->
+  <div class="metrics-strip">
+    <div>
+      <div class="metric-val">16,468 LOC</div>
+      <div class="metric-desc">47 Python files; 26 registered tools (README claims 18 / 19 / 26)</div>
+    </div>
+    <div>
+      <div class="metric-val">12 / 14 Pass</div>
+      <div class="metric-desc">2 suites fail in zero-EDA mode; 5 passing suites skip sim checks</div>
+    </div>
+    <div>
+      <div class="metric-val">5 / 6 Layers</div>
+      <div class="metric-desc">Invariant gate passes <code>--fast</code>; Layer 4 crashes on missing <code>pytest</code></div>
+    </div>
+    <div>
+      <div class="metric-val">24 / 24 Audit</div>
+      <div class="metric-desc"><code>audit_harness</code> passes, but misses 7 protocols and active-high resets</div>
+    </div>
+  </div>
+
+  <!-- Visual 1: Defect Distribution Stacked Bar Chart -->
+  <section class="sec">
+    <figure>
+      <div class="fig-title">Over half of critical and high-severity defects cluster in emitters and EDA parsers</div>
+      <svg viewBox="0 0 680 370" width="100%" role="img" aria-label="Horizontal stacked bar chart of verified defects by subsystem and severity">
+        <!-- Legend -->
+        <rect x="210" y="10" width="14" height="14" fill="#B91C1C"/>
+        <text x="232" y="22" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#0F172A">Critical &amp; High (29)</text>
+        <rect x="390" y="10" width="14" height="14" fill="#1D4ED8"/>
+        <text x="412" y="22" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#0F172A">Medium (19)</text>
+
+        <!-- Vertical Gridlines (0 to 12, scale: x = 210 + val * 30) -->
+        <line x1="210" y1="44" x2="210" y2="322" stroke="#0F172A" stroke-width="1"/>
+        <line x1="300" y1="44" x2="300" y2="322" stroke="#CBD5E1" stroke-width="1"/>
+        <line x1="390" y1="44" x2="390" y2="322" stroke="#CBD5E1" stroke-width="1"/>
+        <line x1="480" y1="44" x2="480" y2="322" stroke="#CBD5E1" stroke-width="1"/>
+        <line x1="570" y1="44" x2="570" y2="322" stroke="#CBD5E1" stroke-width="1"/>
+
+        <!-- Row 1: Emitters & Bridges (8 Crit/High + 4 Med = 12) -->
+        <text x="198" y="80" text-anchor="end" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="500" fill="#0F172A">Emitters &amp; Bridges</text>
+        <rect x="210" y="58" width="240" height="32" fill="#B91C1C"/>
+        <text x="330" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">8</text>
+        <rect x="450" y="58" width="120" height="32" fill="#1D4ED8"/>
+        <text x="510" y="79" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">4</text>
+        <text x="582" y="79" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#0F172A">12 total</text>
+
+        <!-- Row 2: EDA Campaign & Waveform (7 Crit/High + 4 Med = 11) -->
+        <text x="198" y="136" text-anchor="end" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="500" fill="#0F172A">EDA &amp; Waveform</text>
+        <rect x="210" y="114" width="210" height="32" fill="#B91C1C"/>
+        <text x="315" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">7</text>
+        <rect x="420" y="114" width="120" height="32" fill="#1D4ED8"/>
+        <text x="480" y="135" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">4</text>
+        <text x="552" y="135" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#0F172A">11 total</text>
+
+        <!-- Row 3: Core Parser & Validator (5 Crit/High + 4 Med = 9) -->
+        <text x="198" y="192" text-anchor="end" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="500" fill="#0F172A">Core Parser &amp; Validator</text>
+        <rect x="210" y="170" width="150" height="32" fill="#B91C1C"/>
+        <text x="285" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">5</text>
+        <rect x="360" y="170" width="120" height="32" fill="#1D4ED8"/>
+        <text x="420" y="191" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">4</text>
+        <text x="492" y="191" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#0F172A">9 total</text>
+
+        <!-- Row 4: Linter, Sim & Mutation (5 Crit/High + 3 Med = 8) -->
+        <text x="198" y="248" text-anchor="end" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="500" fill="#0F172A">Linter, Sim &amp; Mutation</text>
+        <rect x="210" y="226" width="150" height="32" fill="#B91C1C"/>
+        <text x="285" y="247" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">5</text>
+        <rect x="360" y="226" width="90" height="32" fill="#1D4ED8"/>
+        <text x="405" y="247" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">3</text>
+        <text x="462" y="247" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#0F172A">8 total</text>
+
+        <!-- Row 5: Control Plane, Visual & CI (4 Crit/High + 4 Med = 8) -->
+        <text x="198" y="304" text-anchor="end" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="500" fill="#0F172A">Control Plane, Visual &amp; CI</text>
+        <rect x="210" y="282" width="120" height="32" fill="#B91C1C"/>
+        <text x="270" y="303" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">4</text>
+        <rect x="330" y="282" width="120" height="32" fill="#1D4ED8"/>
+        <text x="390" y="303" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#FFFFFF">4</text>
+        <text x="462" y="303" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="500" fill="#0F172A">8 total</text>
+
+        <!-- X-Axis Ticks -->
+        <text x="210" y="344" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569">0</text>
+        <text x="300" y="344" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569">3</text>
+        <text x="390" y="344" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569">6</text>
+        <text x="480" y="344" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569">9</text>
+        <text x="570" y="344" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569">12</text>
+        <text x="390" y="365" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="#475569">Verified defect count per subsystem</text>
+      </svg>
+      <figcaption>Counts reflect distinct, code-verified bugs and security defects found across all 47 source modules, scripts, and CI configuration (48 total: 29 Critical/High, 19 Medium).</figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 1: Architecture 2-Column Open Split -->
+  <section class="sec">
+    <h2>A disciplined control plane undermined by registry drift and monolith sprawl</h2>
+    <p class="measure">At the architectural level, <code>fpga_toolbox</code> gets the hard platform abstractions right—especially its unified tool envelope and zero-dependency MCP server—but rapid feature additions (new protocols, bridge templates, and commercial EDA parsers) have created synchronization drift across tables and a 1,704-line monolith.</p>
+
+    <div class="grid" style="margin-top: 24px;">
+      <div class="span-6">
+        <h3>What works well</h3>
+        <ul class="clean-list">
+          <li><strong>Single-source tool registry:</strong> <code>TOOL_REGISTRY</code> (<code>registry.py:36-403</code>) drives CLI subcommands, MCP <code>tools/list</code>, MCP resources, and Layer 1 schema-to-signature bijection (26/26 passing).</li>
+          <li><strong>Zero-dependency MCP &amp; clean parser split:</strong> <code>McpServer.handle()</code> is cleanly decoupled from stdio/HTTP transports, and <code>core/sv_parser.py</code> isolates <code>lexer.py</code>, <code>builtin_parser.py</code>, and <code>slang_backend.py</code> behind one AST IR.</li>
+          <li><strong>Declarative interface binding &amp; two-phase sandbox:</strong> <code>canonical_iface.py</code> replaces ad-hoc regexes with canonical signal tables, and <code>sandbox_copier.py:129-195</code> validates before writing so failed copies do not clobber existing directories.</li>
+          <li><strong>Byte-preserving mutation &amp; layered invariants:</strong> <code>mutation_runner.py</code> uses raw bytes to preserve non-UTF-8 RTL comments, and <code>verify_invariants.py</code> combines schema, adversarial, static, coverage, docs, and live-AST gates.</li>
+        </ul>
+      </div>
+
+      <div class="span-6">
+        <h3>Structural weaknesses</h3>
+        <ul class="clean-list crit">
+          <li><strong>1,704-line <code>eda_campaign.py</code> monolith:</strong> Mixes VCS/UVM, DC/PT, Vivado, Yosys/formal/CDC, Verilog netlist rewriting, and remote SSH script generation—leading to inconsistent quoting (<code>detect_cdc</code> quotes <code>top</code>, <code>run_yosys_lint</code> and <code>run_formal</code> do not).</li>
+          <li><strong>Protocol registry drift across 5 files:</strong> Adding a bus requires syncing <code>canonical_iface.py</code>, <code>iface_extractor.py</code>, <code>validator.py</code>, <code>emitters/common.py</code>, and <code>self_auditor.py</code>. Drift already broke Wishbone, UART, I2C, DDR5, and PCIe.</li>
+          <li><strong>Split brain in testbench emission:</strong> <code>tb_emitter.py:624-636</code> silently re-routes pure APB/Wishbone specs with <code>rtl_file</code> to <code>emit_protocol_testbench</code>, discarding the contract's register map, reset values, and illegal-address rules.</li>
+          <li><strong>CLI/Registry type gap &amp; thread-unsafe HTTP:</strong> <code>cli.py:61-93</code> parses numeric flags as <code>str</code> and <code>registry.py:472-473</code> waives validation, crashing downstream tools with <code>TypeError</code>; <code>serve_http</code> mutates process-global <code>sys.stdout</code> across threads (<code>mcp_server.py:249-252,438</code>).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Security & Safety Open Table #1 -->
+  <section class="sec">
+    <h2>Five security and safety bugs allow command execution, file overwrite, and XSS</h2>
+    <p class="measure">Because <code>fpga_toolbox</code> is designed to run inside AI agent loops on untrusted or third-party RTL repositories, untrusted module names, paths, and log values cross shell, filesystem, and HTML boundaries. Five concrete boundary violations were verified.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vulnerability</th>
+            <th>Severity</th>
+            <th>Location</th>
+            <th>Mechanism &amp; Verified Impact</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Yosys script / shell injection via <code>top</code></td>
+            <td class="sev-crit">CRITICAL</td>
+            <td class="loc">eda_campaign.py:1320, 1667</td>
+            <td><code>tool_run_yosys_lint</code> and <code>tool_run_formal</code> interpolate <code>top</code> unquoted into <code>yosys -p "..."</code>. Yosys supports <code>;</code> chaining and <code>!cmd</code> shell escapes, so <code>top="m; !id"</code> executes arbitrary shell commands.</td>
+          </tr>
+          <tr>
+            <td>Sandbox symlink overwrite (<code>clean=False</code>)</td>
+            <td class="sev-crit">CRITICAL</td>
+            <td class="loc">sandbox_copier.py:184, 197</td>
+            <td>Phase 1 checks source symlinks inside <code>project_root</code> but performs zero symlink or containment checks on destination paths. A pre-existing symlink inside <code>sandbox_dir</code> lets <code>shutil.copy2</code> overwrite arbitrary external files while returning <code>ok=True</code>.</td>
+          </tr>
+          <tr>
+            <td>Stored XSS in HTML audit report</td>
+            <td class="sev-crit">CRITICAL</td>
+            <td class="loc">visual_renderer.py:283, 344, 631</td>
+            <td><code>mutation_summary</code> scores/counts, <code>pcie_matrix</code> fields, and <code>summary</code> totals/rates are interpolated into HTML without <code>html.escape</code>. Payloads like <code>&lt;script&gt;</code> or <code>&lt;img onerror=...&gt;</code> render verbatim.</td>
+          </tr>
+          <tr>
+            <td>Unquoted shell &amp; Make interpolation</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">postprocess.py:136, 264<br>tb_emitter.py:30, 665</td>
+            <td>Generated <code>run_*.sh</code> scripts interpolate <code>rtl_abs</code>/<code>tb_abs</code> inside double quotes without <code>shlex.quote()</code>, allowing <code>$()</code>/backtick expansion. <code>_MODULE_NAME_RE</code> also allows <code>$</code>, causing Make variable expansion in generated Makefiles.</td>
+          </tr>
+          <tr>
+            <td><code>/tmp</code> binary ownership symlink bypass</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">eda_env.py:61-67</td>
+            <td><code>_is_owned_by_me</code> checks <code>"/tmp" not in real.parts[:3]</code> (always true because <code>parts</code> is <code>('/', 'tmp', ...)</code>) and skips UID checks whenever a symlink in <code>/tmp/verilator/bin/verilator</code> resolves outside <code>/tmp/</code>—inverting its own security guard.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 3: Full-Bleed Band — Anti-Silent-Pass Guardrail Cracks -->
+  <section class="band">
+    <h2>Silent false passes slip through the very guardrails built to stop them</h2>
+    <p class="measure">The repository's core value proposition is preventing AI agents from accepting "silent passes" in hardware verification. Six verified defects defeat those guardrails directly—turning real hardware failures, timing violations, or broken testbenches into green <code>PASS</code> results.</p>
+
+    <div class="band-grid">
+      <div class="band-item">
+        <h3>Vivado <code>fmax_ghz</code> is off by 1,000&times; and ignores failing endpoints</h3>
+        <p><code>eda_campaign.py:431</code> computes <code>1000.0 / eff_period</code> (which yields <strong>MHz</strong>, not GHz), reporting a 10 ns clock as <code>100.0 GHz</code> instead of <code>0.1 GHz</code>. Any realistic <code>min_fmax_ghz</code> gate (e.g., <code>0.5</code>) silently false-passes. Meanwhile, <code>timing_clean</code> (line 433) never checks <code>failing_endpoints</code> or hold slack (<code>whs</code>), and <code>_parse_timing_table</code> (lines 751–755) misreads positive <code>WNS</code> as <code>failing_endpoints</code>.</p>
+      </div>
+
+      <div class="band-item">
+        <h3>Generated cocotb testbenches never fail the runner</h3>
+        <p><code>tb_emitter.py:440-510</code> logs register check failures into <code>test_results_&lt;mod&gt;.json</code> via <code>_rec()</code> without ever raising <code>AssertionError</code> or <code>TestFailure</code>. Running <code>make SIM=verilator</code> or <code>run_sim(..., backend="cocotb")</code> exits <code>0</code> with a green JUnit <code>results.xml</code> even if every single register check fails.</p>
+      </div>
+
+      <div class="band-item">
+        <h3><code>tb_linter.py</code> bypassed by <code>$assertoff</code>, <code>echo SKIP</code>, and prefixed signals</h3>
+        <p><code>tb_linter.py:385</code> treats <code>$assertoff</code> as a valid pass/fail judge (letting a TB with only <code>$assertoff; $display("DONE");</code> pass <code>S4</code>). Line 421 excludes <code>echo</code>/<code>print</code> lines from <code>S2</code>, missing <code>echo "SKIP" &amp;&amp; exit 0</code>. Lines 237 and 270 call <code>_READY_OF.get(sig.upper())</code> instead of <code>_ready_of(sig)</code>, silently ignoring prefixed flat signals like <code>s_axi_bvalid</code>.</p>
+      </div>
+
+      <div class="band-item">
+        <h3><code>sim_runner</code> &amp; <code>visual_renderer</code> let <code>PASS</code> mask <code>FAIL</code></h3>
+        <p>In <code>sim_runner.py:73-81</code>, a trailing <code>PASS:</code> line overwrites an earlier <code>FAIL:</code> summary in <code>results[current]</code>, returning <code>all_verified=True</code>. Headerless scripts that exit <code>0</code> without <code>== sim: &lt;name&gt; ==</code> also return <code>ok=True</code> (line 119). In <code>visual_renderer.py:98</code>, the consistency checker only flags <code>overall_status="PASS"</code> when <code>counted["PASS"] == 0</code>—approving a report with 1 <code>PASS</code> and 1 <code>FAIL</code>.</p>
+      </div>
+
+      <div class="band-item">
+        <h3>Waveform deadlock false positives &amp; dead <code>stuck_signals</code></h3>
+        <p><code>waveform_scan.py:319,383,450</code> only checks for a rising <code>READY</code> transition <em>after</em> <code>VALID</code> asserts; any healthy always-ready slave (<code>tready = 1'b1</code> from <code>t=0</code>) is falsely flagged as deadlocked. Conversely, uppercase AXI prefixes (<code>AXI_AWVALID</code>) fail case-sensitive matching (lines 292–303) and miss real deadlocks. <code>stuck_signals</code> in <code>waveform_diag.py:119-122</code> checks <code>cnt == 0</code> on a dict that only stores <code>cnt &gt;= 1</code> and references a nonexistent <code>scan["prev_value"]</code> key.</p>
+      </div>
+
+      <div class="band-item">
+        <h3>Mutation filter ignored &amp; clean RTL flagged as residual <code>E030</code></h3>
+        <p><code>suggest_mutations.py:210-214</code> calls <code>_suggest_from_source</code> inside an outer loop over <code>_MUTATION_OPS</code>, ignoring the <code>ops</code> filter and running 8&times; redundantly; lines 134–142 also burn <code>max_per_op</code> on uncovered lines before filtering. In <code>mutation_runner.py:101</code>, the residual check fires <code>E030</code> on completely clean RTL whenever a file naturally contains both <code>old</code> and <code>new</code> (e.g., both <code>==</code> and <code>!=</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Functional Bugs Across Subsystems Open Table #2 -->
+  <section class="sec">
+    <h2>Parser, emitter, and netlist bugs break real RTL before simulation starts</h2>
+    <p class="measure">Beyond guardrail bypasses, inspection and local execution uncovered concrete logic errors in SystemVerilog parsing, multi-bus testbench generation, netlist cleaning, and MCP JSON-RPC handling.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Subsystem &amp; Defect</th>
+            <th>Severity</th>
+            <th>Location</th>
+            <th>Concrete Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Inverted reset polarity in 4 emitters + active-high rewrite gap</td>
+            <td class="sev-crit">CRITICAL</td>
+            <td class="loc">uart.py:86,126 · i2c.py:77,89<br>wishbone.py:74 · apb_to_axi4.py:111</td>
+            <td>TBs release reset by setting <code>rst = 1</code>, but their <code>always</code> blocks gate active monitors/responders on <code>rst === 1'b0</code>—keeping them dead for the entire simulation. <code>wishbone.py:105</code> also never checks <code>wb_rd_data</code> against expected data.</td>
+          </tr>
+          <tr>
+            <td>Bridge multi-driver contention &amp; wrong-channel handshake</td>
+            <td class="sev-crit">CRITICAL</td>
+            <td class="loc">apb_to_axi4.py:96 · pcie_to_axi4.py:74<br>axi4_to_axi4.py:195,267 · axi4_stream_to_apb.py:97</td>
+            <td><code>apb_to_axi4</code> and <code>pcie_to_axi4</code> initialize DUT output signals in TB declarations. <code>axi4_to_axi4</code> waits on <code>(p_up["bvalid"], p_dn["bready"])</code> (wrong channel). <code>axi4_stream_to_apb</code> resets <code>ap_counted = 0</code> on the same cycle it sets it to <code>1</code>.</td>
+          </tr>
+          <tr>
+            <td><code>slang_backend</code> <code>UnboundLocalError</code> &amp; broken retry</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">slang_backend.py:123-178, 326-364</td>
+            <td>In <code>slang_instantiation_targets</code>, <code>_walk(tree)</code> sits outside the retry loop—doubling <code>slang</code> invocations on success and raising <code>UnboundLocalError</code> if both attempts fail. <code>_run_slang</code> returns on attempt 1 even when <code>slang</code> emits <code>&lt;error&gt;</code> types for missing packages, never retrying with <code>extra_files</code>.</td>
+          </tr>
+          <tr>
+            <td>Lexer comment corruption &amp; builtin parser width/name bugs</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">lexer.py:82-86,119,145<br>builtin_parser.py:142,246,254,285,427</td>
+            <td><code>/*...*/</code> strips before <code>//</code>, so <code>// note /*</code> eats RTL until the next <code>*/</code>. <code>eval_int_expr</code> drops <code>**</code>, returns <code>0</code> for <code>$clog2(UNK)</code>, and crashes on <code>"1:2?3"</code>. Builtin parser turns unresolved ranges into width <code>1</code>, drops atom width on <code>int [3:0]</code>, misnames <code>pkg::t [3:0] sig</code>, and lets non-ANSI <code>function</code> args overwrite module ports.</td>
+          </tr>
+          <tr>
+            <td><code>clean_netlist_for_pt</code> comment desync &amp; input shorting</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">eda_campaign.py:815-817, 896-908</td>
+            <td>Deleting a blackbox instance containing a comment shifts every subsequent masked comment/string in the file. Overbroad port suffixes/prefixes (<code>"valid"</code>, <code>"out"</code>, <code>"q"</code>) emit <code>assign in_valid = 1'b0;</code> on input ports, shorting drivers.</td>
+          </tr>
+          <tr>
+            <td><code>detect_cdc</code> misses all real reset/enable FFs</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">eda_campaign.py:1374, 1439</td>
+            <td>Regex <code>cell\s+\$dff\s+\S+</code> only matches bare <code>$dff</code>, ignoring <code>$adff</code>, <code>$sdff</code>, <code>$dffe</code>, <code>$adffe</code>, <code>$sdffe</code>, and <code>$dffsr</code>—leaving virtually all real RTL flip-flops invisible to CDC analysis.</td>
+          </tr>
+          <tr>
+            <td>JUnit XML 3&times; failure counting &amp; <code>bool</code> bypass</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">result_normalizer.py:108-175, 524, 537</td>
+            <td>A single failing JUnit <code>&lt;testcase&gt;</code> is counted three times (<code>SUITE_*</code>, <code>TESTSUITES_TOTAL</code>, and the testcase itself). <code>isinstance(..., (int, float))</code> omits <code>not isinstance(..., bool)</code>, accepting <code>coverage_summary={"line": True}</code>.</td>
+          </tr>
+          <tr>
+            <td>Contract validator &amp; extractor protocol omissions</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">validator.py:244,329,335<br>iface_extractor.py:268,390</td>
+            <td>UART/I2C draft contracts fail validation with 17+ bogus AXI4-Lite errors. 64-bit Wishbone bitfields fail against hardcoded 32-bit default. <code>_cross_check_rtl</code> skips Wishbone and assumes AXI4-Lite is always slave. <code>_reset_active_low</code> returns <code>False</code> for <code>rst_n_i</code> / <code>aresetn_i</code>.</td>
+          </tr>
+          <tr>
+            <td>MCP JSON-RPC edge cases &amp; <code>_progress</code> injection</td>
+            <td class="sev-high">HIGH</td>
+            <td class="loc">mcp_server.py:136,328,389<br>registry.py:422-424</td>
+            <td>Empty batch <code>[]</code> is dropped instead of returning <code>-32600</code>. Falsy invalid <code>params</code> (<code>[]</code>, <code>""</code>, <code>0</code>) coerce to <code>{}</code> instead of <code>-32602</code>. Over HTTP, client-supplied <code>_progress</code> bypasses schema validation and is forwarded to <code>tool_run_mutation</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 5: Test Coverage & CI Blind Spots -->
+  <section class="sec">
+    <h2>Zero-EDA test failures and skipped simulator checks hide regressions from CI</h2>
+    <p class="measure">Running all 14 standalone test scripts and <code>scripts/verify_invariants.py</code> in a clean Python 3.11 + PyYAML environment (matching the repository's documented zero-EDA contract) exposed two hard failures and revealed why broken emitters and parsers pass CI undetected.</p>
+
+    <!-- Visual 2: Segmented Test Suite Execution Chart -->
+    <figure style="margin: 24px 0 28px;">
+      <div class="fig-title">Only half of the 14 test suites execute all assertions in zero-EDA mode</div>
+      <svg viewBox="0 0 680 230" width="100%" role="img" aria-label="Segmented horizontal bar showing test suite outcomes in zero-EDA mode: 7 full pass, 5 pass with skipped EDA checks, 2 failed">
+        <!-- Segmented bar (14 suites total, width 620px from x=30 to x=650; 44.28px per suite) -->
+        <rect x="30" y="34" width="310" height="44" fill="#1D4ED8"/>
+        <text x="185" y="61" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="500" fill="#FFFFFF">7 Full Pass (50%)</text>
+
+        <rect x="340" y="34" width="221" height="44" fill="#64748B"/>
+        <text x="450" y="61" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="500" fill="#FFFFFF">5 Partial / Skipped</text>
+
+        <rect x="561" y="34" width="89" height="44" fill="#B91C1C"/>
+        <text x="605" y="61" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="500" fill="#FFFFFF">2 Fail</text>
+
+        <!-- Callout lines and labels below -->
+        <line x1="185" y1="78" x2="185" y2="108" stroke="#1D4ED8" stroke-width="1.5"/>
+        <text x="30" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="#1E3A8A">Fully executed (7 suites)</text>
+        <text x="30" y="148" font-family="IBM Plex Mono, monospace" font-size="12" fill="#334155">regression · mcp_server · security</text>
+        <text x="30" y="166" font-family="IBM Plex Mono, monospace" font-size="12" fill="#334155">iface_binding · repo_and_sandbox</text>
+        <text x="30" y="184" font-family="IBM Plex Mono, monospace" font-size="12" fill="#334155">sv_parser · waveform_diag</text>
+
+        <line x1="450" y1="78" x2="450" y2="108" stroke="#64748B" stroke-width="1.5"/>
+        <text x="330" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="#334155">Passed with EDA skips (5 suites)</text>
+        <text x="330" y="148" font-family="IBM Plex Mono, monospace" font-size="12" fill="#334155">bridge · protocol_emitter · eda_tools</text>
+        <text x="330" y="166" font-family="IBM Plex Mono, monospace" font-size="12" fill="#334155">sim_and_normalizer · fusion_cross_repo</text>
+        <text x="330" y="184" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#475569">Verilator, Yosys, Icarus, Slang skipped</text>
+
+        <line x1="605" y1="78" x2="605" y2="108" stroke="#B91C1C" stroke-width="1.5"/>
+        <text x="530" y="206" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="#991B1B">Failed (2): eda_campaign, tooling</text>
+      </svg>
+      <figcaption>Executed locally on Python 3.11.2 with PyYAML only (no pytest, Verilator, Slang, Yosys, or Icarus). <code>verify_invariants.py --full</code> also aborts in Layer 4 on the <code>test_eda_campaign.py</code> import error.</figcaption>
+    </figure>
+
+    <div class="grid">
+      <div class="span-6">
+        <h3>Why the two suites failed</h3>
+        <p><strong>1. Unconditional <code>pytest</code> import (<code>tests/test_eda_campaign.py:690</code>):</strong> Inside <code>if __name__ == "__main__":</code>, an unused <code>import pytest as _pytest</code> crashes with <code>ModuleNotFoundError</code> whenever <code>pytest</code> is not installed—breaking both standalone execution and <code>verify_invariants.py --full</code> Layer 4, and contradicting CI's <code>test-no-eda</code> zero-dependency job. Line 650 also imports <code>pytest</code> inside a test function.</p>
+        <p><strong>2. <code>BASH_ENV</code> CWD clobber (<code>tests/test_tooling_coverage.py:403-405</code>):</strong> Invoking <code>subprocess.run([bash, "install_git_hook.sh"], cwd=sub)</code> without clearing <code>BASH_ENV</code> lets non-interactive bash source <code>$BASH_ENV</code> before opening the relative script path, changing CWD and failing with <code>rc=127</code>. Additionally, <code>scripts/install_git_hook.sh:12</code> rejects git worktrees/submodules where <code>.git</code> is a file rather than a directory.</p>
+      </div>
+
+      <div class="span-6">
+        <h3>Why CI and invariants missed the bugs</h3>
+        <p><strong>No simulators in CI (<code>.github/workflows/ci.yml</code>):</strong> CI installs <code>slang</code> on 4 nodes but never installs <code>verilator</code>, <code>yosys</code>, or <code>iverilog</code>. Even worse, tests for <code>uart</code>, <code>i2c</code>, <code>wishbone</code>, <code>apb_to_axi4</code>, <code>pcie_to_axi4</code>, and <code>axi4_to_ddr3</code> never invoke a simulator at all—only regex checks.</p>
+        <p><strong>Tests codifying bugs &amp; weak gates:</strong> <code>test_eda_tools.py:193</code> asserts the 1,000&times;-wrong <code>98.78 GHz</code> value, and <code>test_waveform_diag.py:334</code> tests AHB deadlock with a healthy <code>HREADY=1</code> slave. Layer 4 (<code>verify_invariants.py:241</code>) marks any function with 1 executed line as 100% covered, Layer 5 (line 357) misses <code>个原子工具</code> in <code>README.md</code> (allowing <code>18</code>/<code>19</code>/<code>26</code> drift), and CI omits <code>scripts/</code> from both <code>ruff</code> and Python 3.10 syntax checks.</p>
+      </div>
+    </div>
+
+    <blockquote class="pull-quote">
+      "Counting a function as covered when a single line executes—while skipping every Verilator, Yosys, and Icarus compile in CI—gives 100% Layer 4 coverage on emitters whose reset logic is inverted."
+    </blockquote>
+  </section>
+
+  <!-- Section 6: Prioritized Remediation Roadmap Open Table #3 -->
+  <section class="sec">
+    <h2>Prioritized fix sequence to close security, correctness, and CI gaps</h2>
+    <p class="measure">Addressing these issues in three waves immediately restores zero-EDA test green status, closes all five security boundaries, and prevents silent-pass regressions from re-entering the repository.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Action Item</th>
+            <th>Target Files</th>
+            <th>Verification Gate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="sev-crit">P0 · Security</td>
+            <td>Validate <code>top</code> against strict SV identifier regex before Yosys <code>-p</code>; reject destination symlinks in <code>copy_sandbox</code>; <code>html.escape</code> all interpolated fields in <code>visual_renderer.py</code>; fix <code>eda_env._is_owned_by_me</code> symlink UID check; use <code>shlex.quote</code> in <code>postprocess.py</code> and drop <code>$</code> from <code>_MODULE_NAME_RE</code>.</td>
+            <td class="loc">eda_campaign.py · sandbox_copier.py<br>visual_renderer.py · eda_env.py<br>postprocess.py · tb_emitter.py</td>
+            <td>Add adversarial tests in <code>test_security_coverage.py</code> for Yosys <code>; !id</code>, <code>clean=False</code> symlink escape, HTML XSS payloads, and <code>$()</code> path names.</td>
+          </tr>
+          <tr>
+            <td class="sev-crit">P0 · Zero-EDA</td>
+            <td>Remove unused <code>import pytest</code> from <code>test_eda_campaign.py:650,690</code>; pass <code>env={**os.environ, "BASH_ENV": ""}</code> and absolute script path in <code>test_tooling_coverage.py:403</code>; support <code>.git</code> files in <code>install_git_hook.sh:12</code>.</td>
+            <td class="loc">tests/test_eda_campaign.py<br>tests/test_tooling_coverage.py<br>scripts/install_git_hook.sh</td>
+            <td>Run all 14 test suites + <code>verify_invariants.py --full</code> in a clean Python + PyYAML container with zero failures.</td>
+          </tr>
+          <tr>
+            <td class="sev-high">P1 · Guardrails</td>
+            <td>Fix Vivado <code>fmax_ghz</code> (<code>1.0 / eff_period</code>) and <code>timing_clean</code> (check <code>fep == 0</code> and <code>whs &gt;= 0</code>); raise <code>AssertionError</code> on failure in cocotb TB; fix <code>tb_linter</code> (<code>$assertoff</code>, <code>echo SKIP</code>, <code>_ready_of</code>); fix <code>sim_runner</code> double-summary override; fix <code>waveform_scan</code> always-ready &amp; case-matching; fix <code>suggest_mutations</code> <code>ops</code> loop &amp; <code>E030</code> clean-RTL guard.</td>
+            <td class="loc">eda_campaign.py · tb_emitter.py<br>tb_linter.py · sim_runner.py<br>waveform_scan.py · waveform_diag.py<br>suggest_mutations.py · mutation_runner.py</td>
+            <td>Update <code>test_eda_tools.py:193</code> and <code>test_waveform_diag.py:334</code>; add negative tests proving each bypass is now caught.</td>
+          </tr>
+          <tr>
+            <td class="sev-high">P1 · Emitters &amp; Parser</td>
+            <td>Fix inverted reset polarity in <code>uart</code>, <code>i2c</code>, <code>wishbone</code>, <code>apb_to_axi4</code> (and active-high rewrite in <code>orchestrator.py</code>); fix <code>axi4_to_axi4</code> <code>bready</code>, <code>axi4_stream_to_apb</code> <code>ap_counted</code>, and <code>pcie_to_axi4</code>/<code>apb_to_axi4</code> port decls; fix <code>slang_backend.py</code> loop indentation &amp; retry; fix <code>lexer.py</code> comment order &amp; <code>eval_int_expr</code>; fix <code>clean_netlist_for_pt</code> comment masking &amp; port suffixes; expand <code>detect_cdc</code> to <code>$adff</code>/<code>$sdff</code>/<code>$dffe</code>.</td>
+            <td class="loc">emitters/*.py · emitters/bridges/*.py<br>core/lexer.py · core/builtin_parser.py<br>core/slang_backend.py · eda_campaign.py</td>
+            <td>Add a Verilator + Yosys + Icarus Linux job to <code>.github/workflows/ci.yml</code> that compiles and simulates every emitter and bridge template.</td>
+          </tr>
+          <tr>
+            <td class="sev-high">P2 · Hygiene</td>
+            <td>Split <code>eda_campaign.py</code> by domain; unify protocol metadata into one registry so <code>validator.py</code>, <code>iface_extractor.py</code>, <code>emitters/common.py</code>, and <code>self_auditor.py</code> cannot drift; coerce CLI numeric flags in <code>cli.py</code>; guard <code>sys.stdout</code> with a lock or pass explicit streams in <code>mcp_server.py</code>; fix <code>README.md</code> tool counts and expand Layer 5 regex to catch <code>个原子工具</code> + include <code>scripts/</code> in CI lint.</td>
+            <td class="loc">eda_campaign.py · cli.py · registry.py<br>mcp_server.py · README.md<br>verify_invariants.py · ci.yml</td>
+            <td>Verify <code>verify_invariants.py --full</code>, <code>ruff check fpga_toolbox tests scripts</code>, and CLI numeric flags end-to-end.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

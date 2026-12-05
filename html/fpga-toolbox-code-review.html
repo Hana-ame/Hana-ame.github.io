@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fpga_toolbox 代码审查与问题诊断报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* tier 3 utilitarian · code audit brief · split answer-first hero · section order: verdict -> overview chart -> master table -> P0 deep dives -> diag drift chart -> P1/P2 full-bleed band -> remediation roadmap -> sources · fonts: Space Grotesk + IBM Plex Sans + JetBrains Mono · palette: crisp technical white + crimson P0 / cobalt baseline · image radius: 0 · emphasis moment: hero finding count (12) · signature element: full-bleed P1/P2 engineering band · chart types: horizontal stacked bar + vertical coverage gap bar */
+
+:root {
+  --paper: #FFFFFF;
+  --ink: #111827;
+  --ink2: #374151;
+  --mute: #4B5563;
+  --hair: #D1D5DB;
+  --accent: #DC2626;
+  --accent-text: #991B1B;
+  --accent-2: #2563EB;
+  --accent-2-text: #1E3A8A;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  padding: 64px clamp(24px, 8vw, 112px) 92px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.measure {
+  max-width: 68ch;
+}
+
+a {
+  color: var(--accent-2-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-text);
+}
+
+code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.875em;
+  color: var(--ink);
+}
+
+/* Hero */
+.hero {
+  align-items: end;
+  padding-bottom: 40px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.hero-main {
+  grid-column: 1 / 9;
+}
+
+.hero-num-wrap {
+  grid-column: 9 / 13;
+  text-align: right;
+  padding-left: 16px;
+  border-left: 1px solid var(--hair);
+}
+
+h1 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(36px, 4.2vw, 52px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin: 0 0 18px;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.deck {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--ink2);
+  margin: 0;
+  max-width: 64ch;
+}
+
+.hero-num {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(56px, 6vw, 72px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--accent-text);
+  margin: 0 0 8px;
+}
+
+.hero-num-sub {
+  font-size: 14px;
+  color: var(--mute);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.hero-num-sub strong {
+  color: var(--ink);
+}
+
+/* Sections */
+.sec-s {
+  margin-top: 66px;
+}
+
+h2 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+h3 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--ink2);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+/* Open metric strip (0 cards, hairline only) */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 36px;
+}
+
+.strip-item {
+  border-left: 2px solid var(--hair);
+  padding-left: 16px;
+}
+
+.strip-item.crit {
+  border-left-color: var(--accent);
+}
+
+.strip-val {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.strip-item.crit .strip-val {
+  color: var(--accent-text);
+}
+
+.strip-lbl {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* Figures & SVGs */
+figure {
+  margin: 32px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--hair);
+}
+
+.fig-title {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 12px;
+  line-height: 1.35;
+}
+
+figcaption {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+/* Open Tables (max 3, no zebra stripes, no cards) */
+.tbl-wrap {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+thead th {
+  font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  padding: 10px 12px 10px 0;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+td.num, td.sev {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sev-p0 {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.sev-p1 {
+  color: #92400E;
+  font-weight: 600;
+}
+
+.sev-p2 {
+  color: var(--accent-2-text);
+  font-weight: 600;
+}
+
+/* Asymmetric split for deep dives */
+.split-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  padding: 28px 0;
+  border-top: 1px solid var(--hair);
+}
+
+.split-left {
+  grid-column: 1 / 5;
+}
+
+.split-right {
+  grid-column: 5 / 13;
+}
+
+.file-loc {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0 0 8px;
+  word-break: break-all;
+}
+
+.sev-line {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin: 0 0 8px;
+}
+
+pre.code-snip {
+  margin: 14px 0;
+  padding: 12px 0 12px 16px;
+  border-left: 3px solid var(--ink);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.repro-note {
+  margin: 12px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+/* Full-bleed band (max 1) */
+.band {
+  margin: 66px calc(-1 * clamp(24px, 8vw, 112px)) 0;
+  padding: 52px clamp(24px, 8vw, 112px);
+  background: #F3F4F6;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.band-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 40px;
+  margin-top: 24px;
+}
+
+.band-item {
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+}
+
+/* Pull quote */
+blockquote.verdict {
+  margin: 48px 0 0;
+  padding: 20px 0 20px 24px;
+  border-left: 4px solid var(--accent);
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  max-width: 48ch;
+}
+
+/* Sources list */
+ol.sources {
+  padding-left: 22px;
+  margin: 16px 0 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+
+ol.sources li {
+  margin-bottom: 8px;
+}
+
+@media (max-width: 860px) {
+  .hero-main, .hero-num-wrap, .split-left, .split-right {
+    grid-column: 1 / -1;
+  }
+  .hero-num-wrap {
+    text-align: left;
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+    padding-top: 20px;
+  }
+  .strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .band-cols {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <!-- Answer-first Split Hero -->
+  <header class="grid hero">
+    <div class="hero-main">
+      <h1>工程护栏扎实，但四处核心反静默通过与 CDC 破口需优先修复</h1>
+      <p class="deck">对 <a href="https://github.com/Hana-ame/fpga_toolbox" target="_blank" rel="noopener noreferrer">Hana-ame/fpga_toolbox</a>（v0.19.0，提交 <code>b6d0d52</code>，46,680 行 Python 与 14,749 行 SystemVerilog）开展静态审计与本地最小复现。仓库自带的 6 层不变量门禁与 14 个零 EDA 测试套件全部通过，但深入逻辑边界后共复现 12 项实质缺陷，其中 4 项 P0 级问题直接违背项目核心的 fail-closed 与安全承诺。</p>
+    </div>
+    <div class="hero-num-wrap">
+      <p class="hero-num">12</p>
+      <p class="hero-num-sub"><strong>4 P0 · 5 P1 · 3 P2</strong><br>全部经源码定位与本地脚本实测复现</p>
+    </div>
+  </header>
+
+  <!-- Baseline Strip (0 cards, hairline rules) -->
+  <section class="sec-s">
+    <div class="strip">
+      <div class="strip-item">
+        <div class="strip-val">6 / 6 PASS</div>
+        <div class="strip-lbl">内置不变量门禁（302/302 函数覆盖，85.6% 行覆盖）</div>
+      </div>
+      <div class="strip-item">
+        <div class="strip-val">14 / 14 PASS</div>
+        <div class="strip-lbl">零 EDA 模式回归套件（24 条预期跳过，0 失败）</div>
+      </div>
+      <div class="strip-item crit">
+        <div class="strip-val">4 处 P0</div>
+        <div class="strip-lbl">CDC 向量盲区、Quartus 静默通过、约束死代码、SSH 选项注入</div>
+      </div>
+      <div class="strip-item crit">
+        <div class="strip-val">67 / 89</div>
+        <div class="strip-lbl">MCP 实际返回的诊断码数量（过期快照屏蔽 18 个新码）</div>
+      </div>
+    </div>
+
+    <h2>六层不变量全绿，但高危缺陷绕过了现有测试与门禁</h2>
+    <div class="measure">
+      <p>整体来看，<code>fpga_toolbox</code> 是同类型开源工具中工程纪律极高的一类：源码零裸 <code>except:</code>、零 <code>shell=True</code>、零 <code>eval/exec</code>，提供统一的 <code>ToolResult</code> 信封、29 个原子工具的 schema 双向映射、以及明确的零 EDA 降级基线。在本地无 Verilator/Yosys/slang 环境下运行 <code>scripts/verify_invariants.py</code> 与 <code>scripts/check_zero_eda.py</code> 均 100% 通过。</p>
+      <p>然而，「函数覆盖率 100%」并不等价于语义无漏洞。本次审查发现的缺陷集中落在三个测试盲区：<strong>硬件与厂商报告的真实形态</strong>（向量两级 CDC、Quartus 标准 <code>used / total</code> 报告行、<code>always_ff @(posedge clk or negedge rst_n)</code>）、<strong>字符串与边界输入</strong>（前导 <code>-</code> 选项注入、<code>NaN</code> 阈值绕过、科学计数法截断），以及<strong>跨文件事实源同步</strong>（打包进 wheel 的 <code>_data/FEATURES.md</code> 滞后却被优先读取）。</p>
+    </div>
+
+    <!-- Chart 1: Horizontal breakdown by domain & severity -->
+    <figure>
+      <div class="fig-title">超过七成实测缺陷集中在静态检查器、QoR 门禁与打包同步链</div>
+      <svg viewBox="0 0 680 390" width="100%" role="img" aria-label="按模块域与严重程度分布的缺陷数量">
+        <!-- Legend -->
+        <rect x="210" y="14" width="14" height="14" fill="#DC2626"/>
+        <text x="230" y="26" font-family="JetBrains Mono, monospace" font-size="13" fill="#111827">P0 严重 (4)</text>
+        <rect x="348" y="14" width="14" height="14" fill="#D97706"/>
+        <text x="368" y="26" font-family="JetBrains Mono, monospace" font-size="13" fill="#111827">P1 中等 (5)</text>
+        <rect x="486" y="14" width="14" height="14" fill="#2563EB"/>
+        <text x="506" y="26" font-family="JetBrains Mono, monospace" font-size="13" fill="#111827">P2 轻微 (3)</text>
+
+        <!-- Vertical gridlines: x=210 (0), x=310 (1), x=410 (2), x=510 (3), x=610 (4) -->
+        <line x1="210" y1="48" x2="210" y2="336" stroke="#111827" stroke-width="1"/>
+        <line x1="310" y1="48" x2="310" y2="336" stroke="#D1D5DB" stroke-width="1"/>
+        <line x1="410" y1="48" x2="410" y2="336" stroke="#D1D5DB" stroke-width="1"/>
+        <line x1="510" y1="48" x2="510" y2="336" stroke="#D1D5DB" stroke-width="1"/>
+        <line x1="610" y1="48" x2="610" y2="336" stroke="#D1D5DB" stroke-width="1"/>
+
+        <!-- Row 1: QoR & Coverage Gates (1 P0, 1 P1, 1 P2 = 3) -->
+        <text x="198" y="84" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">QoR 与覆盖率门禁</text>
+        <rect x="210" y="64" width="100" height="28" fill="#DC2626"/>
+        <rect x="310" y="64" width="100" height="28" fill="#D97706"/>
+        <rect x="410" y="64" width="100" height="28" fill="#2563EB"/>
+        <text x="520" y="83" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#111827">3 项</text>
+
+        <!-- Row 2: MCP & Registry (0 P0, 2 P1, 0 P2 = 2) -->
+        <text x="198" y="140" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">MCP 服务与参数校验</text>
+        <rect x="210" y="120" width="200" height="28" fill="#D97706"/>
+        <text x="420" y="139" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#111827">2 项</text>
+
+        <!-- Row 3: Docs, Packaging & CI (0 P0, 1 P1, 2 P2 = 3) -->
+        <text x="198" y="196" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">打包快照、文档与 CI</text>
+        <rect x="210" y="176" width="100" height="28" fill="#D97706"/>
+        <rect x="310" y="176" width="200" height="28" fill="#2563EB"/>
+        <text x="520" y="195" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#111827">3 项</text>
+
+        <!-- Row 4: Static Linters & CDC (2 P0, 0 P1, 0 P2 = 2) -->
+        <text x="198" y="252" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">CDC 与约束静态检查</text>
+        <rect x="210" y="232" width="200" height="28" fill="#DC2626"/>
+        <text x="420" y="251" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#991B1B">2 项 (全 P0)</text>
+
+        <!-- Row 5: Remote & Sandbox (1 P0, 1 P1, 0 P2 = 2) -->
+        <text x="198" y="308" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">远程脚本与沙箱拷贝</text>
+        <rect x="210" y="288" width="100" height="28" fill="#DC2626"/>
+        <rect x="310" y="288" width="100" height="28" fill="#D97706"/>
+        <text x="420" y="307" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#111827">2 项</text>
+
+        <!-- X-axis ticks -->
+        <text x="210" y="356" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">0</text>
+        <text x="310" y="356" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">1</text>
+        <text x="410" y="356" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">2</text>
+        <text x="510" y="356" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">3</text>
+        <text x="610" y="356" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">4</text>
+        <text x="410" y="380" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">已复现缺陷数量（项）</text>
+      </svg>
+      <figcaption>统计口径：仅计入在 v0.19.0（提交 b6d0d52）源码中精确定位并经静态/动态复现证实的独立缺陷，共 12 项。</figcaption>
+    </figure>
+  </section>
+
+  <!-- Table 1: Master Issue Index -->
+  <section class="sec-s">
+    <h2>全部 12 项实测缺陷与精确位置清单</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>编号</th>
+            <th>级别</th>
+            <th>位置</th>
+            <th>问题摘要</th>
+            <th>实际影响</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">F-01</td>
+            <td class="sev sev-p0">P0</td>
+            <td><code>eda/cdc.py:16-19, 250-315</code></td>
+            <td>多 bit 向量两级同步被误判为安全，仅检查拆分为 <code>WIDTH 1</code> 位选的触发器</td>
+            <td>最常见 Verilog 总线 CDC 错误（<code>s1 &lt;= cnt_a; s2 &lt;= s1;</code>）静默漏报</td>
+          </tr>
+          <tr>
+            <td class="num">F-02</td>
+            <td class="sev sev-p0">P0</td>
+            <td><code>eda/vendor_qor.py:45, 196</code></td>
+            <td>Quartus <code>min_fmax_mhz</code> 缺数据时静默放行；标准 <code>used / total</code> 资源行不匹配</td>
+            <td>缺失时序报告仍返回 <code>ok=True</code>；标准 <code>.fit.summary</code> 解析为空</td>
+          </tr>
+          <tr>
+            <td class="num">F-03</td>
+            <td class="sev sev-p0">P0</td>
+            <td><code>constraint_lint.py:83, 172, 280, 305, 486</code></td>
+            <td><code>W112</code> 恒死代码；<code>create_generated_clock</code> 误报 <code>E102</code>；<code>negedge rst_n</code> 误报 <code>W114</code></td>
+            <td>约束检查器同时存在核心规则失效与对标准 RTL 的大面积误报</td>
+          </tr>
+          <tr>
+            <td class="num">F-04</td>
+            <td class="sev sev-p0">P0</td>
+            <td><code>eda/remote.py:31, 75, 104, 123</code></td>
+            <td><code>host</code>/<code>local_script_name</code> 允许前导 <code>-</code> 选项注入；<code>tag</code> 校验含死代码；硬编码弱 <code>ssh-rsa</code></td>
+            <td>可注入 <code>-Fevil.cfg</code> 触发 SSH 配置命令执行；<code>tag="a..b"</code> 绕过检查</td>
+          </tr>
+          <tr>
+            <td class="num">F-05</td>
+            <td class="sev sev-p1">P1</td>
+            <td><code>mcp_resources.py:28-38</code>, <code>_data/FEATURES.md</code></td>
+            <td>包内快照停留在 26 工具且被优先读取，<code>verify_invariants.py</code> 未校验其同步</td>
+            <td>无论源码态还是 wheel 安装态，MCP 均丢失 18 个最新诊断码</td>
+          </tr>
+          <tr>
+            <td class="num">F-06</td>
+            <td class="sev sev-p1">P1</td>
+            <td><code>mcp_server.py:287-306, 493</code></td>
+            <td><code>_stdout_lock.acquire()</code> 在 <code>try</code> 外存在死锁面；锁住整个工具周期；无读超时</td>
+            <td>HTTP 并发请求完全串行化；慢速连接可耗尽线程；异常可永久死锁</td>
+          </tr>
+          <tr>
+            <td class="num">F-07</td>
+            <td class="sev sev-p1">P1</td>
+            <td><code>registry.py:597</code>, <code>coverage_gate.py:213</code></td>
+            <td>数值参数入口未拒绝 <code>NaN</code>/<code>Inf</code></td>
+            <td><code>min_fmax_mhz=NaN</code> 等阈值比较恒假，直接绕过所有数值门禁</td>
+          </tr>
+          <tr>
+            <td class="num">F-08</td>
+            <td class="sev sev-p1">P1</td>
+            <td><code>coverage_gate.py:153-170</code></td>
+            <td><code>_parse_coverage_dat</code> 仍在源文件同目录写 <code>.txt</code> 且不清理</td>
+            <td>只读目录下解析静默失败，或覆盖无关同名 <code>coverage.txt</code></td>
+          </tr>
+          <tr>
+            <td class="num">F-09</td>
+            <td class="sev sev-p1">P1</td>
+            <td><code>sandbox_copier.py:61-64</code></td>
+            <td><code>_missing_included_files</code> 未对相对 <code>../</code> 路径归一化</td>
+            <td>子目录内 <code>`include "../common/x.svh"</code> 即使已复制仍误报缺失</td>
+          </tr>
+          <tr>
+            <td class="num">F-10</td>
+            <td class="sev sev-p2">P2</td>
+            <td><code>eda/vendor_qor.py:240, 271</code></td>
+            <td>OpenLane 文本回退正则不支持科学计数法指数段</td>
+            <td><code>1.5e-3</code> 被截断为 <code>1.5</code>，功耗等指标放大 1000 倍</td>
+          </tr>
+          <tr>
+            <td class="num">F-11</td>
+            <td class="sev sev-p2">P2</td>
+            <td><code>CHANGELOG.md</code>, <code>docs/FEATURES.md</code></td>
+            <td><code>CHANGELOG.md</code> 滞后于 <code>0.19.0</code>（停在 <code>0.16.15</code>）；<code>E003-E006</code> 未入码表</td>
+            <td>发版记录断层；<code>mcp_server.py</code>/<code>cdc.py</code>/<code>GOAL_STATUS.md</code> 存在过期描述</td>
+          </tr>
+          <tr>
+            <td class="num">F-12</td>
+            <td class="sev sev-p2">P2</td>
+            <td><code>ci.yml</code>, <code>eda/*.py</code>, <code>tb_emitter.py:54</code></td>
+            <td>CI 重复运行不变量且缺 changelog 检查；5 个模块残留死常量 <code>_NUM</code>；生产代码含裸 <code>assert</code></td>
+            <td>CI 耗时冗余、发布阶段才暴露索引漂移、<code>python -O</code> 下断言失效</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- P0 Deep Dives (Asymmetric Split) -->
+  <section class="sec-s">
+    <h2>四处 P0 级缺陷直接击穿反静默通过与安全底线</h2>
+
+    <div class="split-row">
+      <div class="split-left">
+        <p class="sev-line">F-01 · P0 硬件语义缺陷</p>
+        <h3>CDC 多 bit 向量两级同步器被误判为安全</h3>
+        <p class="file-loc">fpga_toolbox/eda/cdc.py:16-19, 250-315</p>
+      </div>
+      <div class="split-right">
+        <p><code>_analyze_multibit_bus()</code> 的核心假设将 RTLIL 中的 <code>WIDTH N</code> 向量触发器标为安全（文档直述「向量整体同步（安全）：<code>WIDTH N</code> + <code>D &lt;向量名&gt;</code>」），只对被拆成多个 <code>WIDTH 1</code> 且带 <code>[i]</code> 位选的触发器触发 <code>E093</code>。</p>
+        <p>这一假设在数字电路物理实现上并不成立。Verilog 中最常见的错误多 bit CDC 写法是直接对向量打两拍：<code>always_ff @(posedge clk_b) begin s1 &lt;= cnt_a; s2 &lt;= s1; end</code>。Yosys 会将其综合为单个 <code>WIDTH 8</code> 的 <code>$dff</code>，但落地到 FPGA LUT/FF 或 ASIC 标准单元时仍是 8 个独立触发器，位间布线偏斜与亚稳态窗口完全相同，源向量多位翻转时接收端依然会锁存从未存在过的脏值。该逻辑应改为：凡跨时钟域 DFF 的 <code>WIDTH &gt; 1</code>（无论是否拆分位选），默认均应触发多 bit CDC 告警，除非显式通过格雷码/握手/FIFO 白名单豁免。</p>
+      </div>
+    </div>
+
+    <div class="split-row">
+      <div class="split-left">
+        <p class="sev-line">F-02 · P0 反静默通过破口</p>
+        <h3>Quartus 频率门禁静默放行，且无法解析标准报告行</h3>
+        <p class="file-loc">fpga_toolbox/eda/vendor_qor.py:44-46, 196-201</p>
+      </div>
+      <div class="split-right">
+        <p>第 196 行将频率下限校验写成了 <code>if min_fmax_mhz is not None and fmax_mhz is not None and fmax_mhz &lt; min_fmax_mhz:</code>。当调用方显式要求 <code>min_fmax_mhz=500.0</code> 但输入报告不含 Fmax 信息时，<code>fmax_mhz</code> 为 <code>None</code>，整个分支被静默跳过并返回 <code>ok=True</code>——与同文件 <code>parse_openlane_qor</code>（第 384 行在 <code>wns is None</code> 时报 <code>E060</code>）行为完全相反。</p>
+        <p>此外，第 45 行的资源提取正则 <code>_QR_RES_RE</code> 以 <code>\s*(?:;|$)</code> 结尾，无法匹配真实 Quartus <code>.fit.summary</code> 中常见的「已用 / 总量（百分比）」行，导致标准报告解析出空字典。</p>
+        <pre class="code-snip"># 实测复现 1：设定 min_fmax_mhz=500.0 且无时序报告 -> 静默通过
+parse_quartus_qor(fit_summary_text="; ALMs needed ; 1,234 ;", min_fmax_mhz=500.0)
+# => ok=True, fmax_mhz=None, diagnostics=[]
+
+# 实测复现 2：标准 Quartus fit.summary 行 -> parsed=False
+"Logic utilization (in ALMs) : 1,234 / 41,910 ( 3 % )"
+# => ok=True, parsed=False, resources={}</pre>
+      </div>
+    </div>
+
+    <div class="split-row">
+      <div class="split-left">
+        <p class="sev-line">F-03 · P0 核心检查器失效</p>
+        <h3><code>constraint_lint.py</code> 规则 <code>W112</code> 死代码与多处解析误报</h3>
+        <p class="file-loc">fpga_toolbox/constraint_lint.py:83, 172, 280, 305, 486</p>
+      </div>
+      <div class="split-right">
+        <p>XDC/SDC 静态检查器存在四处叠加的解析与规则逻辑错误：</p>
+        <p>其一，第 141 行 <code>_all_switches(cmd)</code> 提取开关名时已去掉前导 <code>-</code>，但第 305 行却写为 <code>if "-datapath_only" in sw:</code>，导致 <code>W112</code> 永远无法命中。其二，第 280–282 行在 <code>create_generated_clock</code> 中未过滤 <code>[get_pins ...]</code>，把 <code>'[get_pins'</code> 塞入 <code>referenced</code> 列表并误报 <code>E102</code>。其三，第 172 行正则 <code>\b(?:posedge|negedge)\s+(\w+)</code> 把 <code>always_ff @(posedge clk or negedge rst_n)</code> 中的异步复位 <code>rst_n</code> 错当成时钟端口，且第 486 行未把 <code>create_clock -name sys_clk [get_ports clk]</code> 的目标端口 <code>clk</code> 计入已覆盖集合，导致标准带命名时钟与异步复位的 RTL 同时误报 <code>W114</code>。其四，第 83 行 <code>_strip_comments</code> 遇到反斜杠仅 <code>continue</code> 而未跳过下一个字符，无法正确处理转义引号 <code>\"</code> 与 <code>\#</code>。</p>
+        <p class="repro-note">本地复现结果：含 <code>set_max_delay 5 -datapath_only</code> 的 XDC 产出 <code>[]</code>（零告警）；<code>create_generated_clock -source [get_pins u_div/Q]</code> 误报 <code>E102: constraint references clock '[get_pins'</code>；标准 <code>posedge clk or negedge rst_n</code> 设计误报 <code>W114: clock port(s) ['clk', 'rst_n']</code>。</p>
+      </div>
+    </div>
+
+    <div class="split-row">
+      <div class="split-left">
+        <p class="sev-line">F-04 · P0 安全边界缺陷</p>
+        <h3>远程 SSH/SCP 脚本生成允许前导 <code>-</code> 参数注入</h3>
+        <p class="file-loc">fpga_toolbox/eda/remote.py:31, 75, 104, 123-125</p>
+      </div>
+      <div class="split-right">
+        <p>虽然模块用字符白名单拦截了 shell 元字符，但 <code>_HOST_RE</code>（第 31 行）与 <code>local_script_name</code>（第 104 行）均允许首字符为连字符 <code>-</code>，且生成的 <code>ssh</code>、<code>scp</code> 与 <code>basename</code> 命令均缺少 <code>--</code> 选项终止符。传入 <code>host="-Fevil.cfg"</code> 或 <code>local_script_name="-Sfoo.sh"</code> 均可直接通过白名单校验，在 OpenSSH 中被当作命令行参数解析（例如 <code>-F</code> 加载恶意配置文件以执行 <code>ProxyCommand</code>）。</p>
+        <p>同时，第 75 行 <code>if tag in (".", "..") or ".." in tag.split("."):</code> 存在逻辑错误：按 <code>"."</code> 切分后的元素不可能包含 <code>".."</code>，因此后半段为恒假死代码（<code>tag="a..b"</code> 实测通过）。另外，第 123 行无条件硬编码已弃用的 SHA-1 算法 <code>+ssh-rsa</code>，而第 125 行 <code>scp</code> 又未加同等选项，造成安全降级与兼容性割裂。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Diagnostic Code Source-of-Truth Drift + Chart 2 -->
+  <section class="sec-s">
+    <h2>诊断码事实源分裂：MCP 客户端丢失逾两成错误码定义</h2>
+    <div class="measure">
+      <p>为了解决 <code>pip install</code> 后 wheel 内缺少 <code>docs/FEATURES.md</code> 的历史问题，项目在 <code>fpga_toolbox/_data/FEATURES.md</code> 放入了一份包内快照。但 <code>mcp_resources.py</code> 第 34–38 行的 <code>_features_source()</code> 将<strong>包内快照设为第一优先级</strong>（而非仅在源码树缺失时兜底）。</p>
+      <p>随着版本演进到 v0.19.0（29 个工具），<code>docs/FEATURES.md</code> 更新到了 905 行（收录 85 个诊断码），而 <code>fpga_toolbox/_data/FEATURES.md</code> 仍停留在旧版 26 个工具的 851 行快照，缺失 <code>E093</code>、<code>E094</code>、<code>E100</code>–<code>E108</code>、<code>W110</code>–<code>W116</code> 共 18 个新增诊断码；同时 <code>core/validator.py</code> 使用的 <code>E003</code>–<code>E006</code> 在两份文档中均未独立建表。由于 <code>scripts/verify_invariants.py</code> Layer 5 完全未比对 <code>_data/FEATURES.md</code>，且 <code>release.yml</code> 冒烟测试未调用 <code>resources/read</code>，这一漂移在所有 CI 任务中全程绿灯放行。</p>
+    </div>
+
+    <!-- Chart 2: Vertical comparison bar of diagnostic code coverage -->
+    <figure>
+      <div class="fig-title">MCP 运行时仅暴露 67/89 个诊断码，18 个新码被过期快照静默屏蔽</div>
+      <svg viewBox="0 0 680 380" width="100%" role="img" aria-label="源码、主文档与 MCP 运行时诊断码覆盖数量对比">
+        <!-- Horizontal gridlines: y=300 (0), y=240 (25), y=180 (50), y=120 (75), y=60 (100) -->
+        <line x1="80" y1="300" x2="640" y2="300" stroke="#111827" stroke-width="1"/>
+        <line x1="80" y1="240" x2="640" y2="240" stroke="#D1D5DB" stroke-width="1"/>
+        <line x1="80" y1="180" x2="640" y2="180" stroke="#D1D5DB" stroke-width="1"/>
+        <line x1="80" y1="120" x2="640" y2="120" stroke="#D1D5DB" stroke-width="1"/>
+        <line x1="80" y1="60" x2="640" y2="60" stroke="#D1D5DB" stroke-width="1"/>
+
+        <!-- Y-axis ticks -->
+        <text x="68" y="304" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">0</text>
+        <text x="68" y="244" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">25</text>
+        <text x="68" y="184" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">50</text>
+        <text x="68" y="124" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">75</text>
+        <text x="68" y="64" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">100</text>
+
+        <!-- Bar 1: Source code (89 -> height 213.6, y=86.4) -->
+        <rect x="128" y="86" width="110" height="214" fill="#2563EB"/>
+        <text x="183" y="74" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="#1E3A8A">89 (100%)</text>
+        <text x="183" y="324" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">源码实际定义</text>
+        <text x="183" y="344" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#4B5563">fpga_toolbox/</text>
+
+        <!-- Bar 2: docs/FEATURES.md (85 -> height 204, y=96) -->
+        <rect x="305" y="96" width="110" height="204" fill="#4B5563"/>
+        <text x="360" y="84" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="#111827">85 (-4)</text>
+        <text x="360" y="324" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">主功能手册</text>
+        <text x="360" y="344" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#4B5563">docs/FEATURES.md</text>
+
+        <!-- Bar 3: MCP runtime / _data/FEATURES.md (67 -> height 160.8, y=139.2) -->
+        <rect x="482" y="139" width="110" height="161" fill="#DC2626"/>
+        <text x="537" y="127" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" fill="#991B1B">67 (-22)</text>
+        <text x="537" y="324" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" fill="#111827">MCP 运行时输出</text>
+        <text x="537" y="344" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#4B5563">_data/FEATURES.md</text>
+
+        <!-- Y-axis title -->
+        <text x="20" y="180" text-anchor="middle" transform="rotate(-90 20 180)" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">诊断码数量（个）</text>
+      </svg>
+      <figcaption>来源：本地静态扫描 <code>fpga_toolbox/**/*.py</code>、<code>docs/FEATURES.md</code> 及实测调用 <code>mcp_resources.diagnostic_codes()</code>。</figcaption>
+    </figure>
+  </section>
+
+  <!-- Full-Bleed Band (1 max): P1 & P2 Engineering Findings -->
+  <section class="band">
+    <h2>并发死锁、数值边界绕过与工程卫生缺陷</h2>
+    <p class="measure">除四处 P0 缺陷与快照漂移外，在 MCP 服务端并发模型、门禁参数校验、文件清理及文档自动化中还存在 7 项中低危问题，均可在较小改动成本内一次性收敛。</p>
+
+    <div class="band-cols">
+      <div class="band-item">
+        <h3>F-06 · MCP HTTP 并发锁与慢连接风险</h3>
+        <p class="file-loc">fpga_toolbox/mcp_server.py:287-306, 493, 537</p>
+        <p><code>_call_tool()</code> 在 <code>try:</code> 块之前手动调用 <code>self._stdout_lock.acquire()</code>，第 288–299 行若抛异常将导致全局锁永不释放；且该锁覆盖整个 <code>call_tool()</code> 生命周期，使 <code>ThreadingHTTPServer</code> 并发请求退化为串行执行。此外 <code>do_POST</code> 未设置 socket 超时，慢速发送超大 <code>Content-Length</code> 请求体可长时间占满工作线程；<code>shutdown</code> 置位的 <code>should_exit</code> 在 HTTP 模式下也从未被检查。</p>
+      </div>
+
+      <div class="band-item">
+        <h3>F-07 · <code>NaN</code>/<code>Inf</code> 绕过数值门禁</h3>
+        <p class="file-loc">fpga_toolbox/registry.py:597, coverage_gate.py:213</p>
+        <p><code>registry.py</code> 的统一参数校验接受 <code>float("nan")</code> 与 <code>float("inf")</code>。由于 Python 中 <code>actual &lt; float("nan")</code> 恒为 <code>False</code>，传入 <code>NaN</code> 可静默绕过 <code>min_fmax_mhz</code>、<code>min_wns_ns</code>、<code>min_line</code>、<code>min_score</code> 等所有门禁（实测 <code>call_tool("parse_quartus_qor", {"fit_summary_text": "...", "min_fmax_mhz": float("nan")})</code> 返回 <code>ok=True</code>）。</p>
+      </div>
+
+      <div class="band-item">
+        <h3>F-08 · <code>_parse_coverage_dat</code> 遗漏临时目录修复</h3>
+        <p class="file-loc">fpga_toolbox/coverage_gate.py:153-170</p>
+        <p>同文件 <code>extract_covered_lines()</code> 已改用 <code>tempfile.TemporaryDirectory()</code> 避免在只读目录残留临时文件，但 80 行下方的 <code>_parse_coverage_dat()</code> 仍直接写入 <code>path.with_suffix(".txt")</code> 且从不清理，遇到只读目录时静默失败返回空指标，或覆盖目录内已有的 <code>coverage.txt</code>。</p>
+      </div>
+
+      <div class="band-item">
+        <h3>F-09 · 沙箱 <code>../</code> 相对 include 误报</h3>
+        <p class="file-loc">fpga_toolbox/sandbox_copier.py:61-64</p>
+        <p><code>_missing_included_files()</code> 用 <code>(Path(staged_rel_dir) / inc).as_posix()</code> 拼接候选路径，但 <code>Path</code> 不折叠 <code>..</code>，导致 <code>rtl/sub/../common/defs.svh</code> 无法匹配已复制集合中的 <code>rtl/common/defs.svh</code>，从而触发假阳性缺失告警。</p>
+      </div>
+
+      <div class="band-item">
+        <h3>F-10 · OpenLane 科学计数法截断 1000×</h3>
+        <p class="file-loc">fpga_toolbox/eda/vendor_qor.py:240, 271-277</p>
+        <p><code>_OL_JSON_METRIC_RE</code> 仅匹配 <code>(-?[0-9.]+)</code> 而遗漏科学计数法指数段 <code>(?:[eE][+-]?\d+)?</code>。实测在 <code>summary.rpt</code> 文本回退路径下，<code>design__power__total = 1.5e-3</code> 被错误截断为 <code>1.5</code>，放大 1000 倍。</p>
+      </div>
+
+      <div class="band-item">
+        <h3>F-11 &amp; F-12 · 版本文档滞后与代码卫生</h3>
+        <p class="file-loc">CHANGELOG.md, ci.yml, eda/*.py, tb_emitter.py:54</p>
+        <p><code>CHANGELOG.md</code> 顶条停留在 <code>0.16.15</code>（包版本已至 <code>0.19.0</code>）；<code>mcp_server.py:15</code>、<code>eda/cdc.py:21</code>、<code>GOAL_STATUS.md:100</code> 保留过期工具数与功能描述；<code>ci.yml</code> 连续跑两遍不变量却漏跑 <code>sync_changelog_index.py --check</code>；<code>eda/</code> 下 5 个文件残留未使用常量 <code>_NUM</code>；<code>eda/formal.py:22</code> 误给纯文本解析函数加了 <code>@_requires_tool("yosys")</code>；<code>tb_emitter.py:54</code> 生产代码存在裸 <code>assert</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pull Quote -->
+  <blockquote class="verdict">
+    「100% 函数覆盖率能证明代码都跑过，但只有把真实硬件形态、厂商报告变体与畸形边界输入纳入测试，反静默通过才真正成立。」
+  </blockquote>
+
+  <!-- Table 2: Prioritized Remediation Roadmap -->
+  <section class="sec-s">
+    <h2>按风险收益排序的分阶段修复清单</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>阶段</th>
+            <th>目标文件</th>
+            <th>具体修复动作</th>
+            <th>建议补充的回归断言</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="sev sev-p0">第 1 步</td>
+            <td><code>eda/cdc.py</code></td>
+            <td>对所有 <code>WIDTH &gt; 1</code> 的跨时钟域 DFF（含整体向量 2-FF 同步）触发 <code>E093</code>，仅对显式格雷码/握手/FIFO 豁免，并更新模块 docstring</td>
+            <td>新增 8-bit <code>reg [7:0] s1, s2; s1 &lt;= cnt_a; s2 &lt;= s1;</code> RTLIL 用例，断言必报 <code>E093</code></td>
+          </tr>
+          <tr>
+            <td class="sev sev-p0">第 1 步</td>
+            <td><code>eda/vendor_qor.py</code></td>
+            <td><code>parse_quartus_qor</code> 在 <code>min_fmax_mhz is not None and fmax_mhz is None</code> 时报 <code>E060</code>；放宽 <code>_QR_RES_RE</code> 兼容 <code>/ total ( % )</code>；给 <code>_OL_JSON_METRIC_RE</code> 补科学计数法支持</td>
+            <td>补充缺 Fmax 门禁必失败、标准 Quartus <code>.fit.summary</code> 解析、<code>1.5e-3</code> 功耗精度三条单测</td>
+          </tr>
+          <tr>
+            <td class="sev sev-p0">第 1 步</td>
+            <td><code>constraint_lint.py</code></td>
+            <td>修正 <code>"datapath_only" in sw</code>；<code>create_generated_clock</code> 过滤 <code>[</code> 开头对象；<code>_rtl_clock_names</code> 排除复位名且与端口取交集；<code>W114</code> 计入 <code>create_clock</code> 目标端口；修 <code>_strip_comments</code> 转义跳过</td>
+            <td>补充 <code>W112</code> 触发、<code>create_generated_clock -source [get_pins ...]</code> 零误报、<code>negedge rst_n</code> 零误报单测</td>
+          </tr>
+          <tr>
+            <td class="sev sev-p0">第 1 步</td>
+            <td><code>eda/remote.py</code></td>
+            <td>禁止 <code>host</code> 与 <code>local_script_name</code> 以 <code>-</code> 开头并在 <code>ssh</code>/<code>scp</code>/<code>basename</code> 加 <code>--</code>；将 <code>".." in tag.split(".")</code> 改为 <code>".." in tag</code>；移除默认 <code>+ssh-rsa</code> 改为可选开关</td>
+            <td>在 <code>test_security_coverage.py</code> 加入 <code>-Fevil.cfg</code>、<code>-Sfoo.sh</code>、<code>a..b</code> 拒绝用例</td>
+          </tr>
+          <tr>
+            <td class="sev sev-p1">第 2 步</td>
+            <td><code>mcp_resources.py</code>, <code>verify_invariants.py</code></td>
+            <td>同步 <code>_data/FEATURES.md</code> 与 <code>docs/FEATURES.md</code>，将 <code>_features_source()</code> 改为源码树优先、包内快照兜底；在 Layer 5 与 <code>release.yml</code> 校验两者字节一致及 <code>resources/read</code> 码数</td>
+            <td>Layer 5 新增 <code>_data/FEATURES.md == docs/FEATURES.md</code> 断言；补齐 <code>E003</code>–<code>E006</code> 文档行</td>
+          </tr>
+          <tr>
+            <td class="sev sev-p1">第 2 步</td>
+            <td><code>mcp_server.py</code>, <code>registry.py</code>, <code>coverage_gate.py</code>, <code>sandbox_copier.py</code></td>
+            <td><code>_stdout_lock</code> 改用 <code>with</code> 并设 HTTP socket timeout；<code>registry.py</code> 拒绝非有限浮点数（<code>math.isfinite</code>）；<code>_parse_coverage_dat</code> 改用 <code>TemporaryDirectory</code>；<code>sandbox_copier.py</code> 用 <code>posixpath.normpath</code></td>
+            <td>新增 <code>NaN</code> 阈值拒绝、只读目录 <code>coverage.dat</code> 解析、<code>../</code> 相对 include 零误报用例</td>
+          </tr>
+          <tr>
+            <td class="sev sev-p2">第 3 步</td>
+            <td><code>CHANGELOG.md</code>, <code>ci.yml</code>, <code>eda/*.py</code>, <code>tb_emitter.py</code></td>
+            <td>补齐 <code>0.17.0</code>–<code>0.19.0</code> 变更日志；CI 去除冗余 <code>--fast</code> 并纳入 <code>sync_changelog_index.py --check</code>；清理 5 处死常量 <code>_NUM</code>、移除 <code>parse_formal_result</code> 误加装饰器、替换 <code>tb_emitter.py</code> 裸 <code>assert</code></td>
+            <td>在 CI <code>lint</code> 阶段增加 <code>scripts/sync_changelog_index.py --check</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Sources -->
+  <section class="sec-s">
+    <h2>参考来源</h2>
+    <ol class="sources">
+      <li><a href="https://github.com/Hana-ame/fpga_toolbox" target="_blank" rel="noopener noreferrer">Hana-ame/fpga_toolbox GitHub 仓库</a> — 本次审查基于上传快照提交 <code>b6d0d5276906dd858e9e8f7e6f627f07f6f2fed3</code>（版本 <code>0.19.0</code>）。</li>
+      <li>本地验证执行记录：<code>scripts/verify_invariants.py</code>（6/6 层通过）、<code>scripts/check_zero_eda.py</code>（14/14 套件通过）、<code>scripts/sync_changelog_index.py --check</code>、<code>docs/build_docs_html.py --check</code>、<code>examples/axi_apb_ref/axi/docs_check.py</code>，以及针对 12 项缺陷的最小复现脚本。</li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>

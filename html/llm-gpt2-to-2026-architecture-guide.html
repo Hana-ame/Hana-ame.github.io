@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>两小时彻底看懂 LLM 架构：从 GPT-2 到 2026 前沿开源模型全解析</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Technical Explainer · Answer-first hero with inline stat strip · 4-question progressive arc · Inter + Noto Sans SC + JetBrains Mono · Crisp gallery white (#FFFFFF) + deep cobalt (#1D4ED8 / #1E3A8A) & teal (#0F766E / #115E59) · 0px radius · 437× KV Cache compression emphasis numeral · Full-bleed frontier comparison band · 1 architectural SVG + 2 quantitative SVG charts */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #0F172A;
+      --ink2: #1E293B;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #0F766E;
+      --accent-2-text: #115E59;
+      --band-bg: #F1F5F9;
+      --ff-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --ff-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--ff-sans);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 64px clamp(24px, 9.5vw, 112px) 96px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      color: var(--ink);
+      text-wrap: pretty;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: clamp(36px, 4.4vw, 52px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      max-width: 24ch;
+    }
+
+    h2 {
+      font-size: clamp(24px, 2.6vw, 31px);
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 19px;
+      line-height: 1.35;
+      margin-top: 28px;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    code, .mono {
+      font-family: var(--ff-mono);
+      font-size: 13.5px;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Hero */
+    .hero {
+      padding-bottom: 40px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .deck {
+      margin-top: 18px;
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--mute);
+      max-width: 64ch;
+    }
+
+    .hero-meta {
+      margin-top: 14px;
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+
+    .verdict-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .verdict-item .num {
+      font-family: var(--ff-mono);
+      font-size: clamp(26px, 2.8vw, 34px);
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .verdict-item .desc {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    /* Sections */
+    .sec {
+      margin-top: 68px;
+      padding-top: 32px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .sec-first {
+      margin-top: 52px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    /* Asymmetric split: heading/context left (4 cols), content right (8 cols) */
+    .split {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .split-head {
+      grid-column: 1 / 5;
+    }
+
+    .split-body {
+      grid-column: 5 / 13;
+    }
+
+    .split-note {
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--mute);
+    }
+
+    /* Open multi-column strips */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 36px;
+      margin: 24px 0;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px 32px;
+      margin: 24px 0;
+    }
+
+    .col-item {
+      padding-top: 14px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .col-item h4 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .col-item p {
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+
+    /* Lists */
+    ul, ol {
+      margin: 0 0 18px;
+      padding-left: 22px;
+      color: var(--ink2);
+    }
+
+    li {
+      margin-bottom: 10px;
+    }
+
+    li strong {
+      color: var(--ink);
+    }
+
+    /* Equation inline display */
+    .eq-line {
+      margin: 18px 0;
+      padding: 12px 0 12px 18px;
+      border-left: 3px solid var(--accent);
+      font-family: var(--ff-mono);
+      font-size: 15px;
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    /* Pull quote / emphasis callout */
+    .pull-quote {
+      margin: 40px 0;
+      padding: 20px 0 20px 24px;
+      border-left: 3px solid var(--accent);
+      max-width: 62ch;
+    }
+
+    .pull-quote p {
+      font-size: clamp(20px, 2.2vw, 25px);
+      line-height: 1.45;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .pull-quote .cite {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--mute);
+    }
+
+    /* Emphasis numeral moment (only one in report) */
+    .emphasis-moment {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      align-items: baseline;
+      margin: 36px 0;
+      padding: 28px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .emphasis-num {
+      grid-column: 1 / 5;
+      font-family: var(--ff-mono);
+      font-size: clamp(48px, 6vw, 72px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .emphasis-text {
+      grid-column: 5 / 13;
+      font-size: 16px;
+      color: var(--ink2);
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 36px 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+      margin-bottom: 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .bar-group {
+      transition: opacity 0.15s ease;
+    }
+
+    .svg-bars:hover .bar-group {
+      opacity: 0.45;
+    }
+
+    .svg-bars .bar-group:hover {
+      opacity: 1;
+    }
+
+    /* Open tables (max 3) */
+    .table-wrap {
+      overflow: visible;
+      margin: 24px 0 32px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.5;
+    }
+
+    th {
+      font-family: var(--ff-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      color: var(--mute);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    td.num-cell {
+      font-family: var(--ff-mono);
+      font-size: 13.5px;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    /* Full-bleed band (max 1) */
+    .full-band {
+      margin: 68px calc(-1 * clamp(24px, 9.5vw, 112px)) 0;
+      padding: 56px clamp(24px, 9.5vw, 112px);
+      background: var(--band-bg);
+    }
+
+    .full-band h2 {
+      margin-bottom: 16px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .verdict-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .split-head, .split-body, .emphasis-num, .emphasis-text {
+        grid-column: 1 / -1;
+      }
+      .cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .cols-2 {
+        grid-template-columns: 1fr;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero">
+    <h1>所有前沿大模型，底层依然是 2019 年的 GPT-2 模块</h1>
+    <p class="deck">打开 DeepSeek、Kimi、Qwen、GLM、MiniMax 或 Gemma 的配置文件，满屏的 <code>kv_lora_rank</code>、<code>896 experts</code> 与 <code>index_topk</code> 其实并不神秘——每家实验室只是在「注意力 + MLP」的固定骨架上替换一两个部件，用更少的权重显存、单 Token 算力或长上下文缓存换取更高智能。</p>
+    <p class="hero-meta">基于 Zachary Huang 1 小时 50 分钟专题视频《给我两小时，我让 LLM 架构永远清晰易懂》完整字幕整理，涵盖全部 16 项核心技术、4 大架构追问与 2026 年主流开源模型实测数据。</p>
+
+    <div class="verdict-strip">
+      <div class="verdict-item">
+        <div class="num">4 大追问</div>
+        <div class="desc">模块成本、注意力降本、模型扩容、前沿重构</div>
+      </div>
+      <div class="verdict-item">
+        <div class="num">16 项替换</div>
+        <div class="desc">从 RoPE、FlashAttention 到 mHC、Engram 与扩散生成</div>
+      </div>
+      <div class="verdict-item">
+        <div class="num">2.8T → 104B</div>
+        <div class="desc">Kimi K3 总参数 2.8 万亿，单 Token 仅激活 1,040 亿</div>
+      </div>
+      <div class="verdict-item">
+        <div class="num">1/10 缓存</div>
+        <div class="desc">DeepSeek-V4 读 100 万 Token 仅需上代十分之一 KV Cache</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: GPT BLOCK & 3 BUDGETS -->
+  <section class="sec sec-first">
+    <div class="split">
+      <div class="split-head">
+        <h2>GPT 模块内部拆解，以及吞噬 GPU 的三项预算</h2>
+        <p class="split-note">对应视频 01:36–21:36。贯穿全片的工程场景：Sam 用单张 80GB 显存的 NVIDIA H100 运行 Meta 2024 年开源的 Llama 3.1 8B，用户不断粘贴整份合同与完整代码库；Amy 负责给算力账单买单。</p>
+      </div>
+      <div class="split-body">
+        <p>理解现代大模型的起点是 2019 年 OpenAI 发布的 <strong>GPT-2</strong>。以例句 <em>“The cat sat on the mat because it was tired.”</em> 为例，文本先被切分为 Token（GPT-2 词表含 <strong>50,257</strong> 个 Token，该句切为 11 个：10 个单词加 1 个句号）。每个 Token 映射为一条 <strong>768 维</strong>的嵌入向量（Embedding）表示词义，并在入口处一次性叠加一条位置嵌入（Position Embedding）标明位置。</p>
+
+        <h3>注意力机制：让 Token 召开“集体会议”</h3>
+        <p>孤立来看，代词 <em>it</em> 毫无意义，模型必须弄清它指代 <em>cat</em>。如果直接拿词向量互相比较相似度，每个词最像的都是它自己。<strong>注意力（Attention）</strong>的解法是为每个 Token 乘以三个可学习的 768×768 权重矩阵，生成三条新向量：<strong>Query（查询）</strong>代表“我在找什么”（<em>it</em> 问：我指代哪个名词？）；<strong>Key（键）</strong>代表“我贴着什么标签”（<em>cat</em> 标为动物名词强匹配，<em>mat</em> 标为坐具弱匹配）；<strong>Value（值）</strong>代表“选中我后拿走的语义”。</p>
+        <p>矩阵化后，11 个 Token 堆成 11×768 的矩阵 <var>X</var>，经权重投影得 <var>Q</var>、<var>K</var>、<var>V</var>，再执行 2017 年 Transformer 论文的<strong>缩放点积注意力（Scaled Dot-Product Attention）</strong>：</p>
+        <div class="eq-line">Attention(Q, K, V) = Softmax( Mask( Q × K<sup>T</sup> / √d ) ) × V</div>
+        <ul>
+          <li><strong>分数表与缩放</strong>：<var>Q × K<sup>T</sup></var> 产出 11×11 两两匹配表，先除以缩放因子防止数值过大导致 Softmax 锁死单一词。</li>
+          <li><strong>因果掩码（Causal Mask）</strong>：遮盖每个词之后的所有位置，确保只能看自己和前文。对比 Google 2017 年双向编码器经典案例 <em>“The animal didn't cross the street because it was too tired / too wide”</em>，双向模型能靠句尾词判断指代动物还是街道，但 GPT-2 的因果掩码严禁偷看后文。</li>
+          <li><strong>Softmax 竞争份额</strong>：对每行取指数再除以整行总和，强迫每个 Token 将恰好 <strong>100%</strong> 的注意力分配出去，必须算齐整行分数才能确定任一份额。随后乘以 <var>V</var> 按份额混合信息。在 GPT-2 真实权重的一个头里，<em>it</em> 有高达 <strong>84%</strong> 的注意力落在了 <em>cat</em> 上。</li>
+          <li><strong>多头注意力（Multi-Head Attention）</strong>：单张表只能追踪一种关系。GPT-2 将 768 维切成 <strong>12 个头</strong>（每头 64 维），权重总大小和计算量不变，各头并行计算后拼接回 768 维并过一层输出投影矩阵。训练后各头自发分工：有的把 <em>it</em> 连向 <em>cat</em>，有的专盯前一个词（<em>because</em>），还有的把大部分注意力停在句首的 <em>the</em> 上（为后文“注意力汇聚”埋下伏笔）。</li>
+        </ul>
+
+        <h3>MLP 与残差流：独立思考，只做编辑不重写</h3>
+        <p>注意力是 Token 间交流的<strong>唯一场所</strong>，但它只负责混合已有信息。紧随其后的 <strong>MLP（多层感知机）</strong>让每个 Token 走进各自独立的“专注房间”，通过一对共享权重矩阵把 768 维先拓宽到 <strong>3,072 维</strong>，经非线性曲线 <strong>GELU</strong> 弯折（乘以标准正态钟形曲线左侧面积 Φ(<var>x</var>)，大正数直通、负数趋零、中间平缓过渡），再压缩回 768 维。MLP 掌握着模型绝大部分参数——GPT-2 中其权重是注意力的两倍，在 Sam 的 Llama 3.1 8B 中高达 <strong>70%</strong>。</p>
+        <p>如果每层都推倒重写 Token 向量，深层堆叠后原始词义会迅速衰减。借鉴 2015 年 <strong>ResNet</strong> 的<strong>残差连接</strong>，每层改为计算增量编辑并叠加到主干上（<var>x + F(x)</var>），形成贯穿全网的<strong>残差流（Residual Stream）</strong>。单个 GPT-2 模块即 <code>LayerNorm → Attention (+残差) → LayerNorm → MLP (+残差)</code>，全模型堆叠 12 层。</p>
+
+        <h3>Prefill、Decode 与 KV Cache 的本质</h3>
+        <p>以补全 <em>“Sam's GPU has 80 gigabytes of”</em> 为例：经过 12 层后，最后一个 Token 对 50,257 个词打分并采样出 <em>memory</em>。若生成下一个词时把整句重算一遍，就像视频会议每进一人全员重新自我介绍。因此所有聊天机器人都保留 <strong>KV Cache（会议纪要）</strong>：<strong>Prefill（预填充）</strong>阶段一次性扫过全部 7 个输入 Token 并写入每层缓存；<strong>Decode（解码）</strong>阶段逐词生成，新词只需算自己的 Q/K/V，将 K/V 追加一行，再用 Q 读取全部历史缓存。</p>
+      </div>
+    </div>
+
+    <div class="cols-3">
+      <div class="col-item">
+        <h4>预算一：权重显存（Weights）</h4>
+        <p>Sam 的 <strong>Llama 3.1 8B</strong> 扩展至 32 层、4,096 维、32 头（每头 128 维）与 <strong>131,072（128K）</strong>上下文（GPT-2 的 128 倍）。80.3 亿参数按 BF16（2 字节）占 <strong>16 GB</strong>，即 H100 显存的 1/5，其中 70% 在 MLP。</p>
+      </div>
+      <div class="col-item">
+        <h4>预算二：单 Token 计算量（FLOPs）</h4>
+        <p>每生成一个词，每个权重做 1 次乘法加 1 次加法（<strong>2 FLOPs</strong>，不含查表嵌入）。外加随上下文线性暴涨的 <strong>Attention Compute</strong>：在 131,072 长度时，注意力计算量已超过全部权重计算量的 <strong>4 倍</strong>。</p>
+      </div>
+      <div class="col-item">
+        <h4>预算三：KV Cache 显存</h4>
+        <p>Llama 3.1 8B 虽将 32 个查询头共享到 <strong>8 个 KV 头</strong>，每 Token 仍需约 <strong>131 KB</strong>（32 层 × 8 头 × 128 维 × K/V × 2B）。满 128K 上下文时，单条对话缓存高达 <strong>17 GB</strong>，超过模型权重本身。</p>
+      </div>
+    </div>
+
+    <p class="measure"><strong>为什么大缓存不仅占空间，还会拖慢生成速度？</strong>把 H100 想象成一间办公室：计算核心是每秒能算约 <strong>1,000 万亿次</strong>的“办公桌”，80GB HBM 显存是走廊尽头的“书架”，显存带宽则是“走廊”。每搬运 1 字节穿过走廊的时间，办公桌足以执行约 <strong>295 次运算</strong>。Prefill 阶段所有输入词一起进来，搬一次权重供大家共享，办公桌满负荷运转；而 Decode 阶段每生成一个词都要把全部权重和整个 KV Cache 搬一遍，每个权重却只做 2 次运算，导致办公桌绝大部分时间在干等走廊（<strong>Memory-Bound，显存带宽受限</strong>）。满长度下 H100 吐字速度最多约 <strong>100 tokens/s</strong>，仅为短对话的一半。</p>
+  </section>
+
+  <!-- SECTION 2: BETTER COMPONENTS -->
+  <section class="sec">
+    <div class="split">
+      <div class="split-head">
+        <h2>不省三大预算，却决定模型能否训稳与读长的四项基础升级</h2>
+        <p class="split-note">对应视频 21:37–32:01。从 GPT-2 到 Llama 3，几乎所有实验室都替换了位置编码、注意力归一化、层归一化与 MLP 激活函数。</p>
+      </div>
+      <div class="split-body">
+        <p>如果只靠纯注意力，<em>“The cat sat on the mat”</em> 与 <em>“The mat sat on the cat”</em> 在词袋视角下完全等价（因果掩码虽会因可见词数不同泄露微弱顺序，但远不够直接）。GPT-2 在入口处硬学了一张 1,024 槽位的位置表，遇到第 1,025 个 Token 只能束手无策。</p>
+
+        <div class="cols-2">
+          <div class="col-item">
+            <h4>RoPE 旋转位置编码与 NoPE 去位置编码</h4>
+            <p><strong>RoPE</strong> 不在入口加表，而是在每层注意力内把 Q 和 K 两两配对，像时钟指针按位置旋转。点积只取决于指针夹角（即相对距离 <var>n − m</var>），整体平移千位分数不变，且无长度上限。快针如秒针辨别近邻，慢针如时针区分远距——Llama 3.1 将慢针放慢 <strong>8 倍</strong>并续训长文，顺滑扩到 128K，成为 Llama、DeepSeek、Qwen、Kimi、Gemma、GLM、GPT-OSS 共同标配。</p>
+            <p>更激进的 <strong>NoPE</strong> 直接在部分层摘掉时钟，仅靠内容匹配与因果掩码计数（2022/2023 研究证实其长文外推更强）。<strong>Llama 4、Mistral Large 4、Kimi K3</strong> 每 4 层拿掉 1 层 RoPE。但 <strong>Qwen</strong> 团队测试发现 NoPE 在后训练后更容易出现停不下来的生成故障，因此保留了 RoPE。</p>
+          </div>
+          <div class="col-item">
+            <h4>QK-Norm 与 RMSNorm</h4>
+            <p><strong>QK-Norm</strong> 解决训练中某些 Q/K 数值暴涨（“嗓门太大”）垄断匹配、引发训练震荡的问题：比较前先将所有 Q/K 统一音量，只比语义不比嗓门。</p>
+            <p><strong>RMSNorm</strong> 保留 GPT-2 放在 Attention 与 MLP 之前的 <strong>Pre-Norm</strong> 位置，但砍掉了 LayerNorm 的“平移归零”步骤、只做缩放，每层每个 Token 都少算一步且效果不降；QK-Norm 内部同样使用 RMSNorm。</p>
+          </div>
+          <div class="col-item">
+            <h4>SwiGLU 门控 MLP</h4>
+            <p>GPT-2 的 GELU 对所有词套用同一条固定弯折曲线；Llama 的 <strong>SwiGLU</strong> 生成两份宽向量——一份存内容，另一份过 <strong>SiLU</strong> 曲线变成由当前词动态控制的“调光开关（Dimmer）”，逐特征决定放行比例。因从 2 个矩阵增至 3 个，Llama 适当调窄了单矩阵宽度。其发明者曾在论文中幽默地将优异表现归功于“神圣的仁慈（divine benevolence）”。</p>
+          </div>
+          <div class="col-item">
+            <h4>移除 Bias 偏置项</h4>
+            <p>GPT-2 在每次矩阵乘法后都会叠加一组可学习的偏置数（Bias），而 Llama 3 在 Attention 与 MLP 中将其全部移除，减少冗余参数并精简计算图。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG 1: GPT-2 vs 2026 Frontier Block -->
+    <figure>
+      <div class="fig-title">七年演进骨架未变：现代大模型只是在 GPT-2 模块的四个接口上做模块化替换</div>
+      <svg viewBox="0 0 700 410" role="img" aria-label="GPT-2 模块与 2026 前沿开源大模型架构替换对照图">
+        <!-- Left column: GPT-2 (2019) -->
+        <text x="160" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">GPT-2 基础模块（2019）</text>
+
+        <!-- Residual rail left -->
+        <line x1="48" y1="54" x2="48" y2="378" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <text x="48" y="396" text-anchor="middle" font-size="12.5" fill="#475569">单车道残差流</text>
+
+        <!-- Left boxes -->
+        <rect x="76" y="48" width="184" height="52" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+        <text x="168" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">输入嵌入 + 位置表</text>
+        <text x="168" y="90" text-anchor="middle" font-size="12.5" fill="#475569">单 Token 查表 · 1,024 槽位</text>
+
+        <line x1="168" y1="100" x2="168" y2="124" stroke="#64748B" stroke-width="1.5"/>
+
+        <rect x="76" y="126" width="184" height="68" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+        <text x="168" y="153" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">LayerNorm + MHA</text>
+        <text x="168" y="175" text-anchor="middle" font-size="12.5" fill="#475569">全量 KV 缓存 · O(N²) 计算</text>
+
+        <line x1="168" y1="194" x2="168" y2="218" stroke="#64748B" stroke-width="1.5"/>
+
+        <rect x="76" y="220" width="184" height="68" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+        <text x="168" y="247" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">LayerNorm + 稠密 MLP</text>
+        <text x="168" y="269" text-anchor="middle" font-size="12.5" fill="#475569">GELU 激活 · 含偏置 · 全激活</text>
+
+        <line x1="168" y1="288" x2="168" y2="312" stroke="#64748B" stroke-width="1.5"/>
+
+        <rect x="76" y="314" width="184" height="52" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+        <text x="168" y="337" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">逐词自回归输出</text>
+        <text x="168" y="356" text-anchor="middle" font-size="12.5" fill="#475569">每次前向仅生成 1 Token</text>
+
+        <!-- Mapping arrows center -->
+        <g stroke="#1D4ED8" stroke-width="1.5" fill="none">
+          <line x1="268" y1="74" x2="366" y2="74"/>
+          <polygon points="366,70 374,74 366,78" fill="#1D4ED8"/>
+
+          <line x1="268" y1="160" x2="366" y2="160"/>
+          <polygon points="366,156 374,160 366,164" fill="#1D4ED8"/>
+
+          <line x1="268" y1="254" x2="366" y2="254"/>
+          <polygon points="366,250 374,254 366,258" fill="#1D4ED8"/>
+
+          <line x1="268" y1="340" x2="366" y2="340"/>
+          <polygon points="366,336 374,340 366,344" fill="#1D4ED8"/>
+        </g>
+
+        <text x="318" y="66" text-anchor="middle" font-size="12" fill="#1E3A8A">条件记忆</text>
+        <text x="318" y="152" text-anchor="middle" font-size="12" fill="#1E3A8A">压缩/稀疏</text>
+        <text x="318" y="246" text-anchor="middle" font-size="12" fill="#1E3A8A">条件计算</text>
+        <text x="318" y="332" text-anchor="middle" font-size="12" fill="#1E3A8A">并行吐字</text>
+
+        <!-- Right column: 2026 Frontier -->
+        <text x="526" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#1E3A8A">2026 前沿开源模块替换</text>
+
+        <!-- Upgraded residual rail right -->
+        <line x1="660" y1="54" x2="660" y2="378" stroke="#0F766E" stroke-width="3"/>
+        <line x1="667" y1="54" x2="667" y2="378" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="646" y="396" text-anchor="middle" font-size="12.5" fill="#115E59">mHC 四车道 / AttRes</text>
+
+        <!-- Right boxes -->
+        <rect x="382" y="48" width="256" height="52" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+        <text x="510" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">Engram 巨型短语表 + RoPE/NoPE</text>
+        <text x="510" y="90" text-anchor="middle" font-size="12.5" fill="#1E3A8A">2–4 词哈希直查 · 可放主机 RAM</text>
+
+        <line x1="510" y1="100" x2="510" y2="124" stroke="#1D4ED8" stroke-width="1.5"/>
+
+        <rect x="382" y="126" width="256" height="68" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+        <text x="510" y="153" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">RMSNorm + GQA / MLA / 稀疏 / 线性混合</text>
+        <text x="510" y="175" text-anchor="middle" font-size="12.5" fill="#1E3A8A">FlashAttention + 门控/空槽防汇聚</text>
+
+        <line x1="510" y1="194" x2="510" y2="218" stroke="#1D4ED8" stroke-width="1.5"/>
+
+        <rect x="382" y="220" width="256" height="68" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+        <text x="510" y="247" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">SwiGLU + 细粒度 MoE（含共享/零专家）</text>
+        <text x="510" y="269" text-anchor="middle" font-size="12.5" fill="#115E59">无辅助损失路由偏置 · 仅激活 1/20–1/30</text>
+
+        <line x1="510" y1="288" x2="510" y2="312" stroke="#0F766E" stroke-width="1.5"/>
+
+        <rect x="382" y="314" width="256" height="52" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.4"/>
+        <text x="510" y="337" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">MTP 多词起草 / 文本扩散画布</text>
+        <text x="510" y="356" text-anchor="middle" font-size="12.5" fill="#115E59">单次前向产出 2–20 Tokens</text>
+      </svg>
+      <figcaption>整理自 Zachary Huang 视频第 1、2、9 章节架构演进主线。</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 3: ATTENTION COST & FLASHATTENTION -->
+  <section class="sec">
+    <div class="split">
+      <div class="split-head">
+        <h2>阻击注意力随上下文膨胀：先用 FlashAttention 减搬运，再改模型架构</h2>
+        <p class="split-note">对应视频 32:02–40:56。Sam 的 80GB H100 扣除 16GB 权重仅剩 64GB，每个 128K 代码库对话占 17GB 缓存，整卡最多并发 3 人，第 4 人只能排队。</p>
+      </div>
+      <div class="split-body">
+        <p>注意力的双项开销——显存里的 <strong>KV Cache</strong> 与算力上的 <strong>Attention Compute</strong>——都会随文本长度持续膨胀。在修改模型结构之前，有一项不改变任何权重、输出数学上<strong>完全精确</strong>、今天就能直接开启的底层加速技术：2022 年提出的 <strong>FlashAttention</strong>。</p>
+        <p>GPU 的计算核心只能直接读取芯片旁极小（不到 1MB）但速度快约 10 倍的 <strong>SRAM</strong>。常规注意力即便分块（Tiling），也要依次运行三个独立 GPU 内核（Kernel）：算分数表 <var>S = QK<sup>T</sup></var> 写回 HBM → 读回 <var>S</var> 做 Softmax 写回概率表 <var>P</var> → 读回 <var>P</var> 乘 <var>V</var> 写回输出 <var>O</var>。巨大分数表往返显存带宽 <strong>4 次</strong>——在 131,072 长度下，仅单层 <var>S</var> 矩阵就高达 <strong>1.1 TB</strong>，80GB 显存根本跑不起来。</p>
+        <p>FlashAttention（论文称其 <strong>IO-Aware</strong>）将三个内核融合成一个：利用分块在线 Softmax，把输出拆成“分子（加权值总和）”和“分母（指数权重总和）”两个可跨块累加的运行总和，在 SRAM 中逐块算完即丢，最后只除一次并将结果 <var>O</var> 写回 HBM 一次，<strong>HBM 从不落地 <var>S</var> 和 <var>P</var></strong>。原论文在 GPT-2 上提速 <strong>7.6 倍</strong>，OpenAI GPT-OSS、DeepSeek-V2（改进版 FlashAttention-2）乃至 MiniMax 稀疏注意力内核都建立在它的骨架之上。但 FlashAttention 不减少 KV 缓存与总乘加量，要真正砍预算必须动手改模型。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: SHARING & COMPRESSING KV (MHA/MQA/GQA/MLA) -->
+  <section class="sec">
+    <h2>压缩每条缓存：从共享 KV 头（GQA/MQA）到潜在空间压缩（MLA）</h2>
+    <p class="measure">对应视频 40:57–52:30。第一类架构改动保留所有历史 Token，但大幅缩小每个 Token 在 KV Cache 里占用的空间。</p>
+
+    <div class="cols-2">
+      <div class="col-item">
+        <h4>MHA → MQA → GQA：多人共用同一张商品详情页</h4>
+        <p>在 <strong>MHA</strong>（如 GPT-2、Llama 2 7B）中，32 个查询头各配 1 组 K/V，Sam 的 80GB H100 连 <strong>1 条</strong> 128K 长对话都装不下（缓存超 64GB）。但正如四个网购者可以共看同一双鞋的商品详情页（分别查价格、尺码、颜色、评价），多个查询头也能共享 K/V 描述。</p>
+        <p>2019 年 Transformer 原作者之一 Noam Shazeer 提出 <strong>MQA（多查询注意力）</strong>：32 个 Q 头全部共享 <strong>1 组</strong> K/V，缓存缩至 1/32，单卡可装 <strong>29 路</strong>长对话，但挤压过度导致模型质量下降、训练不稳。2023 年 Google 折中提出 <strong>GQA（分组查询注意力）</strong>：32 个 Q 头分 8 组共享 <strong>8 组</strong> K/V（K/V 权重矩阵变为 4096×1024），质量逼近 MHA、速度接近 MQA，单卡装下 <strong>3 路</strong>长对话。Meta 从 Llama 2 7B（32 KV 头）→ Llama 2 70B（8 KV 头）→ 全系 Llama 3（8B 至 405B）全面转向 GQA。</p>
+      </div>
+      <div class="col-item">
+        <h4>MLA 与解耦 RoPE：存成压缩包，而且无需解压直接检索</h4>
+        <p><strong>DeepSeek-V2（2024）</strong>提出 <strong>MLA（多头潜在注意力）</strong>：不再共享原始 K/V，而是把每个 Token 压缩进一条极短的潜在向量（Latent，配置字段 <code>kv_lora_rank</code>，DeepSeek 设为 <strong>512 维</strong>）存入缓存。巧妙之处在于推理时<strong>从不解压</strong>——通过矩阵吸收把新 Query 提前转译成“速记压缩格式”，直接对所有压缩包打分，数学结果等价于完整还原所有头的 K/V。</p>
+        <p>由于 RoPE 时钟夹在 Q 与 K 之间且每个历史位置转角不同，会破坏一次性转译，DeepSeek 发明<strong>解耦 RoPE（Decoupled RoPE）</strong>：512 维压缩包专存语义，旁边外挂一个极小的 <strong>64 维</strong>位置 Key 专戴时钟。尽管 MLA 会多花约 <strong>4 倍</strong>注意力计算，但在显存带宽受限的 Decode 阶段用闲置算力换大幅减搬运极其划算：单卡可装 <strong>13 路</strong>长对话，质量甚至反超 MHA。671B 参数、61 层的 <strong>DeepSeek-V3</strong> 单 Token 缓存比 8B 的 Llama 3.1 还小；<strong>Kimi K2 与 K3</strong> 同样采用了 512 维 Latent。</p>
+      </div>
+    </div>
+
+    <!-- SVG 2: Sam's H100 Concurrent 128K Conversations -->
+    <figure>
+      <div class="fig-title">共享、压缩与局部混合可将单张 H100 的 128K 长对话并发从 0 路提升至 29 路</div>
+      <svg class="svg-bars" viewBox="0 0 700 370" role="img" aria-label="不同注意力机制在 Sam 的 80GB H100 上可同时容纳的 128K 上下文对话数量对比柱状图">
+        <!-- Gridlines -->
+        <g stroke="#CBD5E1" stroke-width="1">
+          <line x1="210" y1="32" x2="210" y2="314"/>
+          <line x1="290" y1="32" x2="290" y2="314" stroke-dasharray="3 3"/>
+          <line x1="370" y1="32" x2="370" y2="314" stroke-dasharray="3 3"/>
+          <line x1="450" y1="32" x2="450" y2="314" stroke-dasharray="3 3"/>
+          <line x1="530" y1="32" x2="530" y2="314" stroke-dasharray="3 3"/>
+          <line x1="610" y1="32" x2="610" y2="314" stroke-dasharray="3 3"/>
+        </g>
+
+        <!-- Axis labels -->
+        <g font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">
+          <text x="210" y="336">0</text>
+          <text x="290" y="336">6</text>
+          <text x="370" y="336">12</text>
+          <text x="450" y="336">18</text>
+          <text x="530" y="336">24</text>
+          <text x="610" y="336">30 路</text>
+        </g>
+        <text x="410" y="360" text-anchor="middle" font-size="13" fill="#475569">单张 80GB H100（扣除 16GB 权重后）可容纳的 131,072 Token 对话数</text>
+
+        <!-- Scale: 0 to 30 mapped to x=210..610 (400px / 30 = 13.333px per conv) -->
+        <!-- Row 1: MHA (0) -->
+        <g class="bar-group">
+          <title>MHA（32 KV 头）：单对话缓存超 64GB，0 路可装下</title>
+          <text x="198" y="64" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">MHA（32 KV 头）</text>
+          <rect x="210" y="45" width="4" height="28" fill="#94A3B8"/>
+          <text x="224" y="64" font-family="JetBrains Mono, monospace" font-size="14" fill="#475569">0 路（超 64GB 溢出）</text>
+        </g>
+
+        <!-- Row 2: GQA (3) -->
+        <g class="bar-group">
+          <title>GQA（8 KV 头，Llama 3.1 8B 默认）：每路 17GB，可装 3 路</title>
+          <text x="198" y="118" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">GQA（Sam 当前 8 头）</text>
+          <rect x="210" y="99" width="40" height="28" fill="#64748B"/>
+          <text x="260" y="118" font-family="JetBrains Mono, monospace" font-size="14" fill="#0F172A">3 路（每路 17 GB）</text>
+        </g>
+
+        <!-- Row 3: MLA (13) -->
+        <g class="bar-group">
+          <title>MLA 潜在压缩：单卡可装 13 路，且质量超越 MHA</title>
+          <text x="198" y="172" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">MLA（潜在向量压缩）</text>
+          <rect x="210" y="153" width="173" height="28" fill="#1D4ED8"/>
+          <text x="393" y="172" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#1E3A8A">13 路</text>
+        </g>
+
+        <!-- Row 4: Sliding Window / Linear Hybrid 3:1 (14) -->
+        <g class="bar-group">
+          <title>3:1 滑动窗口（1024）或线性混合：仅 1/4 全局层增长，可装 14 路且降算力</title>
+          <text x="198" y="226" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">3:1 滑动窗口 / 线性混合</text>
+          <rect x="210" y="207" width="187" height="28" fill="#0F766E"/>
+          <text x="407" y="226" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#115E59">14 路（同步降算力）</text>
+        </g>
+
+        <!-- Row 5: MQA (29) -->
+        <g class="bar-group">
+          <title>MQA（1 KV 头）：可装 29 路，但挤压过度导致质量下降</title>
+          <text x="198" y="280" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">MQA（1 共享 KV 头）</text>
+          <rect x="210" y="261" width="387" height="28" fill="#64748B"/>
+          <text x="607" y="280" font-family="JetBrains Mono, monospace" font-size="14" fill="#475569">29 路（质量有损）</text>
+        </g>
+      </svg>
+      <figcaption>数据来自视频中基于 Llama 3.1 8B（80GB H100、131,072 上下文）的逐项推演；若进一步切换至 DeepSeek-V4 Flash 级缓存压缩，单路 128K 对话缓存将降至不到 0.5 GB。</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 5: SLIDING WINDOW, LINEAR, SPARSE -->
+  <section class="sec">
+    <h2>少读历史：滑动窗口、固定状态记忆与稀疏注意力的三条路线</h2>
+    <p class="measure">对应视频 52:31–01:22:10。GQA 和 MLA 虽然缩小了缓存，但每个新词仍要回头扫描全部 131,072 个旧 Token。要同时砍掉计算量，必须改变“读取范围”。</p>
+
+    <h3>路线 A：滑动窗口与“注意力汇聚”陷阱的三种解法</h3>
+    <p class="measure">多数时候一个词只需要看附近文本。<strong>滑动窗口注意力</strong>（如 Mistral 7B 用 4,096 窗口，常见 1,024）在缓存满窗口后踢掉最旧 Token，让缓存与计算双双封顶。靠堆叠层数信息虽能逐层向后接力，但 40 页合同第 1 页的 Amy 电话号码接力几十层极易丢失数字，因此现代模型将滑动层与<strong>全局层（Global Layers）</strong>混搭：<strong>Gemma 3 &amp; 4</strong> 采用 5:1（窗口 1,024，32K 下缓存占比从 60% 降至不足 15%，Google 实测 7:1 困惑度也几乎不变）；<strong>StepFun Step 5 Preview</strong> 用 3:1（窗口 512）；<strong>GPT-OSS</strong> 1:1 交替（窗口 128）；<strong>Llama 4</strong>（2025 年 4 月）改用 8,192 固定分块（3 层带 RoPE + 每第 4 层全局 NoPE）。但窗口并非没有代价：<strong>Mistral Large 4</strong> 采用 3/4 层 512 窗口加跨层复用（缓存缩 16 倍），预训练困惑度正常，微调后在 <strong>SWE-Bench</strong> 等长程代码智能体任务上却出现退化，最终被迫“动手术”改回全注意力。</p>
+    <p class="measure">此外，Softmax 强制分配 100% 权重会诱发<strong>注意力汇聚（Attention Sink）</strong>：当头无话可看时，会把多余权重倾倒在句首第 1 个 Token 上（像开会开头说了一句话的实习生，GPT-2 与 Llama 2 普遍存在）。一旦窗口滑过句首，多余权重溢出到正常词会导致输出崩坏。业内为此发展出三种让头礼貌说出“我谁也不看”的解法：</p>
+    <ul>
+      <li><strong>StreamingLLM（2023）</strong>：永久保留前 4 个 Token 在窗口里不踢出（不让实习生离场），无需重训即可流式生成。</li>
+      <li><strong>学习型空槽（Learned Sink）</strong>：<strong>GPT-OSS</strong> 与<strong>小米 MiMo V2.6 Pro</strong> 在 Softmax 中增设一把不属于任何词的“空椅子”，永不滑出。</li>
+      <li><strong>门控注意力（Gated Attention，Qwen 团队，NeurIPS 2025 最佳论文）</strong>：在每个头输出拼接前装一个由当前词控制的音量旋钮，无信息贡献直接静音，使首 Token 注意力占比从 <strong>46.7% 骤降至 4.8%</strong>，已实装于 <strong>Qwen 3.5</strong> 与 <strong>Kimi K3</strong>。</li>
+    </ul>
+
+    <h3>路线 B：线性注意力、Gated DeltaNet、KDA 与 Mamba（固定大小状态）</h3>
+    <p class="measure">去掉 Softmax 后利用矩阵结合律，把 (<var>QK<sup>T</sup></var>)<var>V</var> 改写为 <var>Q</var>(<var>K<sup>T</sup>V</var>)，就得到了<strong>线性注意力</strong>（论文《Transformers are RNNs》）：不再保存不断变长的历史表，而是维护一个固定大小的累加<strong>状态矩阵（State）</strong>，复杂度从 <var>O(N<sup>2</sup>)</var> 降至 <var>O(N)</var>，Sam 模型每层仅约 <strong>1 MB</strong>，读 10 个词和 1,000 万个词显存完全不变。代价是失去指数聚焦且容量有限（128 维键最多干净区分约 128 次写入），新旧信息混叠导致<strong>精确召回（Exact Recall）很弱</strong>（2023 斯坦福研究证实这是主要差距来源）。</p>
+    <div class="cols-3">
+      <div class="col-item">
+        <h4>Gated DeltaNet（Qwen 路线）</h4>
+        <p>结合<strong>增量更新规则（Delta Rule）</strong>——变量 <var>x</var> 从 3 变 5 时先读旧值 3、仅写入差值 2（乘写入强度 <var>β</var>），避免像朴素线性注意力那样累加变成 8——加上<strong>全局遗忘门（Gate）</strong>统一淡化陈旧记忆（新文件开头近乎清空）。用于 <strong>Qwen3-Next、Qwen3.5、Qwen3.8</strong>。</p>
+      </div>
+      <div class="col-item">
+        <h4>Kimi Delta Attention（KDA）</h4>
+        <p>将 Gated DeltaNet 的全局单旋钮升级为<strong>逐行独立遗忘旋钮</strong>，让仍有用的状态行保持锐利、过时的行迅速淡出。用于 <strong>Kimi Linear 与 Kimi K3</strong>（3 层 KDA 配 1 层 MLA，100 万 Token 下缓存最多省 <strong>75%</strong>、解码最高提速 <strong>6 倍</strong>）。</p>
+      </div>
+      <div class="col-item">
+        <h4>Mamba 与混合反思</h4>
+        <p>状态空间层 <strong>Mamba</strong> 按词选择性遗忘与写入（跳过 <em>the/a/um</em>，刻录新名字）。<strong>NVIDIA Nemotron 3 Ultra</strong> 采用 48 层 Mamba 2 配 12 层注意力（4:1）。但曾采用 7:1 线性混合的 <strong>MiniMax</strong> 在 <strong>M2</strong> 中将全部 62 层退回全注意力，指出混合架构存在复杂多跳推理短板、对数值精度极敏感且生态工具不成熟。</p>
+      </div>
+    </div>
+
+    <h3>路线 C：稀疏注意力与 DeepSeek-V4 的双压缩</h3>
+    <p class="measure">既然固定状态会模糊，不如保留完整纪要但只挑重点读。2025 年底 <strong>DeepSeek-V3.2</strong> 推出 <strong>DSA（DeepSeek Sparse Attention）</strong>：先用极轻量的 8-bit 少量头<strong>闪电索引器（Lightning Indexer）</strong>快速扫读全部历史，仅挑选得分最高的 <strong>Top-2048</strong> 行（字段 <code>index_topk</code>）送入真实注意力。128K 长度下服务单价几乎持平，迅速被 <strong>GLM-5</strong>（128K 省一半 GPU 成本）、<strong>Kimi K3.1</strong>、手术后的 <strong>Mistral Large 4</strong> 及 <strong>LongCat 2.5</strong> 采纳。</p>
+    <p class="measure">由于 DSA 挑出的 2,048 行零散分布、GPU 随机读取效率低，退回全注意力的 MiniMax 在 <strong>MiniMax M3</strong> 上祭出<strong>块稀疏注意力（MiniMax Sparse Attention）</strong>：每 128 行打成一整块，每次读取最佳 <strong>16 个整块</strong>（同样 2,048 行，像搬 16 个文件夹而非抽 2,048 张散页），100 万 Token 下解码比 M2 快 <strong>15 倍</strong>。</p>
+    <p class="measure">但纯稀疏只省算力不省显存（GLM 扩至 100 万 Token 时直言瓶颈已从算力转向 KV Cache 容量）。2026 年 4 月 <strong>DeepSeek-V4（Pro &amp; Flash）</strong>直接双管齐下：所有头共享 1 组 4 倍宽的 K/V；一半层采用<strong>压缩稀疏注意力</strong>（每 4 个 Token 融合为 1 条，索引器只读 Top-1024 条）；另一半层采用<strong>重度压缩注意力</strong>（每 128 个 Token 融合为 1 条并全读，辅以 128 Token 滑动窗口保近处精确）。100 万 Token 下，V4 计算量仅为 V3.2 的 <strong>27%</strong>，KV Cache 仅为 V3.2 的 <strong>10%</strong>（仅为 Sam 8 头 GQA 的 <strong>2%</strong>）。2026 年 6 月后，包括 Qwen 最新 Flash 在内的绝大多数开源新模型都已接入某种稀疏注意力。</p>
+
+    <!-- Emphasis Moment (single one in the report) -->
+    <div class="emphasis-moment">
+      <div class="emphasis-num">437×</div>
+      <div class="emphasis-text">
+        <strong>不到三年，DeepSeek 将单 Token 的 KV Cache 压缩了 437 倍。</strong>从初代模型的约 <strong>389 KB</strong>，到 V3.2 的 <strong>48 KB</strong>，再到 V4 Flash 的 <strong>3.5 KB</strong>，以及叠加跨层缓存复用的 V4.1 Flash 的 <strong>890 字节</strong>——128K 满上下文单对话缓存从 Sam 模型的 17 GB 骤降至不到 0.5 GB。
+      </div>
+    </div>
+
+    <!-- SVG 3: DeepSeek KV Cache Evolution -->
+    <figure>
+      <div class="fig-title">DeepSeek 四代架构演进把单 Token KV Cache 从 389 KB 压低到 890 字节</div>
+      <svg class="svg-bars" viewBox="0 0 700 320" role="img" aria-label="DeepSeek 四代模型单 Token KV Cache 显存占用对比柱状图">
+        <!-- Logarithmic visual mapping: log10(0.5) to log10(500) -> -0.3 to 2.7 (span 3.0) mapped to x=190..610 (420px) -->
+        <g stroke="#CBD5E1" stroke-width="1">
+          <line x1="190" y1="28" x2="190" y2="262"/>
+          <line x1="232" y1="28" x2="232" y2="262" stroke-dasharray="3 3"/>
+          <line x1="372" y1="28" x2="372" y2="262" stroke-dasharray="3 3"/>
+          <line x1="512" y1="28" x2="512" y2="262" stroke-dasharray="3 3"/>
+          <line x1="610" y1="28" x2="610" y2="262" stroke-dasharray="3 3"/>
+        </g>
+
+        <g font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">
+          <text x="232" y="284">1 KB</text>
+          <text x="372" y="284">10 KB</text>
+          <text x="512" y="284">100 KB</text>
+          <text x="610" y="284">500 KB</text>
+        </g>
+        <text x="400" y="308" text-anchor="middle" font-size="13" fill="#475569">单 Token KV Cache 占用（对数坐标，单位：KB）</text>
+
+        <!-- Row 1: DeepSeek 1st gen: 389 KB -> log10(389)=2.59 -> (2.59+0.3)/3*420 = 404.6px -->
+        <g class="bar-group">
+          <title>DeepSeek 初代模型：389 KB / Token</title>
+          <text x="178" y="62" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">DeepSeek 初代</text>
+          <rect x="190" y="42" width="405" height="28" fill="#94A3B8"/>
+          <text x="605" y="62" font-family="JetBrains Mono, monospace" font-size="14" fill="#475569">389 KB</text>
+        </g>
+
+        <!-- Row 2: DeepSeek-V3.2: 48 KB -> log10(48)=1.68 -> (1.68+0.3)/3*420 = 277.4px -->
+        <g class="bar-group">
+          <title>DeepSeek-V3.2（MLA + DSA）：48 KB / Token</title>
+          <text x="178" y="120" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">DeepSeek-V3.2</text>
+          <rect x="190" y="100" width="277" height="28" fill="#64748B"/>
+          <text x="477" y="120" font-family="JetBrains Mono, monospace" font-size="14" fill="#0F172A">48 KB</text>
+        </g>
+
+        <!-- Row 3: DeepSeek-V4 Flash: 3.5 KB -> log10(3.5)=0.544 -> (0.544+0.3)/3*420 = 118.2px -->
+        <g class="bar-group">
+          <title>DeepSeek-V4 Flash（压缩稀疏 + 重度压缩）：3.5 KB / Token</title>
+          <text x="178" y="178" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">DeepSeek-V4 Flash</text>
+          <rect x="190" y="158" width="118" height="28" fill="#1D4ED8"/>
+          <text x="318" y="178" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#1E3A8A">3.5 KB</text>
+        </g>
+
+        <!-- Row 4: DeepSeek-V4.1 Flash: 0.89 KB -> log10(0.89)=-0.05 -> (-0.05+0.3)/3*420 = 35px -->
+        <g class="bar-group">
+          <title>DeepSeek-V4.1 Flash（叠加跨层复用）：890 字节 / Token</title>
+          <text x="178" y="236" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">DeepSeek-V4.1 Flash</text>
+          <rect x="190" y="216" width="35" height="28" fill="#0F766E"/>
+          <text x="235" y="236" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#115E59">890 字节（缩小 437×）</text>
+        </g>
+      </svg>
+      <figcaption>数据来自视频引用之 DeepSeek 官方世代演进图表（01:19:26）。横轴采用对数坐标以清晰呈现近三个数量级的缩减。</figcaption>
+    </figure>
+
+    <!-- TABLE 1: 8 Attention Mechanisms -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>注意力机制</th>
+            <th>KV 缓存策略</th>
+            <th>单 Token 计算量</th>
+            <th>第 1 页精确召回</th>
+            <th>代表模型</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MHA（多头）</strong></td>
+            <td>每头独立存 K/V（最大）</td>
+            <td>随上下文线性增长</td>
+            <td>精确</td>
+            <td>GPT-2、Llama 2 7B</td>
+          </tr>
+          <tr>
+            <td><strong>MQA（多查询）</strong></td>
+            <td>全头共享 1 组 K/V（缩 32×）</td>
+            <td>不变（仍全读）</td>
+            <td>精确（整体质量有损）</td>
+            <td>2019 原型、V4 宽共享变体</td>
+          </tr>
+          <tr>
+            <td><strong>GQA（分组查询）</strong></td>
+            <td>分组共享 K/V（如 8 组）</td>
+            <td>不变（仍全读）</td>
+            <td>精确</td>
+            <td>Llama 3 全系、Llama 2 70B</td>
+          </tr>
+          <tr>
+            <td><strong>MLA（多头潜在）</strong></td>
+            <td>512 维压缩包 + 64 维位置键</td>
+            <td>约 4×（换低带宽搬运）</td>
+            <td>精确（优于 MHA）</td>
+            <td>DeepSeek-V2/V3、Kimi K2/K3</td>
+          </tr>
+          <tr>
+            <td><strong>滑动窗口 / 分块混合</strong></td>
+            <td>窗口内封顶，仅全局层增长</td>
+            <td>显著降低</td>
+            <td>窗口层丢失，靠全局层补</td>
+            <td>Gemma 3/4、GPT-OSS、Llama 4</td>
+          </tr>
+          <tr>
+            <td><strong>线性 / Gated DeltaNet / KDA / Mamba</strong></td>
+            <td>固定大小状态矩阵（永不增长）</td>
+            <td>常数级 <var>O(1)</var> / 词</td>
+            <td>模糊（管理后更清，需配全局层）</td>
+            <td>Qwen3.5/3.8、Kimi K3、Nemotron 3</td>
+          </tr>
+          <tr>
+            <td><strong>稀疏注意力（DSA / 块稀疏）</strong></td>
+            <td>全量保存，缓存不缩</td>
+            <td>仅精读 Top-2048，大降</td>
+            <td>精确（索引器精准挑出）</td>
+            <td>DeepSeek-V3.2、GLM-5、MiniMax M3</td>
+          </tr>
+          <tr>
+            <td><strong>压缩稀疏 + 重度压缩</strong></td>
+            <td>4:1 / 128:1 融合压缩 + 跨层复用</td>
+            <td>降至 V3.2 的 27%</td>
+            <td>全局压缩 + 128 窗口近处精确</td>
+            <td>DeepSeek-V4 Pro / Flash / V4.1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6: MOE & LOAD BALANCING -->
+  <section class="sec">
+    <div class="split">
+      <div class="split-head">
+        <h2>只扩容不加费：混合专家（MoE）、细粒度拆分与无辅助损失均衡</h2>
+        <p class="split-note">对应视频 01:22:11–01:36:39。当 Ben 提议把模型直接放大 10 倍到 80B 时，160GB 显存与 10 倍单词算力让 Amy 一口回绝。</p>
+      </div>
+      <div class="split-body">
+        <p>既然 MLP 占 70% 权重，能否让模型拥有庞大的总参数，但每个 Token 只唤醒其中一小部分？<strong>混合专家（MoE，源自 2017 Google 门控网络）</strong>把 1 个大 MLP 拆成多个独立专家，门口设一个轻量<strong>路由器（Router）</strong>：像医院分诊台，只把每个病人送去最合适的 2 位专科医生，其余专家直接跳过。</p>
+        <p>以 2023 年底的 <strong>Mixtral 8×7B</strong>（与 Sam 模型同维度：32 层、4,096 维、14,336 MLP 宽）为例：8 个专家每次选 2 个加权求和，总参数 <strong>46.7B</strong>（Sam 同构版为 47.5B），单 Token 仅激活 <strong>12.9B</strong>（Sam 版 13.7B），跑出 13B 的速度与成本。有趣的是，Mixtral 团队检查发现路由<strong>并非按生物/哲学等学科分工，而是按文本形态/句法</strong>（例如 Python 里的 <code>self</code> 或行首缩进空格常去同一专家）。Meta 在 Llama 3 坚持稠密以保稳，但 <strong>Llama 4 Maverick</strong> 也转向 MoE（总 400B / 激活 17B，128 专家选 1 + 1 共享专家，隔层稠密）。</p>
+        <p><strong>MoE 的铁律</strong>：它把模型规模一分为二——<strong>显存按总参数付账，算力按激活参数付账</strong>。由于路由器逐词动态挑选，所有专家必须常驻显存：47.5B 占 95GB（超单张 H100），Kimi K3 的 2.8T 参数在 BF16 下高达 <strong>5.6 TB</strong>，必须跨多卡分布式部署。</p>
+      </div>
+    </div>
+
+    <div class="cols-3">
+      <div class="col-item">
+        <h4>细粒度专家 + 共享专家</h4>
+        <p>8 选 2 只有 28 种组合，专家被迫兼职多科（<strong>知识混杂</strong>），且语法等常识在各专家重复学习（<strong>知识冗余</strong>）。<strong>DeepSeekMoE（2024）</strong>把大专家切为 4 个小专家并选 4 倍数量——16 选 2（120 组合）变成 64 选 8（约 <strong>44 亿组合</strong>）——再设 1 个必经的<strong>共享专家（前台）</strong>。<strong>DeepSeek-V3</strong> 采用 256 路由专家选 8 + 1 共享专家（总 671B / 激活 37B）；DeepSeekMoE 16B 用约 40% 算力追平 Llama 2 7B。</p>
+      </div>
+      <div class="col-item">
+        <h4>无辅助损失负载均衡</h4>
+        <p>路由器极易“偏心”，导致少数专家过载、其余 GPU 闲置打纸牌（<strong>路由坍塌，Routing Collapse</strong>）。传统辅助损失（Auxiliary Loss）硬拉均衡会拉低预测质量。<strong>DeepSeek-V3</strong> 改用极简的<strong>路由偏置（Routing Bias）</strong>：过载调低偏置、空闲调高，只改选拔不改输出权重，质量与均衡双赢，已被 DeepSeek、Kimi、GLM、MiniMax、StepFun 全面采用。</p>
+      </div>
+      <div class="col-item">
+        <h4>零专家（动态跳过算力）</h4>
+        <p>一个逗号有必要和硬核术语花同样算力吗？美团 <strong>LongCat 2.5</strong> 在 768 个真专家旁放了 <strong>128 个零专家（Zero Experts）</strong>——零权重、零计算，直接原样放行简单词。先前的 <strong>LongCat-Flash（560B）</strong>按词难易动态激活 <strong>18.6B–31.3B</strong>（均值约 27B）。行业专家数已从 8 狂飙至 Kimi K3 的 <strong>896</strong>，普遍只激活 1/20 至 1/30 权重。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 7: FRONTIER (mHC, AttRes, Engram, MTP, Diffusion) -->
+  <section class="sec">
+    <h2>2026 最前沿：连 GPT-2 最后三块未动过的基石也开始重构</h2>
+    <p class="measure">对应视频 01:36:40–01:47:19。过去七年，残差流、入口单词查表与逐词自回归输出几乎原封不动；最近两年，前沿实验室正式向这三处动刀。</p>
+
+    <div class="cols-3">
+      <div class="col-item">
+        <h4>1. 重建残差流：mHC 与 Attention Residuals</h4>
+        <p>普通残差流把 64 次编辑以权重 1 全塞进一条车道，早期编辑被稀释淹没（Kimi 指出这等价于跨层维度的线性注意力）。</p>
+        <p><strong>DeepSeek-V4 的 mHC（流形约束超连接）</strong>将残差流拓宽为 <strong>4 条车道</strong>，层间以 4×4 交汇矩阵交换信息。普通超连接在 27B 实验中信号暴涨 <strong>3,000 倍</strong>导致崩溃；mHC 强制交汇矩阵为<strong>双随机矩阵</strong>（每行每列非负且和为 1），只能洗牌平均不可放大，仅多花约 <strong>7%</strong> 训练时间即稳步提质。</p>
+        <p><strong>Kimi K3 的 Attention Residuals</strong> 把注意力侧躺到跨层维度，每层用可学 Query 对前面层块的输出做 Softmax 加权读取，让早期关键信号在深层强势回归；仅增加不到 <strong>2%</strong> 推理耗时，却换来相当于 <strong>1.25 倍</strong>训练算力的收益。</p>
+      </div>
+      <div class="col-item">
+        <h4>2. 条件记忆：DeepSeek Engram 短语词典</h4>
+        <p>单 Token 查表迫使模型用多层算力拼装熟语——读 <em>“Diana, Princess of Wales”</em> 时，第 2 层才认出 Wales 是国家、第 4 层认出王室头衔、第 6 层才拼出戴安娜。</p>
+        <p><strong>Engram</strong> 是一张以最近 2–4 个词经哈希索引的巨型短语表，在前几层直接把查到的短语向量注入残差流（不跳层），解放浅层算力去做深层推理。27B 实测同参同算击败纯 MoE。<strong>DeepSeek-V4.1 Flash</strong> 搭载高达 <strong>196B</strong> 参数的 Engram 表，且因查表几乎不需 GPU 算力，可直接存放在<strong>服务器普通内存（Host RAM）</strong>里——相当于把 MoE 的“条件计算”拓展成了“条件记忆”。</p>
+      </div>
+      <div class="col-item">
+        <h4>3. 突破逐词生成：MTP 与文本扩散</h4>
+        <p><strong>多 Token 预测（MTP）</strong>在主模型顶部加轻量层提前起草后续词，下次前向主模型一次性并行校验所有草稿（顺便利用 Decode 时闲置的 GPU 算力）。<strong>DeepSeek-V3</strong> 配 1 层草稿（接受率 <strong>85%–90%</strong>，提速约 <strong>1.8×</strong>）；<strong>StepFun Step 5 Preview</strong> 配 3 层。</p>
+        <p><strong>Google Diffusion Gemma</strong> 则彻底告别从左到右：从 <strong>256 个</strong>噪声占位符画布起步，每步定格最有把握的词、其余打回占位符，最多 <strong>48 步</strong>并行填满整块再入缓存。单次前向产出 <strong>15–20 Tokens</strong>，单用户 H100 速度突破 <strong>1,100 tokens/s</strong>。</p>
+      </div>
+    </div>
+
+    <div class="pull-quote">
+      <p>MoE 让计算变成条件触发，Engram 让记忆也变成条件触发；mHC 与注意力残差重构了信息高速公路，草稿与扩散画布则成倍削减了前向次数。</p>
+      <div class="cite">—— Zachary Huang 对 2026 前沿 LLM 架构演进的阶段总结</div>
+    </div>
+  </section>
+
+  <!-- FULL-BLEED BAND: FRONTIER MODEL COMPARISON & CONFIG DECODER -->
+  <section class="full-band">
+    <h2>2026 主流开源大模型架构换件总览</h2>
+    <p class="measure">对应视频 01:47:20–01:50:49。架构浪潮依次走过「共享 KV → MoE → 潜在压缩 → 线性混合与稀疏 → 残差流与短语查表」，如今正高度收敛于：<strong>几乎全员 MoE + 压缩或局部 KV 缓存 + 混合/稀疏注意力</strong>。</p>
+
+    <!-- TABLE 2: Frontier Models Comparison -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>总参 / 激活参</th>
+            <th>注意力与缓存设计</th>
+            <th>MLP / 专家与前沿特色</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>DeepSeek-V4 Pro</strong></td>
+            <td class="num-cell">1.6T / 49B</td>
+            <td>1 共享宽 KV + 压缩稀疏 / 重度压缩 + 128 窗口</td>
+            <td>384 选 6 专家 + 4 车道 mHC 残差流</td>
+          </tr>
+          <tr>
+            <td><strong>DeepSeek-V4 / V4.1 Flash</strong></td>
+            <td class="num-cell">284B（V4 Flash）</td>
+            <td>3.5 KB/Token → V4.1 跨层复用降至 890B</td>
+            <td>V4.1 Flash 含 196B 主机内存 Engram 表</td>
+          </tr>
+          <tr>
+            <td><strong>DeepSeek-V3 / V3.2</strong></td>
+            <td class="num-cell">671B / 37B</td>
+            <td>61 层 MLA（512+64）；V3.2 叠加 DSA Top-2048</td>
+            <td>256 选 8 + 1 共享专家 + 路由偏置 + 1 层 MTP</td>
+          </tr>
+          <tr>
+            <td><strong>Kimi K3 / K3.1</strong></td>
+            <td class="num-cell">2.8T / 104B</td>
+            <td>3:1 KDA + MLA（K3.1 改稀疏）；隔 4 层 NoPE + 门控</td>
+            <td>896 选 16 专家 + Attention Residuals 残差</td>
+          </tr>
+          <tr>
+            <td><strong>Qwen3.5 / Qwen3.8</strong></td>
+            <td class="num-cell">512 专家（3.5）</td>
+            <td>3:1 Gated DeltaNet + 全注意力；门控防汇聚；保留 RoPE</td>
+            <td>细粒度 MoE；最新 Qwen Flash 已引入稀疏注意力</td>
+          </tr>
+          <tr>
+            <td><strong>MiniMax M2 / M3</strong></td>
+            <td class="num-cell">62 层（M2）</td>
+            <td>M1 为 7:1 线性；M2 退回全注意力；M3 用 128 块稀疏（15× 解码）</td>
+            <td>MoE + 无辅助损失路由偏置</td>
+          </tr>
+          <tr>
+            <td><strong>Llama 4 Maverick</strong></td>
+            <td class="num-cell">400B / 17B</td>
+            <td>3 层 8,192 分块（RoPE）+ 每第 4 层全局（NoPE）</td>
+            <td>128 选 1 + 1 共享专家，隔层保持稠密</td>
+          </tr>
+          <tr>
+            <td><strong>GLM-5</strong></td>
+            <td class="num-cell">稀疏 MoE</td>
+            <td>弃滑动窗口，采用 DSA <code>index_topk=2048</code>（128K 省半成本）</td>
+            <td>MoE + 路由偏置</td>
+          </tr>
+          <tr>
+            <td><strong>LongCat 2.5 / Flash</strong></td>
+            <td class="num-cell">560B / 18.6–31.3B</td>
+            <td>LongCat 2.5 采用 DSA 稀疏注意力</td>
+            <td>768 真专家 + 128 零专家，按词难易动态跳算</td>
+          </tr>
+          <tr>
+            <td><strong>Gemma 4 / GPT-OSS / Mistral Large 4</strong></td>
+            <td class="num-cell">Gemma 4：31B 稠密</td>
+            <td>Gemma 5:1 窗口；GPT-OSS 1:1 窗口+空槽；Mistral 4 改回稀疏全注意</td>
+            <td>Gemma 4 坚持全稠密；Step 5 Preview 用 3:1 窗口 + 3 层 MTP</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="measure"><strong>Sam 与 Amy 的最终答案</strong>：换上 DeepSeek-V4 Flash 这类架构后，单条 128K 对话的 KV Cache 从 17 GB 骤降至<strong>不到 0.5 GB</strong>，缓存彻底不再卡脖子；但 284B 的 MoE 总参数仍塞不进单张 80GB H100——Sam 下一步需要升级的是<strong>多卡服务器容量</strong>，而非更大的缓存。</p>
+  </section>
+
+  <!-- SECTION 8: CONFIG DECODER & SOURCES -->
+  <section class="sec">
+    <h2>回到起点：一眼看穿开源模型配置文件的六个神秘字段</h2>
+    <p class="measure">对应视频 00:22 与 01:50:08 首尾呼应。下次打开任意新模型的 <code>config.json</code>，所有参数都只归属三个明确位置：</p>
+
+    <!-- TABLE 3: Config Field Decoder -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>配置文件字段</th>
+            <th>对应架构机制</th>
+            <th>解决的核心问题</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>num_key_value_heads</code></td>
+            <td>MHA / GQA / MQA 键值头数</td>
+            <td>决定每个 Token <strong>存多少</strong>（通过多头共享缩小 KV Cache）</td>
+          </tr>
+          <tr>
+            <td><code>kv_lora_rank</code></td>
+            <td>MLA 潜在向量压缩维度（常为 512）</td>
+            <td>决定每个 Token <strong>存多少</strong>（压缩进潜在空间，免解压打分）</td>
+          </tr>
+          <tr>
+            <td><code>sliding_window</code></td>
+            <td>滑动窗口注意力宽度（如 128 / 512 / 1024）</td>
+            <td>决定每个 Token <strong>读多少历史</strong>（仅看近邻，配合全局层）</td>
+          </tr>
+          <tr>
+            <td><code>linear_attention_layers</code></td>
+            <td>线性 / Gated DeltaNet / KDA / Mamba 混合层</td>
+            <td>决定每个 Token <strong>读多少历史</strong>（压缩进固定大小状态矩阵）</td>
+          </tr>
+          <tr>
+            <td><code>index_topk</code></td>
+            <td>稀疏注意力闪电索引器精选数（常为 2048）</td>
+            <td>决定每个 Token <strong>读多少历史</strong>（全量保存，仅精读最相关少数）</td>
+          </tr>
+          <tr>
+            <td><code>num_experts</code>（如 896）</td>
+            <td>细粒度 MoE 专家池与路由器选拔</td>
+            <td>决定 MLP 阶段<strong>算多少</strong>（总参扩容，单 Token 仅激活极少比例）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>来源</h2>
+    <ol class="measure">
+      <li>Zachary Huang（Bilibili 搬运/发布账号 ubilier，2026-12-01）：<a href="https://www.bilibili.com/video/BV1Vu1YzLEKs/" target="_blank" rel="noopener noreferrer">《给我两小时，我让LLM架构永远清晰易懂 - Zachary Huang》</a>（全片 00:00–01:50:49 字幕全文整理，已修正语音转写中的模型与术语拼写误差）。</li>
+    </ol>
+  </section>
+
+</body>
+</html>

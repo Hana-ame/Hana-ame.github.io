@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atlas Workshop 全拆分三模式架构方案</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Utilitarian · Technical Architecture Spec · answer-first compact hero · topology -> Dockerfile -> Compose -> pi-runner room routing -> memory & isolation matrix -> migration phases · IBM Plex Sans + Noto Sans SC + IBM Plex Mono · crisp white (#FFFFFF) + cobalt (#1D4ED8/#1E40AF) + teal (#0F766E/#115E59) · 0px radius · 3-metric inline strip · 3-zone network topology SVG + memory comparison horizontal bar SVG */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #E2E8F0;
+      --accent: #1D4ED8;
+      --accent-text: #1E40AF;
+      --accent-2: #0F766E;
+      --accent-2-text: #115E59;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      padding: 64px clamp(24px, 8.5vw, 112px) 92px;
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Typography */
+    h1 {
+      font-size: clamp(36px, 4.4vw, 52px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin: 0 0 18px;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    h2 {
+      font-size: clamp(24px, 2.5vw, 30px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      margin: 0 0 18px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    h3 {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.35;
+      margin: 26px 0 10px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+      font-size: 16px;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    .deck {
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--ink2);
+      max-width: 72ch;
+      margin: 0 0 32px;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.875em;
+      color: var(--ink);
+      background: #F1F5F9;
+      padding: 1px 5px;
+    }
+
+    pre {
+      margin: 18px 0 26px;
+      padding: 16px 20px;
+      background: #F8FAFC;
+      border-left: 3px solid var(--accent);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      overflow-x: auto;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Sections & Grids */
+    .sec {
+      margin-top: 68px;
+      padding-top: 32px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      padding: 24px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      margin-bottom: 12px;
+    }
+
+    .metric-val {
+      font-size: clamp(28px, 3.2vw, 40px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--accent-text);
+      white-space: nowrap;
+      margin-bottom: 6px;
+    }
+
+    .metric-val.teal {
+      color: var(--accent-2-text);
+    }
+
+    .metric-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 20px;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 20px;
+    }
+
+    .col-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+
+    .col-item h3 {
+      margin-top: 0;
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 28px 0 32px;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    figcaption {
+      font-size: 13px;
+      color: var(--mute);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Open Tables (max 3) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 20px 0 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mute);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    tbody td:first-child {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .num {
+      font-family: 'IBM Plex Mono', monospace;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    /* Lists */
+    ul, ol {
+      margin: 0 0 18px;
+      padding-left: 22px;
+      color: var(--ink2);
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li strong {
+      color: var(--ink);
+    }
+
+    .phase-list {
+      list-style: none;
+      padding-left: 0;
+      counter-reset: phase;
+    }
+
+    .phase-list > li {
+      position: relative;
+      padding-left: 42px;
+      padding-top: 16px;
+      padding-bottom: 16px;
+      border-top: 1px solid var(--hair);
+      margin-bottom: 0;
+      counter-increment: phase;
+    }
+
+    .phase-list > li::before {
+      content: "0" counter(phase);
+      position: absolute;
+      left: 0;
+      top: 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .pull-quote {
+      margin: 36px 0 0;
+      padding: 20px 0 20px 24px;
+      border-left: 3px solid var(--accent-2);
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--ink);
+      max-width: 58ch;
+    }
+
+    @media (max-width: 820px) {
+      .metric-strip,
+      .split-grid,
+      .cols-2,
+      .cols-3 {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1>全拆分三模式架构：四层核心容器、单一控制面与断网语言牢房</h1>
+      <p class="deck">
+        面向 <a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">atlas-workshop</a> 生态的完整拆分方案：彻底废弃单胖镜像与 <code>launcher.js</code>，将核心底座拆为 4 个最小权限只读容器，并由单一 <code>pi-runner</code> 控制面按 <code>room</code> 将 Python / JS / 混合项目分流至断网语言沙箱。
+      </p>
+      <div class="metric-strip">
+        <div>
+          <div class="metric-val">~10–30 MB</div>
+          <p class="metric-desc">拆成 4 个核心容器相比单容器的净内存增量（省掉 30 MB <code>launcher.js</code>，多 3 个 shim）</p>
+        </div>
+        <div>
+          <div class="metric-val teal">0 个真密钥</div>
+          <p class="metric-desc"><code>pi-agent</code> 语言沙箱容器内零 LLM Key、零 GitHub Token、零公网路由</p>
+        </div>
+        <div>
+          <div class="metric-val">~1 GB 节省</div>
+          <p class="metric-desc">10 个项目（3 活跃）场景下，单控制面 + 懒启停沙箱比每 room 一套 <code>pi-runner</code> 节省的空载内存</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="sec">
+      <h2>三张隔离网络把凭据、控制面与 Agent 彻底切开</h2>
+      <p class="measure">
+        拆分的核心目的不是为了容器数量好看，而是让<strong>高危执行面、外部凭据和核心状态底座不再共享同一进程空间或文件系统</strong>。在全容器模式（模式 3）下，整个系统被严格切分为三张 Docker 网络，凭据只在最小必要边界内存在。
+      </p>
+
+      <figure>
+        <div class="fig-title">pi-agent 沙箱仅接入断网的 pi-cage，所有大模型调用与代码提交均受门外代理约束</div>
+        <svg viewBox="0 0 720 400" width="100%" role="img" aria-label="三层网络与凭据隔离拓扑图">
+          <!-- Zone 1: front-net -->
+          <rect x="16" y="16" width="688" height="118" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" />
+          <text x="30" y="38" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#1E40AF">Zone 1 · front-net（核心底座 4 容器 · 全部 read_only + cap_drop ALL）</text>
+
+          <rect x="32" y="54" width="136" height="62" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5" />
+          <text x="100" y="79" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#111827">nginx</text>
+          <text x="100" y="100" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">:8080 唯一入口</text>
+
+          <rect x="196" y="54" width="146" height="62" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" />
+          <text x="269" y="79" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#111827">atlas</text>
+          <text x="269" y="100" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">:8787 画布/WS/MCP</text>
+
+          <rect x="370" y="54" width="154" height="62" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" />
+          <text x="447" y="79" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#111827">git-gateway</text>
+          <text x="447" y="100" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">:8000 仅此挂 gh:ro</text>
+
+          <rect x="552" y="54" width="136" height="62" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" />
+          <text x="620" y="79" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#111827">s3proxy</text>
+          <text x="620" y="100" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">:9000 Go 分层存储</text>
+
+          <!-- Arrows Zone 1 -> Zone 2 -->
+          <line x1="100" y1="116" x2="100" y2="162" stroke="#1D4ED8" stroke-width="1.5" />
+          <polygon points="95,156 105,156 100,164" fill="#1D4ED8" />
+          <text x="112" y="146" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="12" fill="#1E40AF">/pi/* &amp; /fn/*（X-Real-IP 信任链）</text>
+
+          <!-- Zone 2: control-net -->
+          <rect x="16" y="164" width="688" height="94" fill="#F0FDF4" stroke="#99F6E4" stroke-width="1.5" />
+          <text x="30" y="186" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#115E59">Zone 2 · control-net（唯一控制面与门禁 · 持有 PI_ADMIN_KEY 与真 LLM API Key）</text>
+
+          <rect x="32" y="200" width="388" height="44" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" />
+          <text x="226" y="220" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#111827">pi-runner（:4000 控制面 + /fn 池 + 内网 LLM Proxy）</text>
+          <text x="226" y="236" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">按 room 查表分发 · 摸不到 gh/hosts.yml 与 s3/config.json</text>
+
+          <rect x="462" y="200" width="226" height="44" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" stroke-dasharray="5 3" />
+          <text x="575" y="220" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" font-weight="600" fill="#111827">docker-socket-proxy（可选）</text>
+          <text x="575" y="236" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">仅放行 CONTAINERS / EXEC</text>
+
+          <line x1="420" y1="222" x2="460" y2="222" stroke="#0F766E" stroke-width="1.5" />
+          <polygon points="454,217 454,227 462,222" fill="#0F766E" />
+
+          <!-- Arrows Zone 2 -> Zone 3 -->
+          <line x1="150" y1="244" x2="150" y2="290" stroke="#0F766E" stroke-width="1.5" />
+          <polygon points="145,284 155,284 150,292" fill="#0F766E" />
+          <line x1="360" y1="244" x2="360" y2="290" stroke="#0F766E" stroke-width="1.5" />
+          <polygon points="355,284 365,284 360,292" fill="#0F766E" />
+          <line x1="570" y1="244" x2="570" y2="290" stroke="#0F766E" stroke-width="1.5" />
+          <polygon points="565,284 575,284 570,292" fill="#0F766E" />
+          <text x="162" y="274" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="12" fill="#115E59">docker exec -i / 内网 stdio 桥 + 仅通内网 LLM Proxy</text>
+
+          <!-- Zone 3: pi-cage -->
+          <rect x="16" y="292" width="688" height="94" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5" />
+          <text x="30" y="314" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" font-weight="600" fill="#991B1B">Zone 3 · pi-cage（internal: true 彻底断公网 · 零真密钥 · 仅挂独立 room 工作区）</text>
+
+          <rect x="32" y="328" width="204" height="44" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.5" />
+          <text x="134" y="348" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" font-weight="600" fill="#111827">pi-sandbox-py</text>
+          <text x="134" y="364" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">node + pi + uv（Python 项目）</text>
+
+          <rect x="258" y="328" width="204" height="44" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.5" />
+          <text x="360" y="348" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" font-weight="600" fill="#111827">pi-sandbox-js</text>
+          <text x="360" y="364" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">node + pi + pnpm（JS 项目）</text>
+
+          <rect x="484" y="328" width="204" height="44" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.5" />
+          <text x="586" y="348" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" font-weight="600" fill="#111827">pi-sandbox-polyglot</text>
+          <text x="586" y="364" text-anchor="middle" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563">node + pi + uv + mise（混合）</text>
+        </svg>
+        <figcaption>说明：模式 2（混合模式）仅保留 Zone 1 四容器，<code>nginx</code> 通过 <code>host.docker.internal:4000</code> 直连宿主机 <code>pi-runner</code>；模式 3（全容器）启用全部三层。若需沙箱内直接提交 PR，可将 <code>git-gateway</code> 额外接入 <code>pi-cage</code>。</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec">
+      <div class="split-grid">
+        <div>
+          <h2>单份多目标 Dockerfile 拆出 6 个极简镜像</h2>
+          <p>
+            不需要为每个服务维护分散的 Dockerfile，只需把现有 <code>atlas-workshop/Dockerfile</code> 的最终聚合层拆为独立 <code>target</code>。
+          </p>
+          <p>
+            这样改一行前端代码不会让 <code>s3proxy</code>、<code>git-gateway</code> 或 <code>pi-runner</code> 缓存失效，纯 Go 的 <code>s3proxy</code> 镜像从 399 MB 降到 ~15 MB，且彻底移除 <code>launcher.js</code>。
+          </p>
+        </div>
+        <div>
+          <pre><code># syntax=docker/dockerfile:1
+ARG NODE_BASE=node:22-bookworm-slim
+
+# ── 构建阶段（保持独立缓存，同现有结构）────────────────────
+FROM ${NODE_BASE} AS git-base
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends git ca-certificates &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+# atlas-builder / git-gateway-builder / pi-runner-builder / s3proxy-builder 同现有逻辑
+
+# ── 运行目标 1：atlas（仅需 Node + poppler-utils）────────────
+FROM ${NODE_BASE} AS target-atlas
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends poppler-utils ca-certificates curl &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY --from=atlas-builder --chown=node:node /src/atlas/dist /app/atlas/dist
+COPY --from=atlas-builder --chown=node:node /src/atlas/dist-server /app/atlas/dist-server
+COPY --from=atlas-builder --chown=node:node /src/atlas/node_modules /app/atlas/node_modules
+COPY --from=atlas-builder --chown=node:node /src/atlas/package.json /app/atlas/package.json
+USER node
+ENTRYPOINT ["node", "/app/atlas/dist-server/server.mjs"]
+
+# ── 运行目标 2：git-gateway（仅需 Node + git）────────────────
+FROM ${NODE_BASE} AS target-git-gateway
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends git ca-certificates curl &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY --from=git-gateway-builder --chown=node:node /src/git-gateway /app/git-gateway
+USER node
+ENTRYPOINT ["node", "/app/git-gateway/index.js"]
+
+# ── 运行目标 3：s3proxy（纯 Go 零依赖，~15 MB）───────────────
+FROM alpine:3.21 AS target-s3proxy
+RUN apk add --no-cache ca-certificates curl &amp;&amp; adduser -D -u 1000 s3
+COPY --from=s3proxy-builder /out/s3-proxy /out/s3-admin /usr/local/bin/
+USER s3
+ENTRYPOINT ["/usr/local/bin/s3-proxy", "-config", "/data/s3/config.json"]
+
+# ── 运行目标 4：nginx（极简入口，worker_processes 2 省 50MB）─
+FROM nginx:1.27-alpine AS target-nginx
+COPY config/nginx.isolated.conf /etc/nginx/nginx.conf
+
+# ── 运行目标 5：pi-runner（控制面 + /fn 池，不装 pi CLI）────
+FROM ${NODE_BASE} AS target-pi-runner
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends git ca-certificates curl &amp;&amp; rm -rf /var/lib/apt/lists/*
+COPY --from=pi-runner-builder --chown=node:node /src/pi-runner /app/pi-runner
+COPY --chown=node:node elyfn-functions /app/defaults/elyfn-functions
+USER node
+ENTRYPOINT ["node", "/app/pi-runner/index.js"]
+
+# ── 运行目标 6：pi-agent 沙箱底座（Python / JS / Polyglot）───
+FROM ${NODE_BASE} AS target-pi-sandbox-polyglot
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends git ripgrep ca-certificates build-essential &amp;&amp; rm -rf /var/lib/apt/lists/* \
+    &amp;&amp; npm install -g @earendil-works/pi-coding-agent &amp;&amp; npm cache clean --force
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+USER node
+WORKDIR /workspace
+CMD ["sleep", "infinity"]</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>一套 Compose 用 Profiles 统一三种部署模式</h2>
+      <p class="measure">
+        利用 Docker Compose <code>profiles</code> 彻底消除旧版 <code>docker-compose.host-pi-runner.yml</code> 覆盖层残留僵尸容器的问题。核心 4 容器永远属于默认栈；控制面 <code>pi-runner</code> 与语言沙箱容器按 profile 按需拉起。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>部署模式</th>
+              <th>启动命令</th>
+              <th><code>PI_RUNNER_UPSTREAM</code></th>
+              <th>适用场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>模式 1 · 纯宿主机</td>
+              <td><code>./scripts/ci-host-stack.sh</code>（或 systemd）</td>
+              <td><code>127.0.0.1:4000</code></td>
+              <td>无 Docker 环境、本机深度调试、原生 CI</td>
+            </tr>
+            <tr>
+              <td>模式 2 · 混合模式</td>
+              <td>先启宿主机 <code>pi-runner</code>，再 <code>docker compose up -d</code></td>
+              <td><code>host.docker.internal:4000</code></td>
+              <td>个人开发机，直接复用宿主机 12 大 CLI 与登录态，核心 4 服务容器化</td>
+            </tr>
+            <tr>
+              <td>模式 3 · 全容器沙箱</td>
+              <td><code>docker compose --profile full-docker up -d</code></td>
+              <td><code>pi-runner:4000</code></td>
+              <td>生产/长期运行，多 room 语言环境拼装，真正将 <code>pi</code> 关入断网牢房</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="measure">
+        下面是收口后的核心 <code>docker-compose.yml</code> 骨架，已同步补齐前面审计出的 4 项 P0/P1 安全与稳定性修复：<strong><code>PI_TRUST_PROXY_HOPS=1</code></strong>、<strong><code>init: true</code></strong>、<strong>资源硬上限</strong>与<strong><code>internal: true</code> 断网网桥</strong>。
+      </p>
+
+      <pre><code>networks:
+  front-net:
+    driver: bridge
+  control-net:
+    driver: bridge
+    internal: true
+  pi-cage:
+    driver: bridge
+    internal: true          # 沙箱容器彻底断公网、断局域网
+
+services:
+  # ── 默认核心 4 容器（模式 2 与模式 3 完全复用，0 差异）──────────────
+  nginx:
+    build: { context: ., target: target-nginx }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    pids_limit: 64
+    ports: ["${HOST_BIND_ADDR:-127.0.0.1:8080}:8080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      PI_RUNNER_UPSTREAM: "${PI_RUNNER_UPSTREAM:-host.docker.internal:4000}"
+    networks: [front-net]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m", "/var/cache/nginx:rw,noexec,nosuid,size=64m"]
+
+  atlas:
+    build: { context: ., target: target-atlas }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 128
+    environment:
+      PORT: "8787"
+      S3_ENDPOINT: "http://s3proxy:9000"
+      BLUEPRINT_SAVE_KEY: "${BLUEPRINT_SAVE_KEY:?required}"
+      AGENT_API_KEY: "${AGENT_API_KEY:?required}"
+      AUTH_SESSION_SECRET: "${AUTH_SESSION_SECRET:-}"
+      S3_SECRET_KEY: "${S3_SECRET_KEY:?required}"
+    volumes: ["atlas_data:/data/atlas"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=256m"]
+    networks: [front-net]
+
+  git-gateway:
+    build: { context: ., target: target-git-gateway }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 128
+    environment:
+      GATEWAY_HOST: "0.0.0.0"
+      GATEWAY_PORT: "8000"
+      ADMIN_TOKEN: "${GIT_GATEWAY_ADMIN_TOKEN:?required}"
+      PATCH_AUTH_REQUIRED: "${PATCH_AUTH_REQUIRED:-false}"
+    volumes:
+      - gitgw_data:/data/git-gateway
+      - ${GH_HOST_CONFIG_DIR:-${HOME}/.config/gh}:/home/node/.config/gh:ro
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=512m"]
+    networks: [front-net]    # 若允许沙箱提 PR，可追加 pi-cage
+
+  s3proxy:
+    build: { context: ., target: target-s3proxy }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 64
+    volumes: ["s3_data:/data/s3"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=128m"]
+    networks: [front-net]
+
+  # ── 模式 3 专属（--profile full-docker）：控制面 + 断网语言牢房 ─────
+  pi-runner:
+    profiles: [full-docker]
+    build: { context: ., target: target-pi-runner }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 256
+    environment:
+      PI_RUNNER_HOST: "0.0.0.0"
+      PI_RUNNER_PORT: "4000"
+      PI_ADMIN_KEY: "${PI_ADMIN_KEY:?required}"
+      PI_TRUST_PROXY_HOPS: "1"               # 修复全站单 IP 锁死漏洞
+      PI_TRUSTED_PROXIES: "172.16.0.0/12"    # 或固定 nginx 内网 IP
+      PI_SANDBOX_MODE: "docker-bridge"       # 按 room 路由至 pi-cage 沙箱
+      ATLAS_BASE_URL: "http://atlas:8787"
+      ATLAS_AGENT_API_KEY: "${AGENT_API_KEY:?required}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+    volumes:
+      - pi_runner_data:/data/pi-runner
+      - pi_workspaces:/workspaces            # 与沙箱共享工作区，路径与 UID 1000 完全对齐
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=256m"]
+    networks: [front-net, control-net, pi-cage]
+
+  pi-sandbox-polyglot:
+    profiles: [full-docker]
+    build: { context: ., target: target-pi-sandbox-polyglot }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 2g
+    cpus: "2.0"
+    pids_limit: 256
+    environment:
+      # 仅指向控制面内网 LLM Proxy，真 API Key 永不进沙箱
+      OPENAI_BASE_URL: "http://pi-runner:4000/internal/llm/openai/v1"
+      ANTHROPIC_BASE_URL: "http://pi-runner:4000/internal/llm/anthropic"
+      OPENAI_API_KEY: "sandbox-ephemeral-token"
+      ANTHROPIC_API_KEY: "sandbox-ephemeral-token"
+    volumes:
+      - pi_workspaces:/workspaces
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=512m"]
+    networks: [pi-cage]      # 仅挂断网牢笼，无公网、无 front-net</code></pre>
+    </section>
+
+    <section class="sec">
+      <h2>pi-runner 控制面按 room 路由到对应语言沙箱</h2>
+      <p class="measure">
+        把多 room 分流留在 <code>pi-runner</code> 内部（而不是在 Nginx 层切分 `/pi/`），可以 100% 保留 <code>piMuxStream.ts</code> 的全局多路复用 SSE、<code>/pi/overview</code> 多泳道时间线、<code>/pi/runs/:runId/stream</code> 以及内置 <code>/fn/*</code> 函数引擎，前端一行代码都不用改。
+      </p>
+
+      <div class="cols-2">
+        <div class="col-item">
+          <h3>1. 房间到语言沙箱的路由表</h3>
+          <p>
+            在 <code>/data/pi-runner/room-profiles.json</code> 中按 room 前缀映射沙箱容器与工作目录，未命中的房间走默认 <code>polyglot</code>：
+          </p>
+          <pre><code>{
+  "rules": [
+    { "match": "py-*",  "target": "pi-sandbox-py:5000",       "workdir": "/workspaces/py" },
+    { "match": "js-*",  "target": "pi-sandbox-js:5000",       "workdir": "/workspaces/js" },
+    { "match": "*",     "target": "pi-sandbox-polyglot:5000", "workdir": "/workspaces/default" }
+  ]
+}</code></pre>
+        </div>
+        <div class="col-item">
+          <h3>2. 零 docker.sock 权限的极简驱动</h3>
+          <p>
+            沙箱容器内运行一个 30 行纯 Node 透传器，仅监听 <code>pi-cage</code> 内网端口 <code>5000</code>；收到 <code>pi-runner</code> 连接后 <code>spawn('pi', ['--mode', 'rpc'])</code> 并直通 TCP 字节流。
+          </p>
+          <p>
+            若需要按 room 懒启动销毁容器，只需将 <code>target</code> 换成 <code>docker-socket-proxy:2375</code> 的 <code>docker exec -i</code>，上层 <code>rpcBridge.js</code> 的 JSONL 协议完全一致。
+          </p>
+        </div>
+      </div>
+
+      <h3>3. 控制面内置 LLM 代理（把真 Key 留在门外）</h3>
+      <p class="measure">
+        在 <a href="https://github.com/Hana-ame/pi-runner" target="_blank" rel="noopener noreferrer">pi-runner</a> 的 HTTP 服务中增加一个仅校验内网来源 IP（<code>pi-cage</code> 网段）的 <code>/internal/llm/*</code> 透明转发路由：收到沙箱请求后剥离假 Token，替换为外层真实环境变量里的 API Key 再转发上游模型接口。这样无需额外维护 LiteLLM 容器，也能按会话实时统计费用与熔断超时请求。
+      </p>
+    </section>
+
+    <section class="sec">
+      <h2>拆完后的真实内存账本与逐容器安全边界</h2>
+      <p class="measure">
+        基于 <a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">atlas-workshop</a> 仓库 <code>docs/deployment-baseline.md</code> 的实测基线（<code>atlas</code> 105 MB、<code>git-gateway</code> 68 MB、<code>pi-runner</code> 72 MB、<code>launcher.js</code> 30 MB、<code>nginx</code> 16 worker 72 MB），将 <code>nginx</code> 调整为 <code>worker_processes 2</code> 后，拆分为独立容器反而比旧单容器更省内存。
+      </p>
+
+      <figure>
+        <div class="fig-title">10 个项目（3 活跃）场景下，单控制面 + 懒沙箱比每 room 一套 pi-runner 省下约 1 GB 底座内存</div>
+        <svg viewBox="0 0 680 280" width="100%" role="img" aria-label="不同拆分方案底座内存占用对比柱状图">
+          <!-- Gridlines -->
+          <line x1="210" y1="24" x2="210" y2="230" stroke="#CBD5E1" stroke-width="1" />
+          <line x1="315" y1="24" x2="315" y2="230" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="420" y1="24" x2="420" y2="230" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="525" y1="24" x2="525" y2="230" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="630" y1="24" x2="630" y2="230" stroke="#E2E8F0" stroke-width="1" />
+
+          <!-- Axis ticks (scale: 420px = 1400 MB -> 0.3px/MB) -->
+          <text x="210" y="252" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">0</text>
+          <text x="315" y="252" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">350</text>
+          <text x="420" y="252" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">700</text>
+          <text x="525" y="252" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">1050</text>
+          <text x="630" y="252" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">1400 MB</text>
+
+          <!-- Row 1: Mode 2 Core 4 containers -->
+          <text x="198" y="56" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="500" fill="#111827">模式 2 · 核心 4 容器</text>
+          <rect x="210" y="38" width="48" height="26" fill="#0F766E" />
+          <text x="266" y="56" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#115E59">~160 MB</text>
+
+          <!-- Row 2: Mode 3 Split (Core 4 + 1 pi-runner + 3 sandboxes) -->
+          <text x="198" y="116" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="500" fill="#111827">模式 3 · 全拆分推荐</text>
+          <rect x="210" y="98" width="99" height="26" fill="#1D4ED8" />
+          <text x="317" y="116" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#1E40AF">~330 MB（底座+空壳）</text>
+
+          <!-- Row 3: Naive 10x pi-runner -->
+          <text x="198" y="176" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="500" fill="#111827">反面 · 10 份 pi-runner</text>
+          <rect x="210" y="158" width="378" height="26" fill="#94A3B8" />
+          <text x="596" y="176" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#374151">~1,260 MB</text>
+        </svg>
+        <figcaption>口径说明：仅统计常驻底座与空载容器开销（不含各活跃房间实际运行的 <code>pi</code> CLI 进程 150–250 MB 及业务编译进程），基于 <code>deployment-baseline.md</code> 实测值与 Linux <code>containerd-shim</code> 典型值推算。</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>容器服务</th>
+              <th>网络归属</th>
+              <th>持久化卷 / 挂载</th>
+              <th>可见密钥</th>
+              <th>内存上限</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>nginx</code></td>
+              <td><code>front-net</code></td>
+              <td>仅只读配置 + <code>/tmp</code></td>
+              <td>无</td>
+              <td class="num">128 MB</td>
+            </tr>
+            <tr>
+              <td><code>atlas</code></td>
+              <td><code>front-net</code></td>
+              <td><code>atlas_data:/data/atlas</code></td>
+              <td><code>BLUEPRINT_SAVE_KEY</code>、<code>AGENT_API_KEY</code>、<code>S3_SECRET_KEY</code></td>
+              <td class="num">512 MB</td>
+            </tr>
+            <tr>
+              <td><code>git-gateway</code></td>
+              <td><code>front-net</code>（可选 <code>pi-cage</code>）</td>
+              <td><code>gitgw_data</code> + <code>~/.config/gh:ro</code></td>
+              <td><code>ADMIN_TOKEN</code>、GitHub OAuth / Token</td>
+              <td class="num">256 MB</td>
+            </tr>
+            <tr>
+              <td><code>s3proxy</code></td>
+              <td><code>front-net</code></td>
+              <td><code>s3_data:/data/s3</code>（独立备份 <code>tier.db</code>）</td>
+              <td><code>S3_SECRET_KEY</code>、冷池凭据</td>
+              <td class="num">256 MB</td>
+            </tr>
+            <tr>
+              <td><code>pi-runner</code></td>
+              <td><code>front-net</code> + <code>control-net</code> + <code>pi-cage</code></td>
+              <td><code>pi_runner_data</code> + <code>pi_workspaces</code></td>
+              <td><code>PI_ADMIN_KEY</code>、LLM API Keys、<code>AGENT_API_KEY</code></td>
+              <td class="num">512 MB</td>
+            </tr>
+            <tr>
+              <td><code>pi-sandbox-*</code></td>
+              <td>仅 <code>pi-cage</code>（<code>internal: true</code>）</td>
+              <td>仅 <code>pi_workspaces</code>（或单 room worktree）</td>
+              <td><strong>无</strong>（仅临时假 Token）</td>
+              <td class="num">2–4 GB/个</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>分阶段迁移顺序：先止血，再拆分，最后关进牢房</h2>
+      <ol class="phase-list">
+        <li>
+          <strong>今日止血（30 分钟，零架构破坏）</strong>：在现有 Compose 为 <code>pi-runner</code> 补上 <code>PI_TRUST_PROXY_HOPS=1</code> 与 <code>PI_TRUSTED_PROXIES</code> 修复全站单 IP 锁死漏洞；给全部服务补 <code>init: true</code>、<code>mem_limit</code>、<code>pids_limit</code>；将 <code>config/nginx.conf</code> 的 <code>worker_processes auto</code> 改为 <code>2</code>，立即释放 ~50 MB 内存。
+        </li>
+        <li>
+          <strong>拆分核心 4 容器并统一模式 2（半天）</strong>：把 <code>Dockerfile</code> 拆为多 <code>target</code>，用上述带 <code>profiles</code> 的单份 <code>docker-compose.yml</code> 替代现有多份 Compose 文件，下线 <code>launcher.js</code>，并将 <code>s3_data</code> 设为独立命名卷定期备份 <code>tier.db</code>。生产环境优先启用子域名虚拟主机（<code>canvas.</code> / <code>pi.</code> / <code>fn.</code> / <code>git.</code> / <code>s3.</code>），解除单 <code>GIT_OWNER</code> 与单 <code>S3_BUCKET</code> 限制。
+        </li>
+        <li>
+          <strong>落地模式 3 多 room 语言牢房（1–2 天）</strong>：在 <code>pi-runner</code> 增加 <code>/internal/llm/*</code> 内网代理与 <code>room-profiles.json</code> 路由；构建 <code>pi-sandbox-py</code>、<code>pi-sandbox-js</code>、<code>pi-sandbox-polyglot</code> 镜像并挂入 <code>internal: true</code> 的 <code>pi-cage</code> 网络；最后同步更新 <code>atlas-workshop/README.md</code> 消除跨仓文档漂移。
+        </li>
+      </ol>
+
+      <blockquote class="pull-quote">
+        把“谁能摸到什么密钥”画成三张物理网络，剩下的多语言拼装、独立发版和内存控制都会顺理成章地落到位。
+      </blockquote>
+    </section>
+
+    <section class="sec">
+      <h2>参考仓库</h2>
+      <ol>
+        <li><a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">Hana-ame/atlas-workshop</a> — 总装编排、Nginx 路由、Compose 模板与实测内存基线。</li>
+        <li><a href="https://github.com/Hana-ame/pi-runner" target="_blank" rel="noopener noreferrer">Hana-ame/pi-runner</a> — 12 大 Coding Agent 网关、<code>sandbox.js</code>、<code>auth.js</code> 与内置 <code>/fn/*</code> 函数引擎。</li>
+        <li><a href="https://github.com/Hana-ame/atlas-hybrid-canvas" target="_blank" rel="noopener noreferrer">Hana-ame/atlas-hybrid-canvas</a> — 混合 LOD 无限画布、<code>PiAgentBlock.tsx</code> 与 <code>piMuxStream.ts</code>。</li>
+        <li><a href="https://github.com/Hana-ame/git-gateway" target="_blank" rel="noopener noreferrer">Hana-ame/git-gateway</a> — 只读 Smart-HTTP 克隆代理与防 CI 投毒 Patch 提 PR 网关。</li>
+        <li><a href="https://github.com/Hana-ame/s3proxy" target="_blank" rel="noopener noreferrer">Hana-ame/s3proxy</a> — 零 CGO Go 热/冷分层去重对象存储网关。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

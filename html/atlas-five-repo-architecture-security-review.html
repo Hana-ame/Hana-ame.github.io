@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas 五仓全链路架构与安全重审报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* tier: Utilitarian / Deep Research · hero: answer-first headline + inline metric strip · section order: directives -> severity chart -> topology & contracts table -> P0 registry & attack chains -> resource mismatch band & P1 inventory -> hardened baseline & P2 hygiene -> phased roadmap -> sources · fonts: IBM Plex Sans + Noto Sans SC + IBM Plex Mono · palette: gallery white #FFFFFF + slate #0F172A + cobalt #1E3A8A + crimson #991B1B + amber #78350F · image radius: 0 · emphasis moment: inline 4-metric strip · signature element: 5-repo trust-boundary topology SVG · charts: stacked horizontal bar + resource ceiling comparison bar */
+
+:root {
+  --paper: #FFFFFF;
+  --band: #F4F6F8;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --danger: #DC2626;
+  --danger-text: #991B1B;
+  --warn: #D97706;
+  --warn-text: #78350F;
+  --ok: #059669;
+  --ok-text: #065F46;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 68px clamp(24px, 8vw, 112px) 92px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: clamp(32px, 4.2vw, 48px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+
+.deck {
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--ink2);
+  max-width: 68ch;
+  margin: 0 0 36px;
+  text-wrap: pretty;
+}
+
+h2 {
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin: 0 0 20px;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--ink2);
+  max-width: 68ch;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--ink);
+  background: #F1F5F9;
+  padding: 1px 5px;
+  border-radius: 2px;
+  word-break: break-word;
+}
+
+.sec {
+  margin-top: 68px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+.sec-tight {
+  margin-top: 52px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Emphasis Metric Strip (open canvas, 0 cards) */
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  padding: 24px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 12px;
+}
+
+.metric-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.metric-num.p0 { color: var(--danger-text); }
+.metric-num.p1 { color: var(--warn-text); }
+.metric-num.p2 { color: var(--accent-text); }
+.metric-num.ok { color: var(--ink); }
+
+.metric-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.metric-sub {
+  font-size: 13px;
+  color: var(--mute);
+  line-height: 1.45;
+}
+
+/* Asymmetric Split Layout */
+.split {
+  display: grid;
+  grid-template-columns: minmax(220px, 4fr) minmax(0, 8fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.split-lead p {
+  font-size: 15px;
+  color: var(--mute);
+}
+
+/* Open Directive List */
+.directives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.directives li {
+  position: relative;
+  padding: 18px 0 18px 52px;
+  border-top: 1px solid var(--hair);
+}
+
+.directives li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.directives .dir-idx {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--danger-text);
+  white-space: nowrap;
+}
+
+.directives li:first-child .dir-idx {
+  top: 2px;
+}
+
+.directives strong {
+  display: block;
+  font-size: 17px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.directives span.dir-body {
+  display: block;
+  font-size: 15px;
+  color: var(--ink2);
+  line-height: 1.6;
+}
+
+/* Figures & Charts */
+figure {
+  margin: 32px 0;
+  padding: 0;
+  width: 100%;
+}
+
+figure .fig-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 14px;
+  line-height: 1.35;
+}
+
+figcaption {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+/* Open Tables (max 3, no zebra stripes) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 20px 0 28px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+thead th {
+  font-family: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  padding: 10px 12px 10px 0;
+  border-bottom: 2px solid var(--ink);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 11px 12px 11px 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+tbody td.nowrap, thead th.nowrap {
+  white-space: nowrap;
+}
+
+.sev-p0 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger-text);
+  white-space: nowrap;
+}
+
+.sev-p1 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn-text);
+  white-space: nowrap;
+}
+
+.sev-ok {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ok-text);
+  white-space: nowrap;
+}
+
+/* Full-bleed Band (max 1 per report) */
+.full-band {
+  margin: 64px calc(clamp(24px, 8vw, 112px) * -1);
+  padding: 48px clamp(24px, 8vw, 112px);
+  background: var(--band);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.full-band-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Multi-column Open Lists */
+.cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 40px;
+  margin-top: 20px;
+}
+
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 32px;
+  margin-top: 20px;
+}
+
+.col-block {
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.col-block h3 {
+  margin-bottom: 10px;
+}
+
+.clean-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+}
+
+.clean-list li {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--ink2);
+  line-height: 1.55;
+}
+
+.clean-list li strong {
+  color: var(--ink);
+}
+
+/* Pull Quote / Verdict Callout */
+.verdict-quote {
+  margin: 40px 0;
+  padding: 4px 0 4px 24px;
+  border-left: 3px solid var(--danger);
+  font-size: 20px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--ink);
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+
+/* Sources List */
+.sources-list {
+  margin: 12px 0 0;
+  padding: 0 0 0 22px;
+}
+
+.sources-list li {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--ink2);
+}
+
+@media (max-width: 860px) {
+  .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .split { grid-template-columns: 1fr; gap: 20px; }
+  .cols-2, .cols-3 { grid-template-columns: 1fr; gap: 24px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <header>
+    <h1>五仓全链路重审：拆分方向正确，但 22 项 P0 阻断生产上线</h1>
+    <p class="deck">本次重审基于 2026 年 12 月 1 日五个核心仓库的当前快照（<code>atlas-workshop@428dc65</code>、<code>atlas-hybrid-canvas@b6341c5</code>、<code>s3proxy@c094db16</code>、<code>pi-runner@74c4e97</code>、<code>git-gateway@61f4dcb</code>）逐行核对完成。<code>v1.6</code> Full-Split 架构成功拆除了单容器凭据共驻风险，但拆分过程同时引入 4 项安全基线回退、多处跨仓契约断裂，以及底层存储与执行器的致命越权与数据一致性漏洞——在完成下方六条硬指令前，禁止面向公网或多租户放量。</p>
+
+    <div class="metric-strip">
+      <div class="metric-item">
+        <span class="metric-num p0">22</span>
+        <span class="metric-label">P0 致命缺陷</span>
+        <span class="metric-sub">含 RCE、鉴权旁路、密钥泄露与数据丢失</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-num p1">40</span>
+        <span class="metric-label">P1 高危风险</span>
+        <span class="metric-sub">含开箱 502、OOM 撞墙与跨仓契约漂移</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-num p2">29</span>
+        <span class="metric-label">P2 工程债</span>
+        <span class="metric-sub">含文档/版本漂移、死代码与变异测试盲区</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-num ok">5</span>
+        <span class="metric-label">全量核对仓库</span>
+        <span class="metric-sub">共 91 项经源码行号实证的独立发现</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="sec">
+    <div class="split">
+      <div class="split-lead">
+        <h2>上线前必须冻结执行的六条硬指令</h2>
+        <p>以下指令按“先止血边界、再保数据一致、后通跨仓链路”排序。每条指令都对应已实证的跨仓故障或可利用攻击链，建议作为下个发布窗口的强制合入门禁。</p>
+      </div>
+      <ol class="directives">
+        <li>
+          <span class="dir-idx">指令 01</span>
+          <strong>立即堵死网关与配置层的 4 项 v1.6 安全回退</strong>
+          <span class="dir-body">立即删除 <code>atlas-workshop/docker-compose.yml:39-41</code> 中 <code>nginx</code> 服务的 <code>env_file: .env</code>，改为显式单传 <code>ENABLE_S3_STORAGE</code>，防止全栈密钥与 LLM API Key 泄露到唯一公网入口容器；在 <code>scripts/nginx-entrypoint.sh:11-30</code> 恢复 v1.5 的模板正则与保留前缀校验；在 Core 3 入口恢复 <code>change-me-*</code> 占位密钥 fail-closed 拦截；对 <code>scripts/s3-entrypoint.sh:74-81</code> 的全部字段统一做 JSON 转义与控制字符校验。</span>
+        </li>
+        <li>
+          <span class="dir-idx">指令 02</span>
+          <strong>切断 pi-runner 与 git-gateway 的鉴权旁路和宿主机 RCE 链</strong>
+          <span class="dir-body">在 <code>pi-runner/src/server.js:1710-1727</code> 中，对 <code>PI_FN_PI_ADMIN_KEY</code> 作用域调用强制禁止创建新会话并剥离 <code>workdir</code> / <code>dangerouslySkipPermissions</code> / <code>toolProfile</code> / <code>protocol</code> 等高危参数；在 <code>pi-runner/src/fnWorkerPool.js:41-67</code> 强制接入 <code>SENSITIVE_ENV_DENY</code> 并为函数 Worker 引入 OS 级沙箱；在 <code>git-gateway/src/patchAuth.js:316-325</code> 移除 <code>ADMIN_TOKEN</code> 免锁通配，并为 <code>pi-runner</code> 的 <code>isExecAuthorized()</code> 接入防爆破锁定；两仓同步取消 <code>getClientIp()</code> 默认无条件优先采信 <code>X-Real-IP</code>，并修复 <code>git-gateway</code> 的 <code>inferBaseUrl()</code> 对 <code>trustedProxies</code> 与右侧跳数的校验。</span>
+        </li>
+        <li>
+          <span class="dir-idx">指令 03</span>
+          <strong>强制开启 Canvas 浏览器执行防线并封堵出站密钥回显</strong>
+          <span class="dir-body">在 <code>atlas-workshop/docker-compose.yml:89-113</code> 默认注入 <code>CSP_ENFORCE=true</code>，结束同源 Blob Worker 沙箱在生产环境下仅 Report-Only 的裸奔状态；将 <code>server/storageRoutes.ts:356-358</code> 的 <code>uploads/web/*</code> 响应头收紧为带 <code>default-src 'none'; connect-src 'none'; frame-ancestors 'self'</code>；删除 <code>server/proxySecurity.ts:272</code> 在 <code>PROXY_UPSTREAM_BASE_URL</code> 为空时向 <code>PROXY_ALLOWED_HOSTS</code>（默认含 <code>httpbin.org</code>）注入 <code>PROXY_API_KEY</code> 的回退逻辑；将 <code>GET /api/rooms</code> 枚举收紧为管理员鉴权。</span>
+        </li>
+        <li>
+          <span class="dir-idx">指令 04</span>
+          <strong>修复 s3proxy 数据损坏窗口、乐观锁竞态与 SigV4 载荷校验</strong>
+          <span class="dir-body">立即反转 <code>internal/tier/tier.go:936-988</code> 的 <code>PutObject</code> 覆盖顺序，先落盘更新 <code>objects</code> 索引再释放物理旧内容；将全量写路径改为“先写 SQLite 成功后再改内存 map”；把 <code>If-Match</code> / <code>If-None-Match</code> 校验压入 <code>tier.PutObject</code> 的 <code>lockKey</code> 与互斥锁内原子执行，恢复下游 Canvas 依赖的 412 冲突语义；为 <code>POST ?delete</code> 与 <code>CompleteMultipartUpload</code> 补齐 <code>wrapPayloadSHA256</code> 请求体校验。</span>
+        </li>
+        <li>
+          <span class="dir-idx">指令 05</span>
+          <strong>打通 Hybrid 默认 502、内置函数 401 与跨仓契约断点</strong>
+          <span class="dir-body">将 <code>atlas-workshop/.env.example:10</code> 默认 <code>PI_RUNNER_ADDR</code> 改为 <code>0.0.0.0:4000</code>（消除 Hybrid 模式开箱 502）；在 <code>elyfn-functions/pi/watch-canvas-tasks.js</code> 与 <code>watch-ci-and-dispatch.js</code> 白名单补入 <code>'nginx'</code> 并为 Atlas 蓝图请求补齐 <code>X-Agent-Api-Key</code>；对齐 <code>PiAgentBlock.tsx</code> 与 <code>pi-runner</code> 4 个托管页的 <code>atlas-pi-admin-key</code> 存储键名；将 <code>HTTP_PROXY</code> / <code>HTTPS_PROXY</code> / <code>NO_PROXY</code> / <code>NODE_USE_ENV_PROXY</code> 透传至业务容器；修复 <code>atlas-workshop/Dockerfile:207-211</code> 软链断链与 <code>atlas-hybrid-canvas/Dockerfile:13-15</code> 漏导 <code>VITE_ENABLE_WEBRTC_P2P</code>。</span>
+        </li>
+        <li>
+          <span class="dir-idx">指令 06</span>
+          <strong>消除容器内存/临时盘撞墙并修复运维脚本与 CI 假绿</strong>
+          <span class="dir-body">将 <code>roomServer.ts:271</code> 退役 RPC 遗留的 <code>72MB</code> <code>maxPayload</code> 降回 <code>4MB</code>；将 Canvas 双 <code>256MB</code> PDF 内存缓存缩减至与 <code>512m</code> 容器上限匹配；将 <code>atlas-nginx</code> 的 <code>/tmp</code> tmpfs 从 <code>64m</code> 扩至 <code>256m</code>；为 <code>git-gateway</code> 的 <code>/ci</code> 与 <code>/logs</code> 增加短缓存、总日志字节上限与 Nginx 限流；在 <code>docker-compose.yml</code> 全量恢复 8 个容器的 <code>logging</code> 轮转；更新 <code>install-systemd-units.sh</code> / <code>test-cold-start.sh</code> 中残留的旧 <code>atlas-workshop</code> 容器名，并将 <code>ci.yml</code> 的 <code>git ls-remote</code> SHA 真正接入构建参数。</span>
+        </li>
+      </ol>
+    </div>
+
+    <figure>
+      <div class="fig-title">五仓共检出 91 项缺陷，四个核心服务均存在 5 项 P0 级阻断问题</div>
+      <svg viewBox="0 0 700 370" width="100%" role="img" aria-label="五个仓库 P0、P1、P2 缺陷数量分布堆叠条形图">
+        <!-- Legend -->
+        <rect x="190" y="10" width="14" height="14" fill="#DC2626"/>
+        <text x="210" y="22" font-size="14" fill="#0F172A" font-weight="600">P0 致命 (22)</text>
+        <rect x="330" y="10" width="14" height="14" fill="#D97706"/>
+        <text x="350" y="22" font-size="14" fill="#0F172A" font-weight="600">P1 高危 (40)</text>
+        <rect x="470" y="10" width="14" height="14" fill="#64748B"/>
+        <text x="490" y="22" font-size="14" fill="#0F172A" font-weight="600">P2 工程债 (29)</text>
+
+        <!-- Vertical Gridlines: x=190 is 0, scale = 18px per item (max 24 -> 432px, ends at 622) -->
+        <line x1="190" y1="44" x2="190" y2="318" stroke="#CBD5E1" stroke-width="1"/>
+        <line x1="280" y1="44" x2="280" y2="318" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="370" y1="44" x2="370" y2="318" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="460" y1="44" x2="460" y2="318" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="550" y1="44" x2="550" y2="318" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="640" y1="44" x2="640" y2="318" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3"/>
+
+        <!-- Row 1: s3proxy (5, 9, 7 = 21) -->
+        <text x="178" y="80" text-anchor="end" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">s3proxy</text>
+        <rect x="190" y="60" width="90" height="30" fill="#DC2626"/>
+        <text x="235" y="80" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">5</text>
+        <rect x="280" y="60" width="162" height="30" fill="#D97706"/>
+        <text x="361" y="80" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">9</text>
+        <rect x="442" y="60" width="126" height="30" fill="#64748B"/>
+        <text x="505" y="80" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">7</text>
+        <text x="578" y="80" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">21</text>
+
+        <!-- Row 2: pi-runner (5, 8, 6 = 19) -->
+        <text x="178" y="134" text-anchor="end" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">pi-runner</text>
+        <rect x="190" y="114" width="90" height="30" fill="#DC2626"/>
+        <text x="235" y="134" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">5</text>
+        <rect x="280" y="114" width="144" height="30" fill="#D97706"/>
+        <text x="352" y="134" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">8</text>
+        <rect x="424" y="114" width="108" height="30" fill="#64748B"/>
+        <text x="478" y="134" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">6</text>
+        <text x="542" y="134" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">19</text>
+
+        <!-- Row 3: atlas-workshop (5, 8, 5 = 18) -->
+        <text x="178" y="188" text-anchor="end" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">atlas-workshop</text>
+        <rect x="190" y="168" width="90" height="30" fill="#DC2626"/>
+        <text x="235" y="188" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">5</text>
+        <rect x="280" y="168" width="144" height="30" fill="#D97706"/>
+        <text x="352" y="188" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">8</text>
+        <rect x="424" y="168" width="90" height="30" fill="#64748B"/>
+        <text x="469" y="188" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">5</text>
+        <text x="524" y="188" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">18</text>
+
+        <!-- Row 4: atlas-hybrid-canvas (5, 7, 5 = 17) -->
+        <text x="178" y="242" text-anchor="end" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">hybrid-canvas</text>
+        <rect x="190" y="222" width="90" height="30" fill="#DC2626"/>
+        <text x="235" y="242" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">5</text>
+        <rect x="280" y="222" width="126" height="30" fill="#D97706"/>
+        <text x="343" y="242" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">7</text>
+        <rect x="406" y="222" width="90" height="30" fill="#64748B"/>
+        <text x="451" y="242" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">5</text>
+        <text x="506" y="242" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">17</text>
+
+        <!-- Row 5: git-gateway (2, 8, 6 = 16) -->
+        <text x="178" y="296" text-anchor="end" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">git-gateway</text>
+        <rect x="190" y="276" width="36" height="30" fill="#DC2626"/>
+        <text x="208" y="296" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">2</text>
+        <rect x="226" y="276" width="144" height="30" fill="#D97706"/>
+        <text x="298" y="296" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">8</text>
+        <rect x="370" y="276" width="108" height="30" fill="#64748B"/>
+        <text x="424" y="296" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#FFFFFF">6</text>
+        <text x="488" y="296" font-size="14" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#0F172A">16</text>
+
+        <!-- X-axis ticks -->
+        <text x="190" y="340" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">0</text>
+        <text x="280" y="340" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">5</text>
+        <text x="370" y="340" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">10</text>
+        <text x="460" y="340" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">15</text>
+        <text x="550" y="340" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">20</text>
+        <text x="640" y="340" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">25</text>
+        <text x="415" y="362" text-anchor="middle" font-size="13" fill="#475569">检出缺陷项数（项）</text>
+      </svg>
+      <figcaption>统计单位：独立已验证缺陷项数。来源：2026-12-01 对五仓当前提交全量源码与配置文件的逐行审查台账。</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec">
+    <h2>五仓拓扑、集成契约与跨仓断裂点</h2>
+    <p>五个仓库共同构成单端口（<code>:8080</code>）自托管 AI Agent 协作工作台：<code>atlas-workshop</code> 负责编排、边缘反代与运维脚本，其余四仓分别承担画布协作（<code>atlas-hybrid-canvas</code>）、分层对象存储（<code>s3proxy</code>）、多后端 Agent 与函数执行（<code>pi-runner</code>）及零写凭据 Git 网关（<code>git-gateway</code>）。v1.6 Full-Split 将它们拆分为独立容器与三级网络，但多处契约在拆分与演进中发生了漂移。</p>
+
+    <figure>
+      <div class="fig-title">全栈流量经单一边缘入口汇聚，四处关键跨仓契约在当前提交下存在断路或越权</div>
+      <svg viewBox="0 0 720 390" width="100%" role="img" aria-label="Atlas 五仓拓扑与信任边界示意图">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+          </marker>
+          <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+          </marker>
+        </defs>
+
+        <!-- Zone boundaries -->
+        <rect x="16" y="24" width="166" height="330" fill="none" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="26" y="44" font-size="13" font-weight="600" fill="#991B1B">公网边缘层（误挂 .env）</text>
+
+        <rect x="206" y="24" width="286" height="330" fill="none" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="218" y="44" font-size="13" font-weight="600" fill="#1E3A8A">内部业务网 front-net / control-net</text>
+
+        <rect x="514" y="24" width="190" height="330" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="526" y="44" font-size="13" font-weight="600" fill="#78350F">执行面（宿主机 / pi-cage）</text>
+
+        <!-- Node: Nginx -->
+        <rect x="30" y="132" width="138" height="96" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+        <text x="99" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">atlas-nginx</text>
+        <text x="99" y="182" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">:8080 单端口</text>
+        <text x="99" y="204" text-anchor="middle" font-size="12" fill="#991B1B">/tmp 仅 64m · 缺校验</text>
+
+        <!-- Node: Hybrid Canvas -->
+        <rect x="228" y="68" width="242" height="72" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+        <text x="349" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">atlas-hybrid-canvas</text>
+        <text x="349" y="114" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">:8787 · /api /ws /room</text>
+        <text x="349" y="131" text-anchor="middle" font-size="12" fill="#991B1B">CSP Report-Only · WS 72MB</text>
+
+        <!-- Node: S3Proxy -->
+        <rect x="228" y="168" width="242" height="72" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+        <text x="349" y="194" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">s3proxy (Go)</text>
+        <text x="349" y="214" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">:9000 · /&lt;S3_BUCKET&gt;/</text>
+        <text x="349" y="231" text-anchor="middle" font-size="12" fill="#991B1B">覆盖写先删后写 · If-Match 竞态</text>
+
+        <!-- Node: Git Gateway -->
+        <rect x="228" y="266" width="242" height="72" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+        <text x="349" y="292" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">git-gateway</text>
+        <text x="349" y="312" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">:8000 · /&lt;GIT_OWNER&gt;/</text>
+        <text x="349" y="329" text-anchor="middle" font-size="12" fill="#991B1B">/patches 绕过锁定 · 唯一挂 gh:ro</text>
+
+        <!-- Node: Pi Runner -->
+        <rect x="530" y="96" width="160" height="84" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+        <text x="610" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">pi-runner</text>
+        <text x="610" y="144" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">:4000 · /pi /fn</text>
+        <text x="610" y="164" text-anchor="middle" font-size="12" fill="#991B1B">默认绑 127.0.0.1 → 502</text>
+
+        <!-- Node: Worker & Sandbox -->
+        <rect x="530" y="228" width="160" height="96" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="610" y="256" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">/fn Worker &amp; bwrap</text>
+        <text x="610" y="277" text-anchor="middle" font-size="12" fill="#991B1B">Worker 无 OS 沙箱</text>
+        <text x="610" y="295" text-anchor="middle" font-size="12" fill="#991B1B">bwrap 缺 --unshare-net</text>
+        <text x="610" y="313" text-anchor="middle" font-size="12" fill="#78350F">白名单漏 'nginx'</text>
+
+        <!-- Edges -->
+        <line x1="168" y1="156" x2="226" y2="106" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="168" y1="184" x2="226" y2="202" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="168" y1="208" x2="226" y2="296" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Canvas to S3Proxy -->
+        <line x1="349" y1="140" x2="349" y2="166" stroke="#334155" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="357" y="158" font-size="12" fill="#475569">SigV4</text>
+
+        <!-- Canvas <-> Pi Runner -->
+        <line x1="470" y1="104" x2="528" y2="122" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+        <text x="498" y="102" text-anchor="middle" font-size="12" fill="#991B1B">键名漂移</text>
+
+        <!-- Pi Runner -> Worker -->
+        <line x1="610" y1="180" x2="610" y2="226" stroke="#DC2626" stroke-width="1.5" marker-end="url(#arr-red)"/>
+        <text x="618" y="208" font-size="12" fill="#991B1B">fork 无隔离</text>
+
+        <!-- Legend line at bottom -->
+        <text x="16" y="376" font-size="12" fill="#475569">实线箭头：常规业务调用；红色标注/虚线：本次重审确认的安全边界退化或跨仓契约断路。</text>
+      </svg>
+      <figcaption>来源：交叉核对 <code>atlas-workshop/docker-compose.yml</code>、<code>config/nginx.conf</code> 与其余四仓源码入口得出。</figcaption>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>仓库与快照</th>
+            <th>端口与单域名路由</th>
+            <th>核心鉴权契约</th>
+            <th>已实证的跨仓断裂与漂移</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="nowrap"><a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">atlas-workshop</a><br><code>v1.6.0</code> · <code>428dc65</code></td>
+            <td><code>nginx :8080</code> 统一入口；按路径分发至 Core 4 与宿主机 <code>pi-runner</code></td>
+            <td>覆写 <code>X-Forwarded-For: $remote_addr</code>；<code>/pi/</code> 刻意不发 <code>X-Frame-Options</code></td>
+            <td><code>nginx</code> 误挂完整 <code>.env</code>；Hybrid 默认 <code>PI_RUNNER_ADDR=127.0.0.1:4000</code> 致 502；<code>/fn/pi/*</code> 白名单漏 <code>'nginx'</code> 且缺 Atlas 鉴权；出站代理未透传至业务容器</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><a href="https://github.com/Hana-ame/atlas-hybrid-canvas" target="_blank" rel="noopener noreferrer">atlas-hybrid-canvas</a><br><code>v115</code> · <code>b6341c5</code></td>
+            <td><code>:8787</code>；<code>/</code>、<code>/assets/</code>、<code>/api/</code>、<code>/ws</code>、<code>/room/</code>、<code>/r/</code></td>
+            <td><code>atlas_session</code> HMAC Cookie；<code>X-Blueprint-Save-Key</code>；<code>X-Agent-Api-Key</code>；WS 走 Cookie 或子协议头</td>
+            <td><code>PiAgentBlock</code> 写 <code>atlas-pi-admin-key::&lt;origin&gt;</code> 与 <code>pi-runner</code> 无后缀键名冲突；依赖 S3 <code>If-Match</code> 412 语义但 <code>s3proxy</code> 存在竞态；<code>Dockerfile</code> 漏导 <code>VITE_ENABLE_WEBRTC_P2P</code></td>
+          </tr>
+          <tr>
+            <td class="nowrap"><a href="https://github.com/Hana-ame/s3proxy" target="_blank" rel="noopener noreferrer">s3proxy</a><br><code>Go 1.26.5</code> · <code>c094db16</code></td>
+            <td><code>:9000</code>；<code>/&lt;S3_BUCKET&gt;/</code>（或 <code>s3.*</code>）；免鉴权 <code>/healthz</code>；本地 UDS <code>admin.sock</code></td>
+            <td>AWS SigV4 / 预签名；<code>S3_PUBLIC_READ_BUCKETS</code> 匿名读；Webhook <code>X-S3-Signature</code></td>
+            <td><code>s3-entrypoint.sh</code> 核心凭据未 JSON 转义且不拦 <code>change-me-*</code>；<code>PutObject</code> 先删旧字节后写索引；<code>POST ?delete</code> 漏 SigV4 载荷校验且被 <code>allowed_prefixes</code> 误拦</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><a href="https://github.com/Hana-ame/pi-runner" target="_blank" rel="noopener noreferrer">pi-runner</a><br><code>v1.3.0</code> · <code>74c4e97</code></td>
+            <td><code>:4000</code>；<code>/pi/*</code>（SSE，无 WS）、<code>/fn/*</code>（内置函数引擎）</td>
+            <td><code>PI_ADMIN_KEY</code>、<code>PI_FN_ADMIN_KEY</code>、<code>PI_FN_PI_ADMIN_KEY</code>、<code>PI_FN_EXEC_KEY</code>（空则公开）</td>
+            <td><code>PI_FN_PI_ADMIN_KEY</code> 可借 <code>prompt</code> 参数提权 RCE；<code>isExecAuthorized</code> 绕过防爆破；<code>docker-compose.yml</code> 仅挂 2 卷（文档称 4 卷）；<code>pi-sandbox-*</code> 硬编码未实现的 <code>/internal/llm/*</code></td>
+          </tr>
+          <tr>
+            <td class="nowrap"><a href="https://github.com/Hana-ame/git-gateway" target="_blank" rel="noopener noreferrer">git-gateway</a><br><code>v3.2.0</code> · <code>61f4dcb</code></td>
+            <td><code>:8000</code>；<code>/&lt;GIT_OWNER&gt;/*</code>（或 <code>git.*</code>）；只读 Smart-HTTP + Patch PR</td>
+            <td><code>ADMIN_TOKEN</code>（渐进 IP 封禁）；<code>PATCH_API_KEY</code> / <code>PATCH_KEYS</code>；唯一挂载宿主机 <code>gh:ro</code></td>
+            <td><code>/patches</code> 接受 <code>ADMIN_TOKEN</code> 却未接 <code>adminGuard</code>；<code>inferBaseUrl</code> 忽略 <code>trustedProxies</code>；<code>adminUi.js:45</code> 仍指向已废弃的 <code>/manage/</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>全量 P0 致命缺陷台账与三条跨仓组合攻击链</h2>
+    <p>以下 22 项 P0 缺陷均已在源码对应行号复核确认，不存在“文档猜测”或“已修复误报”。任何单仓漏洞一旦与另一仓的默认配置叠加，都会放大为跨边界失陷。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="nowrap">编号</th>
+            <th class="nowrap">仓库</th>
+            <th>缺陷摘要与精确代码证据</th>
+            <th>影响与直接修复动作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="sev-p0">AW-P0-1</td>
+            <td class="nowrap">atlas-workshop</td>
+            <td><strong>v1.6 回退：占位密钥拦截失效</strong> — <code>scripts/entrypoint.sh:44-57</code> 已废弃；<code>docker-compose.yml:94-275</code> 仅 <code>:?</code> 判空，<code>s3-entrypoint.sh:12</code> 仅判空，Core 3 上游均接受 <code>change-me-*</code></td>
+            <td>漏改 <code>.env</code> 即以公开口令暴露管理面；在各入口恢复 <code>change-me-*</code> fail-closed 拦截</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AW-P0-2</td>
+            <td class="nowrap">atlas-workshop</td>
+            <td><strong>v1.6 引入：公网 nginx 挂载完整 .env</strong> — <code>docker-compose.yml:39-41</code> 配置 <code>env_file: .env</code>，全栈密钥与 LLM API Key 注入边缘容器</td>
+            <td>边缘层失陷即全栈凭据失守；移除 <code>env_file</code>，仅显式传 <code>ENABLE_S3_STORAGE</code></td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AW-P0-3</td>
+            <td class="nowrap">atlas-workshop</td>
+            <td><strong>v1.6 回退：nginx 模板变量零校验</strong> — <code>scripts/nginx-entrypoint.sh:11-30</code> 直接 <code>sed</code> 替换，丢失 <code>entrypoint.sh:77-165</code> 全部正则与保留前缀检查</td>
+            <td>存在配置注入与路由劫持风险；完整迁回三个校验函数</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AW-P0-4</td>
+            <td class="nowrap">atlas-workshop</td>
+            <td><strong>s3-entrypoint 核心凭据未 JSON 转义</strong> — <code>scripts/s3-entrypoint.sh:74-81</code> 对 <code>S3_ACCESS_KEY</code>/<code>S3_SECRET_KEY</code> 等直接裸插值，且未过滤控制字符</td>
+            <td>特殊字符致配置崩溃或 JSON 注入；全字段统一转义或改用安全 JSON 序列化</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AW-P0-5</td>
+            <td class="nowrap">atlas-workshop</td>
+            <td><strong>内置自动化函数默认 100% 不可用</strong> — <code>watch-canvas-tasks.js:20-32,219</code> 与 <code>watch-ci-and-dispatch.js:22-34</code> 白名单漏 <code>'nginx'</code>，且读蓝图无鉴权头</td>
+            <td>画布任务触发与 CI 自愈闭环失效；补 <code>'nginx'</code> 白名单并携 <code>X-Agent-Api-Key</code></td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AC-P0-1</td>
+            <td class="nowrap">hybrid-canvas</td>
+            <td><strong>同源 Blob Worker 可绕过 + CSP 默认不拦截</strong> — <code>scriptSandbox.ts:26-31,373-376</code> 依赖词法黑名单；<code>contentSecurityPolicy.ts:211</code> 默认 Report-Only，编排未开 <code>CSP_ENFORCE</code></td>
+            <td>恶意脚本可携带 <code>HttpOnly</code> Cookie 调用同源 API；生产强制 <code>CSP_ENFORCE=true</code> 并迁至零源 iframe</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AC-P0-2</td>
+            <td class="nowrap">hybrid-canvas</td>
+            <td><strong>uploads/web/* 覆盖全局 CSP</strong> — <code>server/storageRoutes.ts:356-358</code> 覆写为仅 <code>sandbox allow-scripts</code>，缺失 <code>default-src</code>/<code>connect-src</code>/<code>frame-ancestors</code></td>
+            <td>托管 HTML/SVG 可被外部嵌入并任意外联；补全严格 CSP 或强制 <code>attachment</code></td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AC-P0-3</td>
+            <td class="nowrap">hybrid-canvas</td>
+            <td><strong>默认匿名开放 + 房间无隔离</strong> — <code>AUTH_SESSION_SECRET</code> 默认空（<code>server.ts:185</code> 直接放行），匿名可枚举 <code>/api/rooms</code> 并读写全量 WS 房间</td>
+            <td>全站数据暴露与篡改；将 <code>/api/rooms</code> 收紧为管理员接口并引入房间级令牌</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AC-P0-4</td>
+            <td class="nowrap">hybrid-canvas</td>
+            <td><strong>PROXY_API_KEY 默认回退注入 httpbin.org</strong> — <code>proxySecurity.ts:270-273</code> 在 <code>PROXY_UPSTREAM_BASE_URL</code> 为空时向 <code>PROXY_ALLOWED_HOSTS</code> 任意域名注入 Bearer 密钥</td>
+            <td>开启第三方代理即向 <code>httpbin.org</code> 回显泄露私有密钥；删除回退逻辑并移除 <code>httpbin.org</code></td>
+          </tr>
+          <tr>
+            <td class="sev-p0">AC-P0-5</td>
+            <td class="nowrap">hybrid-canvas</td>
+            <td><strong>SSRF IP 黑名单遗漏保留段</strong> — <code>server/proxySecurity.ts:84-128</code> 漏掉 Teredo <code>2001:0000::/32</code>、NAT64 <code>64:ff9b:1::/48</code> 及保留 IPv4 段</td>
+            <td>可通过隧道/映射地址绕过 SSRF 检查；补齐完整 IPv6/IPv4 保留段</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">S3-P0-1</td>
+            <td class="nowrap">s3proxy</td>
+            <td><strong>PutObject 覆盖写先物理删旧内容再写索引</strong> — <code>internal/tier/tier.go:936-988</code> 先 <code>releaseContent(oldID)</code> 删盘，L964 才更新 <code>t.idx[fk]</code> 与 SQLite</td>
+            <td>并发读返虚假 404，崩溃或 DB 失败致永久丢数；先落盘索引再释放旧内容</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">S3-P0-2</td>
+            <td class="nowrap">s3proxy</td>
+            <td><strong>全量写路径先改内存后写 SQLite 且不回滚</strong> — <code>internal/tier/tier.go:896-1822</code> 多处先改 <code>t.idx</code>/<code>t.res</code> 再写 DB，遇错直接返回</td>
+            <td>磁盘满或 <code>SQLITE_BUSY</code> 致内存与 DB 永久分叉；改为先写 DB 后提交内存</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">S3-P0-3</td>
+            <td class="nowrap">s3proxy</td>
+            <td><strong>If-None-Match / If-Match 条件写 TOCTOU</strong> — <code>internal/api/objects.go:407-430</code> 无锁 <code>HeadObject</code> 检查后才流式上传并加锁</td>
+            <td>破坏下游 Canvas 乐观锁 412 冲突语义；下沉条件校验至 <code>lockKey</code> 内原子执行</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">S3-P0-4</td>
+            <td class="nowrap">s3proxy</td>
+            <td><strong>POST ?delete 与 CompleteMultipart 未验载荷 SHA-256</strong> — <code>list.go:294-307</code> 与 <code>multipart.go:837-841</code> 漏调 <code>wrapPayloadSHA256</code></td>
+            <td>非 TLS 内网可篡改删除键或分片列表且通过 SigV4；读取 Body 前统一套用校验器</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">S3-P0-5</td>
+            <td class="nowrap">s3proxy</td>
+            <td><strong>client_creds 允许空 AK/SK 与重复 AK 通过校验</strong> — <code>cmd/s3-proxy/main.go:133-135,255-267</code> 启动未逐项校验非空与唯一</td>
+            <td>配置笔误静默吞项或策略覆盖；在 <code>validate()</code> 中逐项 fail-fast</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">PI-P0-1</td>
+            <td class="nowrap">pi-runner</td>
+            <td><strong>PI_FN_PI_ADMIN_KEY 经 prompt 提权至宿主机 RCE</strong> — <code>src/server.js:1240-1253,1710-1727,448</code> 允许作用域密钥传任意 <code>workdir</code>、<code>dangerouslySkipPermissions</code> 与 <code>terminal</code> 协议</td>
+            <td>彻底击穿 v1.3.0 作用域隔离；对作用域密钥禁建新会话并剥离全部高危字段</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">PI-P0-2</td>
+            <td class="nowrap">pi-runner</td>
+            <td><strong>函数 Worker 无 OS 沙箱且绕过 SENSITIVE_ENV_DENY</strong> — <code>fnWorkerPool.js:41-67,107-111</code> 直接 <code>fork()</code> 且未引用黑名单；<code>fnWorkerHost.js:77-94</code> 跨函数共享进程态</td>
+            <td>函数可直接读宿主机 <code>.env</code>/<code>~/.ssh</code> 或污染后续调用；接黑名单并加 OS 隔离</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">PI-P0-3</td>
+            <td class="nowrap">pi-runner</td>
+            <td><strong>isExecAuthorized 绕过防爆破锁定</strong> — <code>src/routes/fn.js:343-351,396</code> 未接 <code>adminAuthGuard</code>，且同时接受 <code>PI_FN_ADMIN_KEY</code>/<code>PI_ADMIN_KEY</code></td>
+            <td>攻击者可经 <code>/fn/stats</code> 无限速爆破主管理密钥；接入统一 IP 锁定</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">PI-P0-4</td>
+            <td class="nowrap">pi-runner</td>
+            <td><strong>Guest bwrap 沙箱缺少网络/IPC/UTS 隔离</strong> — <code>src/sandbox.js:471-493</code> 仅 <code>--unshare-pid</code>，共享宿主机完整网络栈与回环</td>
+            <td>访客进程可 SSRF 宿主机 <code>127.0.0.1:4000</code>/<code>8787</code> 与云元数据；补齐隔离与受控出口代理</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">PI-P0-5</td>
+            <td class="nowrap">pi-runner</td>
+            <td><strong>Admin 会话 body.workdir 无根目录边界</strong> — <code>src/server.js:448,1479-1480,1662-1666</code> 直接 <code>path.resolve(workdir)</code> 供文件 API 与 <code>.pi/mcp.json</code> 写入</td>
+            <td>可将文件管理与密钥写入劫持到宿主机任意目录；增加 <code>PI_ALLOWED_WORKDIR_ROOTS</code> 约束</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">GG-P0-1</td>
+            <td class="nowrap">git-gateway</td>
+            <td><strong>POST /&lt;repo&gt;/patches 接受 ADMIN_TOKEN 但无防爆破锁定</strong> — <code>src/patchAuth.js:316-325</code> 与 <code>src/app.js:285-295</code> 未接 <code>adminGuard</code></td>
+            <td>401 vs 400 形成零锁定爆破预言机，架空 v3.2.0 锁定；移除 <code>ADMIN_TOKEN</code> 通配并加锁</td>
+          </tr>
+          <tr>
+            <td class="sev-p0">GG-P0-2</td>
+            <td class="nowrap">git-gateway</td>
+            <td><strong>inferBaseUrl 忽略 trustedProxies 且取 X-Forwarded-Host 最左值</strong> — <code>src/app.js:69-89</code> 叠加 <code>nginx.conf:112</code> 透传 <code>$http_host</code></td>
+            <td>投毒 Agent 引导页中的 <code>PATCH_URL</code> 劫持补丁与密钥；校验可信代理与右侧跳，强制配置 <code>PUBLIC_BASE_URL</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="verdict-quote">单点漏洞之外，真正致命的是跨仓叠加效应：当默认空密钥、免锁爆破预言机、函数作用域逃逸与边缘 .env 暴露同时存在时，攻击面会从边缘一路打穿到宿主机。</div>
+
+    <div class="cols-3">
+      <div class="col-block">
+        <h3>组合链 A：边缘凭据与口令接管</h3>
+        <p>在 <code>atlas-workshop</code> v1.6.0 默认部署下，漏改 <code>.env</code> 不会触发 fail-closed 拦截（AW-P0-1），且全部核心口令与 <code>GH_TOKEN</code> 又被注入公网 <code>atlas-nginx</code>（AW-P0-2）。即便修改了口令，攻击者仍可通过 <code>git-gateway</code> 的 <code>/patches</code>（GG-P0-1）或 <code>pi-runner</code> 的 <code>/fn/stats</code>（PI-P0-3）绕过防爆破锁定在线枚举主密钥。</p>
+      </div>
+      <div class="col-block">
+        <h3>组合链 B：低权函数到宿主机 RCE</h3>
+        <p>由于 <code>PI_FN_EXEC_KEY</code> 默认留空，匿名或低权调用触发函数后，Worker 进程既无 OS 沙箱又未接 <code>SENSITIVE_ENV_DENY</code>（PI-P0-2）；即使无法直接读盘，持有 <code>PI_FN_PI_ADMIN_KEY</code> 也可向 <code>/pi/admin/:room/:node/prompt</code> 传入任意 <code>workdir</code> 与 <code>terminal</code> 协议直接升级为宿主机全权执行（PI-P0-1）。</p>
+      </div>
+      <div class="col-block">
+        <h3>组合链 C：乐观锁失效与静默丢数</h3>
+        <p><code>atlas-hybrid-canvas</code> 依赖 <code>s3proxy</code> 的 <code>If-Match</code>/<code>If-None-Match</code> 实现 412 冲突检测，但 <code>s3proxy</code> 在无锁 <code>HeadObject</code> 后才上传加锁（S3-P0-3），且覆盖写先物理删旧字节再更新索引（S3-P0-1），叠加 <code>fileStore.ts</code> 吞掉磁盘写入错误返回 200（AC-P1-5），高并发下会出现静默覆盖与永久 404。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="full-band">
+    <div class="full-band-inner">
+      <h2>容器配额与应用层上限严重错配，高并发下直接 OOM 或 500</h2>
+      <p>v1.6.0 为每个容器施加了严格的 <code>mem_limit</code> 与 <code>tmpfs</code> 预算，但应用层保留的缓存上限、退役 RPC 帧长与无界日志聚合完全超出了容器红线。这类问题在单人低频冒烟中不会暴露，一旦进入多并发或大文件场景便会直接触发 OOMKill。</p>
+
+      <figure>
+        <div class="fig-title">三处容器内存与临时盘配额被应用层上限击穿，Canvas 单进程峰值可达容器限额的 114%</div>
+        <svg viewBox="0 0 700 320" width="100%" role="img" aria-label="容器内存与 tmpfs 限额对比应用层上限柱状图">
+          <!-- Legend -->
+          <rect x="210" y="10" width="14" height="14" fill="#1D4ED8"/>
+          <text x="230" y="22" font-size="14" fill="#0F172A" font-weight="600">容器硬配额 (MB)</text>
+          <rect x="390" y="10" width="14" height="14" fill="#DC2626"/>
+          <text x="410" y="22" font-size="14" fill="#0F172A" font-weight="600">应用层缓冲/单请求上限 (MB)</text>
+
+          <!-- Scale: x=210 is 0, max 600MB -> 400px (0.667 px/MB) -->
+          <line x1="210" y1="46" x2="210" y2="268" stroke="#94A3B8" stroke-width="1"/>
+          <line x1="343" y1="46" x2="343" y2="268" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="477" y1="46" x2="477" y2="268" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="610" y1="46" x2="610" y2="268" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+
+          <!-- Group 1: atlas-canvas mem_limit 512 vs 584 (256+256+72) -->
+          <text x="198" y="84" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">atlas 容器内存</text>
+          <text x="198" y="102" text-anchor="end" font-size="12" fill="#475569">PDF双缓存 + WS帧</text>
+          <rect x="210" y="64" width="341" height="22" fill="#1D4ED8"/>
+          <text x="559" y="80" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1E3A8A">512 MB</text>
+          <rect x="210" y="90" width="389" height="22" fill="#DC2626"/>
+          <text x="607" y="106" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#991B1B">584 MB</text>
+
+          <!-- Group 2: atlas-nginx /tmp 64 vs 110 (2x 55MB PDF upload) -->
+          <text x="198" y="160" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">nginx /tmp 临时盘</text>
+          <text x="198" y="178" text-anchor="end" font-size="12" fill="#475569">2路并发 55MB 上传</text>
+          <rect x="210" y="140" width="43" height="22" fill="#1D4ED8"/>
+          <text x="261" y="156" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1E3A8A">64 MB</text>
+          <rect x="210" y="166" width="73" height="22" fill="#DC2626"/>
+          <text x="291" y="182" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#991B1B">110 MB (2×55)</text>
+
+          <!-- Group 3: git-gateway mem_limit 256 vs unbounded logs -->
+          <text x="198" y="236" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">git-gateway 内存</text>
+          <text x="198" y="254" text-anchor="end" font-size="12" fill="#475569">/logs?all=1 并发拉取</text>
+          <rect x="210" y="216" width="171" height="22" fill="#1D4ED8"/>
+          <text x="389" y="232" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1E3A8A">256 MB</text>
+          <rect x="210" y="242" width="340" height="22" fill="#DC2626" opacity="0.85"/>
+          <text x="558" y="258" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#991B1B">无总上限 (2MB/Job)</text>
+
+          <!-- X ticks -->
+          <text x="210" y="288" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">0</text>
+          <text x="343" y="288" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">200</text>
+          <text x="477" y="288" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">400</text>
+          <text x="610" y="288" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">600 MB</text>
+        </svg>
+        <figcaption>单位：MB。数据来源：<code>atlas-workshop/docker-compose.yml:60,87,142</code>、<code>atlas-hybrid-canvas/server/roomServer.ts:271</code>、<code>server.ts:1067</code>、<code>pdfUnpack.ts:23</code> 及 <code>git-gateway/src/githubClient.js:469-489</code>。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec-tight">
+    <h2>全量 P1 高危风险分仓清单（40 项）</h2>
+    <p>除 22 项 P0 外，五个仓库还存在 40 项直接影响可用性、数据一致性、并发安全或默认部署体验的 P1 级缺陷，按仓库归类如下。</p>
+
+    <div class="cols-2">
+      <div class="col-block">
+        <h3>atlas-workshop（8 项 P1）</h3>
+        <ul class="clean-list">
+          <li><strong>Hybrid 默认 502</strong>：<code>.env.example:10</code> 默认 <code>PI_RUNNER_ADDR=127.0.0.1:4000</code> 且 Linux 回退绑定 <code>docker0</code>（<code>host-launcher-utils.mjs:164-176</code>），容器反代必 502。</li>
+          <li><strong>出站代理未透传</strong>：<code>docker-compose.yml:89-174</code> 漏传 <code>HTTP_PROXY</code>/<code>HTTPS_PROXY</code>/<code>NODE_USE_ENV_PROXY</code>，受限网络下 <code>git-gateway</code> 克隆必 502。</li>
+          <li><strong>运维与冷启脚本残留旧容器名</strong>：<code>install-systemd-units.sh:189</code> 与 <code>test-cold-start.sh:36-146</code> 仍硬编码已删除的 <code>atlas-workshop</code> 容器，执行必败。</li>
+          <li><strong>日志轮转全量丢失</strong>：v1.6 重写 <code>docker-compose.yml</code> 丢失全部 8 服务的 <code>logging</code> 轮转配置，存在打满宿主机磁盘风险。</li>
+          <li><strong>Node22 工具链软链断链</strong>：<code>Dockerfile:207-211</code> 将 <code>node_modules</code> 误拷至 <code>/opt/node/lib_node_modules</code>，导致 <code>npm</code>/<code>npx</code>/<code>corepack</code> 报 <code>ENOENT</code>。</li>
+          <li><strong>nginx /tmp tmpfs 过小</strong>：<code>docker-compose.yml:60</code> 仅 <code>64m</code>，与 <code>/api/</code> <code>55m</code> 上传上限冲突，双路并发即 500。</li>
+          <li><strong>CI 上游 SHA 注入未接入构建</strong>：<code>.github/workflows/ci.yml:250-251,420-421</code> 算出了最新 SHA 却未传入 <code>docker compose build</code>，CI 永远只测旧快照。</li>
+          <li><strong>pi-runner 卷与匿名执行漂移</strong>：<code>docker-compose.yml:293-295</code> 缺文档宣称的 2 个缓存卷；<code>PI_FN_EXEC_KEY</code> 默认留空；沙箱硬编码未实现的 <code>/internal/llm/*</code>。</li>
+        </ul>
+      </div>
+
+      <div class="col-block">
+        <h3>atlas-hybrid-canvas（7 项 P1）</h3>
+        <ul class="clean-list">
+          <li><strong>sessionStorage 键名跨仓不匹配</strong>：<code>PiAgentBlock.tsx:30-32</code> 写 <code>atlas-pi-admin-key::&lt;origin&gt;</code>，而 <code>pi-runner</code> 4 个托管页读无后缀键名，同源共享失效。</li>
+          <li><strong>退役 RPC 残留 72MB WS 负载上限</strong>：<code>roomServer.ts:271</code> 仍设 <code>maxPayload: 72MB</code>，在 <code>512m</code> 容器内易被单帧打爆 OOM。</li>
+          <li><strong>REST/WS 写锁分裂 + 墓碑压制</strong>：<code>server.ts:688</code> 与 <code>roomServer.ts:310</code> 锁不互通；<code>delete_node</code> 轻信客户端 <code>msg.rev</code> 可在 10 分钟内压制后续写入。</li>
+          <li><strong>Dockerfile 漏导 WebRTC 开关</strong>：<code>Dockerfile:11-16</code> 未将 <code>ARG VITE_ENABLE_WEBRTC_P2P=false</code> 导出为 <code>ENV</code>，容器构建默认反开启 P2P。</li>
+          <li><strong>fileStore 吞写错 + 全量格式化历史</strong>：<code>fileStore.ts:188-248</code> 落盘失败仍返 200 假成功；50 份 <code>null, 2</code> 完整蓝图快照放大内存与磁盘 I/O。</li>
+          <li><strong>ElyfnRunnerBlock 跨源泄露 execKey</strong>：<code>ElyfnRunnerBlock.tsx:181-186</code> 切换 <code>baseDraft</code> 未清空 <code>execKey</code>；<code>PiAgentBlock.tsx:255</code> 健康探测缺 <code>isSafeHttpUrl</code> 校验。</li>
+          <li><strong>PDF 双 256MB 缓存撞墙 + 头信息缺陷</strong>：合计 <code>512MB</code> 撞穿容器上限；<code>/api/pdf/:id/page/:page</code> 下发 <code>Cache-Control: public</code>；S3 502 透出内部 <code>err.message</code>。</li>
+        </ul>
+      </div>
+
+      <div class="col-block">
+        <h3>s3proxy（9 项 P1）</h3>
+        <ul class="clean-list">
+          <li><strong>Webhook 开关缺陷 + 漏 CGNAT 段</strong>：<code>webhook.go:96</code> 漏判 <code>rejectMetadataIPs</code> 使独立放行失效；未拦 <code>100.64.0.0/10</code>（含阿里云 IMDS）与 <code>198.18.0.0/15</code>。</li>
+          <li><strong>GetObject 读路径 TOCTOU</strong>：<code>objects.go:252-303</code> 丢弃 <code>GetObject</code> 返回的新鲜 <code>Entry</code>，用旧 <code>HeadObject</code> 元数据写 <code>ETag</code>/<code>Content-Length</code>。</li>
+          <li><strong>allowed_prefixes 误拦批量删 + 分页漏项</strong>：<code>api.go:193</code> 在逐 key 校验前即 403 拦截 <code>POST ?delete</code>；<code>list.go:95-132</code> 无上限全扫且交错截断漏 <code>CommonPrefixes</code>。</li>
+          <li><strong>s3store 冷读 3 倍放大 + 删错吞并</strong>：<code>s3store.go:149-378</code> 裸 key 404 后调付费 <code>ListObjectsV2</code>；删除扩展名副本时忽略错误且仅删首匹配项。</li>
+          <li><strong>local.RemoveStaleTemps 漏清带后缀残片</strong>：<code>local.go:598-599</code> 剥离 nonce 后残留 <code>.png</code> 等后缀，被误判非临时文件导致永久磁盘泄漏。</li>
+          <li><strong>FlushTouches 持全局读锁写 SQLite</strong>：<code>tier.go:1567-1574</code> 每 30s 在 <code>t.mu.RLock()</code> 内执行写事务，触发读写饥饿尾延迟毛刺。</li>
+          <li><strong>CORS 仅响应 OPTIONS 预检</strong>：<code>api.go:147-150,345-361</code> 实际请求缺 <code>Access-Control-Allow-Origin</code> 且无 <code>Vary: Origin</code>，浏览器跨域预签名失败。</li>
+          <li><strong>分片上传并发与配额竞态</strong>：<code>multipart.go:342,451,570</code> 无锁 <code>MkdirAll</code> 残留空目录、并发击穿 <code>maxInFlightUploads</code>、rename 后写 manifest 失败失步。</li>
+          <li><strong>停机与生命周期缺陷</strong>：<code>s3-proxy/main.go:322</code> 缺二次信号强退；<code>tier.New()</code> 错误路径漏关 DB；<code>CreateBucket</code> 并发 TOCTOU 致时间戳分叉。</li>
+        </ul>
+      </div>
+
+      <div class="col-block">
+        <h3>pi-runner（8 项 P1）</h3>
+        <ul class="clean-list">
+          <li><strong>stopRegex 主线程 ReDoS</strong>：<code>server.js:219-226,611-615</code> 直接编译最长 200 字符用户正则并在每次 <code>text_delta</code> 对 8KB 尾部测试，可卡死事件循环。</li>
+          <li><strong>getClientIp 盲信 X-Real-IP</strong>：<code>auth.js:104-123</code> 在命中可信代理时无条件优先取 <code>X-Real-IP</code>，在非覆写反代下可每请求伪造绕过锁定。</li>
+          <li><strong>多处并发竞态与 TOCTOU</strong>：<code>handlePublicRun</code> 在 10s 异步拉策略前检查容量易超限；<code>workspaceTools.js:221</code> 临时文件缺随机字节；<code>git diff</code> 未用规范化路径；函数锁键大小写敏感。</li>
+          <li><strong>Worker 池运维缺陷</strong>：<code>fnWorkerPool.js:81,158-182,249</code> 中 <code>minWorkers</code> 为死配置；启动即崩触发无退避 fork 风暴；超时强杀不清理孙进程。</li>
+          <li><strong>工作区命令超时漏杀子进程树</strong>：<code>workspaceTools.js:273,314-319</code> 与 <code>streamJsonBridge.js:467</code> 仅杀 shell 本身，子进程沦为孤儿常驻。</li>
+          <li><strong>SSE 无连接上限 + 超限粗暴断连</strong>：<code>server.js:162,913-972</code> 未限制最大 SSE 订阅数；<code>readJsonBody</code> 超限直接 <code>req.destroy()</code> 致客户端收 <code>ECONNRESET</code>。</li>
+          <li><strong>acpBridge 未知请求静默回空对象</strong>：<code>acpBridge.js:395,599</code> 对未识别服务端 RPC 返回 <code>{}</code> 而非 <code>-32601</code>，且无 <code>busy</code> 互斥防并发 <code>prompt</code> 交错。</li>
+          <li><strong>FnJobStore 截断乱码与容量击穿</strong>：<code>fnJobStore.js:23,58-68</code> 按字节切 UTF-8 易乱码；不驱逐运行中任务且无硬拒逻辑，可突破 <code>maxJobs</code>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-block" style="margin-top: 28px;">
+      <h3>git-gateway（8 项 P1）</h3>
+      <div class="cols-2" style="margin-top: 10px;">
+        <ul class="clean-list">
+          <li><strong>getClientIp 盲信 X-Real-IP</strong>：<code>src/app.js:193-204</code> 与官方 <code>deploy/Caddyfile.example</code> 组合时，客户端伪造 <code>X-Real-IP</code> 可彻底绕过 Admin 封禁。</li>
+          <li><strong>文档宣称 flock 但代码零锁</strong>：<code>src/store.js:169-205</code> 仅同步 <code>renameSync</code>，多副本共享 <code>CONTENT_DIR</code> 发生 Read-Modify-Write 写丢失。</li>
+          <li><strong>Bare 缓存锁仅存进程内存</strong>：<code>src/gitOps.js:157,254-291</code> 多副本共享 <code>CACHE_DIR</code> 易致 <code>packed-refs.lock</code> 冲突或误删在用缓存；跨仓 LRU 驱逐无全局互斥。</li>
+          <li><strong>http.extraHeader 未限定作用域</strong>：<code>src/gitOps.js:344-350</code> 全局注入 <code>Authorization: Basic</code>，遇跨源重定向存在 GitHub Token 泄露风险。</li>
+        </ul>
+        <ul class="clean-list">
+          <li><strong>gitProxy 重定向未校验路径与 service</strong>：<code>src/gitProxy.js:86-129,207-239</code> 仅校验 origin 与白名单，未强制路径以只读 <code>upload-pack</code> 结尾。</li>
+          <li><strong>未鉴权 CI/Logs 放大可致配额耗尽与 OOM</strong>：<code>/ci</code> 单次最多发 30+ 次 GitHub API 请求且无缓存；<code>/logs?all=1</code> 无总字节上限，易打爆 <code>256m</code> 容器。</li>
+          <li><strong>ContentStore 仓库键大小写敏感</strong>：<code>src/store.js:240-279</code> 使用原始大小写建键，与 <code>RepoRuleMatcher</code> 小写归一化不一致，导致 Admin 配置静默不生效。</li>
+          <li><strong>未设 GIT_OWNER 时路由劫持</strong>：<code>src/app.js:646-678</code> 将任意 <code>/&lt;any&gt;/{health,repos,admin}</code> 拦为系统路由，永久屏蔽名为 <code>admin</code>/<code>repos</code> 的真实仓库。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="split">
+      <div class="split-lead">
+        <h2>值得保留的加固资产与 P2 工程卫生清扫</h2>
+        <p>五个仓库在过去数个版本中已建立起相当扎实的安全工程底盘——包括零 CGO 分层存储、无 shell 参数数组执行、双层防 CI 投毒、DNS 固定连接防重绑定、以及安全变异测试脚本。整改 P0/P1 时必须守住这些既有防线，同步清理 29 项 P2 卫生与漂移债。</p>
+      </div>
+      <div>
+        <h3>已核实的五仓核心加固亮点</h3>
+        <ul class="clean-list">
+          <li><strong>物理拆分与最小权限基线</strong>：<code>atlas-workshop</code> v1.6.0 已实现 Core 4 独立容器、<code>read_only</code> + <code>cap_drop: [ALL]</code> + <code>no-new-privileges</code>、三级网络隔离，且仅 <code>git-gateway</code> 只读挂载 <code>gh</code> 凭据；上游 40 位 SHA 三处钉死并有 <code>ci-env-contract.mjs</code> 自动校验。</li>
+          <li><strong>强出站与解析隔离</strong>：<code>atlas-hybrid-canvas</code> 的 <code>pinnedOutboundRequest()</code> 固定已校验 IP 防 DNS Rebinding，<code>pdfUnpack.ts</code> 全程 <code>execFile</code>，上传强制魔数头校验；<code>s3proxy</code> 具备热冷池重叠拦截、引用计数锁表、<code>singleflight</code> 防冷读风暴与 <code>validUploadID</code> 防穿越。</li>
+          <li><strong>防注入与变异测试体系</strong>：<code>git-gateway</code> 零第三方依赖、<code>git diff-tree</code> 双层防 CI 投毒、<code>core.hooksPath=/dev/null</code> 隔离与 5 项 CI 变异测试；<code>pi-runner</code> 强制 <code>PI_ADMIN_KEY</code> 长度与占位符校验、Guest 降级锁死空工具集、Windows npm shim 安全解包与 4MB LF-only JSONL 限流。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cols-3" style="margin-top: 28px;">
+      <div class="col-block">
+        <h3>atlas-workshop（5 项 P2）</h3>
+        <ul class="clean-list">
+          <li>清理已废弃的 v1.5 <code>scripts/entrypoint.sh</code> 与 <code>scripts/launcher.js</code>。</li>
+          <li><code>nginx.conf:14</code> 静态 upstream 不触发动态 DNS 刷新；<code>/patches$</code> 正则宜不区分大小写并兼容尾斜杠。</li>
+          <li><code>verify-all.sh:61-69</code> 离线时误跳纯本地 <code>security-mutations.mjs</code>，且变异体需覆盖新入口脚本。</li>
+          <li><code>ci.yml</code> 生成 <code>.env</code> 时先 <code>sed</code> 又追加导致重复键。</li>
+          <li>更新 <code>path-ownership.svg</code>、补全 systemd <code>/fn/health</code> 探针与 <code>nginx</code> <code>depends_on</code>。</li>
+        </ul>
+      </div>
+      <div class="col-block">
+        <h3>hybrid-canvas &amp; s3proxy（12 项 P2）</h3>
+        <ul class="clean-list">
+          <li><strong>Canvas (5)</strong>：拆分超大单文件（<code>App.tsx</code> 3397 行、<code>server.ts</code> 1421 行）；同步 <code>package.json</code>/<code>mcpServer.ts</code> 版本号与过时的 <code>BACKEND_AND_SECURITY.md</code>；清除独立模式弱 S3 默认口令；修复 <code>JSON.stringify</code> 键序敏感比对；统一两处 PDF 魔数校验位置。</li>
+          <li><strong>s3proxy (7)</strong>：放宽 Presigned POST 15m 签发时间窗；加固独立 <code>s3-store</code> 5xx 脱敏、删桶防软链与默认鉴权；<code>fsnotify</code> 改监听父目录防重建失灵；修正 <code>local.Put</code> <code>size==0</code> 分支、<code>requestLocation</code> 过度转义 <code>%2F</code> 与 <code>statusWriter</code> 覆写；同步 <code>README.md</code>/<code>CONTROL.md</code> 的 UDS 与孤儿回收文档。</li>
+        </ul>
+      </div>
+      <div class="col-block">
+        <h3>pi-runner &amp; git-gateway（12 项 P2）</h3>
+        <ul class="clean-list">
+          <li><strong>pi-runner (6)</strong>：同步 <code>.env.example</code> 与 <code>README.md</code> 至 v1.3.0；<code>fnCompiler.js</code> 调系统 <code>esbuild</code> 时剥离敏感环境变量；<code>backendRegistry.js:340</code> 临时文件加随机后缀防竞态；统一硬编码版本号与 500 脱敏；修正 <code>index.js:38</code> 日志错位与 <code>traceTracker</code> FIFO 错配；记录 <code>PI_ALLOWED_HOSTS</code> 隐式放行回环。</li>
+          <li><strong>git-gateway (6)</strong>：对齐 <code>ALLOWED_REPOS</code> 与 <code>REPO_RULES_FILE</code> 优先级；支持 <code>hosts.yml</code> Token 轮换刷新与 GHES 兼容；精简未鉴权 <code>/health</code> 路径泄露；修正 <code>PatchKeyStore</code> 静默丢行与 <code>=</code> 切分 bug；防 <code>globToRegExp</code> 非法范围抛 500；更新 <code>VERSION</code>/<code>adminUi.js</code> 死链/<code>DEPLOY.md</code> 并补齐独立容器安全基线与变异测试。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>分阶段整改路线图与验收门禁</h2>
+    <p>建议按 4 个连续阶段推进修复，并在每个阶段结束前通过对应的自动化脚本与回归测试作为合并硬门禁，避免再次出现“架构拆分导致安全基线静默回退”。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="nowrap">阶段与窗口</th>
+            <th>核心目标与对应缺陷编号</th>
+            <th>必须通过的验收门禁</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="nowrap"><strong>Phase 0</strong><br>24 小时内（紧急止血）</td>
+            <td>移除 <code>nginx</code> <code>env_file: .env</code>（AW-P0-2）；恢复 <code>change-me-*</code> 拦截与 <code>nginx-entrypoint.sh</code>/<code>s3-entrypoint.sh</code> 校验（AW-P0-1/3/4）；收紧 <code>PI_FN_PI_ADMIN_KEY</code> <code>prompt</code> 参数与 <code>isExecAuthorized</code>/<code>/patches</code> 防爆破（PI-P0-1/3, GG-P0-1）；开启 <code>CSP_ENFORCE=true</code> 并删除 <code>PROXY_API_KEY</code> 回退注入（AC-P0-1/2/4）</td>
+            <td>1. <code>docker exec atlas-nginx env</code> 不含任何业务密钥或 LLM Key；<br>2. 默认 <code>.env.example</code> 不改密钥执行 <code>compose up</code> 时 Core 4 全部 fail-closed 退出；<br>3. 连续 4 次错误密钥探测 <code>/fn/stats</code> 与 <code>/patches</code> 均返回 <code>429</code> 锁定；<br>4. <code>curl -I</code> 确认 <code>Content-Security-Policy</code> 非 Report-Only</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Phase 1</strong><br>72 小时内（数据与契约）</td>
+            <td>修复 <code>s3proxy</code> 覆盖写顺序、DB 先写后改内存、原子 <code>If-Match</code>/<code>If-None-Match</code>、<code>POST</code> 载荷 SHA-256 与 <code>client_creds</code> 校验（S3-P0-1~5）；修 Hybrid <code>PI_RUNNER_ADDR=0.0.0.0:4000</code>、<code>/fn/pi/*</code> <code>'nginx'</code> 白名单与鉴权、<code>atlas-pi-admin-key</code> 键名对齐、出站代理透传与两处 <code>Dockerfile</code> 缺陷（AW-P0-5, AW-P1-1/2/5, AC-P1-1/4）</td>
+            <td>1. <code>go test -race ./...</code> 新增并发覆盖写 + 并发 <code>If-None-Match: *</code>（仅 1 成功其余 412）回归测试全绿；<br>2. Hybrid 模式零手工改动开箱启动，<code>atlas-nginx</code> 达到 <code>healthy</code>；<br>3. 触发 <code>watch-canvas-tasks</code> 与 <code>watch-ci-and-dispatch</code> 全链路返回 200</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Phase 2</strong><br>2 周内（沙箱与抗压）</td>
+            <td><code>pi-runner</code> 函数 Worker 接 <code>SENSITIVE_ENV_DENY</code> + OS 隔离、<code>bwrap</code> 网络隔离、<code>workdir</code> 白名单与 <code>stopRegex</code> 防 ReDoS（PI-P0-2/4/5, PI-P1-1）；两仓取消默认盲信 <code>X-Real-IP</code> 并修 <code>inferBaseUrl</code>（GG-P0-2, PI-P1-2, GG-P1-1）；落地全栈内存/tmpfs 降配、<code>logging</code> 轮转、<code>git-gateway</code> <code>/ci</code>/<code>/logs</code> 缓存与限流（AW-P1-4/6, AC-P1-2/7, GG-P1-6）</td>
+            <td>1. 压力测试：2 路 50MB PDF 并发上传、多并发 <code>/logs?all=1</code> 与大蓝图协同编辑全程无 OOM/500；<br>2. 伪造 <code>X-Real-IP</code> 与 <code>X-Forwarded-Host</code> 回归用例验证封禁不可绕过、引导 URL 不可投毒；<br>3. <code>install-systemd-units.sh</code> 与 <code>test-cold-start.sh</code> 在 v1.6.0 上 100% 通过</td>
+          </tr>
+          <tr>
+            <td class="nowrap"><strong>Phase 3</strong><br>持续迭代（工程卫生）</td>
+            <td>修复 <code>ci.yml</code> 上游 SHA 注入并扩充 <code>security-mutations.mjs</code> 覆盖新入口与全部核心防线；清理 v1.5 废弃脚本、版本号/文档漂移与 <code>App.tsx</code>/<code>server.ts</code> 结构拆分；清扫全部 29 项 P2 卫生债</td>
+            <td>1. CI 真实构建上游最新 SHA，全部安全变异测试（含 <code>nginx-entrypoint</code>、<code>s3-entrypoint</code>、防爆破、SSRF）100% 检出；<br>2. 五仓 README、<code>.env.example</code>、<code>DEPLOY.md</code> 与实际运行契约零偏差</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec-tight">
+    <h2>参考源码基准</h2>
+    <ol class="sources-list">
+      <li><a href="https://github.com/Hana-ame/atlas-workshop" target="_blank" rel="noopener noreferrer">Hana-ame/atlas-workshop</a> — 版本 <code>v1.6.0</code>，审查提交 <code>428dc65f83f92d44818ec497e104f453d864b61f</code>（编排、Nginx 网关、Docker/systemd 运维与验证脚本）。</li>
+      <li><a href="https://github.com/Hana-ame/atlas-hybrid-canvas" target="_blank" rel="noopener noreferrer">Hana-ame/atlas-hybrid-canvas</a> — 演进版本 <code>v115</code>，审查提交 <code>b6341c5d00fba2a5d92f1cbb9eed5914b9d0c4f2</code>（前端画布、CRDT 协同房间、文件/PDF/S3 服务与脚本沙箱）。</li>
+      <li><a href="https://github.com/Hana-ame/s3proxy" target="_blank" rel="noopener noreferrer">Hana-ame/s3proxy</a> — Go <code>1.26.5</code>，审查提交 <code>c094db16f37c02b2f88f223f73ace8ccb7bde6e3</code>（分层去重 S3 网关、SigV4/Presigned/Webhook、UDS 控制面与冷热存储）。</li>
+      <li><a href="https://github.com/Hana-ame/pi-runner" target="_blank" rel="noopener noreferrer">Hana-ame/pi-runner</a> — 版本 <code>v1.3.0</code>，审查提交 <code>74c4e975d67201a689678de9c37843cb4c72ce68</code>（12 后端 Agent 网关、bwrap 沙箱、工作区工具与内置 <code>/fn</code> 函数引擎）。</li>
+      <li><a href="https://github.com/Hana-ame/git-gateway" target="_blank" rel="noopener noreferrer">Hana-ame/git-gateway</a> — 版本 <code>v3.2.0</code>，审查提交 <code>61f4dcbe0473c6b33c659f341ef46c00123fb6b2</code>（零写凭据只读 Smart-HTTP 代理、双层防 CI 投毒 Patch/PR 网关与管理台）。</li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>
