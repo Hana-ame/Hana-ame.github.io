@@ -1,0 +1,29 @@
+<p class="line" data-line="0">大概是这样的，昨天做梦梦到。</p>
+<p class="line" data-line="2">把状态同步当成有损信道传输内容。</p>
+<p class="line" data-line="4"><img src="https://upload.moonchan.xyz/api/01LLWEUUZMG2V63LJUXBHZPRMTLAX4VVYY/image.avif" alt=""></p>
+<p class="line" data-line="6">c for config, s for status</p>
+<p class="line" data-line="8">对于Slv，总是需要确定了所有的config和status的信息才能接收到一个data (1bit), 效率也就是 config信息熵(xbit)+status信息熵(ybit)+data(1bit)</p>
+<p class="line" data-line="10">这样子的话应该是能够求得一个有效信道传输效率的理论上界的。</p>
+<p class="line" data-line="12">从例子引入：</p>
+<p class="line" data-line="14">例如我们有一个差分线，然后约定了我们只能传输0/1。<br>
+连接了Master/Slave两端。<br>
+那么其实我们缺失了两个信息，M端接差分线的时候±是怎么接的。S端接差分线的时候±是怎么接的。<br>
+那么我们应该这么假设<br>
+存在两个data信道 即 M+S+M-S 和 M+S-M-S+ 这两个信道。<br>
+这里有两个状态，信息量为1bit。<br>
+于是{M+S+M-S, M+S-M-S+}信道的传输需要多余的1bit去消除不确定性，那这个时候就可以约定规则，差分编码去用1bit消除了这个1bit不确定性。</p>
+<p class="line" data-line="22">又比如说 1/1024 10^{-3} 的 error bit，那就是理论需要额外 0.011173818 bit / 1 bit 的比率添加冗余信息。消除其中的不确定性。<br>
+这里带有一个，可以约定先验规则，保证M和S两个副本拥有同样的规则，这样可以在传输开始的时候获得这个规则所带信息的增益。<br>
+这个过程又可以写成对{…, …}的信道选择进行编码。<br>
+到这一步，可以类比为带权重的哈夫曼编码，找到先验最优的编码规则，然后将这个编码规则应用到寻找信道的过程中。<br>
+在握手过程中，可以对信道进行处理，例如对较快但是error rate过高的，进行差错控制，使其在信道握手测试的代价减少，从而使得最后Huffman编码中获得更低的代价。<br>
+一个可以参考的差错控制上下界可以比如说常数倍的[本区间的最高error rate，下个区间的最低error rate]中的最大值/最小值。</p>
+<p class="line" data-line="29">假设图中的是信道分布。</p>
+<p class="line" data-line="31"><img src="https://upload.moonchan.xyz/api/01LLWEUU6NYRTD45H6I5BL6YR5SVYOFGDE/image.avif" alt=""></p>
+<p class="line" data-line="33">通过一种方式，先确定第一个状态范围。</p>
+<p class="line" data-line="35"><img src="https://upload.moonchan.xyz/api/01LLWEUU25D7EHXE6A5REJERKZDEZAX3AP/image.avif" alt=""></p>
+<p class="line" data-line="37">通过另一种方式，确定另一种状态范围。</p>
+<p class="line" data-line="39"><img src="https://upload.moonchan.xyz/api/01LLWEUU3ON4KTVOPHDBAZJC6APX7NLWXC/image.avif" alt=""></p>
+<p class="line" data-line="41">可能的信道状态范围就在交集当中。</p>
+<p class="line" data-line="43"><img src="https://upload.moonchan.xyz/api/01LLWEUU64M3VLFU4S45GZNBWY77NIBPUG/image.avif" alt=""></p>
+<p class="line" data-line="45">由于Huffman被证明是最优的，那将可能信道{…, …}进行带权哈夫曼编码也就是最优的。</p>

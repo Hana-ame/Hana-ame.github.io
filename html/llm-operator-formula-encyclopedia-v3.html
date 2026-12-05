@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM 算子与公式工程词典</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        tags: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      chtml: {
+        scale: 1.06,
+        matchFontHeight: false
+      }
+    };
+  </script>
+  <script async id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8f9fb;
+      --bg-paper: #ffffff;
+      --text-main: #1a202c;
+      --text-muted: #4a5568;
+      --text-light: #718096;
+      --accent: #1d4e89;
+      --accent-soft: #eef4fa;
+      --accent-border: #c6d9ec;
+      --border-subtle: #e2e8f0;
+      --result-bg: #f3f7fb;
+      --sans-font: 'PingFang SC', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono-font: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--sans-font);
+      font-size: 16px;
+      line-height: 1.76;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      padding: 0 18px;
+    }
+
+    /* 左侧公式词典目录（严格按计算流水线顺序） */
+    .sidebar {
+      width: 320px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 18px 12px 28px 4px;
+      border-right: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+    }
+
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 2px; }
+
+    .sidebar-header {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1.5px solid var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-toggle-btn {
+      display: none;
+      background: var(--bg-paper);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .toc-nav ul { list-style: none; margin: 0; padding: 0; }
+    .toc-nav li { margin: 1px 0; }
+
+    .toc-nav a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+      padding: 6px 8px;
+      border-left: 2.5px solid transparent;
+      border-radius: 0 4px 4px 0;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .toc-nav a.toc-group {
+      font-weight: 700;
+      font-size: 13.8px;
+      color: var(--accent);
+      margin-top: 14px;
+      padding: 4px 6px;
+    }
+
+    .toc-nav a.toc-eq {
+      padding-left: 10px;
+      margin-bottom: 2px;
+    }
+
+    .toc-name {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .toc-formula {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding-left: 26px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .toc-num {
+      display: inline-block;
+      font-family: var(--mono-font);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      padding: 0 5px;
+      border-radius: 3px;
+      margin-right: 5px;
+    }
+
+    .toc-nav mjx-container {
+      font-size: 96% !important;
+      margin: 0 !important;
+      display: inline !important;
+    }
+
+    .toc-nav a:hover,
+    .toc-nav a.active {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+
+    /* 右侧词典主区 */
+    .paper-main {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--bg-paper);
+      margin: 18px 0 40px 0;
+      padding: 28px 38px 44px 38px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .doc-header {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 12px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .doc-title {
+      font-size: 27px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .doc-meta {
+      font-family: var(--mono-font);
+      font-size: 13.5px;
+      color: var(--text-light);
+    }
+
+    h2 {
+      font-size: 19.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 30px 0 12px 0;
+      padding-bottom: 5px;
+      border-bottom: 1.2px solid var(--accent-border);
+      scroll-margin-top: 16px;
+    }
+
+    /* 词典条目卡片 */
+    .entry {
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      padding: 15px 18px;
+      margin: 0 0 18px 0;
+      background-color: #ffffff;
+      scroll-margin-top: 16px;
+      break-inside: avoid;
+    }
+
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 9px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #edf2f7;
+    }
+
+    .entry-title {
+      font-size: 17.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .entry-badge {
+      font-family: var(--mono-font);
+      font-size: 12.5px;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 1px 7px;
+      border-radius: 3px;
+    }
+
+    .math-block {
+      margin: 6px 0 9px 0;
+      padding: 11px 14px;
+      background-color: #fbfcfd;
+      border: 1px solid #edf2f7;
+      border-radius: 3px;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .symbol-note {
+      font-size: 14.8px;
+      color: var(--text-muted);
+      margin: 0 0 10px 0;
+      padding: 8px 12px;
+      background-color: #fafbfc;
+      border-left: 2.5px solid var(--accent-border);
+    }
+
+    .symbol-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .symbol-list li {
+      margin: 0 0 2.5px 0;
+      line-height: 1.72;
+    }
+
+    .symbol-list li:last-child { margin-bottom: 0; }
+
+    /* 计算结果形态说明栏 */
+    .result-box {
+      font-size: 15px;
+      color: #1e334a;
+      background-color: var(--result-bg);
+      border-left: 3px solid var(--accent);
+      padding: 7px 12px;
+      border-radius: 0 3px 3px 0;
+      margin-top: 8px;
+      line-height: 1.74;
+    }
+
+    .result-box strong {
+      color: var(--accent);
+    }
+
+    .figure-block {
+      margin: 12px 0 4px 0;
+      text-align: center;
+      break-inside: avoid;
+    }
+
+    .figure-frame {
+      background-color: #ffffff;
+      border: 1px solid #edf2f7;
+      padding: 10px 8px;
+      overflow-x: auto;
+    }
+
+    .figure-frame svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .figure-caption {
+      font-size: 13.5px;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    .table-wrapper {
+      margin: 12px 0 18px 0;
+      overflow-x: auto;
+      break-inside: avoid;
+    }
+
+    .table-caption {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    table.booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--text-main);
+      border-bottom: 2px solid var(--text-main);
+      font-size: 14.2px;
+      line-height: 1.62;
+    }
+
+    table.booktabs thead th {
+      border-bottom: 1.2px solid var(--text-main);
+      padding: 6.5px 8px;
+      text-align: left;
+      font-weight: 700;
+      background-color: #fafbfc;
+    }
+
+    table.booktabs tbody td {
+      padding: 6px 8px;
+      border: none;
+      vertical-align: top;
+    }
+
+    table.booktabs tbody tr:nth-child(even) {
+      background-color: #fafbfd;
+    }
+
+    @media (max-width: 960px) {
+      .layout-container { flex-direction: column; padding: 0 10px; gap: 0; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 10px 12px;
+        background-color: rgba(248, 249, 251, 0.97);
+      }
+      .sidebar-header { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+      .toc-toggle-btn { display: inline-block; }
+      .toc-nav { display: none; margin-top: 8px; max-height: 60vh; overflow-y: auto; border-top: 1px solid var(--border-subtle); padding-top: 6px; }
+      .toc-nav.open { display: block; }
+      .paper-main { margin: 12px 0 28px 0; padding: 18px 14px 28px 14px; }
+    }
+
+    @media print {
+      body { background: #fff; font-size: 10.5pt; }
+      .sidebar { display: none !important; }
+      .layout-container { max-width: 100%; padding: 0; display: block; }
+      .paper-main { margin: 0; padding: 0; border: none; box-shadow: none; }
+      .entry, .table-wrapper, .figure-block { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout-container">
+    <!-- 左侧按计算先后顺序排列的公式目录 -->
+    <aside class="sidebar" aria-label="公式词典目录">
+      <div class="sidebar-header">
+        <span>FORMULA DICTIONARY · 按计算顺序</span>
+        <button class="toc-toggle-btn" id="tocToggleBtn" type="button" aria-expanded="false">展开</button>
+      </div>
+      <nav class="toc-nav" id="tocNav">
+        <ul>
+          <li><a href="#part0" class="toc-group">0. 经典网络基础 (MLP / CNN / GNN)</a></li>
+          <li><a href="#a01-mlp" class="toc-eq"><span class="toc-name"><span class="toc-num">A1</span>MLP 多层感知机</span><span class="toc-formula">$\mathbf{h}^{(l)} = \phi(\mathbf{W}^{(l)}\mathbf{h}^{(l-1)} + \mathbf{b}^{(l)})$</span></a></li>
+          <li><a href="#a02-cnn" class="toc-eq"><span class="toc-name"><span class="toc-num">A2</span>CNN 1D/2D 卷积与感受野</span><span class="toc-formula">$(\mathbf{X}*\mathbf{K})_{p,q},\; y_t=\sum W_u x_{t-u}$</span></a></li>
+          <li><a href="#a03-gnn" class="toc-eq"><span class="toc-name"><span class="toc-num">A3</span>GNN 消息传递 (GCN / GAT)</span><span class="toc-formula">$\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}\mathbf{H}\mathbf{W},\;\alpha_{vu}$</span></a></li>
+
+          <li><a href="#part1" class="toc-group">I. 基础前向流水线 (Input → Probs)</a></li>
+          <li><a href="#e00" class="toc-eq"><span class="toc-name"><span class="toc-num">00</span>数据与张量分布特征</span><span class="toc-formula">$f(r)\propto r^{-\alpha},\;\mathbf{X}\text{ 离群},\;\text{Sink}$</span></a></li>
+          <li><a href="#e01" class="toc-eq"><span class="toc-name"><span class="toc-num">01</span>Token Embedding 词嵌入</span><span class="toc-formula">$\mathbf{h}_t^{(0)} = \mathbf{E}[x_t]$</span></a></li>
+          <li><a href="#e02" class="toc-eq"><span class="toc-name"><span class="toc-num">02</span>LayerNorm vs RMSNorm</span><span class="toc-formula">$\operatorname{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\operatorname{RMS}(\mathbf{x})}\odot\boldsymbol{\gamma}$</span></a></li>
+          <li><a href="#e03" class="toc-eq"><span class="toc-name"><span class="toc-num">03</span>Pre-Norm vs Post-Norm</span><span class="toc-formula">$\mathbf{h}_l = \mathbf{h}_{l-1} + \mathcal{F}_l(\operatorname{Norm}(\mathbf{h}_{l-1}))$</span></a></li>
+          <li><a href="#e04" class="toc-eq"><span class="toc-name"><span class="toc-num">04</span>Q/K/V 线性投影</span><span class="toc-formula">$\mathbf{Q}_i,\mathbf{K}_g,\mathbf{V}_g = \mathbf{X}\mathbf{W}^{Q,K,V}$</span></a></li>
+          <li><a href="#e05" class="toc-eq"><span class="toc-name"><span class="toc-num">05</span>RoPE 旋转位置编码 (YaRN)</span><span class="toc-formula">$(\mathbf{R}_m\mathbf{q})^\top(\mathbf{R}_n\mathbf{k}) = \mathbf{q}^\top\mathbf{R}_{n-m}\mathbf{k}$</span></a></li>
+          <li><a href="#e06" class="toc-eq"><span class="toc-name"><span class="toc-num">06</span>因果缩放点积注意力</span><span class="toc-formula">$\operatorname{softmax}(\mathbf{Q}_i\mathbf{K}_i^\top/\sqrt{d_h}+\mathbf{M})\mathbf{V}_i$</span></a></li>
+          <li><a href="#e07" class="toc-eq"><span class="toc-name"><span class="toc-num">07</span>SwiGLU 前馈网络 (FFN)</span><span class="toc-formula">$(\operatorname{SiLU}(\mathbf{x}\mathbf{W}_g)\odot\mathbf{x}\mathbf{W}_u)\mathbf{W}_d$</span></a></li>
+          <li><a href="#e08" class="toc-eq"><span class="toc-name"><span class="toc-num">08</span>Final Norm + LM Head</span><span class="toc-formula">$P_\theta = \operatorname{softmax}(\mathbf{W}_{\text{lm}}\tilde{\mathbf{h}}_t^{(L)}/\tau)$</span></a></li>
+
+          <li><a href="#part-loss" class="toc-group">II. 损失函数与反向传播</a></li>
+          <li><a href="#e09" class="toc-eq"><span class="toc-name"><span class="toc-num">09</span>CLM / SFT 掩码与 Z-Loss</span><span class="toc-formula">$\mathcal{L}_{\text{CLM}} + \lambda_z(\log Z_t)^2$</span></a></li>
+          <li><a href="#e10-bwd-ce" class="toc-eq"><span class="toc-name"><span class="toc-num">10</span>Softmax + CE 反向梯度</span><span class="toc-formula">$\frac{\partial\mathcal{L}}{\partial\mathbf{z}_t} = \frac{1}{T}(\mathbf{p}_t - \mathbf{y}_t)$</span></a></li>
+          <li><a href="#e11-bwd-lin" class="toc-eq"><span class="toc-name"><span class="toc-num">11</span>线性层矩阵反向 (6ND)</span><span class="toc-formula">$\mathbf{G}_X=\mathbf{G}_Y\mathbf{W},\;\mathbf{G}_W=\mathbf{G}_Y^\top\mathbf{X}$</span></a></li>
+          <li><a href="#e12-bwd-attn" class="toc-eq"><span class="toc-name"><span class="toc-num">12</span>Attention 反向与重计算</span><span class="toc-formula">$dS_{t,j} = P_{t,j}(dP_{t,j} - D_t)$</span></a></li>
+          <li><a href="#e13-adamw" class="toc-eq"><span class="toc-name"><span class="toc-num">13</span>梯度裁剪、AdamW 与退火</span><span class="toc-formula">$\boldsymbol{\theta}_t=(1-\eta\lambda)\boldsymbol{\theta}_{t-1}-\eta\frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t}+\epsilon}$</span></a></li>
+
+          <li><a href="#part2" class="toc-group">III. 高级注意力、稀疏与 SSM</a></li>
+          <li><a href="#e14-gqa" class="toc-eq"><span class="toc-name"><span class="toc-num">14</span>MQA 与 GQA 分组注意力</span><span class="toc-formula">$M_{\text{KV}}^{\text{GQA}} = 2bBLS n_{kv} d_h$</span></a></li>
+          <li><a href="#e10" class="toc-eq"><span class="toc-name"><span class="toc-num">15</span>MLA 潜在压缩与吸收</span><span class="toc-formula">$\mathbf{c}_t^{KV}=\mathbf{W}^{DKV}\mathbf{h}_t,\;\mathbf{W}^{\text{abs}}$</span></a></li>
+          <li><a href="#e16-nsa" class="toc-eq"><span class="toc-name"><span class="toc-num">16</span>DeepSeek NSA 原生稀疏</span><span class="toc-formula">$\sum_{c\in\{\text{cmp,slc,win}\}} g_t^c \operatorname{Attn}(\mathbf{q}_t,\tilde{\mathbf{K}}_t^c,\tilde{\mathbf{V}}_t^c)$</span></a></li>
+          <li><a href="#e17-dsa" class="toc-eq"><span class="toc-name"><span class="toc-num">17</span>DeepSeek-V3.2 DSA 稀疏</span><span class="toc-formula">$I_{t,s}=\sum w_{t,j}^I\operatorname{ReLU}(\mathbf{q}_{t,j}^I\cdot\mathbf{k}_s^I)$</span></a></li>
+          <li><a href="#e11" class="toc-eq"><span class="toc-name"><span class="toc-num">18</span>稀疏 MoE 路由与均衡</span><span class="toc-formula">$\sum_{\text{TopK}}p_i f_i(\mathbf{x}),\;\mathcal{L}_{\text{aux}}$</span></a></li>
+          <li><a href="#e19-engram" class="toc-eq"><span class="toc-name"><span class="toc-num">19</span>DeepSeek Engram 条件记忆</span><span class="toc-formula">$\alpha_t=\sigma(\text{Norm}(\mathbf{h}_t)^\top\text{Norm}(\mathbf{k}_t)/\sqrt{d})$</span></a></li>
+          <li><a href="#e20-ssm" class="toc-eq"><span class="toc-name"><span class="toc-num">20</span>SSM / Mamba-1 &amp; Mamba-2 SSD</span><span class="toc-formula">$\mathbf{h}_t=\bar{\mathbf{A}}_t\mathbf{h}_{t-1}+\bar{\mathbf{B}}_t x_t,\;(\mathbf{L}\odot\mathbf{C}\mathbf{B}^\top)\mathbf{x}$</span></a></li>
+
+          <li><a href="#part3" class="toc-group">IV. 规模定律、并行与对齐</a></li>
+          <li><a href="#e12" class="toc-eq"><span class="toc-name"><span class="toc-num">21</span>Chinchilla 规模定律</span><span class="toc-formula">$L(N,D)=E+AN^{-\alpha}+BD^{-\beta}$</span></a></li>
+          <li><a href="#e13" class="toc-eq"><span class="toc-name"><span class="toc-num">22</span>AdamW 显存与 ZeRO 分片</span><span class="toc-formula">$M_{\text{ZeRO-3}}=16\Psi/N_d$</span></a></li>
+          <li><a href="#e14" class="toc-eq"><span class="toc-name"><span class="toc-num">23</span>LoRA 低秩适应</span><span class="toc-formula">$\mathbf{h}=\mathbf{W}_0\mathbf{x}+\frac{\alpha}{r}\mathbf{B}\mathbf{A}\mathbf{x}$</span></a></li>
+          <li><a href="#e15" class="toc-eq"><span class="toc-name"><span class="toc-num">24</span>DPO 直接偏好优化</span><span class="toc-formula">$\mathcal{L}_{\text{DPO}}(\pi_\theta;\pi_{\text{ref}})$</span></a></li>
+          <li><a href="#e16" class="toc-eq"><span class="toc-name"><span class="toc-num">25</span>GRPO 组相对策略优化</span><span class="toc-formula">$\mathcal{J}_{\text{GRPO}}(\theta),\;\hat{A}_i$</span></a></li>
+
+          <li><a href="#part4" class="toc-group">V. 推理算子与解码加速</a></li>
+          <li><a href="#e17" class="toc-eq"><span class="toc-name"><span class="toc-num">26</span>Prefill / Decode Roofline</span><span class="toc-formula">$I_{\text{prefill}}\gg I^*\gg I_{\text{decode}}$</span></a></li>
+          <li><a href="#e18" class="toc-eq"><span class="toc-name"><span class="toc-num">27</span>FlashAttention-1/2/3 &amp; Paged</span><span class="toc-formula">$\text{IO}=\Theta(S^2d_h^2/M),\;(m_i^{\text{new}},\ell_i^{\text{new}})$</span></a></li>
+          <li><a href="#e19" class="toc-eq"><span class="toc-name"><span class="toc-num">28</span>无损投机解码 SpecDecode</span><span class="toc-formula">$\text{Speedup}=\frac{1-\alpha^{\gamma+1}}{(1-\alpha)(\gamma c+1)}$</span></a></li>
+
+          <li><a href="#part-quant" class="toc-group">VI. 浮点格式与量化全景 (至 2026)</a></li>
+          <li><a href="#q00-fpfmt" class="toc-eq"><span class="toc-name"><span class="toc-num">29</span>浮点格式与 ±0/FP8/FP4 编码</span><span class="toc-formula">$(-1)^S\cdot 2^{E-\text{Bias}}(1+M/2^{w_m})$</span></a></li>
+          <li><a href="#q01-rtn" class="toc-eq"><span class="toc-name"><span class="toc-num">30</span>对称 Absmax / 非对称 RTN</span><span class="toc-formula">$\mathbf{X}_q = \operatorname{clip}(\operatorname{round}(\mathbf{X}/s))$</span></a></li>
+          <li><a href="#q02-smooth" class="toc-eq"><span class="toc-name"><span class="toc-num">31</span>SmoothQuant (W8A8)</span><span class="toc-formula">$s_j = \max(|\mathbf{X}_j|)^\alpha / \max(|\mathbf{W}_j|)^{1-\alpha}$</span></a></li>
+          <li><a href="#q03-gptq" class="toc-eq"><span class="toc-name"><span class="toc-num">32</span>GPTQ 二阶海森补偿</span><span class="toc-formula">$\boldsymbol{\delta}_F = -\frac{w_j-w_q}{[\mathbf{H}^{-1}]_{jj}}\mathbf{H}^{-1}_{j,F}$</span></a></li>
+          <li><a href="#e20" class="toc-eq"><span class="toc-name"><span class="toc-num">33</span>AWQ 激活感知量化</span><span class="toc-formula">$Q(\mathbf{W}\operatorname{diag}(\mathbf{s}))(\operatorname{diag}(\mathbf{s})^{-1}\mathbf{X})$</span></a></li>
+          <li><a href="#q05-fp8" class="toc-eq"><span class="toc-name"><span class="toc-num">34</span>FP8 细粒度块级缩放 (V3)</span><span class="toc-formula">$s_{\text{blk}} = \max(|\mathbf{X}_{\text{blk}}|)/448.0$</span></a></li>
+          <li><a href="#q06-fp4" class="toc-eq"><span class="toc-name"><span class="toc-num">35</span>MXFP4 与 NVIDIA NVFP4</span><span class="toc-formula">$\widehat{x} = s_{\text{global}}^{\text{FP32}}\cdot s_{\text{blk}}^{\text{E4M3}}\cdot x_{\text{E2M1}}$</span></a></li>
+          <li><a href="#q07-kv" class="toc-eq"><span class="toc-name"><span class="toc-num">36</span>KV Cache 量化 (FP8 / KIVI)</span><span class="toc-formula">$\mathbf{K}\text{ Per-Ch},\;\mathbf{V}\text{ Per-Token}$</span></a></li>
+
+          <li><a href="#part5" class="toc-group">VII. 估算公式卡与速查表</a></li>
+          <li><a href="#e21" class="toc-eq"><span class="toc-name"><span class="toc-num">37</span>显存 / 延迟 / 训练估算卡</span><span class="toc-formula">$M_{\text{weights}},M_{\text{KV}},T_{\text{decode}}^{\min},T_{\text{train}}$</span></a></li>
+          <li><a href="#tbl-all" class="toc-eq"><span class="toc-name"><span class="toc-num">T</span>KV Cache 与部署选型附表</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- 右侧词典正文 -->
+    <main class="paper-main">
+      <header class="doc-header">
+        <h1 class="doc-title">LLM 算子与公式工程词典</h1>
+        <span class="doc-meta">基础 → 高级 · 计算先后顺序 · 一行一符号 · 附输出形态与矩阵图</span>
+      </header>
+
+            <!-- ================= PART 0: 经典神经网络基础 ================= -->
+      <h2 id="part0">0. 经典神经网络基础算子（MLP / CNN / GNN）</h2>
+
+      <!-- A1 MLP -->
+      <article class="entry" id="a01-mlp">
+        <div class="entry-head">
+          <h3 class="entry-title">A1 · MLP 多层感知机（全连接前馈网络）</h3>
+          <span class="entry-badge">经典基石 · 全连接非线性映射</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{z}^{(l)} &= \mathbf{W}^{(l)}\mathbf{h}^{(l-1)} + \mathbf{b}^{(l)} \\
+          \mathbf{h}^{(l)} &= \phi\!\left(\mathbf{z}^{(l)}\right), \qquad \phi \in \{\operatorname{ReLU},\; \operatorname{GELU},\; \operatorname{SiLU}\} \\
+          \operatorname{ReLU}(z) &= \max(0, z), \qquad \operatorname{GELU}(z) = z \cdot \Phi(z) \approx \frac{z}{2}\!\left(1 + \tanh\!\left(\sqrt{\frac{2}{\pi}}(z + 0.044715 z^3)\right)\right)
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$l$：网络层索引，$l \in \{1, \dots, L\}$。</li>
+            <li>$\mathbf{h}^{(l-1)} \in \mathbb{R}^{d_{l-1}}$：第 $l-1$ 层输出激活向量。</li>
+            <li>$\mathbf{W}^{(l)} \in \mathbb{R}^{d_l \times d_{l-1}}$：全连接线性变换权重矩阵。</li>
+            <li>$\mathbf{b}^{(l)} \in \mathbb{R}^{d_l}$：偏置向量（现代 LLM 中常省略偏置项）。</li>
+            <li>$\mathbf{z}^{(l)} \in \mathbb{R}^{d_l}$：线性投影后的预激活向量。</li>
+            <li>$\phi(\cdot)$：逐元素非线性激活函数（无非线性则多层退化为单层线性矩阵）。</li>
+            <li>$\Phi(z)$：标准正态分布的累积分布函数（CDF）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与演进：</strong>单层输出形状 <code>[B, d_l]</code>，全连接无归纳偏置，参数量与输入维度成二次方增长；ReLU 易出现负半轴“神经元死亡”（梯度恒 $0$），GELU/SiLU 在零点附近平滑可导，直接演进为 Transformer 中的 <strong>SwiGLU FFN（条目 07）</strong>。
+        </div>
+      </article>
+
+      <!-- A2 CNN -->
+      <article class="entry" id="a02-cnn">
+        <div class="entry-head">
+          <h3 class="entry-title">A2 · CNN 卷积神经网络（1D / 2D 卷积与局部感受野）</h3>
+          <span class="entry-badge">局部连接 · 权值共享 · 平移等变</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          (\mathbf{X} * \mathbf{K})_{c_{\text{out}},\, p,\, q} &= b_{c_{\text{out}}} + \sum_{c=1}^{C_{\text{in}}} \sum_{u=0}^{k_h - 1} \sum_{v=0}^{k_w - 1} X_{c,\; p\cdot s + u\cdot d,\; q\cdot s + v\cdot d}\; K_{c_{\text{out}},\, c,\, u,\, v} \\
+          H_{\text{out}} &= \left\lfloor \frac{H_{\text{in}} + 2P - d(k_h - 1) - 1}{s} \right\rfloor + 1 \\
+          y_t^{\text{causal-1D}} &= \sum_{u=0}^{k - 1} W_u \cdot x_{t - u} \qquad \text{（LLM 中 Mamba / Engram 使用的短因果 1D 深度卷积）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X} \in \mathbb{R}^{C_{\text{in}} \times H_{\text{in}} \times W_{\text{in}}}$：输入特征图张量（通道 $\times$ 高 $\times$ 宽）。</li>
+            <li>$\mathbf{K} \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}} \times k_h \times k_w}$：卷积核权重张量（跨全部空间位置共享）。</li>
+            <li>$p, q$：输出特征图空间坐标；$u, v$ 为卷积核内局部偏移索引。</li>
+            <li>$s$：卷积步长（Stride）；$P$ 为边界零填充宽度（Padding）；$d$ 为空洞膨胀率（Dilation）。</li>
+            <li>$H_{\text{out}}$：卷积后输出特征图的高度（宽度 $W_{\text{out}}$ 同理）。</li>
+            <li>$y_t^{\text{causal-1D}}$：仅依赖当前与过去 $k-1$ 个词元的因果 1D 卷积输出（典型核宽 $k=4$）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与 LLM 关联：</strong>输出形状 <code>[B, C_out, H_out, W_out]</code>，具备严格的<strong>平移等变性（Translation Equivariance）</strong>；局部感受野随层数线性扩张，难以直接建模超长程依赖，但在现代序列模型（Mamba、Engram）中被保留为低开销局部短程特征混合器。
+        </div>
+      </article>
+
+      <!-- A3 GNN -->
+      <article class="entry" id="a03-gnn">
+        <div class="entry-head">
+          <h3 class="entry-title">A3 · GNN 图神经网络（MPNN / GCN / GAT 与 Transformer 统一视角）</h3>
+          <span class="entry-badge">置换不变 · 邻域消息传递</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{m}_v^{(l)} &= \bigoplus_{u \in \mathcal{N}(v)} \psi\!\left(\mathbf{h}_v^{(l-1)},\; \mathbf{h}_u^{(l-1)},\; \mathbf{e}_{uv}\right), \qquad \mathbf{h}_v^{(l)} = \gamma\!\left(\mathbf{h}_v^{(l-1)},\; \mathbf{m}_v^{(l)}\right) \qquad \text{（通用 MPNN 范式）} \\[4pt]
+          \mathbf{H}^{(l)} &= \sigma\!\left(\tilde{\mathbf{D}}^{-1/2}\tilde{\mathbf{A}}\tilde{\mathbf{D}}^{-1/2}\mathbf{H}^{(l-1)}\mathbf{W}^{(l)}\right), \qquad \tilde{\mathbf{A}} = \mathbf{A} + \mathbf{I} \qquad \text{（GCN 谱归一化传播）} \\[4pt]
+          \alpha_{vu} &= \frac{\exp\!\left(\operatorname{LeakyReLU}\!\left(\mathbf{a}^\top [\mathbf{W}\mathbf{h}_v \,\|\, \mathbf{W}\mathbf{h}_u]\right)\right)}{\sum_{w \in \mathcal{N}(v)} \exp\!\left(\operatorname{LeakyReLU}\!\left(\mathbf{a}^\top [\mathbf{W}\mathbf{h}_v \,\|\, \mathbf{W}\mathbf{h}_w]\right)\right)}, \qquad \mathbf{h}_v^{(l)} = \sigma\!\left(\sum_{u \in \mathcal{N}(v)} \alpha_{vu}\mathbf{W}\mathbf{h}_u^{(l-1)}\right) \qquad \text{（GAT）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathcal{G} = (\mathcal{V}_G, \mathcal{E}_G)$：图结构；$\mathcal{N}(v)$ 为节点 $v$ 的一跳邻居节点集合。</li>
+            <li>$\mathbf{h}_v^{(l)} \in \mathbb{R}^d$：节点 $v$ 在第 $l$ 层的特征表示；$\mathbf{e}_{uv}$ 为边 $(u, v)$ 的特征向量。</li>
+            <li>$\bigoplus$：置换不变（Permutation-Invariant）聚合算子（如 Sum / Mean / Max）。</li>
+            <li>$\psi(\cdot), \gamma(\cdot)$：可学习消息生成函数与节点状态更新函数。</li>
+            <li>$\mathbf{A} \in \{0, 1\}^{|\mathcal{V}_G| \times |\mathcal{V}_G|}$：图邻接矩阵；$\tilde{\mathbf{A}} = \mathbf{A} + \mathbf{I}$ 为加自环邻接矩阵；$\tilde{\mathbf{D}}$ 为其度对角矩阵。</li>
+            <li>$\alpha_{vu} \in (0, 1)$：GAT 学习到的邻接节点 $u$ 对节点 $v$ 的归一化注意力权重；$\|$ 表示向量拼接。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与统一视角：</strong>输出各节点更新后的特征矩阵 <code>[|V_G|, d]</code>。GCN 堆叠深层易发生<strong>过平滑（Over-smoothing，所有节点特征趋同）</strong>；而 <strong>Transformer 因果自注意力本质上就是把邻接矩阵设为下三角全连接有向图的 GAT</strong>（边权由缩放点积 $\mathbf{q}_t^\top \mathbf{k}_j / \sqrt{d_h}$ 动态生成）。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 175" width="820" height="175" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <rect x="12" y="10" width="250" height="155" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="137" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">CNN：规则网格局部滑动核</text>
+              <rect x="52" y="44" width="100" height="84" fill="#fff" stroke="#cbd5e0" stroke-width="1"/>
+              <rect x="76" y="60" width="44" height="44" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.4"/>
+              <text x="98" y="86" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">k×k 核</text>
+              <text x="200" y="86" text-anchor="middle" font-size="9.2" fill="#4a5568">权值共享</text>
+              <text x="137" y="150" text-anchor="middle" font-size="9.2" fill="#718096">固定局部邻域 · O(L·k)</text>
+
+              <rect x="284" y="10" width="252" height="155" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="410" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">GNN：稀疏拓扑邻域聚合</text>
+              <line x1="350" y1="62" x2="410" y2="90" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="470" y1="62" x2="410" y2="90" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="366" y1="126" x2="410" y2="90" stroke="#1d4e89" stroke-width="1.2"/>
+              <circle cx="350" cy="62" r="13" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="350" y="66" text-anchor="middle" font-size="9" fill="#1d4e89">u₁</text>
+              <circle cx="470" cy="62" r="13" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="470" y="66" text-anchor="middle" font-size="9" fill="#1d4e89">u₂</text>
+              <circle cx="366" cy="126" r="13" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="366" y="130" text-anchor="middle" font-size="9" fill="#1d4e89">u₃</text>
+              <circle cx="410" cy="90" r="15" fill="#1d4e89"/>
+              <text x="410" y="94" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">v</text>
+              <text x="410" y="150" text-anchor="middle" font-size="9.2" fill="#718096">按边聚合 N(v) · 置换不变</text>
+
+              <rect x="556" y="10" width="252" height="155" fill="#fbfcfd" stroke="#1d4e89" stroke-width="1.2" rx="4"/>
+              <text x="682" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">Transformer：全连接有向图 GAT</text>
+              <line x1="600" y1="90" x2="654" y2="90" stroke="#1d4e89" stroke-width="1.1"/>
+              <line x1="654" y1="90" x2="708" y2="90" stroke="#1d4e89" stroke-width="1.1"/>
+              <line x1="708" y1="90" x2="762" y2="90" stroke="#1d4e89" stroke-width="1.1"/>
+              <path d="M 600,76 Q 681,38 762,76" fill="none" stroke="#1d4e89" stroke-width="1.2" stroke-dasharray="3,2"/>
+              <path d="M 654,76 Q 708,48 762,76" fill="none" stroke="#1d4e89" stroke-width="1.2" stroke-dasharray="3,2"/>
+              <circle cx="600" cy="90" r="13" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="600" y="94" text-anchor="middle" font-size="9" fill="#1d4e89">x₁</text>
+              <circle cx="654" cy="90" r="13" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="654" y="94" text-anchor="middle" font-size="9" fill="#1d4e89">x₂</text>
+              <circle cx="708" cy="90" r="13" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="708" y="94" text-anchor="middle" font-size="9" fill="#1d4e89">x₃</text>
+              <circle cx="762" cy="90" r="13" fill="#1d4e89"/>
+              <text x="762" y="94" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">x₄</text>
+              <text x="682" y="150" text-anchor="middle" font-size="9.2" fill="#1d4e89">动态边权 QK^T/√d · 全局感受野</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 A3 CNN、GNN 与 Transformer 在连接拓扑与信息聚合范围上的统一演进关系</figcaption>
+        </figure>
+      </article>
+
+      <!-- ================= PART I ================= -->
+      <h2 id="part1">I. 基础前向计算流水线（按数据流顺序：Token ID → Loss）</h2>
+
+      <!-- 00 数据与张量分布特征 -->
+      <article class="entry" id="e00">
+        <div class="entry-head">
+          <h3 class="entry-title">00 · 数据、权重与激活张量分布特征（前置先验）</h3>
+          <span class="entry-badge">Zipf 长尾 · Channel Outliers · Attention Sink</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          f(r) &\propto \frac{1}{r^{\alpha_{\text{zipf}}}}, \qquad \alpha_{\text{zipf}} \approx 1.0 \qquad \text{（词元频率服从 Zipf 幂律重尾分布）} \\
+          W_{ij} &\sim \mathcal{N}\!\left(0,\; \sigma_W^2\right), \qquad \sigma_W \sim \mathcal{O}\!\left(\frac{1}{\sqrt{d_{\text{model}}}}\right) \qquad \text{（权重近似零均值对称高斯分布）} \\
+          \kappa_k &= \frac{\mathbb{E}[(X_k - \mu_k)^4]}{\left(\mathbb{E}[(X_k - \mu_k)^2]\right)^2} \gg 3, \qquad \max_{k \in \mathcal{O}} |X_k| \approx (20\text{–}100)\times \operatorname{median}(|\mathbf{X}|) \qquad \text{（激活通道极端离群值）} \\
+          H(\mathbf{p}_t) &= -\sum_{j=1}^{t} P_{t,j}\log P_{t,j} \ll \ln t \qquad \text{（注意力权重高度稀疏，集中于首词元 Sink 与局部窗口）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$r$：词元按出现频次从高到低排序的位次（$r \in \{1, \dots, V\}$）。</li>
+            <li>$f(r)$：排第 $r$ 位词元的语料出现频率；$\alpha_{\text{zipf}} \approx 1.0$ 为幂律指数。</li>
+            <li>$W_{ij}$：线性层权重矩阵元素；$\sigma_W$ 为权重标准差（初始化如 $\sigma_W \approx 0.02$ 或 $1/\sqrt{d_{\text{model}}}$）。</li>
+            <li>$X_k$：隐藏状态张量在第 $k$ 个特征通道上的激活值；$\mu_k$ 为其均值。</li>
+            <li>$\kappa_k$：第 $k$ 个通道的峰度（Kurtosis；标准高斯为 $3$，LLM 离群通道可达数十至数千）。</li>
+            <li>$\mathcal{O} \subset \{1, \dots, d_{\text{model}}\}$：系统性离群通道集合（仅占 $0.1\%$–$1\%$，但在全部序列位置持续出现）。</li>
+            <li>$P_{t,j}$：第 $t$ 行第 $j$ 列的注意力概率；$H(\mathbf{p}_t)$ 为该行注意力分布的信息熵。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>数据分布特征与对应工程设计根因：</strong><br/>
+          • <strong>输入词元与序列长度（重尾偏态）</strong>：词频服从 Zipf 幂律导致 Embedding 梯度极度稀疏；线上请求长度服从 Log-Normal / Pareto 重尾分布，导致静态 Batch 存在 $&gt;60\%$ Padding 浪费 → 催生 <strong>Sequence Packing、Continuous Batching 与 PagedAttention</strong>。<br/>
+          • <strong>权重 vs 激活（对称高斯 vs 通道离群值）</strong>：权重分布平滑无极端值，易做 4-bit 量化；但 $\ge 6.7\text{B}$ 模型的激活在固定 $0.1\%$–$1\%$ 通道出现 $20\times\text{–}100\times$ 离群峰，拉爆静态量化动态范围 → 催生 <strong>AWQ 通道缩放、SmoothQuant 与 FP8 细粒度块缩放</strong>。<br/>
+          • <strong>注意力与输出分布（低熵尖峰 + Attention Sink）</strong>：Softmax 注意力质量高度集中在第 1 个词元（<code>&lt;bos&gt;</code> Sink）及近邻窗口；输出词表概率高度集中在 Top-5 至 Top-50 词元，长尾词元概率 $&lt;10^{-5}$ → 催生 <strong>Top-p 核采样截断与稀疏注意力</strong>。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 195" width="820" height="195" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <rect x="12" y="10" width="252" height="175" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="138" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">① 词频 / 长度：Zipf 重尾分布</text>
+              <line x1="36" y1="146" x2="246" y2="146" stroke="#1a202c" stroke-width="1.1"/>
+              <line x1="36" y1="146" x2="36" y2="44" stroke="#1a202c" stroke-width="1.1"/>
+              <path d="M 40,48 Q 52,126 105,138 T 242,144" fill="none" stroke="#1d4e89" stroke-width="2"/>
+              <path d="M 40,48 Q 52,126 105,138 T 242,144 L 242,146 L 40,146 Z" fill="#eef4fa" opacity="0.8"/>
+              <text x="86" y="76" font-size="9.2" fill="#1d4e89" font-weight="700">高频头部词</text>
+              <text x="176" y="128" text-anchor="middle" font-size="9.2" fill="#4a5568">极长低频尾</text>
+              <text x="140" y="166" text-anchor="middle" font-size="9.2" fill="#718096">词频位次 r / 序列长度 S</text>
+
+              <rect x="284" y="10" width="252" height="175" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="410" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">② 激活张量：0.1%–1% 离群通道</text>
+              <line x1="306" y1="146" x2="518" y2="146" stroke="#1a202c" stroke-width="1.1"/>
+              <line x1="306" y1="146" x2="306" y2="44" stroke="#1a202c" stroke-width="1.1"/>
+              <rect x="316" y="132" width="12" height="14" fill="#c6d9ec"/>
+              <rect x="334" y="135" width="12" height="11" fill="#c6d9ec"/>
+              <rect x="352" y="130" width="12" height="16" fill="#c6d9ec"/>
+              <rect x="370" y="52" width="12" height="94" fill="#1d4e89"/>
+              <rect x="388" y="133" width="12" height="13" fill="#c6d9ec"/>
+              <rect x="406" y="136" width="12" height="10" fill="#c6d9ec"/>
+              <rect x="424" y="131" width="12" height="15" fill="#c6d9ec"/>
+              <rect x="442" y="64" width="12" height="82" fill="#1d4e89"/>
+              <rect x="460" y="134" width="12" height="12" fill="#c6d9ec"/>
+              <rect x="478" y="132" width="12" height="14" fill="#c6d9ec"/>
+              <rect x="496" y="135" width="12" height="11" fill="#c6d9ec"/>
+              <text x="418" y="54" font-size="9" font-weight="700" fill="#1d4e89">20×–100× 离群峰</text>
+              <text x="410" y="166" text-anchor="middle" font-size="9.2" fill="#718096">隐藏层特征通道 k ∈ [1..d_model]</text>
+
+              <rect x="556" y="10" width="252" height="175" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="682" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">③ 注意力分布：Sink + 局部稀疏</text>
+              <rect x="614" y="42" width="104" height="104" fill="#f8fafc" stroke="#1d4e89" stroke-width="1.1"/>
+              <polygon points="614,42 718,42 718,146" fill="#edf2f7"/>
+              <rect x="614" y="42" width="12" height="104" fill="#1d4e89" opacity="0.88"/>
+              <polygon points="614,42 628,42 718,132 718,146 704,146 614,56" fill="#1d4e89" opacity="0.55"/>
+              <text x="758" y="72" text-anchor="middle" font-size="9" fill="#718096">上三角=0</text>
+              <text x="585" y="96" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">BOS</text>
+              <text x="585" y="109" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">Sink</text>
+              <text x="760" y="128" text-anchor="middle" font-size="9" fill="#1d4e89">局部带</text>
+              <text x="682" y="166" text-anchor="middle" font-size="9.2" fill="#718096">下三角非零区高度稀疏 (低熵)</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 00 LLM 三类核心数据与张量分布特征（Zipf 幂律、激活离群通道、Attention Sink 稀疏性）</figcaption>
+        </figure>
+      </article>
+
+      <!-- 01 Embedding -->
+      <article class="entry" id="e01">
+        <div class="entry-head">
+          <h3 class="entry-title">01 · Token Embedding（词嵌入查表）</h3>
+          <span class="entry-badge">Input → [B, T, d]</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{h}_t^{(0)} &= \mathbf{E}[x_t] = \mathbf{e}_{x_t}^\top \mathbf{E}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$x_t \in \{0, 1, \dots, V-1\}$：位置 $t$ 的离散词元整数 ID。</li>
+            <li>$V$：词表总大小（典型 $32\text{K}$–$152\text{K}$）。</li>
+            <li>$\mathbf{e}_{x_t} \in \{0, 1\}^V$：词元 $x_t$ 对应的 One-Hot 指示向量。</li>
+            <li>$\mathbf{E} \in \mathbb{R}^{V \times d_{\text{model}}}$：可学习词嵌入查找表矩阵。</li>
+            <li>$d_{\text{model}}$：模型隐藏层特征维度。</li>
+            <li>$\mathbf{h}_t^{(0)} \in \mathbb{R}^{d_{\text{model}}}$：第 $0$ 层（输入层）位置 $t$ 的稠密嵌入向量。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>将形状为 <code>[B, T]</code> 的离散整数序列，按行索引映射为形状 <code>[B, T, d_model]</code> 的连续浮点张量；无矩阵乘运算，纯显存查表（Gather）。
+        </div>
+      </article>
+
+      <!-- 02 LayerNorm vs RMSNorm -->
+      <article class="entry" id="e02">
+        <div class="entry-head">
+          <h3 class="entry-title">02 · LayerNorm vs. RMSNorm（层归一化）</h3>
+          <span class="entry-badge">[B, T, d] → [B, T, d] · 尺度稳定</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mu &= \frac{1}{d_{\text{model}}}\sum_{k=1}^{d_{\text{model}}} x_k, \qquad \sigma^2 = \frac{1}{d_{\text{model}}}\sum_{k=1}^{d_{\text{model}}} (x_k - \mu)^2 \\
+          \operatorname{LayerNorm}(\mathbf{x}) &= \frac{\mathbf{x} - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \boldsymbol{\gamma} + \boldsymbol{\beta} \\[5pt]
+          \operatorname{RMS}(\mathbf{x}) &= \sqrt{\frac{1}{d_{\text{model}}}\sum_{k=1}^{d_{\text{model}}} x_k^2 + \epsilon} \\
+          \operatorname{RMSNorm}(\mathbf{x}) &= \frac{\mathbf{x}}{\operatorname{RMS}(\mathbf{x})} \odot \boldsymbol{\gamma}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{x} \in \mathbb{R}^{d_{\text{model}}}$：单个词元位置的输入隐藏向量。</li>
+            <li>$d_{\text{model}}$：特征通道总数。</li>
+            <li>$k$：通道索引，$k \in \{1, \dots, d_{\text{model}}\}$。</li>
+            <li>$x_k$：向量 $\mathbf{x}$ 的第 $k$ 个标量分量。</li>
+            <li>$\mu$：当前词元在 $d_{\text{model}}$ 维上的均值。</li>
+            <li>$\sigma^2$：当前词元在 $d_{\text{model}}$ 维上的方差。</li>
+            <li>$\epsilon$：防除零稳定常数（典型 $10^{-6}$ 或 $10^{-5}$）。</li>
+            <li>$\operatorname{RMS}(\mathbf{x})$：向量 $\mathbf{x}$ 的均方根标量。</li>
+            <li>$\boldsymbol{\gamma} \in \mathbb{R}^{d_{\text{model}}}$：可学习缩放增益向量（初值全 $1$）。</li>
+            <li>$\boldsymbol{\beta} \in \mathbb{R}^{d_{\text{model}}}$：LayerNorm 的可学习偏置向量（RMSNorm 移除此项）。</li>
+            <li>$\odot$：Hadamard 逐元素乘积。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>张量形状仍为 <code>[B, T, d_model]</code>。LayerNorm 输出每行均值严格为 $0$、方差为 $1$（再经 $\boldsymbol{\gamma}, \boldsymbol{\beta}$ 仿射）；RMSNorm 仅做均方根归一化，输出向量 $L_2$ 范数被稳定在 $\approx \sqrt{d_{\text{model}}}$（即每维均方值为 $1$），省去均值归约与偏置，算子提速 7%–64%。
+        </div>
+      </article>
+
+      <!-- 03 Pre-Norm vs Post-Norm -->
+      <article class="entry" id="e03">
+        <div class="entry-head">
+          <h3 class="entry-title">03 · Pre-Norm vs. Post-Norm（残差归一化拓扑与梯度对比）</h3>
+          <span class="entry-badge">深层训练稳定性核心差异</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{h}_l^{\text{Post}} &= \operatorname{Norm}\!\left(\mathbf{h}_{l-1} + \mathcal{F}_l(\mathbf{h}_{l-1})\right) \qquad \text{（Post-Norm：先残差相加，再归一化）} \\
+          \frac{\partial \mathbf{h}_L^{\text{Post}}}{\partial \mathbf{h}_0} &= \prod_{l=1}^{L} \mathbf{J}_{\text{Norm}}^{(l)} \left(\mathbf{I} + \frac{\partial \mathcal{F}_l}{\partial \mathbf{h}_{l-1}}\right) \qquad \text{（反向梯度每层被 Jacobian 矩阵连乘缩放）} \\[6pt]
+          \mathbf{h}_l^{\text{Pre}} &= \mathbf{h}_{l-1} + \mathcal{F}_l\!\left(\operatorname{Norm}(\mathbf{h}_{l-1})\right) \qquad \text{（Pre-Norm：先归一化进子层，主干直通）} \\
+          \mathbf{h}_L^{\text{Pre}} &= \mathbf{h}_0 + \sum_{l=1}^{L} \mathcal{F}_l\!\left(\operatorname{Norm}(\mathbf{h}_{l-1})\right) \\
+          \frac{\partial \mathbf{h}_L^{\text{Pre}}}{\partial \mathbf{h}_0} &= \mathbf{I} + \sum_{l=1}^{L} \frac{\partial \mathcal{F}_l(\operatorname{Norm}(\mathbf{h}_{l-1}))}{\partial \mathbf{h}_0} \qquad \text{（存在无衰减恒等通路 }\mathbf{I}\text{）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$l$：当前层索引，$l \in \{1, \dots, L\}$；$L$ 为总层数。</li>
+            <li>$\mathbf{h}_{l-1} \in \mathbb{R}^{d_{\text{model}}}$：进入第 $l$ 层的残差主干向量。</li>
+            <li>$\mathbf{h}_l^{\text{Post}}$：Post-Norm 拓扑下第 $l$ 层输出向量。</li>
+            <li>$\mathbf{h}_l^{\text{Pre}}$：Pre-Norm 拓扑下第 $l$ 层输出向量。</li>
+            <li>$\mathcal{F}_l(\cdot)$：第 $l$ 层的子层变换（Self-Attention 或 SwiGLU FFN）。</li>
+            <li>$\operatorname{Norm}(\cdot)$：归一化算子（LayerNorm 或 RMSNorm）。</li>
+            <li>$\mathbf{J}_{\text{Norm}}^{(l)}$：第 $l$ 层归一化算子的雅可比矩阵（方差每增倍，其谱范数缩放约 $1/\sqrt{2}$）。</li>
+            <li>$\mathbf{I} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{model}}}$：单位矩阵（恒等梯度通路）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>两者区别与计算后结果对比：</strong><br/>
+          • <strong>Post-Norm（原始 Transformer / BERT）</strong>：每层输出方差被强行压回 $\mathcal{O}(1)$，各层特征尺度一致、表达潜力略高；但反向梯度受 $\prod \mathbf{J}_{\text{Norm}}^{(l)}$ 连乘影响，靠近输出层梯度大、靠近输入层梯度衰减，深层 ($L \ge 24$) 不加极长 Warmup 必发散。<br/>
+          • <strong>Pre-Norm（Llama / Qwen / DeepSeek 主流）</strong>：残差主干不受 Norm 阻断，恒等梯度 $\mathbf{I}$ 直达底层，百层网络也极易收敛；但计算后残差主干方差随层数线性累积（$\operatorname{Var}(\mathbf{h}_l) \approx \mathcal{O}(l)$），导致深层子层相对贡献变小，且<strong>第 $L$ 层输出送入 LM Head 前必须补加一层 Final RMSNorm</strong> 把幅值拉回 $\mathcal{O}(1)$。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 180" width="820" height="180" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="apn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <!-- 左：Post-Norm -->
+              <rect x="14" y="8" width="386" height="164" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="207" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4a5568">Post-Norm：Norm 在残差主干上</text>
+              <rect x="30" y="76" width="56" height="28" fill="#fff" stroke="#718096" stroke-width="1.1" rx="3"/>
+              <text x="58" y="94" text-anchor="middle" font-size="10" fill="#1a202c">h_{l-1}</text>
+              <line x1="86" y1="90" x2="122" y2="90" stroke="#4a5568" stroke-width="1.2" marker-end="url(#apn)"/>
+              <rect x="130" y="74" width="80" height="32" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="170" y="94" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">Sublayer F_l</text>
+              <line x1="210" y1="90" x2="238" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <circle cx="252" cy="90" r="11" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="252" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">+</text>
+              <!-- 残差线 -->
+              <polyline points="104,90 104,46 252,46 252,79" fill="none" stroke="#718096" stroke-width="1.1" stroke-dasharray="4,2"/>
+              <line x1="263" y1="90" x2="288" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <rect x="296" y="74" width="60" height="32" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="326" y="94" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Norm</text>
+              <line x1="356" y1="90" x2="386" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <text x="207" y="142" text-anchor="middle" font-size="9.5" fill="#4a5568">输出方差固定 O(1)，但梯度穿过 Norm 易衰减/发散</text>
+
+              <!-- 右：Pre-Norm -->
+              <rect x="418" y="8" width="388" height="164" fill="#fbfcfd" stroke="#1d4e89" stroke-width="1.3" rx="4"/>
+              <text x="612" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4e89">Pre-Norm：Norm 在分支内，主干恒等直通</text>
+              <rect x="434" y="76" width="54" height="28" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="3"/>
+              <text x="461" y="94" text-anchor="middle" font-size="10" fill="#1a202c">h_{l-1}</text>
+              <line x1="488" y1="90" x2="520" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <rect x="528" y="74" width="58" height="32" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="557" y="94" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Norm</text>
+              <line x1="586" y1="90" x2="612" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <rect x="620" y="74" width="80" height="32" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="660" y="94" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">Sublayer F_l</text>
+              <line x1="700" y1="90" x2="726" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <circle cx="740" cy="90" r="11" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="740" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">+</text>
+              <!-- 直通恒等残差线 -->
+              <polyline points="504,90 504,46 740,46 740,79" fill="none" stroke="#1d4e89" stroke-width="1.8"/>
+              <text x="622" y="40" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">恒等梯度直通通路 I</text>
+              <line x1="751" y1="90" x2="790" y2="90" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#apn)"/>
+              <text x="612" y="142" text-anchor="middle" font-size="9.5" fill="#1d4e89">深层稳定收敛；主干方差随层数累积 O(L)，末尾需 Final Norm</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 03 Post-Norm 与 Pre-Norm 残差拓扑与梯度主干对比</figcaption>
+        </figure>
+      </article>
+
+      <!-- 04 QKV 投影 -->
+      <article class="entry" id="e04">
+        <div class="entry-head">
+          <h3 class="entry-title">04 · Q / K / V 线性投影（MHA 与 GQA）</h3>
+          <span class="entry-badge">[T, d] → [n_h, T, d_h] / [n_kv, T, d_h]</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{Q}_i &= \mathbf{X}\mathbf{W}_i^Q, \qquad i \in \{1, \dots, n_h\} \\
+          \mathbf{K}_g &= \mathbf{X}\mathbf{W}_g^K, \qquad g = \left\lceil \frac{i \cdot n_{kv}}{n_h} \right\rceil \in \{1, \dots, n_{kv}\} \\
+          \mathbf{V}_g &= \mathbf{X}\mathbf{W}_g^V
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X} \in \mathbb{R}^{T \times d_{\text{model}}}$：经 Pre-Norm 后的输入特征矩阵。</li>
+            <li>$T$：当前序列长度。</li>
+            <li>$d_{\text{model}}$：模型隐藏层维度。</li>
+            <li>$n_h$：查询头总数。</li>
+            <li>$n_{kv}$：键值头组数（MHA 时 $n_{kv}=n_h$；GQA 时 $n_{kv} \mid n_h$ 如 8:1；MQA 时 $n_{kv}=1$）。</li>
+            <li>$d_h$：单头维度（通常 $d_h = d_{\text{model}} / n_h = 128$）。</li>
+            <li>$i$：查询头索引；$g$ 为对应的共享键值组索引。</li>
+            <li>$\mathbf{W}_i^Q \in \mathbb{R}^{d_{\text{model}} \times d_h}$：第 $i$ 个查询头投影矩阵。</li>
+            <li>$\mathbf{W}_g^K, \mathbf{W}_g^V \in \mathbb{R}^{d_{\text{model}} \times d_h}$：第 $g$ 组键、值投影矩阵。</li>
+            <li>$\mathbf{Q}_i, \mathbf{K}_g, \mathbf{V}_g \in \mathbb{R}^{T \times d_h}$：投影得到的单头查询、键、值矩阵。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>将同一输入 $\mathbf{X}$ 映射为查询张量 <code>[B, n_h, T, d_h]</code> 与键值张量 <code>[B, n_kv, T, d_h]</code>；推理时 $\mathbf{K}_g, \mathbf{V}_g$ 立即追加写入 KV Cache，GQA（8:1）使 KV 显存直接缩减至 MHA 的 $12.5\%$。
+        </div>
+      </article>
+
+      <!-- 05 RoPE -->
+      <article class="entry" id="e05">
+        <div class="entry-head">
+          <h3 class="entry-title">05 · RoPE 旋转位置编码（及 NTK / YaRN 长度外推）</h3>
+          <span class="entry-badge">作用于 Q, K · 注入相对位置</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \theta_j &= b_{\text{base}}^{-2(j-1)/d_h} \\
+          \left(\mathbf{R}_{\Theta, m}^{d_h}\mathbf{q}\right)^\top \left(\mathbf{R}_{\Theta, n}^{d_h}\mathbf{k}\right) &= \mathbf{q}^\top \left(\mathbf{R}_{\Theta, m}^{d_h}\right)^\top \mathbf{R}_{\Theta, n}^{d_h} \mathbf{k} \\
+          &= \mathbf{q}^\top \mathbf{R}_{\Theta, -m}^{d_h} \mathbf{R}_{\Theta, n}^{d_h} \mathbf{k} \qquad \text{（正交性 }\mathbf{R}^\top = \mathbf{R}^{-1}\text{）} \\
+          &= \mathbf{q}^\top \mathbf{R}_{\Theta, n-m}^{d_h} \mathbf{k} \qquad \text{（旋转群角度可加性）} \\[4pt]
+          s &= \frac{L}{L_0} \\
+          b'_{\text{NTK}} &= b_{\text{base}} \cdot s^{\frac{d_h}{d_h - 2}} \\
+          \sqrt{t_{\text{YaRN}}} &= 0.1 \ln(s) + 1
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$d_h$：单注意力头维度（偶数）。</li>
+            <li>$j$：二维旋转子空间索引，$j \in \{1, \dots, d_h/2\}$。</li>
+            <li>$b_{\text{base}}$：旋转基频（原始 $10^4$，长上下文扩至 $5\times 10^5$–$10^6$）。</li>
+            <li>$\theta_j$：第 $j$ 个二维子空间的角频率。</li>
+            <li>$m$：查询词元绝对位置；$n$ 为键词元绝对位置。</li>
+            <li>$\mathbf{q} \in \mathbb{R}^{d_h}$：单头查询向量；$\mathbf{k} \in \mathbb{R}^{d_h}$ 为单头键向量。</li>
+            <li>$\mathbf{R}_{\Theta, m}^{d_h} \in \mathbb{R}^{d_h \times d_h}$：位置 $m$ 的块对角正交旋转矩阵。</li>
+            <li>$L_0$：预训练窗口长度；$L$ 为目标推理窗口长度；$s = L/L_0$ 为扩展因子。</li>
+            <li>$b'_{\text{NTK}}$：NTK 缩放后等效基频；$\sqrt{t_{\text{YaRN}}}$ 为 YaRN 注意力温度系数。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>$\mathbf{Q}, \mathbf{K}$ 形状与模长（$\|\mathbf{R}_m\mathbf{q}\|_2 = \|\mathbf{q}\|_2$）保持完全不变，仅将相邻两维按位置角度旋转；随后计算点积时，注意力分数自动只依赖相对距离 $n - m$（不作用于 $\mathbf{V}$）。
+        </div>
+      </article>
+
+      <!-- 06 Scaled Dot-Product Attention -->
+      <article class="entry" id="e06">
+        <div class="entry-head">
+          <h3 class="entry-title">06 · 因果缩放点积注意力与多头合并（Attention + W^O）</h3>
+          <span class="entry-badge">序列间信息交互 · O(T²d)</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{S}_i &= \frac{\mathbf{Q}_i \mathbf{K}_i^\top}{\sqrt{d_h}} + \mathbf{M} \\
+          \mathbf{P}_i &= \operatorname{softmax}(\mathbf{S}_i) \\
+          \mathbf{O}_i &= \mathbf{P}_i \mathbf{V}_i \\
+          \operatorname{MHA}(\mathbf{X}) &= \operatorname{Concat}(\mathbf{O}_1, \dots, \mathbf{O}_{n_h})\,\mathbf{W}^O
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{Q}_i \in \mathbb{R}^{T \times d_h}$：经 RoPE 后的第 $i$ 头查询矩阵。</li>
+            <li>$\mathbf{K}_i \in \mathbb{R}^{T \times d_h}$：经 RoPE 后的第 $i$ 头键矩阵。</li>
+            <li>$\mathbf{V}_i \in \mathbb{R}^{T \times d_h}$：第 $i$ 头值矩阵。</li>
+            <li>$d_h$：单头维度（除以 $\sqrt{d_h}$ 将点积方差由 $d_h$ 归一化回 $1$，防 Softmax 饱和）。</li>
+            <li>$\mathbf{M} \in \{0, -\infty\}^{T \times T}$：下三角因果掩码（$j &gt; t$ 时为 $-\infty$）。</li>
+            <li>$\mathbf{S}_i \in \mathbb{R}^{T \times T}$：掩码后注意力打分矩阵。</li>
+            <li>$\mathbf{P}_i \in [0, 1]^{T \times T}$：逐行 Softmax 后的下三角注意力概率矩阵（每行和为 $1$）。</li>
+            <li>$\mathbf{O}_i \in \mathbb{R}^{T \times d_h}$：第 $i$ 头的加权输出矩阵。</li>
+            <li>$\mathbf{W}^O \in \mathbb{R}^{(n_h d_h) \times d_{\text{model}}}$：多头拼接后的输出融合投影矩阵。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>$\mathbf{P}_i$ 是下三角随机矩阵（上三角全为 $0$，保证位置 $t$ 绝对看不到未来词元）；$\mathbf{O}_i = \mathbf{P}_i \mathbf{V}_i$ 是历史值向量的凸组合；拼接并乘 $\mathbf{W}^O$ 后回到 <code>[B, T, d_model]</code>，再与残差主干相加。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 190" width="820" height="190" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <rect x="38" y="38" width="52" height="96" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="64" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">Q_i</text>
+              <text x="64" y="150" text-anchor="middle" font-size="9.5" fill="#718096">T × d_h</text>
+              <circle cx="114" cy="86" r="10" fill="#fff" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="114" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">×</text>
+              <rect x="142" y="60" width="84" height="52" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="184" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">K_i^T</text>
+              <text x="184" y="130" text-anchor="middle" font-size="9.5" fill="#718096">d_h × T</text>
+              <line x1="226" y1="86" x2="292" y2="86" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr1)"/>
+              <text x="259" y="76" text-anchor="middle" font-size="9.5" fill="#1d4e89">÷√d_h + M</text>
+              <rect x="300" y="44" width="84" height="84" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <polygon points="300,44 384,44 384,128" fill="#dce6f1" stroke="#1d4e89" stroke-width="0.9"/>
+              <text x="358" y="72" text-anchor="middle" font-size="9.5" fill="#4a5568">-∞</text>
+              <text x="326" y="108" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">S_i</text>
+              <text x="342" y="144" text-anchor="middle" font-size="9.5" fill="#718096">T × T</text>
+              <line x1="384" y1="86" x2="452" y2="86" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr1)"/>
+              <text x="418" y="76" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">softmax</text>
+              <rect x="460" y="44" width="84" height="84" fill="#fff" stroke="#1d4e89" stroke-width="1.3"/>
+              <polygon points="460,44 544,44 544,128" fill="#f1f5f9" stroke="#cbd5e0" stroke-width="0.8"/>
+              <text x="518" y="72" text-anchor="middle" font-size="9.5" fill="#718096">0</text>
+              <text x="488" y="108" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">P_i</text>
+              <text x="502" y="144" text-anchor="middle" font-size="9.5" fill="#718096">T × T (Σ=1)</text>
+              <circle cx="568" cy="86" r="10" fill="#fff" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="568" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">×</text>
+              <rect x="590" y="38" width="52" height="96" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="616" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">V_i</text>
+              <text x="616" y="150" text-anchor="middle" font-size="9.5" fill="#718096">T × d_h</text>
+              <line x1="642" y1="86" x2="704" y2="86" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr1)"/>
+              <rect x="712" y="38" width="52" height="96" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="738" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">O_i</text>
+              <text x="738" y="150" text-anchor="middle" font-size="9.5" fill="#1d4e89" font-weight="700">T × d_h</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 06 因果缩放点积注意力矩阵计算流</figcaption>
+        </figure>
+      </article>
+
+      <!-- 07 SwiGLU FFN -->
+      <article class="entry" id="e07">
+        <div class="entry-head">
+          <h3 class="entry-title">07 · SwiGLU 前馈网络（逐词元非线性变换）</h3>
+          <span class="entry-badge">通道间特征变换 · d_ff ≈ 8/3 d</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \operatorname{SiLU}(z) &= z \cdot \sigma(z) = \frac{z}{1 + e^{-z}} \\
+          \operatorname{FFN}_{\text{SwiGLU}}(\mathbf{x}) &= \left(\operatorname{SiLU}(\mathbf{x}\mathbf{W}_{\text{gate}}) \odot (\mathbf{x}\mathbf{W}_{\text{up}})\right)\mathbf{W}_{\text{down}} \\
+          3 \cdot d_{\text{model}} d_{\text{ff}} &= 2 \cdot d_{\text{model}} (4 d_{\text{model}}) \implies d_{\text{ff}} = \frac{8}{3} d_{\text{model}}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$z$：标量输入；$\sigma(z) = (1+e^{-z})^{-1}$ 为 Sigmoid 函数。</li>
+            <li>$\mathbf{x} \in \mathbb{R}^{d_{\text{model}}}$：经第 2 个 Pre-Norm 后的单词元向量。</li>
+            <li>$d_{\text{model}}$：隐藏层维度；$d_{\text{ff}}$ 为升维后的中间维度（对齐至 128/256 倍数）。</li>
+            <li>$\mathbf{W}_{\text{gate}} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{ff}}}$：门控投影矩阵。</li>
+            <li>$\mathbf{W}_{\text{up}} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{ff}}}$：升维投影矩阵。</li>
+            <li>$\mathbf{W}_{\text{down}} \in \mathbb{R}^{d_{\text{ff}} \times d_{\text{model}}}$：降维输出矩阵。</li>
+            <li>$\odot$：Hadamard 逐元素乘积。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与分布：</strong>词元间完全独立并行，中间层（$d_{\text{ff}}$）呈<strong>高稀疏非对称分布</strong>（多数通道趋近 $0$，负半轴存在轻微负下冲 $\min \operatorname{SiLU}(z) \approx -0.278$），降维后回到 <code>[B, T, d_model]</code>（占稠密模型约 $2/3$ 参数量与 FLOPs）。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 185" width="820" height="185" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <rect x="32" y="78" width="66" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="65" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">x (1×d)</text>
+              <polyline points="98,90 124,90 124,48 152,48" fill="none" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <polyline points="98,90 124,90 124,136 152,136" fill="none" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <rect x="160" y="24" width="96" height="48" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="208" y="46" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a202c">W_gate</text>
+              <text x="208" y="62" text-anchor="middle" font-size="9" fill="#718096">d × d_ff</text>
+              <line x1="256" y1="48" x2="294" y2="48" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <rect x="302" y="33" width="56" height="30" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="330" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">SiLU</text>
+              <line x1="358" y1="48" x2="394" y2="48" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <rect x="402" y="36" width="106" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="455" y="52" text-anchor="middle" font-size="9.5" fill="#1d4e89">1 × d_ff (门控)</text>
+              <rect x="160" y="112" width="96" height="48" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="208" y="134" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a202c">W_up</text>
+              <text x="208" y="150" text-anchor="middle" font-size="9" fill="#718096">d × d_ff</text>
+              <line x1="256" y1="136" x2="394" y2="136" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <rect x="402" y="124" width="106" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="455" y="140" text-anchor="middle" font-size="9.5" fill="#1d4e89">1 × d_ff (升维)</text>
+              <polyline points="508,48 544,48 544,78" fill="none" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <polyline points="508,136 544,136 544,106" fill="none" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <circle cx="544" cy="92" r="12" fill="#fff" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="544" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">⊙</text>
+              <line x1="556" y1="92" x2="590" y2="92" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <rect x="598" y="46" width="52" height="92" fill="#fff" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="624" y="88" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1a202c">W_down</text>
+              <text x="624" y="104" text-anchor="middle" font-size="9" fill="#718096">d_ff × d</text>
+              <line x1="650" y1="92" x2="700" y2="92" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#arr2)"/>
+              <rect x="708" y="80" width="70" height="24" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="743" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">y (1×d)</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 07 SwiGLU 双分支门控矩阵计算流</figcaption>
+        </figure>
+      </article>
+
+      <!-- 08 LM Head & Softmax -->
+      <article class="entry" id="e08">
+        <div class="entry-head">
+          <h3 class="entry-title">08 · Final Norm + LM Head + Softmax（词表概率映射）</h3>
+          <span class="entry-badge">[B, T, d] → [B, T, V]</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \tilde{\mathbf{h}}_t^{(L)} &= \operatorname{RMSNorm}\!\left(\mathbf{h}_t^{(L)}\right) \qquad \text{（Pre-Norm 架构必须的末端归一化）} \\
+          \mathbf{z}_t &= \mathbf{W}_{\text{lm}}\,\tilde{\mathbf{h}}_t^{(L)} \in \mathbb{R}^{V} \\
+          P_\theta(x_{t+1} = v \mid \mathbf{x}_{\le t}) &= \frac{\exp(z_{t, v} / \tau)}{\sum_{u \in \mathcal{V}} \exp(z_{t, u} / \tau)}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{h}_t^{(L)} \in \mathbb{R}^{d_{\text{model}}}$：第 $L$ 层解码器输出的残差主干向量。</li>
+            <li>$\tilde{\mathbf{h}}_t^{(L)} \in \mathbb{R}^{d_{\text{model}}}$：经 Final RMSNorm 稳定尺度后的最终特征向量。</li>
+            <li>$\mathbf{W}_{\text{lm}} \in \mathbb{R}^{V \times d_{\text{model}}}$：语言模型输出头权重矩阵（小模型常与 $\mathbf{E}$ 权重共享）。</li>
+            <li>$\mathbf{z}_t \in \mathbb{R}^{V}$：位置 $t$ 对应的未归一化词表打分（Logits）。</li>
+            <li>$z_{t, v}$：Logits 向量中对应词元 $v$ 的标量分量。</li>
+            <li>$\tau &gt; 0$：温度系数（训练时固定 $\tau = 1$；推理时 $\tau \to 0$ 趋近贪心，$\tau &gt; 1$ 分布变平坦）。</li>
+            <li>$\mathcal{V}$：词表集合；$u \in \mathcal{V}$ 为归一化遍历索引。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与分布：</strong>输出词表概率分布 <code>[B, T, V]</code>（每行和为 $1$），呈<strong>极度尖峰长尾分布</strong>（高置信步前 5–50 个词元占据 $&gt;95\%$ 概率质量，长尾噪声词元 $&lt;10^{-5}$，故推理需 Top-$p$ 截断）；大词表下训练用 Chunked Cross-Entropy 避免实例化完整 FP32 Logits。
+        </div>
+      </article>
+
+            <!-- ================= PART II: 损失函数与反向传播 ================= -->
+      <h2 id="part-loss">II. 损失函数与反向传播更新（Loss → Backward → AdamW）</h2>
+
+      <!-- 09 损失函数谱系：CLM / SFT Mask / Z-Loss -->
+      <article class="entry" id="e09">
+        <div class="entry-head">
+          <h3 class="entry-title">09 · CLM 交叉熵损失、SFT 掩码与 Z-Loss</h3>
+          <span class="entry-badge">[B, T, V] → Scalar Loss</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathcal{L}_{\text{CLM}}(\theta) &= -\frac{1}{T}\sum_{t=1}^{T} \log P_\theta(x_t \mid \mathbf{x}_{&lt;t}) = -\frac{1}{T}\sum_{t=1}^{T} \left[ z_{t-1, x_t} - \log Z_{t-1} \right] \\
+          \mathcal{L}_{\text{SFT}}(\theta) &= -\frac{1}{\sum_{t=1}^{T} m_t} \sum_{t=1}^{T} m_t \log P_\theta(x_t \mid \mathbf{x}_{&lt;t}) \qquad \text{（仅对响应区计算，Prompt 置 } m_t = 0\text{）} \\
+          \mathcal{L}_{z}(\theta) &= \frac{\lambda_z}{T}\sum_{t=1}^{T} \left(\log Z_t\right)^2, \qquad Z_t = \sum_{u \in \mathcal{V}} \exp(z_{t, u}) \qquad \text{（Z-Loss 抑制 Logits 漂移）} \\
+          \mathcal{L}_{\text{total}}(\theta) &= \mathcal{L}_{\text{CLM}}(\theta) + \mathcal{L}_{z}(\theta), \qquad \operatorname{PPL}(\mathbf{x}) = \exp\!\left(\mathcal{L}_{\text{CLM}}(\theta)\right)
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$T$：当前输入序列总词元数。</li>
+            <li>$t$：词元位置索引，$t \in \{1, \dots, T\}$。</li>
+            <li>$x_t$：位置 $t$ 的真实目标词元 ID。</li>
+            <li>$z_{t-1, x_t}$：位置 $t-1$ 预测下一词元为 $x_t$ 的未归一化 Logit 值。</li>
+            <li>$Z_t$：位置 $t$ 的 Softmax 配分函数 $\sum_{u \in \mathcal{V}} \exp(z_{t, u})$。</li>
+            <li>$m_t \in \{0, 1\}$：SFT 损失掩码（Prompt 词元为 $0$ / PyTorch 中标签设 $-100$，Response 词元为 $1$）。</li>
+            <li>$\lambda_z$：Z-Loss 惩罚权重（典型取值 $10^{-4}$，PaLM / Gemma / Qwen 预训练标配）。</li>
+            <li>$\mathcal{L}_{\text{total}}(\theta)$：参与反向传播的总标量损失。</li>
+            <li>$\operatorname{PPL}(\mathbf{x})$：困惑度，物理含义为每步预测的等效分支因子。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>输出单个标量 Loss（随机初始化时 $\approx \ln V \approx 10.4\text{–}11.9$，充分预训练后自然语言收敛至 $1.7\text{–}2.2$）；Z-Loss 强制 $\log Z_t \approx 0$，防止 BF16/FP8 训练后期 Logits 整体漂移引发 Softmax 溢出与 Loss Spike。
+        </div>
+      </article>
+
+      <!-- 10 Softmax + Cross-Entropy 联合反向梯度 -->
+      <article class="entry" id="e10-bwd-ce">
+        <div class="entry-head">
+          <h3 class="entry-title">10 · Softmax + Cross-Entropy 联合反向梯度</h3>
+          <span class="entry-badge">Backward Step 1 · ∂L/∂z = p - y</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \ell_t &= -\log p_{t, x^*} = -z_{t, x^*} + \log \sum_{u \in \mathcal{V}} \exp(z_{t, u}) \\
+          \frac{\partial \ell_t}{\partial z_{t, v}} &= -\mathbb{I}(v = x^*) + \frac{\exp(z_{t, v})}{\sum_{u \in \mathcal{V}} \exp(z_{t, u})} \\
+          &= p_{t, v} - y_{t, v} \\
+          \frac{\partial \mathcal{L}_{\text{CLM}}}{\partial \mathbf{z}_t} &= \frac{1}{T}\left(\mathbf{p}_t - \mathbf{y}_t\right) \in \mathbb{R}^{V}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\ell_t$：单个时间步 $t$ 的交叉熵损失标量。</li>
+            <li>$x^*$：位置 $t$ 预测的真实下一词元目标索引（即 $x_{t+1}$）。</li>
+            <li>$v$：词表求导索引，$v \in \mathcal{V}$。</li>
+            <li>$\mathbb{I}(v = x^*)$：指示函数，当 $v = x^*$ 时为 $1$，否则为 $0$。</li>
+            <li>$p_{t, v}$：模型预测词元 $v$ 的 Softmax 概率；$\mathbf{p}_t \in [0, 1]^V$ 为预测概率向量。</li>
+            <li>$y_{t, v}$：真实目标的 One-Hot 分量；$\mathbf{y}_t \in \{0, 1\}^V$ 为 One-Hot 向量。</li>
+            <li>$\mathbf{z}_t \in \mathbb{R}^V$：LM Head 输出的 Logits 向量。</li>
+            <li>$T$：参与求平均的有效词元总数。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>输出梯度张量形状 <code>[B, T, V]</code>。真实目标类梯度为 $(p_{t,x^*} - 1)/T \le 0$（拉高该类 Logit），所有错误类梯度为 $p_{t,v}/T \ge 0$（压低错误类 Logit），且每行梯度之和严格为 $0$；因分母项与对数导数相消，即使预测极错也不会出现梯度消失。
+        </div>
+      </article>
+
+      <!-- 11 线性层矩阵反向传播 -->
+      <article class="entry" id="e11-bwd-lin">
+        <div class="entry-head">
+          <h3 class="entry-title">11 · 线性层矩阵反向传播（证明 6ND = 2ND + 4ND）</h3>
+          <span class="entry-badge">Backward Step 2 · 两次矩阵乘</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{Y} &= \mathbf{X}\mathbf{W}^\top \qquad \text{（前向：} 2 T d_{\text{in}} d_{\text{out}} \text{ FLOPs）} \\[4pt]
+          \mathbf{G}_X &= \frac{\partial \mathcal{L}}{\partial \mathbf{X}} = \mathbf{G}_Y \mathbf{W} \qquad \text{（对激活求导传给前一层：} 2 T d_{\text{in}} d_{\text{out}} \text{ FLOPs）} \\
+          \mathbf{G}_W &= \frac{\partial \mathcal{L}}{\partial \mathbf{W}} = \mathbf{G}_Y^\top \mathbf{X} \qquad \text{（对权重求导用于更新：} 2 T d_{\text{in}} d_{\text{out}} \text{ FLOPs）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X} \in \mathbb{R}^{T \times d_{\text{in}}}$：线性层前向输入激活矩阵（反向求 $\mathbf{G}_W$ 时必须驻留显存或重算）。</li>
+            <li>$\mathbf{W} \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$：线性层权重矩阵。</li>
+            <li>$\mathbf{Y} \in \mathbb{R}^{T \times d_{\text{out}}}$：线性层前向输出矩阵。</li>
+            <li>$\mathbf{G}_Y = \frac{\partial \mathcal{L}}{\partial \mathbf{Y}} \in \mathbb{R}^{T \times d_{\text{out}}}$：从后一层回传的上游梯度矩阵。</li>
+            <li>$\mathbf{G}_X \in \mathbb{R}^{T \times d_{\text{in}}}$：对输入激活的梯度矩阵（继续向更浅层反传）。</li>
+            <li>$\mathbf{G}_W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$：对本层权重的梯度矩阵（送入 AllReduce 与 AdamW 更新）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>每个线性层反向传播必须执行 2 次与前向同规模的 GEMM（$\mathbf{G}_X$ 与 $\mathbf{G}_W$），因此单步训练总计算量为前向 $2ND$ + 反向 $4ND$ = $6ND$；同时 $\mathbf{G}_W$ 强依赖前向保存的激活 $\mathbf{X}$，这是训练激活显存随序列长度 $T$ 线性膨胀的根本原因。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 190" width="820" height="190" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="abwd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <rect x="14" y="10" width="386" height="170" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="207" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4e89">① 激活梯度反传：G_X = G_Y · W (2 T d_in d_out)</text>
+              <rect x="34" y="54" width="54" height="82" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="61" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">G_Y</text>
+              <text x="61" y="152" text-anchor="middle" font-size="9" fill="#718096">T × d_out</text>
+              <circle cx="110" cy="95" r="9" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="110" y="99" text-anchor="middle" font-size="11" fill="#1d4e89">×</text>
+              <rect x="132" y="64" width="76" height="62" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="170" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a202c">W</text>
+              <text x="170" y="142" text-anchor="middle" font-size="9" fill="#718096">d_out × d_in</text>
+              <line x1="208" y1="95" x2="274" y2="95" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#abwd)"/>
+              <text x="241" y="86" text-anchor="middle" font-size="9" fill="#1d4e89">传前一层</text>
+              <rect x="284" y="54" width="66" height="82" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="317" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">G_X</text>
+              <text x="317" y="152" text-anchor="middle" font-size="9" fill="#1d4e89" font-weight="700">T × d_in</text>
+
+              <rect x="418" y="10" width="388" height="170" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="612" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4e89">② 权重梯度计算：G_W = G_Y^T · X (2 T d_in d_out)</text>
+              <rect x="436" y="68" width="80" height="54" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="476" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">G_Y^T</text>
+              <text x="476" y="138" text-anchor="middle" font-size="9" fill="#718096">d_out × T</text>
+              <circle cx="536" cy="95" r="9" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="536" y="99" text-anchor="middle" font-size="11" fill="#1d4e89">×</text>
+              <rect x="556" y="54" width="62" height="82" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="587" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a202c">X (缓存)</text>
+              <text x="587" y="152" text-anchor="middle" font-size="9" fill="#718096">T × d_in</text>
+              <line x1="618" y1="95" x2="684" y2="95" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#abwd)"/>
+              <text x="651" y="86" text-anchor="middle" font-size="9" fill="#1d4e89">送优化器</text>
+              <rect x="694" y="64" width="76" height="62" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="732" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">G_W</text>
+              <text x="732" y="142" text-anchor="middle" font-size="9" fill="#1d4e89" font-weight="700">d_out × d_in</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 11 线性层反向传播双 GEMM 矩阵维度与计算流（前向 2ND + 反向 4ND = 6ND）</figcaption>
+        </figure>
+      </article>
+
+      <!-- 12 Attention 反向传播与激活重计算 -->
+      <article class="entry" id="e12-bwd-attn">
+        <div class="entry-head">
+          <h3 class="entry-title">12 · Self-Attention 反向传播与激活重计算（Gradient Checkpointing）</h3>
+          <span class="entry-badge">Backward Step 3 · 显存 O(L) → O(√L)</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          d\mathbf{V} &= \mathbf{P}^\top d\mathbf{O} \\
+          d\mathbf{P} &= d\mathbf{O}\,\mathbf{V}^\top \\
+          D_t &= \sum_{j=1}^{T} dP_{t,j} P_{t,j} = \operatorname{rowsum}(d\mathbf{O} \odot \mathbf{O})_t \qquad \text{（Softmax Jacobian 归约项）} \\
+          dS_{t,j} &= P_{t,j}\left(dP_{t,j} - D_t\right) \qquad \text{（逐行 Softmax 反向梯度）} \\
+          d\mathbf{Q} &= \frac{1}{\sqrt{d_h}}\,d\mathbf{S}\,\mathbf{K}, \qquad d\mathbf{K} = \frac{1}{\sqrt{d_h}}\,d\mathbf{S}^\top \mathbf{Q}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$d\mathbf{O} \in \mathbb{R}^{T \times d_h}$：从输出投影回传至当前注意力头的梯度矩阵。</li>
+            <li>$\mathbf{O} \in \mathbb{R}^{T \times d_h}$：前向注意力输出矩阵。</li>
+            <li>$\mathbf{P} \in \mathbb{R}^{T \times T}$：前向 Softmax 概率矩阵（FlashAttention 反向时不存 $\mathbf{P}$，而是利用保存的 $\log\ell_i + m_i$ 片上实时重算）。</li>
+            <li>$d\mathbf{V} \in \mathbb{R}^{T \times d_h}$：对值矩阵 $\mathbf{V}$ 的梯度。</li>
+            <li>$d\mathbf{P} \in \mathbb{R}^{T \times T}$：对注意力概率矩阵的梯度。</li>
+            <li>$D_t$：第 $t$ 行的点积标量，用于化简 Softmax 雅可比矩阵乘法。</li>
+            <li>$d\mathbf{S} \in \mathbb{R}^{T \times T}$：对缩放点积打分矩阵的梯度。</li>
+            <li>$d\mathbf{Q}, d\mathbf{K} \in \mathbb{R}^{T \times d_h}$：对查询矩阵 $\mathbf{Q}$ 与键矩阵 $\mathbf{K}$ 的梯度（随后再经 RoPE 逆旋转 $\mathbf{R}_{\Theta, -m}^{d_h}$ 反传）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>得到与前向同形的 $d\mathbf{Q}, d\mathbf{K}, d\mathbf{V}$ 继续向投影层反传。开启<strong>激活重计算（Gradient Checkpointing）</strong>后，前向仅保留每层边界输入，反向时重算层内激活，显存从 $\mathcal{O}(L)$ 骤降至 $\mathcal{O}(\sqrt{L})$，代价是总计算量由 $6ND$ 增至 $8ND$（多一次前向 $2ND$）。
+        </div>
+      </article>
+
+      <!-- 13 梯度裁剪与 AdamW 参数更新 -->
+      <article class="entry" id="e13-adamw">
+        <div class="entry-head">
+          <h3 class="entry-title">13 · 全局梯度裁剪、AdamW 解耦权重衰减与余弦退火</h3>
+          <span class="entry-badge">Optimizer Step · Weight Update</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{g}_t &\leftarrow \mathbf{g}_t \cdot \min\!\left(1,\; \frac{c_{\max}}{\|\mathbf{g}_t\|_2 + \epsilon}\right) \qquad \text{（Global Grad Norm Clipping，典型 } c_{\max}=1.0\text{）} \\[4pt]
+          \mathbf{m}_t &= \beta_1 \mathbf{m}_{t-1} + (1 - \beta_1)\mathbf{g}_t, \qquad \hat{\mathbf{m}}_t = \frac{\mathbf{m}_t}{1 - \beta_1^t} \\
+          \mathbf{v}_t &= \beta_2 \mathbf{v}_{t-1} + (1 - \beta_2)\mathbf{g}_t \odot \mathbf{g}_t, \qquad \hat{\mathbf{v}}_t = \frac{\mathbf{v}_t}{1 - \beta_2^t} \\
+          \boldsymbol{\theta}_t &= \left(1 - \eta_t \lambda_{\text{wd}}\right)\boldsymbol{\theta}_{t-1} - \eta_t \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon} \qquad \text{（解耦权重衰减 Decoupled Weight Decay）} \\[4pt]
+          \eta_t &= \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min})\left(1 + \cos\!\left(\pi \frac{t - T_w}{T_{\text{total}} - T_w}\right)\right) \qquad (t &gt; T_w)
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{g}_t$：第 $t$ 步全部参数拼接后的全局梯度向量；$\|\mathbf{g}_t\|_2$ 为其全局 $L_2$ 范数。</li>
+            <li>$c_{\max}$：梯度裁剪阈值（LLM 预训练几乎统一取 $1.0$）。</li>
+            <li>$\mathbf{m}_t, \mathbf{v}_t$：FP32 存储的一阶动量与二阶未中心化方差估计；$\hat{\mathbf{m}}_t, \hat{\mathbf{v}}_t$ 为偏差修正值。</li>
+            <li>$\beta_1, \beta_2$：指数移动平均衰减率（LLM 典型取 $\beta_1 = 0.9, \; \beta_2 = 0.95$，低于视觉任务的 $0.999$ 以更快适应梯度突变）。</li>
+            <li>$\boldsymbol{\theta}_t$：第 $t$ 步更新后的 FP32 主权重参数（随后转为 BF16 参与下一步前向）。</li>
+            <li>$\lambda_{\text{wd}}$：解耦权重衰减系数（典型 $0.1$；注意不对 1D Norm 增益 $\boldsymbol{\gamma}$ 与偏置施加衰减）。</li>
+            <li>$\eta_t$：第 $t$ 步学习率；$T_w$ 为线性 Warmup 步数；$T_{\text{total}}$ 为总步数；$\eta_{\min} \approx 0.1\,\eta_{\max}$。</li>
+            <li>$\epsilon$：防除零项（典型 $10^{-8}$）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>完成单个迭代步的参数原地更新。梯度裁剪拦截异常脏数据导致的梯度爆炸；AdamW 将权重衰减与自适应步长分母 $\sqrt{\hat{\mathbf{v}}_t}$ 解耦，确保所有权重按统一比例衰减，避免 L2 正则失效。
+        </div>
+      </article>
+
+      <!-- ================= PART II ================= -->
+      <h2 id="part2">III. 高级注意力与稀疏架构（MQA / GQA / MLA / NSA / DSA / MoE）</h2>
+
+      <!-- 14 MQA & GQA -->
+      <article class="entry" id="e14-gqa">
+        <div class="entry-head">
+          <h3 class="entry-title">14 · MQA 与 GQA（多查询与分组查询注意力）</h3>
+          <span class="entry-badge">Shazeer 2019 · Ainslie 2023 · KV 省 87.5%</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          g(i) &= \left\lceil \frac{i \cdot n_{kv}}{n_h} \right\rceil, \qquad i \in \{1, \dots, n_h\}, \quad g \in \{1, \dots, n_{kv}\} \\
+          \mathbf{O}_i &= \operatorname{softmax}\!\left(\frac{\mathbf{Q}_i \mathbf{K}_{g(i)}^\top}{\sqrt{d_h}} + \mathbf{M}\right)\mathbf{V}_{g(i)} \\
+          M_{\text{KV}}^{\text{MHA}} &= 2 b B L S n_h d_h \;\xrightarrow{\;\text{GQA}\;}\; M_{\text{KV}}^{\text{GQA}} = 2 b B L S n_{kv} d_h \;\xrightarrow{\;n_{kv}=1\;}\; M_{\text{KV}}^{\text{MQA}} = 2 b B L S d_h \\
+          \text{KV 压缩比} &= \frac{n_{kv}}{n_h}, \qquad I_{\text{decode}}^{\text{GQA}} \approx \frac{n_h}{n_{kv}} \cdot I_{\text{decode}}^{\text{MHA}} \quad \text{（长序列 KV 主导区）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$n_h$：查询（Query）注意力头总数。</li>
+            <li>$n_{kv}$：键值（Key/Value）头组数（MHA：$n_{kv}=n_h$；GQA：$1 &lt; n_{kv} &lt; n_h$ 且 $n_{kv} \mid n_h$；MQA：$n_{kv}=1$）。</li>
+            <li>$i$：当前查询头索引；$g(i)$ 为其映射到的共享键值组索引。</li>
+            <li>$\mathbf{Q}_i \in \mathbb{R}^{T \times d_h}$：第 $i$ 个查询头张量。</li>
+            <li>$\mathbf{K}_{g(i)}, \mathbf{V}_{g(i)} \in \mathbb{R}^{T \times d_h}$：组内共享的键、值张量。</li>
+            <li>$d_h$：单注意力头维度；$\mathbf{M}$ 为因果掩码矩阵。</li>
+            <li>$b$：KV 存储字节数；$B$ 为批大小；$L$ 为层数；$S$ 为序列长度。</li>
+            <li>$M_{\text{KV}}$：全模型并发批次的 KV Cache 显存占用（字节）。</li>
+            <li>$I_{\text{decode}}$：Decode 阶段算术强度（FLOPs/Byte）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与区别：</strong>输出形状仍为 <code>[B, T, d_model]</code>。<strong>MQA</strong>（$n_{kv}=1$）KV 极致最小但表达力下降且张量并行（TP）下每卡需重复存完整 KV；<strong>GQA</strong>（典型 $n_h/n_{kv}=8$，如 Llama-3 70B / Qwen-2.5 72B）在精度几乎无损下将 KV 压至 $12.5\%$，且 $n_{kv}=8$ 恰好整除 8 卡 TP，消除跨卡 KV 冗余。
+        </div>
+      </article>
+
+      <!-- 15 MLA -->
+      <article class="entry" id="e10">
+        <div class="entry-head">
+          <h3 class="entry-title">15 · MLA 多头潜在注意力与离线矩阵吸收</h3>
+          <span class="entry-badge">DeepSeek-V2/V3 · KV 省 93.3%</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{c}_t^{KV} &= \mathbf{W}^{DKV}\mathbf{h}_t \qquad \text{（低秩联合压缩并写入 KV Cache）} \\
+          \mathbf{k}_t^C &= \mathbf{W}^{UK}\mathbf{c}_t^{KV}, \qquad \mathbf{v}_t^C = \mathbf{W}^{UV}\mathbf{c}_t^{KV} \\
+          \mathbf{k}_t^R &= \operatorname{RoPE}\!\left(\mathbf{W}^{KR}\mathbf{h}_t\right) \qquad \text{（解耦位置键并写入 KV Cache）} \\[4pt]
+          \left(\mathbf{q}_t^C\right)^\top \mathbf{k}_j^C &= \left(\mathbf{W}^{UQ}\mathbf{c}_t^Q\right)^\top \left(\mathbf{W}^{UK}\mathbf{c}_j^{KV}\right) \\
+          &= \left(\mathbf{c}_t^Q\right)^\top (\mathbf{W}^{UQ})^\top \mathbf{W}^{UK} \mathbf{c}_j^{KV} \\
+          &= \left(\mathbf{c}_t^Q\right)^\top \underbrace{\left((\mathbf{W}^{UQ})^\top \mathbf{W}^{UK}\right)}_{\mathbf{W}^{\text{absorb}}\text{（离线合并）}} \mathbf{c}_j^{KV}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$t$：当前查询位置；$j \le t$ 为历史键位置。</li>
+            <li>$\mathbf{h}_t \in \mathbb{R}^{d_{\text{model}}}$：层输入隐藏状态向量。</li>
+            <li>$d_c$：键值低秩维度（$512 \ll n_h d_h$）；$\mathbf{c}_t^{KV} \in \mathbb{R}^{d_c}$ 为缓存的键值潜在向量。</li>
+            <li>$\mathbf{W}^{DKV} \in \mathbb{R}^{d_c \times d_{\text{model}}}$：键值压缩矩阵。</li>
+            <li>$\mathbf{W}^{UK}, \mathbf{W}^{UV} \in \mathbb{R}^{(n_h d_h) \times d_c}$：内容键、值升维矩阵。</li>
+            <li>$\mathbf{k}_t^C, \mathbf{v}_t^C \in \mathbb{R}^{n_h d_h}$：内容键、值向量。</li>
+            <li>$d_h^R$：解耦 RoPE 位置键维度（$64$）；$\mathbf{W}^{KR} \in \mathbb{R}^{d_h^R \times d_{\text{model}}}$；$\mathbf{k}_t^R \in \mathbb{R}^{d_h^R}$。</li>
+            <li>$d'_c$：查询潜在维度（$1536$）；$\mathbf{c}_t^Q \in \mathbb{R}^{d'_c}$；$\mathbf{W}^{UQ} \in \mathbb{R}^{(n_h d_h) \times d'_c}$；$\mathbf{q}_t^C \in \mathbb{R}^{n_h d_h}$。</li>
+            <li>$\mathbf{W}^{\text{absorb}} \in \mathbb{R}^{d'_c \times d_c}$：离线合并后的吸收权重矩阵。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>HBM 中每个词元每层仅需存储 $d_c + d_h^R = 576$ 个元素（DeepSeek-V2/V3 单 Token 全模型 KV 仅 67.5 KB），解码时免还原高维 $\mathbf{k}_j^C$ 直接与缓存 $\mathbf{c}_j^{KV}$ 点积得到标量注意力分数 $s_{t,j}$。
+        </div>
+      </article>
+
+      <!-- 16 DeepSeek NSA -->
+      <article class="entry" id="e16-nsa">
+        <div class="entry-head">
+          <h3 class="entry-title">16 · DeepSeek NSA（原生可训练稀疏注意力）</h3>
+          <span class="entry-badge">arXiv:2502.11089 · 三分支硬件对齐</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \tilde{\mathbf{K}}_t^{\text{cmp}} &= \left\{ \varphi\!\left(\mathbf{k}_{i d + 1 : i d + l}\right) \;\middle|\; 0 \le i \le \left\lfloor \frac{t - l}{d} \right\rfloor \right\} \qquad \text{（① 粗粒度块压缩分支）} \\
+          \mathcal{I}_t &= \left\{ i \;\middle|\; \operatorname{rank}\!\left(p_t^{\text{slc}}[i]\right) \le n \right\}, \qquad \tilde{\mathbf{K}}_t^{\text{slc}} = \operatorname{Cat}\!\left\{\mathbf{k}_{i l' + 1 : (i+1) l'} \;\middle|\; i \in \mathcal{I}_t\right\} \qquad \text{（② 细粒度 Top-n 块选择分支）} \\
+          \tilde{\mathbf{K}}_t^{\text{win}} &= \mathbf{k}_{t - w : t}, \qquad \tilde{\mathbf{V}}_t^{\text{win}} = \mathbf{v}_{t - w : t} \qquad \text{（③ 局部滑动窗口分支）} \\
+          \mathbf{o}_t^* &= \sum_{c \in \{\text{cmp},\, \text{slc},\, \text{win}\}} g_t^c \cdot \operatorname{Attn}\!\left(\mathbf{q}_t,\; \tilde{\mathbf{K}}_t^c,\; \tilde{\mathbf{V}}_t^c\right) \qquad \text{（可学习门控加权融合）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$l$：粗粒度压缩块长度（典型 $32$ 或 $64$）；$d$ 为相邻压缩块滑动步长（$d \le l$）。</li>
+            <li>$\varphi(\cdot)$：带块内位置编码的可学习 MLP，将块内 $l$ 个键压缩为单个代表键。</li>
+            <li>$p_t^{\text{slc}}[i]$：由压缩分支注意力分数映射聚合得到的第 $i$ 个选择块重要性得分。</li>
+            <li>$l'$：细粒度选择块长度（如 $64$）；$n$ 为每个查询保留的 Top-$n$ 块数（如 $16$）；$\mathcal{I}_t$ 为选中块索引集合。</li>
+            <li>$w$：局部滑动窗口大小（典型 $512$）。</li>
+            <li>$g_t^c \in [0, 1]$：由查询 $\mathbf{q}_t$ 经门控 MLP + Sigmoid 生成的分支权重（$c \in \{\text{cmp}, \text{slc}, \text{win}\}$）。</li>
+            <li>$\mathbf{o}_t^* \in \mathbb{R}^{d_h}$：三分支融合后的最终注意力输出向量。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与复杂度：</strong>每个查询访问的键数从 $L$ 降至 $\lfloor L/l \rfloor + n \cdot l' + w$（如 $L=64\text{K}$ 时仅访问约 $2536$ 个键，计算量降 $25\times$）；支持从零端到端预训练，按 GQA 组对齐硬件 SRAM 分块加载实现真实加速。
+        </div>
+      </article>
+
+      <!-- 17 DeepSeek DSA -->
+      <article class="entry" id="e17-dsa">
+        <div class="entry-head">
+          <h3 class="entry-title">17 · DeepSeek DSA（闪电索引器 + 细粒度稀疏 MLA）</h3>
+          <span class="entry-badge">DeepSeek-V3.2 · arXiv:2512.02556 · O(Lk)</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          I_{t, s} &= \sum_{j=1}^{H^I} w_{t, j}^I \cdot \operatorname{ReLU}\!\left( (\mathbf{q}_{t, j}^I)^\top \mathbf{k}_s^I \right), \qquad s \le t \qquad \text{（Lightning Indexer 极速打分）} \\
+          \mathcal{S}_t &= \operatorname{TopK}_s\!\left(I_{t, s},\; k\right) \qquad \text{（词元级细粒度 Top-k 检索，典型 } k = 2048\text{）} \\
+          \mathbf{o}_t &= \operatorname{Attn}_{\text{MLA}}\!\left(\mathbf{q}_t,\; \left\{\mathbf{c}_s^{KV}, \mathbf{k}_s^R\right\}_{s \in \mathcal{S}_t}\right) \qquad \text{（仅对选中词元执行稀疏 MLA）} \\
+          \mathcal{L}_I &= \sum_{t=1}^{T} \mathbb{D}_{\text{KL}}\!\left(p_{t, :}^{\text{main}} \,\|\, \operatorname{softmax}(I_{t, :})\right) \qquad \text{（主分支注意力分布蒸馏索引器）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$t$：当前查询词元位置；$s \le t$ 为历史候选词元位置。</li>
+            <li>$H^I$：闪电索引器（Lightning Indexer）的轻量头数（维度低且可使用 FP8 极速执行）。</li>
+            <li>$\mathbf{q}_{t, j}^I, \mathbf{k}_s^I$：索引器第 $j$ 头的查询向量与历史键向量。</li>
+            <li>$w_{t, j}^I$：当前位置 $t$ 对索引器第 $j$ 头的标量融合权重。</li>
+            <li>$I_{t, s}$：历史位置 $s$ 对当前位置 $t$ 的相关性索引得分（采用 $\operatorname{ReLU}$ 替代 Softmax 降开销）。</li>
+            <li>$k$：每个查询词元精确检索保留的历史词元数（DeepSeek-V3.2 典型取值 $k = 2048$）。</li>
+            <li>$\mathcal{S}_t$：得分最高的 $k$ 个历史词元位置集合。</li>
+            <li>$p_{t, :}^{\text{main}}$：主 MLA 分支在全部或选中位置上的归一化注意力分布（作为蒸馏教师）。</li>
+            <li>$\mathcal{L}_I$：用于持续对齐索引器与主分支词元偏好的 KL 散度蒸馏损失。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与 MLA 协同关系：</strong><strong>MLA 压缩“存什么”</strong>（KV 体积降 93.3%），<strong>DSA 决定“读哪些”</strong>（主注意力复杂度从 $\mathcal{O}(L^2)$ 降至 $\mathcal{O}(L k)$）。相比块级稀疏 NSA，DSA 实现词元级细粒度选择；通常通过稠密 Warmup + KL 稀疏继续预训练从稠密 MLA 平滑迁移（2026 年衍生出原生无蒸馏变体 NSMLA）。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 195" width="820" height="195" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="adsa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <!-- 左：NSA 三分支 -->
+              <rect x="12" y="10" width="386" height="175" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="205" y="28" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4e89">DeepSeek NSA：三分支硬件对齐原生稀疏</text>
+              <rect x="26" y="84" width="44" height="28" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="48" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">q_t</text>
+              <polyline points="70,98 92,98 92,54 114,54" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#adsa)"/>
+              <line x1="70" y1="98" x2="114" y2="98" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#adsa)"/>
+              <polyline points="70,98 92,98 92,142 114,142" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#adsa)"/>
+
+              <rect x="122" y="40" width="144" height="28" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="194" y="58" text-anchor="middle" font-size="9.5" fill="#1a202c">① 压缩块 cmp (L/l)</text>
+              <rect x="122" y="84" width="144" height="28" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="2"/>
+              <text x="194" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">② Top-n 选择块 slc</text>
+              <rect x="122" y="128" width="144" height="28" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="194" y="146" text-anchor="middle" font-size="9.5" fill="#1a202c">③ 滑动窗口 win (w)</text>
+
+              <polyline points="266,54 294,54 294,86" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#adsa)"/>
+              <line x1="266" y1="98" x2="284" y2="98" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#adsa)"/>
+              <polyline points="266,142 294,142 294,110" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#adsa)"/>
+              <circle cx="294" cy="98" r="11" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="294" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">Σg</text>
+              <line x1="305" y1="98" x2="334" y2="98" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#adsa)"/>
+              <rect x="342" y="84" width="42" height="28" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="363" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">o_t*</text>
+
+              <!-- 右：DSA 闪电索引器 + 稀疏 MLA -->
+              <rect x="416" y="10" width="392" height="175" fill="#fbfcfd" stroke="#1d4e89" stroke-width="1.3" rx="4"/>
+              <text x="612" y="28" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4e89">DeepSeek-V3.2 DSA：闪电索引器 + 稀疏 MLA</text>
+
+              <rect x="430" y="48" width="124" height="44" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="492" y="66" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1d4e89">Lightning Indexer</text>
+              <text x="492" y="82" text-anchor="middle" font-size="8.8" fill="#4a5568">Σ w·ReLU(q^I · k^I)</text>
+
+              <line x1="554" y1="70" x2="584" y2="70" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#adsa)"/>
+
+              <rect x="592" y="48" width="84" height="44" fill="#fff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="634" y="66" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1d4e89">Top-k 检索</text>
+              <text x="634" y="82" text-anchor="middle" font-size="8.8" fill="#4a5568">k = 2048</text>
+
+              <line x1="676" y1="70" x2="704" y2="70" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#adsa)"/>
+
+              <rect x="712" y="48" width="82" height="44" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="753" y="66" text-anchor="middle" font-size="9.8" font-weight="700" fill="#fff">Sparse MLA</text>
+              <text x="753" y="82" text-anchor="middle" font-size="8.8" fill="#eef4fa">O(L·k)</text>
+
+              <!-- 底部 KL 蒸馏反馈环 -->
+              <rect x="430" y="118" width="364" height="48" fill="#fff" stroke="#c6d9ec" stroke-width="1" stroke-dasharray="3,2" rx="3"/>
+              <text x="612" y="138" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">KV Cache 仍存低秩潜在向量 c_s^KV (省 93.3% 显存)</text>
+              <text x="612" y="155" text-anchor="middle" font-size="9" fill="#4a5568">训练期通过 KL(p_main ‖ softmax(I)) 将主注意力分布蒸馏至索引器</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 17 DeepSeek NSA（三分支块稀疏）与 DeepSeek-V3.2 DSA（词元级闪电索引器 + 稀疏 MLA）架构对比</figcaption>
+        </figure>
+      </article>
+
+      <!-- 18 MoE -->
+      <article class="entry" id="e11">
+        <div class="entry-head">
+          <h3 class="entry-title">18 · 稀疏混合专家（MoE）Top-K 路由与负载均衡</h3>
+          <span class="entry-badge">替代 07 FFN · N_act ≪ N_total</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{g}(\mathbf{x}) &= \mathbf{x}\mathbf{W}_g \\
+          \mathcal{T}_K(\mathbf{x}) &= \operatorname{TopK}\!\left(\mathbf{g}(\mathbf{x}), K\right) \\
+          \mathbf{y} &= \sum_{i \in \mathcal{T}_K(\mathbf{x})} \frac{\exp(g_i(\mathbf{x}))}{\sum_{j \in \mathcal{T}_K(\mathbf{x})} \exp(g_j(\mathbf{x}))} f_i(\mathbf{x}) \\[4pt]
+          \mathcal{L}_{\text{aux}} &= \alpha_{\text{bal}} \cdot E \sum_{i=1}^{E} \tilde{f}_i \cdot \tilde{P}_i
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{x} \in \mathbb{R}^{d_{\text{model}}}$：输入单词元向量。</li>
+            <li>$E$：单层总专家数；$K$ 为每词元激活专家数（典型 $K \in \{2, 6, 8\}$）。</li>
+            <li>$\mathbf{W}_g \in \mathbb{R}^{d_{\text{model}} \times E}$：路由器投影矩阵；$\mathbf{g}(\mathbf{x}) \in \mathbb{R}^E$ 为专家打分向量；$g_i(\mathbf{x})$ 为第 $i$ 分量。</li>
+            <li>$\mathcal{T}_K(\mathbf{x})$：得分最高的 $K$ 个专家索引集合。</li>
+            <li>$f_i(\mathbf{x})$：第 $i$ 个专家 SwiGLU 输出向量。</li>
+            <li>$\mathbf{y} \in \mathbb{R}^{d_{\text{model}}}$：加权聚合输出向量。</li>
+            <li>$\tilde{f}_i$：当前批次分配至专家 $i$ 的词元比例；$\tilde{P}_i$ 为路由给专家 $i$ 的平均概率。</li>
+            <li>$\alpha_{\text{bal}}$：负载均衡权重（$10^{-2}$–$10^{-3}$）；$\mathcal{L}_{\text{aux}}$ 为防路由坍缩辅助损失（DeepSeek-V3 改为无辅助损失动态偏置）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>输出形状仍为 <code>[B, T, d_model]</code>，但每个词元仅触发 $K/E$ 的专家计算量（使单步 FLOPs 与总参数量解耦）；跨卡部署需通过 EP All-to-All 执行 Token Dispatch 与 Combine。
+        </div>
+      </article>
+
+
+      <!-- 19 DeepSeek Engram -->
+      <article class="entry" id="e19-engram">
+        <div class="entry-head">
+          <h3 class="entry-title">19 · DeepSeek Engram（条件记忆与 O(1) 多头哈希查表）</h3>
+          <span class="entry-badge">arXiv:2601.07372 · 互补 MoE 的稀疏记忆轴</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          g_{t, n} &= \left(\pi(x_{t-n+1}), \dots, \pi(x_t)\right), \qquad \pi: \mathcal{V} \to \mathcal{V}' \qquad \text{（词表规范化压缩约 23\%）} \\
+          \mathbf{e}_t &= \operatorname{Concat}_{n, k}\, \mathbf{E}_{n, k}\!\left[\varphi_{n, k}(g_{t, n})\right], \qquad \varphi_{n, k}: \mathbb{Z}^n \to \{0, \dots, M_{n, k} - 1\} \qquad \text{（O(1) 多头确定性哈希查表）} \\
+          \mathbf{k}_t &= \mathbf{W}_K \mathbf{e}_t, \qquad \mathbf{v}_t = \mathbf{W}_V \mathbf{e}_t \\
+          \alpha_t &= \sigma\!\left(\frac{\operatorname{RMSNorm}(\mathbf{h}_t)^\top \operatorname{RMSNorm}(\mathbf{k}_t)}{\sqrt{d_{\text{model}}}}\right) \in (0, 1) \qquad \text{（上下文感知标量门控，消歧与去噪）} \\
+          \tilde{\mathbf{v}}_t &= \alpha_t \cdot \mathbf{v}_t \\
+          \mathbf{h}_t^{\text{out}} &= \mathbf{h}_t + \tilde{\mathbf{v}}_t + \operatorname{SiLU}\!\left(\operatorname{Conv1D}_{\text{causal}}\!\left(\operatorname{RMSNorm}(\tilde{\mathbf{V}})\right)_t\right) \qquad \text{（短因果深度卷积细化并注入残差）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\pi: \mathcal{V} \to \mathcal{V}'$：多对一词元规范化压缩映射（NFKC、小写、去重音、空白折叠，缩减有效词表 $\sim 23\%$）。</li>
+            <li>$g_{t, n}$：位置 $t$ 处长度为 $n$ 的压缩后缀 $N$-gram 元组（典型 $n \in \{2, 3\}$）。</li>
+            <li>$\varphi_{n, k}$：第 $n$ 阶第 $k$ 个独立哈希函数（多头哈希使全头同时碰撞概率降至 $\prod_k M_{n,k}^{-1}$）。</li>
+            <li>$\mathbf{E}_{n, k} \in \mathbb{R}^{M_{n, k} \times d_{\text{mem}}}$：大容量静态嵌入查表矩阵（槽位数 $M_{n, k}$ 取大素数，可卸载至主机 DRAM）。</li>
+            <li>$\mathbf{e}_t$：多阶多头查表拼接得到的静态记忆向量。</li>
+            <li>$\mathbf{W}_K, \mathbf{W}_V$：将静态记忆向量投影至模型维度的键、值线性投影矩阵。</li>
+            <li>$\mathbf{h}_t \in \mathbb{R}^{d_{\text{model}}}$：当前 Transformer 层的动态隐藏状态向量（充当门控 Query）。</li>
+            <li>$\alpha_t \in (0, 1)$：上下文感知标量门控，当静态记忆与当前语境冲突或发生哈希碰撞时趋近 $0$ 抑制噪声。</li>
+            <li>$\operatorname{Conv1D}_{\text{causal}}$：短核因果深度可分离卷积，进一步融合相邻位置的门控记忆序列 $\tilde{\mathbf{V}}$。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与系统特性：</strong>仅挂载在特定浅/中层（如 36 层中的第 2、15 层）注意力之前，输出形状 <code>[B, T, d_model]</code>。<br/>
+          • <strong>U 型稀疏分配律</strong>：与 MoE（条件计算）互补，固定稀疏总参数下分配约 <strong>20%–25% 给 Engram、75%–80% 给 MoE</strong> 损失最低。<br/>
+          • <strong>突破 HBM 显存墙</strong>：查表索引仅依赖输入词元 ID，可提前通过 PCIe 从 Host DRAM 异步预取，100B 级静态表卸载至主机内存吞吐开销 $&lt;3\%$；释放早期层深度，使 NIAH 多查询长程召回从 $84.2\%$ 升至 $97.0\%$。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 190" width="820" height="190" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="aeng" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <rect x="12" y="10" width="796" height="170" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="410" y="29" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4e89">DeepSeek Engram 数据流：O(1) 多头哈希查表 + 上下文门控 + 因果卷积注入</text>
+
+              <!-- Step 1: Token Compression & N-gram -->
+              <rect x="26" y="54" width="96" height="44" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="3"/>
+              <text x="74" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">词表压缩 π(x)</text>
+              <text x="74" y="88" text-anchor="middle" font-size="8.6" fill="#4a5568">N-gram (n=2,3)</text>
+
+              <line x1="122" y1="76" x2="152" y2="76" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#aeng)"/>
+
+              <!-- Step 2: Multi-Head Hash Table (Host DRAM) -->
+              <rect x="160" y="46" width="124" height="60" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="222" y="66" text-anchor="middle" font-size="9.8" font-weight="700" fill="#fff">多头哈希表 E_{n,k}</text>
+              <text x="222" y="82" text-anchor="middle" font-size="8.6" fill="#eef4fa">O(1) 确定性查表 → e_t</text>
+              <text x="222" y="97" text-anchor="middle" font-size="8.2" fill="#c6d9ec">支持 Host DRAM 异步预取</text>
+
+              <!-- Branch to W_K and W_V -->
+              <polyline points="284,76 306,76 306,58 328,58" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#aeng)"/>
+              <polyline points="284,76 306,76 306,102 328,102" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#aeng)"/>
+
+              <rect x="336" y="44" width="54" height="26" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="363" y="61" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1a202c">W_K → k_t</text>
+              <rect x="336" y="88" width="54" height="26" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="363" y="105" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1a202c">W_V → v_t</text>
+
+              <!-- Context Gate α_t -->
+              <line x1="390" y1="57" x2="424" y2="57" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#aeng)"/>
+              <rect x="432" y="42" width="110" height="32" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="487" y="56" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1d4e89">Gate α_t ∈ (0,1)</text>
+              <text x="487" y="69" text-anchor="middle" font-size="8.2" fill="#4a5568">σ(Norm(h_t)·Norm(k_t)/√d)</text>
+
+              <!-- Dynamic h_t input from bottom -->
+              <rect x="336" y="136" width="84" height="26" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="378" y="153" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">动态隐状态 h_t</text>
+              <polyline points="420,149 487,149 487,74" fill="none" stroke="#1d4e89" stroke-width="1.1" stroke-dasharray="3,2" marker-end="url(#aeng)"/>
+
+              <!-- Multiply α_t * v_t -->
+              <polyline points="542,58 568,58 568,90" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#aeng)"/>
+              <line x1="390" y1="101" x2="556" y2="101" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#aeng)"/>
+              <circle cx="568" cy="101" r="10" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="568" y="105" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">×</text>
+
+              <!-- Causal Conv1D -->
+              <line x1="578" y1="101" x2="604" y2="101" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#aeng)"/>
+              <rect x="612" y="84" width="90" height="34" fill="#fff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="657" y="99" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1d4e89">Causal Conv1D</text>
+              <text x="657" y="112" text-anchor="middle" font-size="8.2" fill="#4a5568">+ SiLU + 残差</text>
+
+              <!-- Add to h_t -->
+              <line x1="702" y1="101" x2="726" y2="101" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#aeng)"/>
+              <polyline points="420,149 738,149 738,113" fill="none" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#aeng)"/>
+              <circle cx="738" cy="101" r="11" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="738" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">+</text>
+
+              <line x1="749" y1="101" x2="768" y2="101" stroke="#1d4e89" stroke-width="1.2"/>
+              <rect x="768" y="86" width="32" height="30" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="784" y="105" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff">h_out</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 19 DeepSeek Engram 条件记忆模块（多头哈希查表、上下文感知门控与因果卷积融合）</figcaption>
+        </figure>
+      </article>
+
+            <!-- 20 SSM / Mamba-1 & Mamba-2 SSD -->
+      <article class="entry" id="e20-ssm">
+        <div class="entry-head">
+          <h3 class="entry-title">20 · 状态空间模型 SSM：Mamba-1 选择性递推与 Mamba-2 SSD 对偶</h3>
+          <span class="entry-badge">Gu &amp; Dao 2023/2024 · O(L) 线性复杂度 · 无 KV Cache</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{h}'(t) &= \mathbf{A}\mathbf{h}(t) + \mathbf{B}\mathbf{x}(t), \qquad \mathbf{y}(t) = \mathbf{C}\mathbf{h}(t) \qquad \text{（连续时间线性状态空间系统）} \\[4pt]
+          \bar{\mathbf{A}}_t &= \exp(\Delta_t \mathbf{A}), \qquad \bar{\mathbf{B}}_t = (\Delta_t \mathbf{A})^{-1}\!\left(\exp(\Delta_t \mathbf{A}) - \mathbf{I}\right) \cdot \Delta_t \mathbf{B}_t \approx \Delta_t \mathbf{B}_t \qquad \text{（ZOH 离散化）} \\
+          \mathbf{h}_t &= \bar{\mathbf{A}}_t \mathbf{h}_{t-1} + \bar{\mathbf{B}}_t x_t, \qquad y_t = \mathbf{C}_t \mathbf{h}_t \qquad \text{（Mamba-1 输入依赖选择性递推，} \Delta_t,\mathbf{B}_t,\mathbf{C}_t = f(x_t)\text{）} \\[4pt]
+          \mathbf{y} &= \mathbf{M}_{\text{SSD}}\,\mathbf{x} = \left(\mathbf{L} \odot (\mathbf{C}\mathbf{B}^\top)\right)\mathbf{x}, \qquad L_{ij} = \begin{cases} \prod_{k=j+1}^{i} a_k &amp; i \ge j \\ 0 &amp; i &lt; j \end{cases} \qquad \text{（Mamba-2 SSD 矩阵对偶）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{h}_t \in \mathbb{R}^{d_{\text{state}}}$：固定维度的隐藏压缩状态（典型 $d_{\text{state}} = 16$ 或 $64\text{–}128$，推理显存恒定 $\mathcal{O}(1)$）。</li>
+            <li>$\mathbf{A} \in \mathbb{R}^{d_{\text{state}} \times d_{\text{state}}}$：状态转移矩阵（Mamba-1 对角化；Mamba-2 简化为标量乘单位阵 $a_t \mathbf{I}$）。</li>
+            <li>$\Delta_t = \operatorname{softplus}(\mathbf{w}_\Delta^\top \mathbf{x}_t + b_\Delta) &gt; 0$：输入依赖的动态离散步长（控制遗忘旧状态还是写入新输入）。</li>
+            <li>$\mathbf{B}_t, \mathbf{C}_t$：输入依赖的输入投影与输出投影矩阵（使系统打破时不变性，具备内容选择能力）。</li>
+            <li>$\bar{\mathbf{A}}_t, \bar{\mathbf{B}}_t$：经零阶保持（Zero-Order Hold, ZOH）离散化后的单步状态转移参数。</li>
+            <li>$\mathbf{L} \in \mathbb{R}^{T \times T}$：下三角 1-半可分（1-Semiseparable）衰减掩码矩阵，由标量衰减因子 $a_k \in (0, 1)$ 连乘构成。</li>
+            <li>$\mathbf{M}_{\text{SSD}}$：Mamba-2 等价的带衰减线性注意力矩阵（训练时可分块直接走 Tensor Core GEMM，比 Mamba-1 扫描快 $2\text{–}8\times$）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与混合趋势：</strong>推理每步仅更新固定大小的状态矩阵 $\mathbf{h}_t$（<strong>时间 $\mathcal{O}(1)$/token，显存 $\mathcal{O}(1)$ 无 KV Cache 膨胀</strong>），长序列吞吐远超 Transformer；但固定状态容量限制了精确长程原文召回（如 Needle-in-a-Haystack / Copy 任务），因此 2025–2026 工业主流采用 <strong>Hybrid 混合架构</strong>（如 Jamba / Nemotron-H / Qwen-3-Next：约 75%–85% Mamba/线性注意力层 + 15%–25% 全注意力层）。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 175" width="820" height="175" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="assm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <!-- 左：推理模式 O(1) 递推 -->
+              <rect x="12" y="10" width="388" height="155" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="206" y="28" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4e89">推理视角（Recurrent Mode · O(1) 固定状态）</text>
+              <rect x="30" y="76" width="54" height="30" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="57" y="95" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">h_{t-1}</text>
+              <line x1="84" y1="91" x2="132" y2="91" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#assm)"/>
+              <text x="108" y="83" text-anchor="middle" font-size="9" fill="#1d4e89">× Ā_t</text>
+              <circle cx="146" cy="91" r="11" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="146" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">+</text>
+              <rect x="118" y="126" width="56" height="26" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="146" y="143" text-anchor="middle" font-size="9.5" fill="#1a202c">B̄_t · x_t</text>
+              <line x1="146" y1="126" x2="146" y2="102" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#assm)"/>
+              <line x1="157" y1="91" x2="206" y2="91" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#assm)"/>
+              <rect x="214" y="76" width="54" height="30" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="241" y="95" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">h_t</text>
+              <line x1="268" y1="91" x2="316" y2="91" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#assm)"/>
+              <text x="292" y="83" text-anchor="middle" font-size="9" fill="#1d4e89">× C_t</text>
+              <rect x="324" y="76" width="54" height="30" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="2"/>
+              <text x="351" y="95" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">y_t</text>
+              <text x="206" y="60" text-anchor="middle" font-size="9" fill="#4a5568">无历史 KV Cache 增长，长序列显存恒定</text>
+
+              <!-- 右：Mamba-2 SSD 训练对偶矩阵 -->
+              <rect x="416" y="10" width="392" height="155" fill="#fbfcfd" stroke="#1d4e89" stroke-width="1.2" rx="4"/>
+              <text x="612" y="28" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4e89">训练视角（Mamba-2 SSD · 分块 Tensor Core GEMM）</text>
+              <rect x="434" y="54" width="66" height="66" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <polygon points="434,54 500,54 500,120" fill="#edf2f7"/>
+              <text x="456" y="102" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">L</text>
+              <text x="467" y="136" text-anchor="middle" font-size="8.6" fill="#718096">衰减下三角</text>
+              <circle cx="518" cy="87" r="9" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="518" y="91" text-anchor="middle" font-size="11" fill="#1d4e89">⊙</text>
+              <rect x="536" y="54" width="66" height="66" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="569" y="91" text-anchor="middle" font-size="10" font-weight="700" fill="#1a202c">C B^T</text>
+              <text x="569" y="136" text-anchor="middle" font-size="8.6" fill="#718096">等价 QK^T</text>
+              <circle cx="620" cy="87" r="9" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="620" y="91" text-anchor="middle" font-size="11" fill="#1d4e89">×</text>
+              <rect x="638" y="54" width="38" height="66" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="657" y="91" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">X</text>
+              <line x1="676" y1="87" x2="726" y2="87" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#assm)"/>
+              <rect x="734" y="54" width="44" height="66" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="756" y="91" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Y</text>
+              <text x="612" y="154" text-anchor="middle" font-size="8.8" fill="#1d4e89">块内走 MatMul + 块间状态传递 ⇒ 线性复杂度 O(L·d_state)</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 20 SSM / Mamba 递推推理模式与 Mamba-2 SSD 半可分矩阵对偶训练对比</figcaption>
+        </figure>
+      </article>
+
+      <!-- ================= PART III ================= -->
+      <h2 id="part3">IV. 规模定律、分布式训练与后训练对齐</h2>
+
+      <!-- 12 Chinchilla -->
+      <article class="entry" id="e12">
+        <div class="entry-head">
+          <h3 class="entry-title">21 · Chinchilla 计算最优规模定律（Scaling Laws）</h3>
+          <span class="entry-badge">预训练资源配比 · D_opt ≈ 20 N_opt</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          L(N, D) &= E + \frac{A}{N^\alpha} + \frac{B}{D^\beta} \\
+          \mathcal{F}(N, D, \lambda) &= E + \frac{A}{N^\alpha} + \frac{B}{D^\beta} + \lambda (6 N D - C) \\
+          \frac{\partial \mathcal{F}}{\partial N} &= -\frac{\alpha A}{N^{\alpha+1}} + 6\lambda D = 0 \implies 6\lambda N D = \frac{\alpha A}{N^\alpha} \\
+          \frac{\partial \mathcal{F}}{\partial D} &= -\frac{\beta B}{D^{\beta+1}} + 6\lambda N = 0 \implies 6\lambda N D = \frac{\beta B}{D^\beta} \\
+          G &= \left(\frac{\alpha A}{\beta B}\right)^{\frac{1}{\alpha+\beta}} \\
+          N_{\text{opt}}(C) &= G \left(\frac{C}{6}\right)^{\frac{\beta}{\alpha+\beta}}, \qquad D_{\text{opt}}(C) = G^{-1}\left(\frac{C}{6}\right)^{\frac{\alpha}{\alpha+\beta}}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$N$：非嵌入参数量；$D$ 为预训练总词元数；$C \approx 6ND$ 为总计算预算（FLOPs）。</li>
+            <li>$L(N, D)$：预期测试交叉熵损失。</li>
+            <li>$E \approx 1.69$：不可约熵下界；$A \approx 406.4$；$B \approx 410.7$。</li>
+            <li>$\alpha \approx 0.34$：参数幂律指数；$\beta \approx 0.28$：数据幂律指数。</li>
+            <li>$\lambda$：拉格朗日乘子；$\mathcal{F}$ 为拉格朗日函数；$G$ 为合并常数。</li>
+            <li>$N_{\text{opt}}(C)$：最优参数量；$D_{\text{opt}}(C)$ 为最优词元数。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>给定固定算力预算 $C$，直接解出预训练损失最低的参数量与词元数配比（约 $20$ Tokens/Param）；若考虑长期推理成本，工业界常采用过训练策略（$D/N \in [100, 2000]$）。
+        </div>
+      </article>
+
+      <!-- 13 ZeRO -->
+      <article class="entry" id="e13">
+        <div class="entry-head">
+          <h3 class="entry-title">22 · 混合精度 AdamW 显存与 ZeRO-1 / 2 / 3 分片</h3>
+          <span class="entry-badge">反向更新态显存 · 16Ψ → 16Ψ/N_d</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          M_{\text{static}} &= \underbrace{2\Psi}_{\text{BF16 权重}} + \underbrace{2\Psi}_{\text{BF16 梯度}} + \underbrace{(4\Psi + 4\Psi + 4\Psi)}_{\text{FP32 主权重 + } m_t + v_t} = 16\Psi \\
+          M_{\text{ZeRO-1}} &= 4\Psi + \frac{12\Psi}{N_d} \qquad \text{（通信量 } 2\Psi\text{）} \\
+          M_{\text{ZeRO-2}} &= 2\Psi + \frac{14\Psi}{N_d} \qquad \text{（通信量 } 2\Psi\text{）} \\
+          M_{\text{ZeRO-3}} &= \frac{16\Psi}{N_d} \qquad \text{（通信量 } 3\Psi\text{）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\Psi$：模型总参数量。</li>
+            <li>$m_t$：AdamW 一阶动量（FP32，占 $4\Psi$ 字节）；$v_t$ 为二阶方差（FP32，占 $4\Psi$ 字节）。</li>
+            <li>$N_d$：数据并行分片卡数。</li>
+            <li>$M_{\text{static}}$：DDP 单卡静态显存（字节）；$M_{\text{ZeRO-1/2/3}}$ 为各阶段分片后单卡静态显存。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>以 70B 模型 64 卡为例，单卡静态显存从 $1120\,\text{GB}$（OOM）逐级降至 $293.1\,\text{GB}$（ZeRO-1）→ $155.3\,\text{GB}$（ZeRO-2）→ $17.5\,\text{GB}$（ZeRO-3），代价是 ZeRO-3 通信量增加 $1.5\times$。
+        </div>
+      </article>
+
+      <!-- 14 LoRA -->
+      <article class="entry" id="e14">
+        <div class="entry-head">
+          <h3 class="entry-title">23 · LoRA 低秩适应（参数高效微调）</h3>
+          <span class="entry-badge">冻结 W_0 · 仅训 &lt;1% 参数</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{h} &= \mathbf{W}_0 \mathbf{x} + \Delta \mathbf{W} \mathbf{x} \\
+          &= \mathbf{W}_0 \mathbf{x} + \frac{\alpha}{r} \mathbf{B}\mathbf{A}\mathbf{x} \\
+          \mathbf{W}_{\text{merged}} &= \mathbf{W}_0 + \frac{\alpha}{r} \mathbf{B}\mathbf{A} \qquad \text{（部署前离线合并）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{x} \in \mathbb{R}^{d_{\text{in}}}$：线性层输入向量；$\mathbf{h} \in \mathbb{R}^{d_{\text{out}}}$ 为输出向量。</li>
+            <li>$\mathbf{W}_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$：冻结预训练权重；$\Delta\mathbf{W}$ 为低秩增量矩阵。</li>
+            <li>$r$：低秩秩数（$r \ll \min(d_{\text{out}}, d_{\text{in}})$，典型 $8, 16, 32$）；$\alpha$ 为缩放超参数。</li>
+            <li>$\mathbf{A} \in \mathbb{R}^{r \times d_{\text{in}}}$：高斯初始化降维矩阵；$\mathbf{B} \in \mathbb{R}^{d_{\text{out}} \times r}$ 为全零初始化升维矩阵。</li>
+            <li>$\mathbf{W}_{\text{merged}} \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$：合并后的等效推理权重。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>训练起始点 $\Delta\mathbf{W}=\mathbf{0}$ 保持原模型输出不变；优化器显存骤降 $\sim 65\%$；训练结束后合并为 $\mathbf{W}_{\text{merged}}$，线上推理零额外延迟。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 175" width="820" height="175" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <rect x="44" y="46" width="24" height="84" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="56" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">x</text>
+              <text x="56" y="146" text-anchor="middle" font-size="9" fill="#718096">d_in×1</text>
+              <polyline points="68,88 112,88 112,56 164,56" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#arr4)"/>
+              <polyline points="68,88 112,88 112,130 164,130" fill="none" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr4)"/>
+              <rect x="172" y="24" width="128" height="62" fill="#f1f5f9" stroke="#718096" stroke-width="1.2"/>
+              <text x="236" y="52" text-anchor="middle" font-size="10.8" font-weight="700" fill="#4a5568">W_0 (冻结)</text>
+              <text x="236" y="70" text-anchor="middle" font-size="9" fill="#718096">d_out × d_in</text>
+              <line x1="300" y1="56" x2="584" y2="56" stroke="#4a5568" stroke-width="1.2" marker-end="url(#arr4)"/>
+              <rect x="172" y="118" width="108" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="226" y="134" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">A (r × d_in)</text>
+              <line x1="280" y1="130" x2="328" y2="130" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr4)"/>
+              <rect x="336" y="118" width="20" height="24" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.1"/>
+              <line x1="356" y1="130" x2="404" y2="130" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr4)"/>
+              <rect x="412" y="94" width="26" height="72" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="425" y="134" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">B</text>
+              <text x="478" y="120" font-size="8.8" fill="#1d4e89">d_out × r (初值0)</text>
+              <line x1="438" y1="140" x2="532" y2="140" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr4)"/>
+              <rect x="540" y="126" width="46" height="26" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="3"/>
+              <text x="563" y="143" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">× α/r</text>
+              <polyline points="586,139 612,139 612,104" fill="none" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr4)"/>
+              <polyline points="592,56 612,56 612,80" fill="none" stroke="#4a5568" stroke-width="1.2" marker-end="url(#arr4)"/>
+              <circle cx="612" cy="92" r="12" fill="#fff" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="612" y="97" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4e89">+</text>
+              <line x1="624" y1="92" x2="684" y2="92" stroke="#1d4e89" stroke-width="1.3" marker-end="url(#arr4)"/>
+              <rect x="692" y="50" width="26" height="84" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.3"/>
+              <text x="705" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">h</text>
+              <text x="705" y="150" text-anchor="middle" font-size="9" fill="#1d4e89" font-weight="700">d_out×1</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 23 LoRA 低秩瓶颈矩阵分解计算流</figcaption>
+        </figure>
+      </article>
+
+      <!-- 15 DPO -->
+      <article class="entry" id="e15">
+        <div class="entry-head">
+          <h3 class="entry-title">24 · DPO 直接偏好优化（离线偏好对齐）</h3>
+          <span class="entry-badge">Off-Policy · 2 Models · 无 RM/Critic</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \pi^* &= \arg\max_{\pi} \; \mathbb{E}_{x \sim \mathcal{D},\, y \sim \pi(\cdot \mid x)}\!\left[r(x, y)\right] - \beta\,\mathbb{D}_{\text{KL}}\!\left(\pi(\cdot \mid x) \,\|\, \pi_{\text{ref}}(\cdot \mid x)\right) \\
+          \pi^*(y \mid x) &= \frac{1}{Z(x)} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right) \\
+          r(x, y) &= \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x) \\
+          P_{\text{BT}}(y_w \succ y_l \mid x) &= \sigma\!\left(r(x, y_w) - r(x, y_l)\right) \qquad \text{（配分函数 } Z(x) \text{ 精确相消）} \\
+          \mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) &= -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}} \left[ \log \sigma\!\left( \beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} \right) \right]
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\pi_\theta$：待优化策略模型；$\pi_{\text{ref}}$ 为冻结参考模型；$\pi^*$ 为闭式最优策略。</li>
+            <li>$\mathcal{D}$：离线偏好数据集；$x$ 为提示词；$y_w$ 为胜出响应；$y_l$ 为落败响应。</li>
+            <li>$r(x, y)$：潜在奖励函数；$Z(x)$ 为配分函数；$\beta \in [0.05, 0.5]$ 为 KL 惩罚系数。</li>
+            <li>$\mathbb{D}_{\text{KL}}$：KL 散度；$\sigma(\cdot)$ 为 Sigmoid；$P_{\text{BT}}$ 为 Bradley-Terry 概率。</li>
+            <li>$\mathcal{L}_{\text{DPO}}$：离线偏好二元交叉熵标量损失。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>无需训练独立奖励模型与在线 Rollout，直接输出标量交叉熵损失；梯度拉大正负样本相对参考模型的对数概率边际（Margin），训练速度约 PPO 的 $3\text{–}5\times$。
+        </div>
+      </article>
+
+      <!-- 16 GRPO -->
+      <article class="entry" id="e16">
+        <div class="entry-head">
+          <h3 class="entry-title">25 · GRPO 组相对策略优化（无 Critic · 推理 RLVR）</h3>
+          <span class="entry-badge">On-Policy · 组内相对优势 · 省 ~50% 显存</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \hat{A}_i &= \frac{r_i - \operatorname{mean}(\{r_1, \dots, r_G\})}{\operatorname{std}(\{r_1, \dots, r_G\}) + \epsilon} \\
+          \rho_{i,t}(\theta) &= \frac{\pi_\theta(o_{i,t} \mid q, o_{i,&lt;t})}{\pi_{\theta_{\text{old}}}(o_{i,t} \mid q, o_{i,&lt;t})} \\
+          \mathbb{D}_{\text{KL}}(\pi_\theta \,\|\, \pi_{\text{ref}}) &= \frac{\pi_{\text{ref}}(o_{i,t} \mid q, o_{i,&lt;t})}{\pi_\theta(o_{i,t} \mid q, o_{i,&lt;t})} - \log \frac{\pi_{\text{ref}}(o_{i,t} \mid q, o_{i,&lt;t})}{\pi_\theta(o_{i,t} \mid q, o_{i,&lt;t})} - 1 \\
+          \mathcal{J}_{\text{GRPO}}(\theta) &= \mathbb{E}\left[\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|} \left(\min\!\left(\rho_{i,t}(\theta)\hat{A}_i,\; \operatorname{clip}(\rho_{i,t}(\theta), 1-\varepsilon, 1+\varepsilon)\hat{A}_i\right) - \beta\,\mathbb{D}_{\text{KL}}(\pi_\theta \,\|\, \pi_{\text{ref}})\right)\right]
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$q$：输入问题提示词；$G$ 为每题采样的轨迹组大小（典型 $8$–$64$）。</li>
+            <li>$o_i$：第 $i$ 条采样轨迹（长度 $|o_i|$）；$o_{i,t}$ 为其第 $t$ 个词元；$o_{i,&lt;t}$ 为前缀。</li>
+            <li>$r_i$：确定性验证器（答案/单测）或奖励模型给出的标量回报。</li>
+            <li>$\epsilon$：防零方差稳定项；$\hat{A}_i$ 为组内归一化相对优势。</li>
+            <li>$\pi_\theta$：当前策略；$\pi_{\theta_{\text{old}}}$ 为采样旧策略；$\pi_{\text{ref}}$ 为参考策略。</li>
+            <li>$\rho_{i,t}(\theta)$：词元级重要性采样比率；$\varepsilon \approx 0.2$ 为截断范围；$\beta$ 为 KL 权重。</li>
+            <li>$\mathcal{J}_{\text{GRPO}}(\theta)$：待最大化的策略目标标量。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>同组内高于平均回报的轨迹得到正优势（$\hat{A}_i &gt; 0$，提升生成概率），低于平均回报的轨迹得到负优势（$\hat{A}_i &lt; 0$，抑制生成概率）；彻底移除 Critic 网络，显存需求约为 PPO 的一半。
+        </div>
+      </article>
+
+      <!-- ================= PART IV ================= -->
+      <h2 id="part4">V. 高性能推理算子与解码加速</h2>
+
+      <!-- 17 Roofline -->
+      <article class="entry" id="e17">
+        <div class="entry-head">
+          <h3 class="entry-title">26 · Prefill / Decode Roofline 算术强度</h3>
+          <span class="entry-badge">H100 I* ≈ 295 FLOPs/Byte</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          I^* &= \frac{\Pi_{\text{peak}}}{\beta_{\text{HBM}}} \\
+          I_{\text{prefill}} &\approx \frac{2 B S N_{\text{act}}}{b N_{\text{act}}} = \frac{2 B S}{b} \gg I^* \qquad \text{（Compute-Bound）} \\
+          I_{\text{decode}} &\approx \frac{2 B N_{\text{act}}}{b N_{\text{act}} + \text{Bytes}_{\text{KV}}} \le \frac{2 B}{b} \ll I^* \qquad \text{（Memory-Bound）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\Pi_{\text{peak}}$：GPU 峰值算力（H100 FP16 约 $989\,\text{TFLOPS}$）；$\beta_{\text{HBM}}$ 为显存带宽（约 $3.35\,\text{TB/s}$）。</li>
+            <li>$I^*$：硬件 Roofline 拐点；$I_{\text{prefill}}, I_{\text{decode}}$ 为两阶段算术强度。</li>
+            <li>$B$：并发批大小；$S$ 为上下文长度；$b$ 为单参数字节数；$N_{\text{act}}$ 为激活参数量；$\text{Bytes}_{\text{KV}}$ 为单步读取 KV 字节数。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>判定性能瓶颈所在区间——Prefill 受算力限制（靠 Tensor Core/FP8/FlashAttn 提速），Decode 受 HBM 带宽限制（靠 W4 量化、GQA/MLA、增大 Batch 与投机解码提速）。
+        </div>
+      </article>
+
+      <!-- 27 FlashAttention-1/2/3 & PagedAttention -->
+      <article class="entry" id="e18">
+        <div class="entry-head">
+          <h3 class="entry-title">27 · FlashAttention-1 / 2 / 3（IO 感知分块注意力）与 PagedAttention</h3>
+          <span class="entry-badge">HBM IO: Θ(S²d²/M) · 显存 O(S) · 数值精确等价</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{S}_{ij} &= \frac{\mathbf{Q}_i \mathbf{K}_j^\top}{\sqrt{d_h}} \\
+          \tilde{m}_{ij} &= \operatorname{rowmax}(\mathbf{S}_{ij}), \qquad \tilde{\mathbf{P}}_{ij} = \exp\!\left(\mathbf{S}_{ij} - \tilde{m}_{ij}\right), \qquad \tilde{\ell}_{ij} = \operatorname{rowsum}(\tilde{\mathbf{P}}_{ij}) \\
+          m_i^{\text{new}} &= \max(m_i, \tilde{m}_{ij}) \\
+          \ell_i^{\text{new}} &= e^{m_i - m_i^{\text{new}}}\ell_i + e^{\tilde{m}_{ij} - m_i^{\text{new}}}\tilde{\ell}_{ij} \\
+          \mathbf{O}_i^{\text{new}} &= \operatorname{diag}(\ell_i^{\text{new}})^{-1}\!\left(\operatorname{diag}(\ell_i) e^{m_i - m_i^{\text{new}}}\mathbf{O}_i + e^{\tilde{m}_{ij} - m_i^{\text{new}}}\tilde{\mathbf{P}}_{ij}\mathbf{V}_j\right) \\
+          \text{IO}_{\text{HBM}} &= \Theta\!\left(\frac{S^2 d_h^2}{M}\right) \ll \Theta\!\left(S d_h + S^2\right) \qquad \text{（消除 HBM 中 } \mathcal{O}(S^2) \text{ 读写）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$i, j$：查询分块行索引与键值分块列索引；$B_r, B_c = \Theta(M/d_h)$ 为片上分块尺寸。</li>
+            <li>$M$：GPU 片上 SRAM 容量（~20 MB，带宽 ~19 TB/s，远高于 HBM 3.35 TB/s）。</li>
+            <li>$\mathbf{Q}_i \in \mathbb{R}^{B_r \times d_h}, \; \mathbf{K}_j, \mathbf{V}_j \in \mathbb{R}^{B_c \times d_h}$：加载至 SRAM 的分块张量。</li>
+            <li>$\mathbf{S}_{ij}, \tilde{\mathbf{P}}_{ij} \in \mathbb{R}^{B_r \times B_c}$：片上局部注意力分数块与未归一化指数块。</li>
+            <li>$\tilde{m}_{ij}, \tilde{\ell}_{ij}, m_i, \ell_i, m_i^{\text{new}}, \ell_i^{\text{new}} \in \mathbb{R}^{B_r}$：Online Softmax 逐块递推的行最大值与指数和统计量。</li>
+            <li>$\mathbf{O}_i, \mathbf{O}_i^{\text{new}} \in \mathbb{R}^{B_r \times d_h}$：增量更新的输出块（反向仅存 $L_i = m_i + \log \ell_i$ 实时重算 $\mathbf{P}_{ij}$）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>三代演进与结果：</strong>数值与标准注意力<strong>完全精确等价</strong>，激活显存从 $\mathcal{O}(S^2)$ 降至 $\mathcal{O}(S)$。<br/>
+          • <strong>FA-1 (2022)</strong>：外层循环 $\mathbf{K},\mathbf{V}$、内层循环 $\mathbf{Q}$，首创 SRAM Tiling + Online Softmax。<br/>
+          • <strong>FA-2 (2023)</strong>：改为<strong>外层循环 $\mathbf{Q}$、内层循环 $\mathbf{K},\mathbf{V}$</strong>，减少非矩阵乘缩放开销并沿序列维度并行，A100 达峰值 72% FLOPs（较 FA-1 提速 $2\times$）。<br/>
+          • <strong>FA-3 (2024)</strong>：面向 Hopper 架构引入 <strong>WGMMA + TMA 异步流水线重叠</strong>（GEMM 与 Softmax 并发）+ FP8 块量化与非相干处理，H100 吞吐提升 $1.5\text{–}2.0\times$。配合 <strong>PagedAttention</strong>（16-token 块表映射）将线上 KV 碎片压至 $&lt;4\%$。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 190" width="820" height="190" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <defs><marker id="afa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>
+              <rect x="14" y="8" width="386" height="174" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="207" y="26" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4e89">FlashAttention：HBM ⇄ 片上 SRAM 分块融合</text>
+              <rect x="28" y="40" width="118" height="128" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="3"/>
+              <text x="87" y="57" text-anchor="middle" font-size="10" font-weight="700" fill="#1a202c">HBM (3.35 TB/s)</text>
+              <rect x="38" y="70" width="98" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="87" y="86" text-anchor="middle" font-size="9.2" fill="#1a202c">Q, K, V (S×d)</text>
+              <rect x="38" y="104" width="98" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="87" y="120" text-anchor="middle" font-size="9.2" fill="#1a202c">Output O (S×d)</text>
+              <text x="87" y="152" text-anchor="middle" font-size="8.8" fill="#1d4e89">零 O(S²) 矩阵写回</text>
+              <line x1="146" y1="82" x2="210" y2="82" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#afa)"/>
+              <text x="178" y="75" text-anchor="middle" font-size="8.8" fill="#4a5568">Load Tiles</text>
+              <line x1="210" y1="116" x2="146" y2="116" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#afa)"/>
+              <text x="178" y="109" text-anchor="middle" font-size="8.8" fill="#4a5568">Write O_i</text>
+              <rect x="218" y="40" width="168" height="128" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.3" rx="3"/>
+              <text x="302" y="57" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4e89">SRAM (~19 TB/s)</text>
+              <rect x="230" y="68" width="144" height="36" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="302" y="83" text-anchor="middle" font-size="9.2" fill="#1a202c">S_ij = Q_i K_j^T / √d</text>
+              <text x="302" y="97" text-anchor="middle" font-size="8.8" fill="#1d4e89">Online Softmax (m_i, ℓ_i)</text>
+              <rect x="230" y="112" width="144" height="36" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="302" y="127" text-anchor="middle" font-size="9.2" fill="#1a202c">O_i ← P_ij V_j</text>
+              <text x="302" y="141" text-anchor="middle" font-size="8.5" fill="#718096">FA-3: TMA + WGMMA 重叠</text>
+
+              <rect x="418" y="8" width="388" height="174" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="612" y="26" text-anchor="middle" font-size="11.2" font-weight="700" fill="#1d4e89">PagedAttention：虚拟-物理 KV 块表映射</text>
+              <rect x="434" y="46" width="84" height="22" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="476" y="61" text-anchor="middle" font-size="9" fill="#1a202c">Logical Blk 0</text>
+              <rect x="434" y="74" width="84" height="22" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="476" y="89" text-anchor="middle" font-size="9" fill="#1a202c">Logical Blk 1</text>
+              <rect x="434" y="102" width="84" height="22" fill="#fff" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="476" y="117" text-anchor="middle" font-size="9" fill="#4a5568">Blk 2 (未满)</text>
+              <rect x="544" y="46" width="70" height="78" fill="#fff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="579" y="61" text-anchor="middle" font-size="9" fill="#1a202c">0 → P3</text>
+              <text x="579" y="89" text-anchor="middle" font-size="9" fill="#1a202c">1 → P0</text>
+              <text x="579" y="117" text-anchor="middle" font-size="9" fill="#1a202c">2 → P5</text>
+              <rect x="650" y="46" width="64" height="22" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="682" y="61" text-anchor="middle" font-size="9" fill="#1d4e89">P0 (A1)</text>
+              <rect x="722" y="46" width="64" height="22" fill="#fff" stroke="#cbd5e0" stroke-width="1"/>
+              <text x="754" y="61" text-anchor="middle" font-size="9" fill="#718096">P1 (B)</text>
+              <rect x="650" y="74" width="64" height="22" fill="#fff" stroke="#cbd5e0" stroke-width="1"/>
+              <text x="682" y="89" text-anchor="middle" font-size="9" fill="#718096">P2 (Free)</text>
+              <rect x="722" y="74" width="64" height="22" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="754" y="89" text-anchor="middle" font-size="9" fill="#1d4e89">P3 (A0)</text>
+              <rect x="650" y="102" width="64" height="22" fill="#fff" stroke="#cbd5e0" stroke-width="1"/>
+              <text x="682" y="117" text-anchor="middle" font-size="9" fill="#718096">P4 (B)</text>
+              <rect x="722" y="102" width="64" height="22" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="754" y="117" text-anchor="middle" font-size="9" fill="#1d4e89">P5 (A2)</text>
+              <line x1="518" y1="57" x2="544" y2="57" stroke="#1d4e89" stroke-width="1"/>
+              <line x1="518" y1="85" x2="544" y2="85" stroke="#1d4e89" stroke-width="1"/>
+              <line x1="518" y1="113" x2="544" y2="113" stroke="#1d4e89" stroke-width="1"/>
+              <line x1="614" y1="57" x2="722" y2="85" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="614" y1="85" x2="650" y2="57" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="614" y1="113" x2="722" y2="113" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="612" y="156" text-anchor="middle" font-size="9.2" fill="#4a5568">显存碎片 &lt; 4% · 支持共享前缀零拷贝复用</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 27 FlashAttention 片上 SRAM 分块融合与 PagedAttention 非连续物理块映射</figcaption>
+        </figure>
+      </article>
+
+      <!-- 19 Speculative Decoding -->
+      <article class="entry" id="e19">
+        <div class="entry-head">
+          <h3 class="entry-title">28 · 无损投机解码（Speculative Decoding）</h3>
+          <span class="entry-badge">严格同分布 · Decode 提速 2–3×</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          P(\text{accept } \tilde{x}_i) &= \min\!\left(1, \frac{p(\tilde{x}_i \mid \mathbf{x}_{&lt;i})}{q(\tilde{x}_i \mid \mathbf{x}_{&lt;i})}\right) \\
+          p'(x) &= \frac{\max(0,\; p(x) - q(x))}{\sum_{v \in \mathcal{V}} \max(0,\; p(v) - q(v))} \\
+          \mathbb{E}[\#\text{tokens}] &= \sum_{k=0}^{\gamma} \alpha^k = \frac{1 - \alpha^{\gamma+1}}{1 - \alpha} \\
+          T_{\text{round}} &= \gamma T_q + T_p = (\gamma c + 1) T_p \\
+          \text{Speedup}(\gamma, \alpha, c) &= \frac{\mathbb{E}[\#\text{tokens}] \cdot T_p}{T_{\text{round}}} = \frac{1 - \alpha^{\gamma+1}}{(1 - \alpha)(\gamma c + 1)}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$p(\cdot \mid \mathbf{x}_{&lt;i}), \; q(\cdot \mid \mathbf{x}_{&lt;i})$：目标大模型与轻量草稿模型的条件分布。</li>
+            <li>$\tilde{x}_i$：第 $i$ 步草稿候选词元；$\gamma$ 为前瞻步数（典型 $3$–$6$）。</li>
+            <li>$p'(x)$：首次拒绝时的归一化残差重采样分布；$\mathcal{V}$ 为词表。</li>
+            <li>$\alpha \in (0, 1)$：平均单步接受率；$T_p, T_q$ 为目标与草稿单步耗时；$c = T_q/T_p$。</li>
+            <li>$\mathbb{E}[\#\text{tokens}]$：单轮期望有效词元数；$T_{\text{round}}$ 为单轮总耗时；$\text{Speedup}$ 为期望加速比。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>单次目标模型前向验证可一次性产出 $1$ 到 $\gamma + 1$ 个词元，且最终词元概率分布与单独运行目标大模型 $p$ <strong>数学严格一致（Lossless）</strong>。
+        </div>
+      </article>
+
+      <!-- ================= PART QUANT: 量化方法全景 ================= -->
+      <h2 id="part-quant">VI. 浮点数格式与量化方法全景（FP32/BF16/FP8/FP4 → RTN → AWQ → NVFP4）</h2>
+
+      <!-- 27 浮点数格式与零值/次正规数编码 -->
+      <article class="entry" id="q00-fpfmt">
+        <div class="entry-head">
+          <h3 class="entry-title">29 · 浮点数格式与零值编码（FP32 / BF16 / FP16 / FP8 E4M3·E5M2 / FP4 E2M1 / E8M0）</h3>
+          <span class="entry-badge">IEEE 754 · OCP FP8/FP4 · ±0 / Subnormal / NaN</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \text{Bias} &= 2^{w_e - 1} - 1 \\
+          x_{\text{normal}} &= (-1)^{S} \times 2^{E - \text{Bias}} \times \left(1 + \frac{M}{2^{w_m}}\right) \qquad \text{（正规数：隐含前导 } 1\text{，} 0 &lt; E &lt; E_{\max}\text{）} \\
+          x_{\text{subnormal}} &= (-1)^{S} \times 2^{1 - \text{Bias}} \times \frac{M}{2^{w_m}} \qquad \text{（次正规数：} E = 0,\; M \neq 0\text{，渐进下溢）} \\
+          x_{\text{zero}} &= (-1)^{S} \cdot 0 \qquad \text{（零值编码：} E = 0,\; M = 0\text{；} S=0 \text{ 为 }+0\text{，} S=1 \text{ 为 }-0\text{）} \\
+          x_{\text{E8M0}} &= 2^{E - 127}, \qquad E \in \{0, \dots, 254\} \qquad \text{（MXFP4 块缩放纯指数格式，无符号位与零值，} E=255 \text{ 为 NaN）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$S \in \{0, 1\}$：1-bit 符号位（$0$ 表示正，$1$ 表示负）。</li>
+            <li>$w_e$：指数域（Exponent）比特位宽，决定动态范围（Dynamic Range）。</li>
+            <li>$w_m$：尾数域（Mantissa / Significand）比特位宽，决定相对数值精度。</li>
+            <li>$E \in \{0, \dots, 2^{w_e}-1\}$：无符号指数整数编码值。</li>
+            <li>$M \in \{0, \dots, 2^{w_m}-1\}$：无符号尾数整数编码值。</li>
+            <li>$\text{Bias}$：指数偏移量（FP32/BF16 为 $127$，FP16/E5M2 为 $15$，E4M3 为 $7$，E2M1 为 $1$）。</li>
+            <li>$x_{\text{zero}}$：全零编码 <code>0000...0</code> 为 $+0$，最高位为 1 其余为 0（<code>1000...0</code>）为 $-0$；浮点比较中 $+0 = -0$。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>关键工程差异（为什么训练/推理选不同格式）：</strong><br/>
+          • <strong>BF16 vs FP16</strong>：BF16 与 FP32 共享 8-bit 指数（最大 $3.4\times 10^{38}$），预训练无需 Loss Scaling 不会溢出；FP16 指数仅 5-bit（最大 $65504$），易上溢但尾数精度更高。<br/>
+          • <strong>FP8 E4M3 (`e4m3fn`) vs E5M2</strong>：E4M3 放弃了 $\pm\infty$ 编码（仅 `S.1111.111` 为 NaN），将有限最大值扩至 $448$，精度高，用于<strong>前向权重与激活</strong>；E5M2 保留 IEEE Inf/NaN 且动态范围与 FP16 相同（最大 $57344$），用于<strong>反向梯度</strong>。<br/>
+          • <strong>FP4 E2M1</strong>：无 Inf 与 NaN，全部 16 个编码均为有限数（含 $+0$ 与 $-0$），非负仅 8 档 $\{0, 0.5, 1, 1.5, 2, 3, 4, 6\}$，必须配合块缩放因子（E8M0 或 FP8 E4M3）使用。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 215" width="820" height="215" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <rect x="12" y="8" width="796" height="198" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="410" y="27" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4e89">主流 LLM 浮点数比特位布局对比（深蓝=符号位 S · 浅蓝=指数位 E · 白底=尾数位 M）</text>
+
+              <!-- FP32: 1 + 8 + 23 -->
+              <text x="26" y="56" font-size="10.2" font-weight="700" fill="#1a202c">FP32 (32b)</text>
+              <rect x="118" y="42" width="20" height="20" fill="#1d4e89"/>
+              <text x="128" y="56" text-anchor="middle" font-size="9" fill="#fff">1</text>
+              <rect x="138" y="42" width="144" height="20" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="210" y="56" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1d4e89">Exponent: 8 bit (Bias 127)</text>
+              <rect x="282" y="42" width="380" height="20" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="472" y="56" text-anchor="middle" font-size="9.2" fill="#4a5568">Mantissa: 23 bit (高精度主权重与累加器)</text>
+              <text x="676" y="56" font-size="9" fill="#718096">Max ≈ 3.4e38</text>
+
+              <!-- BF16: 1 + 8 + 7 -->
+              <text x="26" y="84" font-size="10.2" font-weight="700" fill="#1d4e89">BF16 (16b)</text>
+              <rect x="118" y="70" width="20" height="20" fill="#1d4e89"/>
+              <text x="128" y="84" text-anchor="middle" font-size="9" fill="#fff">1</text>
+              <rect x="138" y="70" width="144" height="20" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="210" y="84" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1d4e89">Exponent: 8 bit (同 FP32)</text>
+              <rect x="282" y="70" width="126" height="20" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="345" y="84" text-anchor="middle" font-size="9.2" fill="#4a5568">Mantissa: 7 bit</text>
+              <text x="424" y="84" font-size="9" fill="#1d4e89">Max ≈ 3.4e38 · 训练防溢出标配</text>
+
+              <!-- FP16: 1 + 5 + 10 -->
+              <text x="26" y="112" font-size="10.2" font-weight="700" fill="#1a202c">FP16 (16b)</text>
+              <rect x="118" y="98" width="20" height="20" fill="#1d4e89"/>
+              <text x="128" y="112" text-anchor="middle" font-size="9" fill="#fff">1</text>
+              <rect x="138" y="98" width="90" height="20" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="183" y="112" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">Exp: 5b</text>
+              <rect x="228" y="98" width="180" height="20" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="318" y="112" text-anchor="middle" font-size="9.2" fill="#4a5568">Mantissa: 10 bit</text>
+              <text x="424" y="112" font-size="9" fill="#718096">Max = 65504 · 需 Loss Scaling</text>
+
+              <!-- FP8 E5M2: 1 + 5 + 2 -->
+              <text x="26" y="140" font-size="10.2" font-weight="700" fill="#1a202c">FP8 E5M2</text>
+              <rect x="118" y="126" width="20" height="20" fill="#1d4e89"/>
+              <text x="128" y="140" text-anchor="middle" font-size="9" fill="#fff">1</text>
+              <rect x="138" y="126" width="90" height="20" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="183" y="140" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">Exp: 5b (15)</text>
+              <rect x="228" y="126" width="46" height="20" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="251" y="140" text-anchor="middle" font-size="9" fill="#4a5568">M: 2b</text>
+              <text x="288" y="140" font-size="9" fill="#4a5568">Max = 57344 · 含 ±0/Inf/NaN · 适用反向梯度</text>
+
+              <!-- FP8 E4M3: 1 + 4 + 3 -->
+              <text x="26" y="168" font-size="10.2" font-weight="700" fill="#1d4e89">FP8 E4M3</text>
+              <rect x="118" y="154" width="20" height="20" fill="#1d4e89"/>
+              <text x="128" y="168" text-anchor="middle" font-size="9" fill="#fff">1</text>
+              <rect x="138" y="154" width="72" height="20" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="174" y="168" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">Exp: 4b (7)</text>
+              <rect x="210" y="154" width="64" height="20" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="242" y="168" text-anchor="middle" font-size="9" fill="#4a5568">M: 3b</text>
+              <text x="288" y="168" font-size="9" fill="#1d4e89">Max = 448 · 无 Inf (仅全1为 NaN) · 适用前向权重/激活</text>
+
+              <!-- FP4 E2M1: 1 + 2 + 1 -->
+              <text x="26" y="196" font-size="10.2" font-weight="700" fill="#1d4e89">FP4 E2M1</text>
+              <rect x="118" y="182" width="20" height="20" fill="#1d4e89"/>
+              <text x="128" y="196" text-anchor="middle" font-size="9" fill="#fff">1</text>
+              <rect x="138" y="182" width="44" height="20" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="160" y="196" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">E:2b</text>
+              <rect x="182" y="182" width="32" height="20" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="198" y="196" text-anchor="middle" font-size="9" fill="#4a5568">M:1</text>
+              <text x="228" y="196" font-size="9" fill="#1d4e89">Max = 6.0 · 含 ±0，无 Inf/NaN · 配合 E8M0 / E4M3 块缩放</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 29 LLM 常用浮点数比特位布局与动态范围速查</figcaption>
+        </figure>
+        <div class="table-wrapper" style="margin-top: 12px; margin-bottom: 4px;">
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>格式</th>
+                <th>位宽 (S/E/M)</th>
+                <th>Bias</th>
+                <th>最大正规数</th>
+                <th>最小正次正规数</th>
+                <th>0 / Inf / NaN 编码特性</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>FP32</td><td>1 / 8 / 23</td><td>127</td><td>$3.40\times 10^{38}$</td><td>$1.40\times 10^{-45}$</td><td>含 $\pm 0$、$\pm\infty$、NaN（主权重/累加器）</td></tr>
+              <tr><td>TF32</td><td>1 / 8 / 10</td><td>127</td><td>$3.40\times 10^{38}$</td><td>$1.15\times 10^{-41}$</td><td>19-bit Tensor Core 内部格式，同 FP32 范围</td></tr>
+              <tr><td>BF16</td><td>1 / 8 / 7</td><td>127</td><td>$3.39\times 10^{38}$</td><td>$9.18\times 10^{-41}$</td><td>含 $\pm 0$、$\pm\infty$、NaN（预训练主力）</td></tr>
+              <tr><td>FP16</td><td>1 / 5 / 10</td><td>15</td><td>$65504$</td><td>$5.96\times 10^{-8}$</td><td>含 $\pm 0$、$\pm\infty$、NaN（易溢出）</td></tr>
+              <tr><td>FP8 E5M2</td><td>1 / 5 / 2</td><td>15</td><td>$57344$</td><td>$1.53\times 10^{-5}$</td><td>含 $\pm 0$、$\pm\infty$、NaN（反向梯度）</td></tr>
+              <tr><td>FP8 E4M3 (fn)</td><td>1 / 4 / 3</td><td>7</td><td>$448$</td><td>$2^{-9} \approx 1.95\times 10^{-3}$</td><td>含 $\pm 0$；<strong>无 Inf</strong>；仅 <code>S.1111.111</code> 为 NaN</td></tr>
+              <tr><td>FP4 E2M1</td><td>1 / 2 / 1</td><td>1</td><td>$6.0$</td><td>$0.5$</td><td>含 $\pm 0$（<code>0000</code>/<code>1000</code>）；<strong>无 Inf 与 NaN</strong></td></tr>
+              <tr><td>E8M0 (Scale)</td><td>0 / 8 / 0</td><td>127</td><td>$2^{127}$</td><td>$2^{-127}$（无次正规）</td><td><strong>无 0 与 Inf</strong>；仅 <code>11111111</code> 为 NaN</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- 27 基础均匀量化 -->
+      <article class="entry" id="q01-rtn">
+        <div class="entry-head">
+          <h3 class="entry-title">30 · 基础均匀量化：对称 Absmax 与非对称 Zero-Point（RTN）</h3>
+          <span class="entry-badge">Quantization Foundation · INT8 / INT4</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          s_{\text{sym}} &= \frac{\max(|\mathbf{X}|)}{2^{b-1} - 1}, \qquad \mathbf{X}_q = \operatorname{clip}\!\left(\operatorname{round}\!\left(\frac{\mathbf{X}}{s_{\text{sym}}}\right),\; -2^{b-1},\; 2^{b-1}-1\right), \qquad \widehat{\mathbf{X}} = s_{\text{sym}} \cdot \mathbf{X}_q \\[4pt]
+          s_{\text{asym}} &= \frac{\max(\mathbf{X}) - \min(\mathbf{X})}{2^b - 1}, \qquad z = -\operatorname{round}\!\left(\frac{\min(\mathbf{X})}{s_{\text{asym}}}\right), \qquad \widehat{\mathbf{X}} = s_{\text{asym}} \cdot (\mathbf{X}_q - z)
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X}$：待量化的原始浮点张量（权重或激活）。</li>
+            <li>$b$：目标整数量化位宽（如 $8$ 或 $4$）。</li>
+            <li>$s_{\text{sym}}, s_{\text{asym}}$：对称与非对称量化步长（Scale Factor）。</li>
+            <li>$z$：非对称量化的整数零点偏移（Zero-Point，适配如 ReLU/SiLU 等非对称分布）。</li>
+            <li>$\mathbf{X}_q$：量化后的低比特整数张量；$\widehat{\mathbf{X}}$ 为反量化还原的近似浮点张量。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与局限：</strong>将连续浮点均匀映射为 $2^b$ 个离散整数网格；无校准开销但极易受极端离群值拉大步长 $s$ 导致大部分小幅值元素归零（4-bit RTN 困惑度显著恶化）。
+        </div>
+      </article>
+
+      <!-- 28 SmoothQuant -->
+      <article class="entry" id="q02-smooth">
+        <div class="entry-head">
+          <h3 class="entry-title">31 · SmoothQuant（W8A8 离群值平滑迁移）</h3>
+          <span class="entry-badge">Xiao et al. ICML 2023 · 激活→权重迁移</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          s_j &= \frac{\max(|\mathbf{X}_{:, j}|)^{\alpha}}{\max(|\mathbf{W}_{:, j}|)^{1-\alpha}}, \qquad \alpha \in [0, 1] \;\; (\text{典型 } \alpha = 0.5) \\
+          \mathbf{Y} &= \mathbf{X}\mathbf{W}^\top = \underbrace{\left(\mathbf{X}\operatorname{diag}(\mathbf{s})^{-1}\right)}_{\widehat{\mathbf{X}}\text{（激活平滑）}} \underbrace{\left(\operatorname{diag}(\mathbf{s})\mathbf{W}^\top\right)}_{\widehat{\mathbf{W}}^\top\text{（权重吸收）}} \approx Q_{\text{INT8}}(\widehat{\mathbf{X}})\,Q_{\text{INT8}}(\widehat{\mathbf{W}}^\top)
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X} \in \mathbb{R}^{T \times d_{\text{in}}}$：含极端离群通道的输入激活矩阵；$\mathbf{X}_{:, j}$ 为第 $j$ 输入通道。</li>
+            <li>$\mathbf{W} \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$：平滑分布的权重矩阵；$\mathbf{W}_{:, j}$ 为对应通道列。</li>
+            <li>$s_j$：第 $j$ 通道的迁移缩放因子；$\operatorname{diag}(\mathbf{s})$ 为对角缩放矩阵。</li>
+            <li>$\alpha$：迁移强度超参数（$\alpha=0.5$ 时激活与权重各分担一半量化难度）。</li>
+            <li>$Q_{\text{INT8}}(\cdot)$：8-bit 整数量化算子，使矩阵乘直接走 INT8 Tensor Core。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>离线把激活的 $20\times\text{–}100\times$ 离群峰数学等价转移到权重上（逆缩放吸收至前层 Norm），使 $\widehat{\mathbf{X}}$ 与 $\widehat{\mathbf{W}}$ 动态范围均变得平缓，实现 W8A8 无损 INT8 GEMM 加速（Prefill 与 Decode 双提速）。
+        </div>
+      </article>
+
+      <!-- 29 GPTQ -->
+      <article class="entry" id="q03-gptq">
+        <div class="entry-head">
+          <h3 class="entry-title">32 · GPTQ（二阶海森矩阵逐列误差补偿，W4A16）</h3>
+          <span class="entry-badge">Frantar et al. ICLR 2023 · OBQ 二阶补偿</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{H} &= 2\mathbf{X}\mathbf{X}^\top + \lambda\mathbf{I} \qquad \text{（逐层重建误差 }\|\mathbf{W}\mathbf{X} - \widehat{\mathbf{W}}\mathbf{X}\|_F^2\text{ 的 Hessian 矩阵）} \\
+          w_q &= \operatorname{quant}(w_j) \\
+          \boldsymbol{\delta}_F &= -\frac{w_j - w_q}{[\mathbf{H}^{-1}]_{jj}} \cdot \mathbf{H}^{-1}_{j, F} \qquad \text{（用未量化列 } F \text{ 补偿第 } j \text{ 列的量化误差）} \\
+          \mathbf{w}_F &\leftarrow \mathbf{w}_F + \boldsymbol{\delta}_F
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X} \in \mathbb{R}^{d_{\text{in}} \times N_{\text{cal}}}$：校准集输入激活矩阵。</li>
+            <li>$\mathbf{H} \in \mathbb{R}^{d_{\text{in}} \times d_{\text{in}}}$：二阶海森矩阵；$\lambda$ 为阻尼正则项（典型取对角均值 $1\%$），经 Cholesky 分解求逆 $\mathbf{H}^{-1}$。</li>
+            <li>$w_j$：当前待量化的第 $j$ 列权重；$w_q$ 为其 4-bit / 3-bit 量化值。</li>
+            <li>$F$：尚未量化的剩余权重列索引集合（工程上以 $B=128$ 列为块延迟批量更新）。</li>
+            <li>$\boldsymbol{\delta}_F$：施加在剩余未量化列上的最优二阶误差补偿增量。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>在不改动任何激活路径的前提下，通过二阶补偿把已量化列的误差抵消到后续列中；支持 4-bit 甚至 3-bit 高精度压缩，但对校准集分布略敏感（泛化略弱于 AWQ）。
+        </div>
+      </article>
+
+      <!-- 30 AWQ -->
+      <article class="entry" id="e20">
+        <div class="entry-head">
+          <h3 class="entry-title">33 · AWQ 激活感知权重量化（W4A16）</h3>
+          <span class="entry-badge">Lin et al. MLSys 2024 · Decode 提速 2.5–3.2×</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{W}\mathbf{X} &= \left(\mathbf{W} \cdot \operatorname{diag}(\mathbf{s})\right) \left(\operatorname{diag}(\mathbf{s})^{-1}\mathbf{X}\right) \\
+          \widehat{\mathbf{Y}}(\mathbf{s}) &= Q\!\left(\mathbf{W} \cdot \operatorname{diag}(\mathbf{s})\right) \left(\operatorname{diag}(\mathbf{s})^{-1}\mathbf{X}\right) \\
+          \mathbf{s} &= \mathbf{s}_X^{\eta}, \qquad \mathbf{s}^* = \arg\min_{\mathbf{s}} \left\| \widehat{\mathbf{Y}}(\mathbf{s}) - \mathbf{W}\mathbf{X} \right\|_F^2
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{W} \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$：原始 FP16/BF16 权重矩阵；$\mathbf{X} \in \mathbb{R}^{d_{\text{in}} \times N_{\text{cal}}}$ 为校准激活矩阵。</li>
+            <li>$\mathbf{s} \in \mathbb{R}_{&gt;0}^{d_{\text{in}}}$：逐输入通道缩放向量；$\operatorname{diag}(\mathbf{s})$ 为对应对角矩阵。</li>
+            <li>$Q(\cdot)$：分组 4-bit 均匀量化算子（组大小 $g=128$）；$\widehat{\mathbf{Y}}(\mathbf{s})$ 为量化近似输出。</li>
+            <li>$\mathbf{s}_X$：通道平均激活幅值向量；$\eta \in [0, 1]$ 为网格搜索指数；$\mathbf{s}^*$ 为最优缩放向量；$\|\cdot\|_F$ 为 Frobenius 范数。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>不修改权重分布结构、不过拟合校准集，仅放大 $1\%$ 显著通道以降低其相对量化误差；权重体积降 $3.5\times$，WikiText-2 PPL 增量仅 $+0.10\text{–}0.15$。
+        </div>
+      </article>
+
+      <!-- 31 FP8 细粒度块级缩放 -->
+      <article class="entry" id="q05-fp8">
+        <div class="entry-head">
+          <h3 class="entry-title">34 · FP8 细粒度块级量化（DeepSeek-V3 Tile / Block-wise）</h3>
+          <span class="entry-badge">E4M3 · 激活 1×128 / 权重 128×128</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          s_{\text{blk}} &= \frac{\max(|\mathbf{X}_{\text{blk}}|)}{M_{\text{E4M3}}}, \qquad M_{\text{E4M3}} = 448.0 \\
+          \mathbf{X}_{\text{FP8}} &= \operatorname{cast}_{\text{E4M3}}\!\left(\frac{\mathbf{X}_{\text{blk}}}{s_{\text{blk}}}\right), \qquad \widehat{\mathbf{X}}_{\text{blk}} = s_{\text{blk}} \cdot \mathbf{X}_{\text{FP8}} \\
+          \mathbf{Y}_{ij} &= \sum_{k} \left(s_{ik}^{(A)} s_{kj}^{(W)}\right) \cdot \operatorname{MMA}_{\text{FP8}}\!\left(\mathbf{A}_{ik}^{\text{FP8}},\; \mathbf{B}_{kj}^{\text{FP8}}\right) \qquad \text{（FP32 寄存器外层累加）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{X}_{\text{blk}}$：局部量化分块（激活/梯度采用 $1\times 128$ 1D Tile；权重采用 $128\times 128$ 2D Block）。</li>
+            <li>$M_{\text{E4M3}} = 448.0$：FP8 E4M3 格式（1 符号位 + 4 指数位 + 3 尾数位）的最大可表示有限值。</li>
+            <li>$s_{\text{blk}}$：每个局部块独立的 FP32 缩放因子（Blackwell 约束为 2 的幂次 E8M0）。</li>
+            <li>$\operatorname{MMA}_{\text{FP8}}$：Hopper/Blackwell Tensor Core 上的 FP8 矩阵乘指令，每 128 步将局部累加结果提权至 FP32 累加器防尾数精度截断。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>将激活离群值严格隔离在单个 $1\times 128$ 块内，不污染整行/整张量；支持 671B 级别模型全流程原生 FP8 预训练与推理，相对 BF16 损失差异 $&lt;0.25\%$，算力吞吐翻倍。
+        </div>
+      </article>
+
+      <!-- 32 MXFP4 & NVFP4 -->
+      <article class="entry" id="q06-fp4">
+        <div class="entry-head">
+          <h3 class="entry-title">35 · Microscaling FP4：OCP MXFP4 与 NVIDIA NVFP4（2025–2026）</h3>
+          <span class="entry-badge">E2M1 · Block 32 / 16 · Blackwell 原生</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathcal{Q}_{\text{E2M1}} &= \left\{ 0,\; \pm 0.5,\; \pm 1.0,\; \pm 1.5,\; \pm 2.0,\; \pm 3.0,\; \pm 4.0,\; \pm 6.0 \right\} \qquad \text{（4-bit 浮点离散网格）} \\
+          \widehat{x}_{\text{MXFP4}} &= 2^{e_{\text{blk}}} \cdot x_{\text{E2M1}} \qquad \text{（OCP MXFP4：每 32 元素共享 1 个 E8M0 2 的幂次缩放）} \\
+          \widehat{x}_{\text{NVFP4}} &= s_{\text{global}}^{\text{FP32}} \cdot s_{\text{blk}}^{\text{E4M3}} \cdot x_{\text{E2M1}} \qquad \text{（NVIDIA NVFP4：每 16 元素共享 FP8 E4M3 缩放 + 全局 FP32 缩放）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathcal{Q}_{\text{E2M1}}$：FP4 E2M1（1 符号 + 2 指数 + 1 尾数）全部 16 个可表示离散值（非负仅 8 档，非均匀分布天然贴合高斯权重）。</li>
+            <li>$2^{e_{\text{blk}}}$：MXFP4 的 8-bit 纯指数块缩放因子（E8M0，每 32 元素共享 1 个）。</li>
+            <li>$s_{\text{blk}}^{\text{E4M3}}$：NVFP4 的细粒度块缩放因子（FP8 E4M3 带 3 位尾数，每 16 元素共享 1 个，避免 2 的幂次取整浪费动态范围）。</li>
+            <li>$s_{\text{global}}^{\text{FP32}}$：NVFP4 的第二级张量级 FP32 缩放因子，弥合 E4M3 表达范围上限。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果与趋势：</strong>相比 INT4 均匀网格，FP4 E2M1 在零点附近分辨率更密、尾部跨度更大；NVFP4 凭借 16-元素超细粒度与双级缩放，在 Blackwell 上实现 W4A4 硬件原生 GEMM（较 FP8 再提速 $\sim 2\times$），已用于 2026 年新一代前沿模型原生 FP4 训练与推理。
+        </div>
+      </article>
+
+      <!-- 33 KV Cache 量化 -->
+      <article class="entry" id="q07-kv">
+        <div class="entry-head">
+          <h3 class="entry-title">36 · KV Cache 量化（FP8 KV 与 KIVI 2-bit 非对称轴量化）</h3>
+          <span class="entry-badge">Key Per-Channel · Value Per-Token</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          \mathbf{K}_q[:, j] &= \operatorname{Quant}_{\text{Per-Channel}}\!\left(\mathbf{K}[:, j]\right) \qquad \text{（Key 沿序列维度逐通道量化，隔离固定离群通道）} \\
+          \mathbf{V}_q[t, :] &= \operatorname{Quant}_{\text{Per-Token}}\!\left(\mathbf{V}[t, :]\right) \qquad \text{（Value 沿特征维度逐词元量化，无固定离群通道）}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$\mathbf{K}[:, j]$：键缓存张量在第 $j$ 特征通道上跨越历史所有词元的切片（分布受通道离群值主导）。</li>
+            <li>$\mathbf{V}[t, :]$：值缓存张量在第 $t$ 个词元位置上的完整特征向量。</li>
+            <li>$\mathbf{K}_q, \mathbf{V}_q$：量化后的低比特 KV Cache（线上最常用 FP8 E4M3，显存直接减半且几乎无损；极限长上下文可用 KIVI INT4/INT2）。</li>
+          </ul>
+        </div>
+        <div class="result-box">
+          <strong>计算后结果：</strong>长上下文并发场景下直接将 KV Cache 显存占用压缩 $2\times$（FP8）至 $4\times\text{–}8\times$（INT4/INT2），显著提升线上最大并发批大小 $B$ 与吞吐量。
+        </div>
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 175" width="820" height="175" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <rect x="12" y="10" width="796" height="155" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.1" rx="4"/>
+              <text x="410" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4e89">LLM 量化分块粒度演进（离群值隔离能力从左到右逐级增强）</text>
+
+              <rect x="28" y="48" width="136" height="96" fill="#fff" stroke="#718096" stroke-width="1.1" rx="3"/>
+              <text x="96" y="68" text-anchor="middle" font-size="10.2" font-weight="700" fill="#4a5568">Per-Tensor (RTN)</text>
+              <rect x="52" y="78" width="88" height="36" fill="#eef4fa" stroke="#718096" stroke-width="1"/>
+              <text x="96" y="100" text-anchor="middle" font-size="9" fill="#4a5568">整张量 1 个 s</text>
+              <text x="96" y="132" text-anchor="middle" font-size="8.8" fill="#718096">易被离群值拉爆</text>
+
+              <rect x="182" y="48" width="142" height="96" fill="#fff" stroke="#1d4e89" stroke-width="1.1" rx="3"/>
+              <text x="253" y="68" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1d4e89">Per-Channel / Group</text>
+              <rect x="200" y="78" width="24" height="36" fill="#eef4fa" stroke="#1d4e89" stroke-width="0.9"/>
+              <rect x="228" y="78" width="24" height="36" fill="#1d4e89"/>
+              <rect x="256" y="78" width="24" height="36" fill="#eef4fa" stroke="#1d4e89" stroke-width="0.9"/>
+              <rect x="284" y="78" width="24" height="36" fill="#eef4fa" stroke="#1d4e89" stroke-width="0.9"/>
+              <text x="253" y="132" text-anchor="middle" font-size="8.8" fill="#1d4e89">SmoothQuant / GPTQ / AWQ</text>
+
+              <rect x="342" y="48" width="150" height="96" fill="#fff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="417" y="68" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1d4e89">FP8 Tile / Block</text>
+              <rect x="364" y="78" width="52" height="16" fill="#eef4fa" stroke="#1d4e89" stroke-width="0.9"/>
+              <rect x="420" y="78" width="52" height="16" fill="#1d4e89"/>
+              <rect x="364" y="98" width="52" height="16" fill="#eef4fa" stroke="#1d4e89" stroke-width="0.9"/>
+              <rect x="420" y="98" width="52" height="16" fill="#eef4fa" stroke="#1d4e89" stroke-width="0.9"/>
+              <text x="417" y="132" text-anchor="middle" font-size="8.8" fill="#1d4e89">1×128 / 128×128 (V3)</text>
+
+              <rect x="510" y="48" width="136" height="96" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="578" y="68" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1d4e89">OCP MXFP4</text>
+              <rect x="528" y="82" width="100" height="24" fill="#fff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="578" y="98" text-anchor="middle" font-size="8.8" fill="#1d4e89">32×E2M1 + E8M0</text>
+              <text x="578" y="132" text-anchor="middle" font-size="8.8" fill="#4a5568">2 的幂次块缩放</text>
+
+              <rect x="662" y="48" width="132" height="96" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.3" rx="3"/>
+              <text x="728" y="68" text-anchor="middle" font-size="10.2" font-weight="700" fill="#fff">NVIDIA NVFP4</text>
+              <rect x="674" y="82" width="108" height="24" fill="#eef4fa" stroke="#fff" stroke-width="1"/>
+              <text x="728" y="98" text-anchor="middle" font-size="8.6" font-weight="700" fill="#1d4e89">16×E2M1 + E4M3</text>
+              <text x="728" y="132" text-anchor="middle" font-size="8.8" fill="#eef4fa">+ FP32 全局缩放</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 36 LLM 量化分块粒度演进（Per-Tensor → Channel → FP8 128-Block → MXFP4 32-Block → NVFP4 16-Block）</figcaption>
+        </figure>
+      </article>
+
+<!-- ================= PART V ================= -->
+      <h2 id="part5">VII. 高频估算公式卡与工程速查表</h2>
+
+      <article class="entry" id="e21">
+        <div class="entry-head">
+          <h3 class="entry-title">37 · 显存 / KV Cache / 延迟 / 训练耗时估算公式卡</h3>
+          <span class="entry-badge">Back-of-the-Envelope</span>
+        </div>
+        <div class="math-block">
+          $$\begin{aligned}
+          M_{\text{weights}} &= \Psi \cdot \frac{w_{\text{bit}}}{8} \\
+          M_{\text{KV}}^{\text{GQA}} &= 2 \cdot b \cdot B \cdot L \cdot S \cdot n_{kv} \cdot d_h \\
+          T_{\text{decode}}^{\min} &= \frac{M_{\text{weights}} + M_{\text{KV}}^{\text{GQA}}}{\beta_{\text{HBM}}} \\
+          T_{\text{train\_days}} &= \frac{6 \cdot N \cdot D}{86400 \cdot N_{\text{GPU}} \cdot \Pi_{\text{peak}} \cdot \text{MFU}}
+          \end{aligned}$$
+        </div>
+        <div class="symbol-note">
+          <ul class="symbol-list">
+            <li>$M_{\text{weights}}$：模型静态权重显存（字节）；$\Psi$ 为总参数量；$w_{\text{bit}}$ 为量化位宽（16/8/4）。</li>
+            <li>$M_{\text{KV}}^{\text{GQA}}$：并发批次 KV Cache 总显存（字节）；$b$ 为单元素字节数；$B$ 为批大小；$L$ 为层数；$S$ 为序列长；$n_{kv}$ 为键值组数；$d_h$ 为单头维度。</li>
+            <li>$T_{\text{decode}}^{\min}$：单步 Decode 带宽下界延迟（秒）；$\beta_{\text{HBM}}$ 为总聚合显存带宽。</li>
+            <li>$T_{\text{train\_days}}$：预训练总天数；$N$ 为非嵌入参数量；$D$ 为总词元数；$N_{\text{GPU}}$ 为卡数；$\Pi_{\text{peak}}$ 为单卡峰值算力；$\text{MFU}$ 为算力利用率（0.40–0.55）。</li>
+          </ul>
+        </div>
+      </article>
+
+      <div class="table-wrapper" id="tbl-all">
+        <div class="table-caption">附表 A · 主流模型单 Token KV Cache（BF16）与典型硬件部署速查</div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>维度 / 场景</th>
+              <th>规格 / 配置</th>
+              <th>定量结果 / 显存</th>
+              <th>核心选型要点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Llama-3.1 70B / Qwen-2.5 72B</td><td>GQA 8:1 ($L=80, n_{kv}=8, d_h=128$)</td><td>320.0 KB / Token</td><td>KV 相对 MHA 压缩 87.5%</td></tr>
+            <tr><td>DeepSeek-V2 236B</td><td>MLA ($L=60, d_c=512, d_h^R=64$)</td><td>67.5 KB / Token</td><td>KV 相对 MHA 压缩 93.3%</td></tr>
+            <tr><td>单卡 24GB VRAM</td><td>7B–14B · W4A16 (AWQ)</td><td>权重 ~4–8 GB</td><td>QLoRA 微调；vLLM + Prefix Cache 推理</td></tr>
+            <tr><td>单机 8×H100 (80GB NVLink)</td><td>70B 稠密 / 236B MoE · FP8/BF16</td><td>ZeRO-3 / TP=8</td><td>DPO/GRPO 训练；SGLang/vLLM TP=4/8</td></tr>
+            <tr><td>集群 $\ge 64\times$ H100 IB</td><td>400B+ / 671B MoE · FP8</td><td>3D 并行 + EP + CP</td><td>PD 分离集群 + 跨节点 EP + RadixKV</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('tocToggleBtn');
+      const tocNav = document.getElementById('tocNav');
+      if (toggleBtn && tocNav) {
+        toggleBtn.addEventListener('click', function () {
+          const isOpen = tocNav.classList.toggle('open');
+          toggleBtn.setAttribute('aria-expanded', String(isOpen));
+          toggleBtn.textContent = isOpen ? '收起' : '展开';
+        });
+        tocNav.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            if (window.innerWidth <= 960) {
+              tocNav.classList.remove('open');
+              toggleBtn.setAttribute('aria-expanded', 'false');
+              toggleBtn.textContent = '展开';
+            }
+          });
+        });
+      }
+
+      const tocLinks = Array.from(document.querySelectorAll('.toc-nav a[href^="#"]'));
+      const sectionMap = new Map();
+      tocLinks.forEach(function (link) {
+        const id = link.getAttribute('href').slice(1);
+        const target = document.getElementById(id);
+        if (target) sectionMap.set(target, link);
+      });
+
+      function setActiveLink(activeLink) {
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (activeLink) activeLink.classList.add('active');
+      }
+
+      if ('IntersectionObserver' in window && sectionMap.size > 0) {
+        const observer = new IntersectionObserver(
+          function (entries) {
+            const visible = entries
+              .filter(function (e) { return e.isIntersecting; })
+              .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+            if (visible.length > 0) setActiveLink(sectionMap.get(visible[0].target));
+          },
+          { rootMargin: '-6% 0px -74% 0px', threshold: 0 }
+        );
+        sectionMap.forEach(function (_, el) { observer.observe(el); });
+      }
+      if (tocLinks.length > 0) setActiveLink(tocLinks[0]);
+    })();
+  </script>
+</body>
+</html>

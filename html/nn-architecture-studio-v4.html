@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>神经网络架构可视化编辑器 (NN Architecture Studio)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        tags: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      chtml: {
+        scale: 0.88,
+        matchFontHeight: false
+      },
+      startup: {
+        pageReady: function () {
+          return MathJax.startup.defaultPageReady().then(function () {
+            if (window.__onMathJaxReady) window.__onMathJaxReady();
+          });
+        }
+      }
+    };
+  </script>
+  <script async id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8f9fb;
+      --bg-paper: #ffffff;
+      --text-main: #1a202c;
+      --text-muted: #4a5568;
+      --text-light: #718096;
+      --accent: #1d4e89;
+      --accent-soft: #eef4fa;
+      --accent-border: #c6d9ec;
+      --border-subtle: #e2e8f0;
+      --code-bg: #f4f6f9;
+      --serif-font: 'Songti SC', 'Noto Serif CJK SC', 'STSong', 'SimSun', Georgia, serif;
+      --sans-font: 'PingFang SC', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono-font: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    body {
+      font-family: var(--sans-font);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif-title {
+      font-family: var(--serif-font);
+    }
+    .dot-grid {
+      background-color: var(--bg-page);
+      background-image: radial-gradient(#c6d9ec 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+    }
+    .figure-frame {
+      background-color: #fbfcfd;
+      border: 1px solid var(--accent-border);
+      border-radius: 4px;
+      padding: 8px 6px;
+      overflow-x: auto;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .node-card {
+      position: absolute;
+      width: 216px;
+      user-select: none;
+      touch-action: none;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .node-card:hover {
+      box-shadow: 0 10px 20px -6px rgba(15, 23, 42, 0.12);
+    }
+    .node-card.selected {
+      box-shadow: 0 0 0 2.2px #1d4e89, 0 10px 22px -8px rgba(29, 78, 137, 0.25);
+    }
+    .port-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #94a3b8;
+      cursor: crosshair;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+    }
+    .port-dot:hover {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 2px #1d4e89;
+      background-color: #1d4e89 !important;
+    }
+    .edge-path {
+      fill: none;
+      stroke: #64748b;
+      stroke-width: 2.25;
+      transition: stroke 0.12s ease, stroke-width 0.12s ease;
+    }
+    .edge-path.selected {
+      stroke: #1d4e89;
+      stroke-width: 3.2;
+    }
+    .edge-path.mismatch {
+      stroke: #ef4444;
+      stroke-dasharray: 5 4;
+    }
+    .edge-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 14;
+      cursor: pointer;
+    }
+    .toast-enter {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast-leave {
+      transform: translateY(1rem);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .code-font {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    .math-block {
+      padding: 10px 10px;
+      background-color: #fbfcfd;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow-x: auto;
+      text-align: center;
+      font-size: 12px;
+      color: #1a202c;
+    }
+    .math-block mjx-container {
+      margin: 2px 0 !important;
+    }
+    .symbol-note {
+      font-size: 11px;
+      color: #4a5568;
+      padding: 8px 10px;
+      background-color: #fafbfc;
+      border-left: 2.5px solid #93c5fd;
+      border-radius: 0 6px 6px 0;
+    }
+    .symbol-note-title {
+      font-weight: 700;
+      font-size: 11px;
+      color: #1d4e89;
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+    .symbol-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .symbol-list li {
+      margin: 0 0 3px 0;
+      line-height: 1.55;
+      text-align: left;
+    }
+    .symbol-list li:last-child {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body class="flex h-screen flex-col">
+  <!-- Top Studio Toolbar -->
+  <header class="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-[#1d4e89] bg-white px-3 py-2.5 sm:px-5">
+    <div class="flex items-center gap-3">
+      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#1d4e89] text-white shadow-xs">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h6v4H4V6zm10 0h6v4h-6V6zM9 14h6v4H9v-4zM7 10v2a2 2 0 002 2h6a2 2 0 002-2v-2" />
+        </svg>
+      </div>
+      <div>
+        <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#1d4e89]">Academic Architecture Studio · Tensor &amp; Formal Spec</div>
+        <h1 class="serif-title text-base font-bold tracking-tight text-[#1a202c]">神经网络架构可视化编辑器</h1>
+      </div>
+    </div>
+
+    <!-- Preset Selector & Live Stats -->
+    <div class="flex flex-wrap items-center gap-2">
+      <label for="preset-select" class="sr-only">选择架构预设</label>
+      <select id="preset-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-[#1d4e89] focus:outline-none">
+        <option value="looped_transformer">预设：Looped Transformer (循环深度)</option>
+        <option value="vanilla_transformer">预设：Vanilla Transformer (标准基线)</option>
+        <option value="ssm_hybrid">预设：SSM / Mamba 混合架构</option>
+        <option value="conv_gru">预设：Conv1D + GRU 序列网络</option>
+      </select>
+
+      <div class="hidden items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-[11px] font-medium text-slate-700 lg:flex tabular-nums">
+        <span id="stat-nodes">0 个节点</span>
+        <span class="text-slate-300">|</span>
+        <span id="stat-params" class="font-bold text-[#1d4e89]">0 参数</span>
+        <span class="text-slate-300">|</span>
+        <span id="stat-vram">0 MB (BF16)</span>
+        <span class="text-slate-300">|</span>
+        <span id="stat-health" class="font-semibold text-emerald-700">维度一致 ✓</span>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-auto-layout" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#c6d9ec] hover:bg-[#eef4fa] hover:text-[#1d4e89]">自动排版</button>
+      <button id="btn-import-json" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#c6d9ec] hover:bg-[#eef4fa] hover:text-[#1d4e89]">导入 JSON</button>
+      <button id="btn-export-json" type="button" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#c6d9ec] hover:bg-[#eef4fa] hover:text-[#1d4e89]">导出 JSON</button>
+      <button id="btn-export-py" type="button" class="rounded-lg bg-[#1d4e89] px-2.5 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-[#163d6b]">导出 PyTorch</button>
+      <button id="btn-clear-canvas" type="button" class="rounded-lg border border-rose-200 bg-rose-50/60 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100">清空</button>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Workspace -->
+  <div class="flex min-h-0 flex-1 overflow-hidden">
+    <!-- Left Palette: Layer Library -->
+    <aside class="z-20 flex w-52 shrink-0 flex-col border-r border-slate-200 bg-white sm:w-56">
+      <div class="border-b border-slate-100 px-3.5 py-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">网络模块库</h2>
+        <p class="mt-0.5 text-[11px] text-slate-400">点击模块即可添加到画布</p>
+      </div>
+      <div id="palette-list" class="flex-1 space-y-4 overflow-y-auto p-3">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+    <!-- Center Canvas: Interactive DAG Editor -->
+    <main class="relative flex-1 overflow-hidden dot-grid" id="canvas-viewport">
+      <!-- Floating Hint & Zoom Controls -->
+      <div class="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2">
+        <div class="pointer-events-auto rounded-lg border border-slate-200/90 bg-white/90 px-2.5 py-1 text-[11px] text-slate-600 shadow-xs backdrop-blur">
+          从底部 <span class="font-semibold text-[#1d4e89]">● 输出口</span> 拖到顶部 <span class="font-semibold text-emerald-600">● 输入口</span> 连线 · 点击连线可删除 · 拖空白处平移
+        </div>
+      </div>
+
+      <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur">
+        <button id="btn-zoom-out" type="button" class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-100" title="缩小">−</button>
+        <span id="zoom-label" class="tabular-nums min-w-[44px] text-center text-xs font-semibold text-slate-700">100%</span>
+        <button id="btn-zoom-in" type="button" class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-100" title="放大">+</button>
+        <button id="btn-zoom-reset" type="button" class="rounded-lg px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100">居中</button>
+      </div>
+
+      <!-- Delete selected edge floating pill -->
+      <div id="edge-action-bar" class="hidden absolute bottom-3 right-3 z-20 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs shadow-md">
+        <span class="font-medium text-slate-700">已选中连线</span>
+        <button id="btn-delete-edge" type="button" class="rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-rose-700">删除连线</button>
+      </div>
+
+      <!-- Transform Layer -->
+      <div id="canvas-stage" class="absolute inset-0 origin-top-left">
+        <!-- SVG Edge Layer -->
+        <svg id="edges-svg" class="pointer-events-none absolute left-0 top-0 h-[4000px] w-[4000px] overflow-visible">
+          <defs>
+            <marker id="arrow-normal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            </marker>
+            <marker id="arrow-selected" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89" />
+            </marker>
+            <marker id="arrow-mismatch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+            </marker>
+          </defs>
+          <g id="edges-group" class="pointer-events-auto"></g>
+          <path id="temp-edge" class="hidden" fill="none" stroke="#1d4e89" stroke-width="2.5" stroke-dasharray="6 4" />
+        </svg>
+
+        <!-- HTML Nodes Layer -->
+        <div id="nodes-layer" class="absolute left-0 top-0"></div>
+      </div>
+    </main>
+
+    <!-- Right Inspector & Live PyTorch Code Panel -->
+    <aside class="z-20 flex w-80 shrink-0 flex-col border-l border-slate-200 bg-white sm:w-[390px]">
+      <div class="flex border-b border-slate-200 bg-slate-50/70 p-1.5">
+        <button id="rtab-inspector" type="button" class="flex-1 rounded-lg bg-white py-1.5 text-xs font-semibold text-[#1d4e89] shadow-xs transition">节点属性与张量</button>
+        <button id="rtab-code" type="button" class="flex-1 rounded-lg py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900">PyTorch 代码</button>
+      </div>
+
+      <!-- Inspector Tab -->
+      <div id="rpanel-inspector" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Global Input Shape Config -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <div class="mb-2 text-xs font-bold text-slate-800">全局输入张量配置</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="global-batch" class="mb-0.5 block text-[10px] text-slate-500">Batch (B)</label>
+              <input id="global-batch" type="number" min="1" max="1024" value="32" class="tabular-nums w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs focus:border-[#1d4e89] focus:outline-none" />
+            </div>
+            <div>
+              <label for="global-seq" class="mb-0.5 block text-[10px] text-slate-500">序列长 L (Tok)</label>
+              <input id="global-seq" type="number" min="1" max="8192" value="16" class="tabular-nums w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs focus:border-[#1d4e89] focus:outline-none" />
+            </div>
+            <div>
+              <label for="global-vocab" class="mb-0.5 block text-[10px] text-slate-500">词表 V (Tok)</label>
+              <input id="global-vocab" type="number" min="4" max="200000" value="32" class="tabular-nums w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs focus:border-[#1d4e89] focus:outline-none" />
+            </div>
+          </div>
+          <p class="mt-1.5 text-[10px] text-slate-400">默认词表 32、序列长 16，适配字符级加减法等算法实验</p>
+        </div>
+
+        <!-- Selected Node Editor -->
+        <div id="inspector-empty" class="rounded-xl border border-dashed border-slate-200 p-5 text-center">
+          <div class="text-xs font-semibold text-slate-700">未选中节点</div>
+          <p class="mt-1 text-[11px] text-slate-500">点击画布中的任意网络层即可编辑超参数、查看输入输出张量形状与参数量明细。</p>
+        </div>
+
+        <div id="inspector-node" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="insp-type-badge" class="rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-[#1d4e89]">MHA</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-dup-node" type="button" class="rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100">复制</button>
+              <button id="btn-del-node" type="button" class="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100">删除</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="insp-name" class="mb-1 block text-[11px] font-medium text-slate-600">模块名称（将用作 PyTorch 属性名）</label>
+            <input id="insp-name" type="text" class="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-[#1d4e89] focus:outline-none" />
+          </div>
+
+          <!-- Dynamic Parameter Fields -->
+          <div id="insp-params" class="grid grid-cols-2 gap-2.5"></div>
+
+          <!-- Inferred Tensor Shape & Params Summary -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">输入形状：</span>
+              <span id="insp-in-shape" class="code-font font-semibold text-slate-800">—</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">输出形状：</span>
+              <span id="insp-out-shape" class="code-font font-semibold text-[#1d4e89]">—</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">本层参数量：</span>
+              <span id="insp-param-count" class="tabular-nums font-bold text-emerald-700">0 参数</span>
+            </div>
+            <div id="insp-error-box" class="hidden mt-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700"></div>
+          </div>
+
+          <!-- Algorithm Definition (MathJax LaTeX), Symbol Note, Function & Data Distribution -->
+          <div id="insp-algo-card" class="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-xs">
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <span class="text-[11px] font-bold text-[#1d4e89]">算法定义（LaTeX 形式化）</span>
+                <span class="rounded bg-[#eef4fa] px-1.5 py-0.5 text-[10px] font-medium text-[#1d4e89]">MathJax 3</span>
+              </div>
+              <div id="insp-algo-formula" class="math-block"></div>
+              <div class="symbol-note mt-2">
+                <div class="symbol-note-title">符号说明</div>
+                <ul id="insp-algo-symbols" class="symbol-list"></ul>
+              </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-2">
+              <div class="mb-1 flex items-center justify-between">
+                <span class="serif-title text-[11.5px] font-bold text-[#1d4e89]">矩阵维度计算流图</span>
+                <span class="text-[10px] text-[#718096]">Tensor Flow Diagram</span>
+              </div>
+              <div id="insp-matrix-svg" class="figure-frame"></div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-2">
+              <div class="mb-1 serif-title text-[11.5px] font-bold text-[#1a202c]">算法说明（核心功能）</div>
+              <p id="insp-algo-role" class="text-[11.5px] leading-relaxed text-[#4a5568]"></p>
+            </div>
+
+            <div class="rounded-lg border border-slate-200/80 bg-slate-50/60 p-2.5">
+              <div class="mb-1 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-emerald-800">数据分布特征</span>
+                <span id="insp-dist-tag" class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700"></span>
+              </div>
+              <div id="insp-dist-svg" class="my-1.5 h-12 w-full"></div>
+              <p id="insp-dist-detail" class="text-[11px] leading-relaxed text-slate-600"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PyTorch Code Tab -->
+      <div id="rpanel-code" class="hidden flex-1 flex-col overflow-hidden p-3">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700">自动生成 nn.Module</span>
+          <button id="btn-copy-code" type="button" class="rounded-md bg-[#1d4e89] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#163d6b]">复制代码</button>
+        </div>
+        <pre id="pytorch-code-view" class="code-font flex-1 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100"></pre>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Import JSON Modal -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">导入架构 JSON</h3>
+        <button id="btn-close-import" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+      <textarea id="import-json-text" rows="8" placeholder='粘贴之前导出的 JSON 架构数据...' class="code-font w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 focus:border-[#1d4e89] focus:outline-none"></textarea>
+      <div class="mt-3 flex justify-end gap-2">
+        <button id="btn-cancel-import" type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">取消</button>
+        <button id="btn-confirm-import" type="button" class="rounded-lg bg-[#1d4e89] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#163d6b]">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast-leave fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg transition-all duration-200">
+    <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-message">操作成功</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Layer Type Registry
+      const LAYER_TYPES = {
+        token_emb: {
+          group: '输入与输出',
+          label: 'Token Embedding',
+          short: 'EMB',
+          color: '#0284c7',
+          bg: '#e0f2fe',
+          defaults: { d_model: 128 },
+          fields: [{ key: 'd_model', label: '隐藏维度 d_model', min: 8, max: 8192, step: 8 }]
+        },
+        pos_enc: {
+          group: '输入与输出',
+          label: 'Positional Encoding',
+          short: 'POS',
+          color: '#0369a1',
+          bg: '#e0f2fe',
+          defaults: { pe_type: 'RoPE', max_len: 512 },
+          fields: [
+            { key: 'pe_type', label: '位置编码类型', options: ['RoPE', 'Sinusoidal', 'Learned', 'NoPE'] },
+            { key: 'max_len', label: '最大长度 (Tokens)', min: 16, max: 32768, step: 16 }
+          ]
+        },
+        lm_head: {
+          group: '输入与输出',
+          label: 'LM Head (输出投影)',
+          short: 'OUT',
+          color: '#0f766e',
+          bg: '#ccfbf1',
+          defaults: { d_in: 128 },
+          fields: [{ key: 'd_in', label: '输入维度 d_in', min: 8, max: 8192, step: 8 }]
+        },
+        mha: {
+          group: '注意力与循环',
+          label: 'Multi-Head Attention',
+          short: 'MHA',
+          color: '#4f46e5',
+          bg: '#e0e7ff',
+          defaults: { d_model: 128, n_heads: 4, causal: 'True' },
+          fields: [
+            { key: 'd_model', label: '维度 d_model', min: 8, max: 8192, step: 8 },
+            { key: 'n_heads', label: '注意力头数 (头)', min: 1, max: 128, step: 1 },
+            { key: 'causal', label: '因果掩码 Causal', options: ['True', 'False'] }
+          ]
+        },
+        loop_block: {
+          group: '注意力与循环',
+          label: 'Recurrent Loop Block',
+          short: 'LOOP',
+          color: '#7c3aed',
+          bg: '#ede9fe',
+          defaults: { d_model: 128, n_heads: 4, d_ff: 512, steps: 6 },
+          fields: [
+            { key: 'd_model', label: '维度 d_model', min: 8, max: 8192, step: 8 },
+            { key: 'n_heads', label: '头数 (头)', min: 1, max: 64, step: 1 },
+            { key: 'd_ff', label: 'FFN 隐藏层 d_ff', min: 16, max: 16384, step: 16 },
+            { key: 'steps', label: '循环迭代次数 T (步)', min: 1, max: 64, step: 1 }
+          ]
+        },
+        ssm: {
+          group: '注意力与循环',
+          label: 'SSM / Mamba Block',
+          short: 'SSM',
+          color: '#9333ea',
+          bg: '#f3e8ff',
+          defaults: { d_model: 128, d_state: 16, expand: 2 },
+          fields: [
+            { key: 'd_model', label: '维度 d_model', min: 8, max: 8192, step: 8 },
+            { key: 'd_state', label: '状态维度 d_state', min: 4, max: 256, step: 4 },
+            { key: 'expand', label: '通道扩展倍率', min: 1, max: 4, step: 1 }
+          ]
+        },
+        rnn: {
+          group: '注意力与循环',
+          label: 'GRU / LSTM 层',
+          short: 'RNN',
+          color: '#c026d3',
+          bg: '#fae8ff',
+          defaults: { rnn_type: 'GRU', d_in: 128, d_hidden: 128, layers: 2 },
+          fields: [
+            { key: 'rnn_type', label: '循环单元类型', options: ['GRU', 'LSTM'] },
+            { key: 'd_in', label: '输入维度 d_in', min: 8, max: 4096, step: 8 },
+            { key: 'd_hidden', label: '隐状态维度 d_hidden', min: 8, max: 4096, step: 8 },
+            { key: 'layers', label: '堆叠层数 (层)', min: 1, max: 12, step: 1 }
+          ]
+        },
+        pointer_mem: {
+          group: '注意力与循环',
+          label: 'Pointer / Memory Head',
+          short: 'MEM',
+          color: '#db2777',
+          bg: '#fce7f3',
+          defaults: { d_model: 128, mem_slots: 32 },
+          fields: [
+            { key: 'd_model', label: '维度 d_model', min: 8, max: 4096, step: 8 },
+            { key: 'mem_slots', label: '外部记忆槽数 (个)', min: 4, max: 1024, step: 4 }
+          ]
+        },
+        ffn: {
+          group: '前馈与卷积',
+          label: 'FFN / SwiGLU',
+          short: 'FFN',
+          color: '#059669',
+          bg: '#d1fae5',
+          defaults: { d_model: 128, d_ff: 512, ffn_type: 'SwiGLU' },
+          fields: [
+            { key: 'd_model', label: '维度 d_model', min: 8, max: 8192, step: 8 },
+            { key: 'd_ff', label: '中间维度 d_ff', min: 16, max: 32768, step: 16 },
+            { key: 'ffn_type', label: '结构类型', options: ['SwiGLU', 'GELU-MLP'] }
+          ]
+        },
+        linear: {
+          group: '前馈与卷积',
+          label: 'Linear 线性投影',
+          short: 'LIN',
+          color: '#16a34a',
+          bg: '#dcfce7',
+          defaults: { d_in: 128, d_out: 128 },
+          fields: [
+            { key: 'd_in', label: '输入维度 d_in', min: 1, max: 8192, step: 8 },
+            { key: 'd_out', label: '输出维度 d_out', min: 1, max: 8192, step: 8 }
+          ]
+        },
+        conv1d: {
+          group: '前馈与卷积',
+          label: 'Conv1D 局部卷积',
+          short: 'CONV',
+          color: '#d97706',
+          bg: '#fef3c7',
+          defaults: { d_in: 128, d_out: 128, kernel: 3 },
+          fields: [
+            { key: 'd_in', label: '输入通道 d_in', min: 8, max: 4096, step: 8 },
+            { key: 'd_out', label: '输出通道 d_out', min: 8, max: 4096, step: 8 },
+            { key: 'kernel', label: '卷积核大小 k', min: 1, max: 15, step: 2 }
+          ]
+        },
+        norm: {
+          group: '归一化与路由',
+          label: 'RMSNorm / LayerNorm',
+          short: 'NORM',
+          color: '#475569',
+          bg: '#f1f5f9',
+          defaults: { norm_type: 'RMSNorm', d_model: 128 },
+          fields: [
+            { key: 'norm_type', label: '归一化方式', options: ['RMSNorm', 'LayerNorm'] },
+            { key: 'd_model', label: '维度 d_model', min: 8, max: 8192, step: 8 }
+          ]
+        },
+        add: {
+          group: '归一化与路由',
+          label: 'Residual Add (+)',
+          short: 'ADD',
+          color: '#ea580c',
+          bg: '#ffedd5',
+          defaults: {},
+          fields: []
+        }
+      };
+
+      // Architecture Presets
+      const PRESETS = {
+        looped_transformer: {
+          nodes: [
+            { id: 'n1', type: 'token_emb', name: 'tok_emb', x: 210, y: 24, params: { d_model: 128 } },
+            { id: 'n2', type: 'pos_enc', name: 'pos_rope', x: 210, y: 175, params: { pe_type: 'RoPE', max_len: 512 } },
+            { id: 'n3', type: 'loop_block', name: 'recurrent_block', x: 90, y: 330, params: { d_model: 128, n_heads: 4, d_ff: 512, steps: 8 } },
+            { id: 'n4', type: 'add', name: 'res_skip', x: 210, y: 490, params: {} },
+            { id: 'n5', type: 'norm', name: 'final_norm', x: 210, y: 640, params: { norm_type: 'RMSNorm', d_model: 128 } },
+            { id: 'n6', type: 'lm_head', name: 'lm_head', x: 210, y: 790, params: { d_in: 128 } }
+          ],
+          edges: [
+            { id: 'e1', from: 'n1', to: 'n2' },
+            { id: 'e2', from: 'n2', to: 'n3' },
+            { id: 'e3', from: 'n3', to: 'n4' },
+            { id: 'e4', from: 'n2', to: 'n4' },
+            { id: 'e5', from: 'n4', to: 'n5' },
+            { id: 'e6', from: 'n5', to: 'n6' }
+          ]
+        },
+        vanilla_transformer: {
+          nodes: [
+            { id: 'n1', type: 'token_emb', name: 'tok_emb', x: 250, y: 30, params: { d_model: 128 } },
+            { id: 'n2', type: 'pos_enc', name: 'pos_learned', x: 250, y: 140, params: { pe_type: 'Learned', max_len: 128 } },
+            { id: 'n3', type: 'norm', name: 'norm_1', x: 110, y: 255, params: { norm_type: 'LayerNorm', d_model: 128 } },
+            { id: 'n4', type: 'mha', name: 'self_attn', x: 110, y: 370, params: { d_model: 128, n_heads: 4, causal: 'True' } },
+            { id: 'n5', type: 'add', name: 'res_attn', x: 250, y: 490, params: {} },
+            { id: 'n6', type: 'norm', name: 'norm_2', x: 110, y: 600, params: { norm_type: 'LayerNorm', d_model: 128 } },
+            { id: 'n7', type: 'ffn', name: 'mlp_ffn', x: 110, y: 715, params: { d_model: 128, d_ff: 512, ffn_type: 'GELU-MLP' } },
+            { id: 'n8', type: 'add', name: 'res_ffn', x: 250, y: 835, params: {} },
+            { id: 'n9', type: 'lm_head', name: 'lm_head', x: 250, y: 950, params: { d_in: 128 } }
+          ],
+          edges: [
+            { id: 'e1', from: 'n1', to: 'n2' },
+            { id: 'e2', from: 'n2', to: 'n3' },
+            { id: 'e3', from: 'n3', to: 'n4' },
+            { id: 'e4', from: 'n4', to: 'n5' },
+            { id: 'e5', from: 'n2', to: 'n5' },
+            { id: 'e6', from: 'n5', to: 'n6' },
+            { id: 'e7', from: 'n6', to: 'n7' },
+            { id: 'e8', from: 'n7', to: 'n8' },
+            { id: 'e9', from: 'n5', to: 'n8' },
+            { id: 'e10', from: 'n8', to: 'n9' }
+          ]
+        },
+        ssm_hybrid: {
+          nodes: [
+            { id: 'n1', type: 'token_emb', name: 'tok_emb', x: 240, y: 35, params: { d_model: 128 } },
+            { id: 'n2', type: 'conv1d', name: 'local_conv', x: 240, y: 150, params: { d_in: 128, d_out: 128, kernel: 3 } },
+            { id: 'n3', type: 'ssm', name: 'mamba_ssm', x: 120, y: 270, params: { d_model: 128, d_state: 16, expand: 2 } },
+            { id: 'n4', type: 'add', name: 'res_ssm', x: 240, y: 395, params: {} },
+            { id: 'n5', type: 'ffn', name: 'swiglu_ffn', x: 240, y: 510, params: { d_model: 128, d_ff: 384, ffn_type: 'SwiGLU' } },
+            { id: 'n6', type: 'lm_head', name: 'lm_head', x: 240, y: 630, params: { d_in: 128 } }
+          ],
+          edges: [
+            { id: 'e1', from: 'n1', to: 'n2' },
+            { id: 'e2', from: 'n2', to: 'n3' },
+            { id: 'e3', from: 'n3', to: 'n4' },
+            { id: 'e4', from: 'n2', to: 'n4' },
+            { id: 'e5', from: 'n4', to: 'n5' },
+            { id: 'e6', from: 'n5', to: 'n6' }
+          ]
+        },
+        conv_gru: {
+          nodes: [
+            { id: 'n1', type: 'token_emb', name: 'tok_emb', x: 240, y: 40, params: { d_model: 128 } },
+            { id: 'n2', type: 'conv1d', name: 'conv_feat', x: 240, y: 160, params: { d_in: 128, d_out: 128, kernel: 3 } },
+            { id: 'n3', type: 'rnn', name: 'state_gru', x: 240, y: 280, params: { rnn_type: 'GRU', d_in: 128, d_hidden: 256, layers: 2 } },
+            { id: 'n4', type: 'linear', name: 'proj_down', x: 240, y: 400, params: { d_in: 256, d_out: 128 } },
+            { id: 'n5', type: 'lm_head', name: 'lm_head', x: 240, y: 520, params: { d_in: 128 } }
+          ],
+          edges: [
+            { id: 'e1', from: 'n1', to: 'n2' },
+            { id: 'e2', from: 'n2', to: 'n3' },
+            { id: 'e3', from: 'n3', to: 'n4' },
+            { id: 'e4', from: 'n4', to: 'n5' }
+          ]
+        }
+      };
+
+      // Global State
+      const state = {
+        nodes: [],
+        edges: [],
+        selectedNodeId: null,
+        selectedEdgeId: null,
+        nextId: 100,
+        global: { B: 32, L: 16, V: 32 },
+        pan: { x: 40, y: 20 },
+        zoom: 1,
+        rightTab: 'inspector', // 'inspector' | 'code'
+        draggingNode: null,
+        panning: null,
+        connecting: null // { fromId, startX, startY }
+      };
+
+      // DOM Refs
+      const els = {
+        presetSelect: document.getElementById('preset-select'),
+        statNodes: document.getElementById('stat-nodes'),
+        statParams: document.getElementById('stat-params'),
+        statVram: document.getElementById('stat-vram'),
+        statHealth: document.getElementById('stat-health'),
+        btnAutoLayout: document.getElementById('btn-auto-layout'),
+        btnImportJson: document.getElementById('btn-import-json'),
+        btnExportJson: document.getElementById('btn-export-json'),
+        btnExportPy: document.getElementById('btn-export-py'),
+        btnClearCanvas: document.getElementById('btn-clear-canvas'),
+        paletteList: document.getElementById('palette-list'),
+        viewport: document.getElementById('canvas-viewport'),
+        stage: document.getElementById('canvas-stage'),
+        edgesGroup: document.getElementById('edges-group'),
+        tempEdge: document.getElementById('temp-edge'),
+        nodesLayer: document.getElementById('nodes-layer'),
+        btnZoomOut: document.getElementById('btn-zoom-out'),
+        btnZoomIn: document.getElementById('btn-zoom-in'),
+        btnZoomReset: document.getElementById('btn-zoom-reset'),
+        zoomLabel: document.getElementById('zoom-label'),
+        edgeActionBar: document.getElementById('edge-action-bar'),
+        btnDeleteEdge: document.getElementById('btn-delete-edge'),
+        rtabInspector: document.getElementById('rtab-inspector'),
+        rtabCode: document.getElementById('rtab-code'),
+        rpanelInspector: document.getElementById('rpanel-inspector'),
+        rpanelCode: document.getElementById('rpanel-code'),
+        globalBatch: document.getElementById('global-batch'),
+        globalSeq: document.getElementById('global-seq'),
+        globalVocab: document.getElementById('global-vocab'),
+        inspectorEmpty: document.getElementById('inspector-empty'),
+        inspectorNode: document.getElementById('inspector-node'),
+        inspTypeBadge: document.getElementById('insp-type-badge'),
+        inspName: document.getElementById('insp-name'),
+        inspParams: document.getElementById('insp-params'),
+        inspInShape: document.getElementById('insp-in-shape'),
+        inspOutShape: document.getElementById('insp-out-shape'),
+        inspParamCount: document.getElementById('insp-param-count'),
+        inspErrorBox: document.getElementById('insp-error-box'),
+        inspAlgoCard: document.getElementById('insp-algo-card'),
+        inspAlgoFormula: document.getElementById('insp-algo-formula'),
+        inspAlgoSymbols: document.getElementById('insp-algo-symbols'),
+        inspMatrixSvg: document.getElementById('insp-matrix-svg'),
+        inspAlgoRole: document.getElementById('insp-algo-role'),
+        inspDistTag: document.getElementById('insp-dist-tag'),
+        inspDistSvg: document.getElementById('insp-dist-svg'),
+        inspDistDetail: document.getElementById('insp-dist-detail'),
+        btnDupNode: document.getElementById('btn-dup-node'),
+        btnDelNode: document.getElementById('btn-del-node'),
+        pytorchCodeView: document.getElementById('pytorch-code-view'),
+        btnCopyCode: document.getElementById('btn-copy-code'),
+        importModal: document.getElementById('import-modal'),
+        importJsonText: document.getElementById('import-json-text'),
+        btnCloseImport: document.getElementById('btn-close-import'),
+        btnCancelImport: document.getElementById('btn-cancel-import'),
+        btnConfirmImport: document.getElementById('btn-confirm-import'),
+        toast: document.getElementById('toast'),
+        toastMessage: document.getElementById('toast-message')
+      };
+
+      // Helpers
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toast.classList.remove('toast-leave');
+        els.toast.classList.add('toast-enter');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('toast-enter');
+          els.toast.classList.add('toast-leave');
+        }, 2300);
+      }
+
+      function formatParams(n) {
+        if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B 参数';
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M 参数';
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K 参数';
+        return Math.round(n) + ' 参数';
+      }
+
+      function formatBytes(b) {
+        if (b >= 1e9) return (b / 1e9).toFixed(2) + ' GB';
+        if (b >= 1e6) return (b / 1e6).toFixed(2) + ' MB';
+        if (b >= 1e3) return (b / 1e3).toFixed(1) + ' KB';
+        return Math.round(b) + ' B';
+      }
+
+      function sanitizePyName(name, fallback) {
+        const cleaned = String(name || '').replace(/[^a-zA-Z0-9_]/g, '_').replace(/^(\d)/, '_$1');
+        return cleaned || fallback;
+      }
+
+      // Topological Sort & Shape / Parameter Inference
+      function analyzeGraph() {
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+        const inEdges = new Map(state.nodes.map(n => [n.id, []]));
+        const outEdges = new Map(state.nodes.map(n => [n.id, []]));
+        const inDeg = new Map(state.nodes.map(n => [n.id, 0]));
+
+        for (const e of state.edges) {
+          if (nodeMap.has(e.from) && nodeMap.has(e.to)) {
+            inEdges.get(e.to).push(e);
+            outEdges.get(e.from).push(e);
+            inDeg.set(e.to, inDeg.get(e.to) + 1);
+          }
+        }
+
+        const queue = [];
+        for (const [id, deg] of inDeg.entries()) {
+          if (deg === 0) queue.push(id);
+        }
+        const order = [];
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          order.push(cur);
+          for (const e of outEdges.get(cur)) {
+            const nxt = e.to;
+            inDeg.set(nxt, inDeg.get(nxt) - 1);
+            if (inDeg.get(nxt) === 0) queue.push(nxt);
+          }
+        }
+        // Include any cycle nodes at end
+        for (const n of state.nodes) {
+          if (!order.includes(n.id)) order.push(n.id);
+        }
+
+        const { B, L, V } = state.global;
+        const info = new Map();
+        let totalParams = 0;
+        let mismatchCount = 0;
+
+        for (const id of order) {
+          const n = nodeMap.get(id);
+          const p = n.params || {};
+          const incoming = inEdges.get(id);
+          const inDims = incoming.map(e => (info.get(e.from) ? info.get(e.from).outDim : null)).filter(d => d !== null);
+          const primaryInDim = inDims.length > 0 ? inDims[0] : null;
+          let inShapeStr = primaryInDim ? `[${B}, ${L}, ${primaryInDim}]` : (n.type === 'token_emb' ? `[${B}, ${L}] (Token IDs)` : '未连接输入');
+          let outDim = primaryInDim || p.d_model || p.d_out || p.d_hidden || 128;
+          let outShapeStr = `[${B}, ${L}, ${outDim}]`;
+          let paramCount = 0;
+          let error = '';
+
+          if (n.type === 'token_emb') {
+            outDim = Number(p.d_model) || 128;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = V * outDim;
+          } else if (n.type === 'pos_enc') {
+            outDim = primaryInDim || 128;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = p.pe_type === 'Learned' ? (Number(p.max_len) || 512) * outDim : 0;
+          } else if (n.type === 'lm_head') {
+            const dIn = Number(p.d_in) || 128;
+            if (primaryInDim && primaryInDim !== dIn) error = `输入维度 ${primaryInDim} ≠ d_in (${dIn})`;
+            outDim = V;
+            outShapeStr = `[${B}, ${L}, ${V}] (Logits)`;
+            paramCount = dIn * V;
+          } else if (n.type === 'mha') {
+            const d = Number(p.d_model) || 128;
+            const heads = Number(p.n_heads) || 4;
+            if (primaryInDim && primaryInDim !== d) error = `输入维度 ${primaryInDim} ≠ d_model (${d})`;
+            else if (d % heads !== 0) error = `d_model (${d}) 需能被头数 (${heads}) 整除`;
+            outDim = d;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = 4 * d * d + 4 * d;
+          } else if (n.type === 'loop_block') {
+            const d = Number(p.d_model) || 128;
+            const heads = Number(p.n_heads) || 4;
+            const dff = Number(p.d_ff) || 512;
+            if (primaryInDim && primaryInDim !== d) error = `输入维度 ${primaryInDim} ≠ d_model (${d})`;
+            else if (d % heads !== 0) error = `d_model (${d}) 需能被头数 (${heads}) 整除`;
+            outDim = d;
+            outShapeStr = `[${B}, ${L}, ${outDim}] (×${p.steps || 1} 步权重共享)`;
+            paramCount = (4 * d * d + 4 * d) + (3 * d * dff) + (2 * d);
+          } else if (n.type === 'ssm') {
+            const d = Number(p.d_model) || 128;
+            const ds = Number(p.d_state) || 16;
+            const exp = Number(p.expand) || 2;
+            const dInner = d * exp;
+            if (primaryInDim && primaryInDim !== d) error = `输入维度 ${primaryInDim} ≠ d_model (${d})`;
+            outDim = d;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = d * (2 * dInner) + dInner * 4 + dInner * (ds * 2 + dInner) + dInner * d;
+          } else if (n.type === 'rnn') {
+            const dIn = Number(p.d_in) || 128;
+            const dh = Number(p.d_hidden) || 128;
+            const layers = Number(p.layers) || 1;
+            const gates = p.rnn_type === 'LSTM' ? 4 : 3;
+            if (primaryInDim && primaryInDim !== dIn) error = `输入维度 ${primaryInDim} ≠ d_in (${dIn})`;
+            outDim = dh;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            const firstLayer = gates * (dIn * dh + dh * dh + 2 * dh);
+            const otherLayers = Math.max(0, layers - 1) * gates * (dh * dh + dh * dh + 2 * dh);
+            paramCount = firstLayer + otherLayers;
+          } else if (n.type === 'pointer_mem') {
+            const d = Number(p.d_model) || 128;
+            const slots = Number(p.mem_slots) || 32;
+            if (primaryInDim && primaryInDim !== d) error = `输入维度 ${primaryInDim} ≠ d_model (${d})`;
+            outDim = d;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = slots * d + 3 * d * d;
+          } else if (n.type === 'ffn') {
+            const d = Number(p.d_model) || 128;
+            const dff = Number(p.d_ff) || 512;
+            if (primaryInDim && primaryInDim !== d) error = `输入维度 ${primaryInDim} ≠ d_model (${d})`;
+            outDim = d;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = p.ffn_type === 'SwiGLU' ? 3 * d * dff : 2 * d * dff + dff + d;
+          } else if (n.type === 'linear') {
+            const dIn = Number(p.d_in) || 128;
+            const dOut = Number(p.d_out) || 128;
+            if (primaryInDim && primaryInDim !== dIn) error = `输入维度 ${primaryInDim} ≠ d_in (${dIn})`;
+            outDim = dOut;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = dIn * dOut + dOut;
+          } else if (n.type === 'conv1d') {
+            const dIn = Number(p.d_in) || 128;
+            const dOut = Number(p.d_out) || 128;
+            const k = Number(p.kernel) || 3;
+            if (primaryInDim && primaryInDim !== dIn) error = `输入维度 ${primaryInDim} ≠ d_in (${dIn})`;
+            outDim = dOut;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = dIn * dOut * k + dOut;
+          } else if (n.type === 'norm') {
+            const d = Number(p.d_model) || 128;
+            if (primaryInDim && primaryInDim !== d) error = `输入维度 ${primaryInDim} ≠ d_model (${d})`;
+            outDim = d;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            paramCount = p.norm_type === 'LayerNorm' ? 2 * d : d;
+          } else if (n.type === 'add') {
+            if (inDims.length >= 2 && new Set(inDims).size > 1) {
+              error = `残差分支维度不一致: [${inDims.join(', ')}]`;
+            }
+            outDim = primaryInDim || 128;
+            outShapeStr = `[${B}, ${L}, ${outDim}]`;
+            inShapeStr = inDims.length > 0 ? inDims.map(d => `[${B}, ${L}, ${d}]`).join(' + ') : '需连接 2 路输入';
+            paramCount = 0;
+          }
+
+          if (error) mismatchCount++;
+          totalParams += paramCount;
+          info.set(id, { inShapeStr, outShapeStr, outDim, paramCount, error });
+        }
+
+        return { order, info, totalParams, mismatchCount, inEdges };
+      }
+
+      // Generate Clean PyTorch Code from DAG
+      function generatePyTorchCode(analysis) {
+        const { order, inEdges } = analysis;
+        const { V } = state.global;
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+        const initLines = [];
+        const fwdLines = [];
+        const varNames = new Map();
+
+        order.forEach((id, idx) => {
+          const n = nodeMap.get(id);
+          const p = n.params || {};
+          const attr = sanitizePyName(n.name, `layer_${idx}`);
+          const outVar = `x_${idx}`;
+          varNames.set(id, outVar);
+
+          const incoming = inEdges.get(id).map(e => varNames.get(e.from)).filter(Boolean);
+          const xIn = incoming[0] || 'x';
+
+          if (n.type === 'token_emb') {
+            initLines.push(`        self.${attr} = nn.Embedding(${V}, ${p.d_model})`);
+            fwdLines.push(`        ${outVar} = self.${attr}(tokens)`);
+          } else if (n.type === 'pos_enc') {
+            if (p.pe_type === 'Learned') {
+              initLines.push(`        self.${attr} = nn.Embedding(${p.max_len}, ${analysis.info.get(id).outDim})`);
+              fwdLines.push(`        pos = torch.arange(${xIn}.size(1), device=${xIn}.device)`);
+              fwdLines.push(`        ${outVar} = ${xIn} + self.${attr}(pos)`);
+            } else {
+              initLines.push(`        # ${attr}: ${p.pe_type} positional encoding (max_len=${p.max_len})`);
+              fwdLines.push(`        ${outVar} = ${xIn}  # apply ${p.pe_type}`);
+            }
+          } else if (n.type === 'lm_head') {
+            initLines.push(`        self.${attr} = nn.Linear(${p.d_in}, ${V}, bias=False)`);
+            fwdLines.push(`        ${outVar} = self.${attr}(${xIn})`);
+          } else if (n.type === 'mha') {
+            initLines.push(`        self.${attr} = nn.MultiheadAttention(${p.d_model}, ${p.n_heads}, batch_first=True)`);
+            fwdLines.push(`        ${outVar}, _ = self.${attr}(${xIn}, ${xIn}, ${xIn}, is_causal=${p.causal === 'True' ? 'True' : 'False'})`);
+          } else if (n.type === 'loop_block') {
+            initLines.push(`        self.${attr}_attn = nn.MultiheadAttention(${p.d_model}, ${p.n_heads}, batch_first=True)`);
+            initLines.push(`        self.${attr}_ffn = nn.Sequential(nn.Linear(${p.d_model}, ${p.d_ff}), nn.GELU(), nn.Linear(${p.d_ff}, ${p.d_model}))`);
+            initLines.push(`        self.${attr}_norm1 = nn.LayerNorm(${p.d_model})`);
+            initLines.push(`        self.${attr}_norm2 = nn.LayerNorm(${p.d_model})`);
+            fwdLines.push(`        ${outVar} = ${xIn}`);
+            fwdLines.push(`        for _ in range(${p.steps}):  # Recurrent Depth (${p.steps} steps, shared weights)`);
+            fwdLines.push(`            h, _ = self.${attr}_attn(self.${attr}_norm1(${outVar}), self.${attr}_norm1(${outVar}), self.${attr}_norm1(${outVar}))`);
+            fwdLines.push(`            ${outVar} = ${outVar} + h`);
+            fwdLines.push(`            ${outVar} = ${outVar} + self.${attr}_ffn(self.${attr}_norm2(${outVar}))`);
+          } else if (n.type === 'ssm') {
+            const dInner = (Number(p.d_model) || 128) * (Number(p.expand) || 2);
+            initLines.push(`        # SSM / Mamba Block (d_model=${p.d_model}, d_state=${p.d_state}, d_inner=${dInner})`);
+            initLines.push(`        self.${attr}_in = nn.Linear(${p.d_model}, ${dInner})`);
+            initLines.push(`        self.${attr}_out = nn.Linear(${dInner}, ${p.d_model})`);
+            fwdLines.push(`        ${outVar} = self.${attr}_out(F.silu(self.${attr}_in(${xIn})))  # plug selective scan here`);
+          } else if (n.type === 'rnn') {
+            const cls = p.rnn_type === 'LSTM' ? 'nn.LSTM' : 'nn.GRU';
+            initLines.push(`        self.${attr} = ${cls}(${p.d_in}, ${p.d_hidden}, num_layers=${p.layers}, batch_first=True)`);
+            fwdLines.push(`        ${outVar}, _ = self.${attr}(${xIn})`);
+          } else if (n.type === 'pointer_mem') {
+            initLines.push(`        self.${attr}_slots = nn.Parameter(torch.randn(1, ${p.mem_slots}, ${p.d_model}) * 0.02)`);
+            initLines.push(`        self.${attr}_attn = nn.MultiheadAttention(${p.d_model}, 4, batch_first=True)`);
+            fwdLines.push(`        mem = self.${attr}_slots.expand(${xIn}.size(0), -1, -1)`);
+            fwdLines.push(`        ${outVar}, _ = self.${attr}_attn(${xIn}, mem, mem)`);
+          } else if (n.type === 'ffn') {
+            initLines.push(`        self.${attr} = nn.Sequential(nn.Linear(${p.d_model}, ${p.d_ff}), nn.SiLU(), nn.Linear(${p.d_ff}, ${p.d_model}))`);
+            fwdLines.push(`        ${outVar} = self.${attr}(${xIn})`);
+          } else if (n.type === 'linear') {
+            initLines.push(`        self.${attr} = nn.Linear(${p.d_in}, ${p.d_out})`);
+            fwdLines.push(`        ${outVar} = self.${attr}(${xIn})`);
+          } else if (n.type === 'conv1d') {
+            const pad = Math.floor((Number(p.kernel) || 3) / 2);
+            initLines.push(`        self.${attr} = nn.Conv1d(${p.d_in}, ${p.d_out}, kernel_size=${p.kernel}, padding=${pad})`);
+            fwdLines.push(`        ${outVar} = self.${attr}(${xIn}.transpose(1, 2)).transpose(1, 2)`);
+          } else if (n.type === 'norm') {
+            initLines.push(`        self.${attr} = nn.LayerNorm(${p.d_model})  # ${p.norm_type}`);
+            fwdLines.push(`        ${outVar} = self.${attr}(${xIn})`);
+          } else if (n.type === 'add') {
+            const expr = incoming.length >= 2 ? incoming.join(' + ') : xIn;
+            fwdLines.push(`        ${outVar} = ${expr}`);
+          }
+        });
+
+        const lastVar = order.length > 0 ? varNames.get(order[order.length - 1]) : 'tokens';
+        return [
+          'import torch',
+          'import torch.nn as nn',
+          'import torch.nn.functional as F',
+          '',
+          'class CustomArchitecture(nn.Module):',
+          '    def __init__(self):',
+          '        super().__init__()',
+          ...(initLines.length ? initLines : ['        pass']),
+          '',
+          '    def forward(self, tokens):',
+          ...(fwdLines.length ? fwdLines : ['        return tokens']),
+          `        return ${lastVar}`
+        ].join('\n');
+      }
+
+      // Render Left Palette
+      function renderPalette() {
+        const groups = {};
+        for (const [typeKey, def] of Object.entries(LAYER_TYPES)) {
+          if (!groups[def.group]) groups[def.group] = [];
+          groups[def.group].push({ typeKey, ...def });
+        }
+        els.paletteList.innerHTML = Object.entries(groups).map(([gName, items]) => `
+          <div>
+            <div class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">${gName}</div>
+            <div class="space-y-1.5">
+              ${items.map(it => `
+                <button type="button" data-add-type="${it.typeKey}" class="palette-add-btn flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition hover:border-[#c6d9ec] hover:bg-[#eef4fa]/40 hover:text-[#1d4e89]">
+                  <span class="flex h-6 w-10 shrink-0 items-center justify-center rounded-md text-[10px] font-bold" style="background:${it.bg};color:${it.color}">${it.short}</span>
+                  <span class="truncate">${it.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Render Canvas Transform
+      function applyTransform() {
+        els.stage.style.transform = `translate(${state.pan.x}px, ${state.pan.y}px) scale(${state.zoom})`;
+        els.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+
+      // Compute Port Coordinates in Stage Space
+      function getPortPos(nodeId, kind) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return { x: 0, y: 0 };
+        const cardEl = els.nodesLayer.querySelector(`[data-node-id="${nodeId}"]`);
+        const w = cardEl ? cardEl.offsetWidth : 216;
+        const h = cardEl ? cardEl.offsetHeight : 88;
+        return {
+          x: node.x + w / 2,
+          y: kind === 'out' ? node.y + h : node.y
+        };
+      }
+
+      function makeBezierPath(x1, y1, x2, y2) {
+        const dy = Math.max(40, Math.abs(y2 - y1) * 0.55);
+        // Offset sideways slightly if skip connection jumps across same X
+        const dxOffset = Math.abs(x2 - x1) < 25 && (y2 - y1) > 180 ? 150 : 0;
+        return `M ${x1} ${y1} C ${x1 + dxOffset} ${y1 + dy}, ${x2 + dxOffset} ${y2 - dy}, ${x2} ${y2}`;
+      }
+
+      function renderEdges(analysis) {
+        els.edgesGroup.innerHTML = state.edges.map(e => {
+          const p1 = getPortPos(e.from, 'out');
+          const p2 = getPortPos(e.to, 'in');
+          const d = makeBezierPath(p1.x, p1.y, p2.x, p2.y);
+          const isSel = state.selectedEdgeId === e.id;
+          const targetInfo = analysis.info.get(e.to);
+          const isMismatch = targetInfo && Boolean(targetInfo.error);
+          const cls = `edge-path${isSel ? ' selected' : ''}${isMismatch ? ' mismatch' : ''}`;
+          const marker = isSel ? 'url(#arrow-selected)' : (isMismatch ? 'url(#arrow-mismatch)' : 'url(#arrow-normal)');
+          return `
+            <g data-edge-id="${e.id}">
+              <path d="${d}" class="${cls}" marker-end="${marker}" />
+              <path d="${d}" class="edge-hit" data-edge-hit="${e.id}" />
+            </g>
+          `;
+        }).join('');
+
+        els.edgeActionBar.classList.toggle('hidden', !state.selectedEdgeId);
+        els.edgeActionBar.classList.toggle('flex', Boolean(state.selectedEdgeId));
+      }
+
+      function renderNodes(analysis) {
+        els.nodesLayer.innerHTML = state.nodes.map(n => {
+          const def = LAYER_TYPES[n.type];
+          const inf = analysis.info.get(n.id);
+          const isSel = state.selectedNodeId === n.id;
+          const hasErr = Boolean(inf && inf.error);
+          const brief = Object.entries(n.params || {}).slice(0, 2).map(([k, v]) => `${k}=${v}`).join(', ');
+          return `
+            <div data-node-id="${n.id}" class="node-card rounded-2xl border ${hasErr ? 'border-rose-400' : 'border-slate-200'} bg-white shadow-xs ${isSel ? 'selected' : ''}" style="left:${n.x}px;top:${n.y}px;">
+              <!-- Input Port -->
+              ${n.type !== 'token_emb' ? `<div data-port-in="${n.id}" title="输入端口（拖线至此连接）" class="port-dot absolute -top-2 left-1/2 -translate-x-1/2 bg-emerald-500"></div>` : ''}
+
+              <div class="cursor-grab active:cursor-grabbing p-3" data-drag-handle="${n.id}">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold" style="background:${def.bg};color:${def.color}">${def.short}</span>
+                  <span class="tabular-nums text-[10px] font-semibold text-slate-500">${formatParams(inf ? inf.paramCount : 0)}</span>
+                </div>
+                <div class="mt-1.5 truncate text-xs font-bold text-slate-900">${n.name}</div>
+                <div class="mt-0.5 truncate text-[10px] text-slate-400">${brief || def.label}</div>
+                <div class="mt-2 flex items-center justify-between gap-1 rounded-lg ${hasErr ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-600'} px-2 py-1 text-[10px]">
+                  <span class="code-font truncate font-medium">${hasErr ? '⚠ 维度冲突' : (inf ? inf.outShapeStr : '—')}</span>
+                </div>
+              </div>
+
+              <!-- Output Port -->
+              ${n.type !== 'lm_head' ? `<div data-port-out="${n.id}" title="输出端口（按住拖拽连线）" class="port-dot absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#1d4e89]"></div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderInspector(analysis) {
+        const node = state.nodes.find(n => n.id === state.selectedNodeId);
+        if (!node) {
+          els.inspectorEmpty.classList.remove('hidden');
+          els.inspectorNode.classList.add('hidden');
+          return;
+        }
+        els.inspectorEmpty.classList.add('hidden');
+        els.inspectorNode.classList.remove('hidden');
+
+        const def = LAYER_TYPES[node.type];
+        const inf = analysis.info.get(node.id);
+        els.inspTypeBadge.textContent = `${def.short} · ${def.label}`;
+        els.inspTypeBadge.style.background = def.bg;
+        els.inspTypeBadge.style.color = def.color;
+        els.inspName.value = node.name;
+
+        els.inspParams.innerHTML = def.fields.length === 0
+          ? '<div class="col-span-2 text-[11px] text-slate-400">该路由节点无可调超参数，直接将多路同维度输入相加。</div>'
+          : def.fields.map(f => {
+            const val = node.params[f.key];
+            if (f.options) {
+              return `
+                <div>
+                  <label class="mb-0.5 block text-[10px] text-slate-500">${f.label}</label>
+                  <select data-param-key="${f.key}" class="insp-param-input w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-900 focus:border-[#1d4e89] focus:outline-none">
+                    ${f.options.map(opt => `<option value="${opt}" ${String(val) === String(opt) ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+              `;
+            }
+            return `
+              <div>
+                <label class="mb-0.5 block text-[10px] text-slate-500">${f.label}</label>
+                <input type="number" data-param-key="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}" class="insp-param-input tabular-nums w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-900 focus:border-[#1d4e89] focus:outline-none" />
+              </div>
+            `;
+          }).join('');
+
+        els.inspInShape.textContent = inf ? inf.inShapeStr : '—';
+        els.inspOutShape.textContent = inf ? inf.outShapeStr : '—';
+        els.inspParamCount.textContent = formatParams(inf ? inf.paramCount : 0);
+
+        if (inf && inf.error) {
+          els.inspErrorBox.textContent = inf.error;
+          els.inspErrorBox.classList.remove('hidden');
+        } else {
+          els.inspErrorBox.classList.add('hidden');
+        }
+
+        // Populate Algorithm Definition (MathJax LaTeX), Symbol Note, Explanation & Data Distribution
+        const meta = getAlgorithmMeta(node);
+        els.inspAlgoFormula.textContent = meta.latex;
+        els.inspAlgoSymbols.innerHTML = meta.symbols.map(([sym, desc]) => `<li>${sym}：${desc}</li>`).join('');
+        els.inspMatrixSvg.innerHTML = renderMatrixFlowSvg(node, inf);
+        els.inspAlgoRole.textContent = meta.role;
+        els.inspDistTag.textContent = meta.distTag;
+        els.inspDistSvg.innerHTML = renderDistSvg(meta.distShape);
+        els.inspDistDetail.innerHTML = meta.distDetail;
+        typesetInspectorMath();
+      }
+
+      let mathTypesetChain = Promise.resolve();
+      function typesetInspectorMath() {
+        if (!window.MathJax || !window.MathJax.typesetPromise || !els.inspAlgoCard) return;
+        mathTypesetChain = mathTypesetChain
+          .then(() => {
+            if (window.MathJax.typesetClear) window.MathJax.typesetClear([els.inspAlgoCard]);
+            return window.MathJax.typesetPromise([els.inspAlgoCard]);
+          })
+          .catch(() => {});
+      }
+      window.__onMathJaxReady = function () {
+        typesetInspectorMath();
+      };
+
+      function renderMatrixFlowSvg(node, inf) {
+        const p = node.params || {};
+        const L = state.global.L;
+        const V = state.global.V;
+        const dIn = p.d_in || p.d_model || (inf ? inf.outDim : 128);
+        const dOut = p.d_out || p.d_hidden || p.d_model || (inf ? inf.outDim : 128);
+        const defs = '<defs><marker id="marr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4e89"/></marker></defs>';
+
+        if (node.type === 'mha' || node.type === 'loop_block') {
+          const dh = Math.max(1, Math.floor((Number(p.d_model) || 128) / (Number(p.n_heads) || 4)));
+          const tag = node.type === 'loop_block' ? `×${p.steps} 步循环共享` : `${p.n_heads} 头并行`;
+          return `<svg viewBox="0 0 340 88" class="w-full h-auto">${defs}
+            <rect x="6" y="16" width="44" height="50" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="28" y="40" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">Q_i</text>
+            <text x="28" y="54" text-anchor="middle" font-size="8" fill="#4a5568">${L}×${dh}</text>
+            <text x="60" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">×</text>
+            <rect x="70" y="24" width="52" height="34" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="96" y="40" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">K_iᵀ</text>
+            <text x="96" y="52" text-anchor="middle" font-size="8" fill="#4a5568">${dh}×${L}</text>
+            <line x1="122" y1="41" x2="152" y2="41" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+            <text x="137" y="34" text-anchor="middle" font-size="7.5" fill="#1d4e89">σ/√d</text>
+            <rect x="156" y="18" width="46" height="46" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2"/>
+            <polygon points="156,18 202,18 202,64" fill="#dce6f1" stroke="#c6d9ec" stroke-width="0.7"/>
+            <text x="172" y="52" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">P_i</text>
+            <text x="179" y="76" text-anchor="middle" font-size="7.5" fill="#718096">${L}×${L}</text>
+            <text x="212" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">×</text>
+            <rect x="222" y="16" width="42" height="50" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="243" y="40" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">V_i</text>
+            <text x="243" y="54" text-anchor="middle" font-size="8" fill="#4a5568">${L}×${dh}</text>
+            <line x1="264" y1="41" x2="286" y2="41" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+            <rect x="290" y="16" width="44" height="50" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="312" y="40" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">O</text>
+            <text x="312" y="54" text-anchor="middle" font-size="7.5" fill="#eef4fa">${L}×${p.d_model}</text>
+            <text x="170" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#1d4e89">${tag}</text>
+          </svg>`;
+        }
+
+        if (node.type === 'ffn') {
+          return `<svg viewBox="0 0 340 88" class="w-full h-auto">${defs}
+            <rect x="6" y="30" width="48" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="30" y="45" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">x (1×${p.d_model})</text>
+            <polyline points="54,42 70,42 70,22 86,22" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#marr)"/>
+            <polyline points="54,42 70,42 70,62 86,62" fill="none" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#marr)"/>
+            <rect x="90" y="10" width="66" height="24" fill="#ffffff" stroke="#1d4e89" stroke-width="1.1"/>
+            <text x="123" y="25" text-anchor="middle" font-size="8" font-weight="700" fill="#1a202c">${p.ffn_type === 'SwiGLU' ? 'W_gate·SiLU' : 'W₁·GELU'}</text>
+            <rect x="90" y="50" width="66" height="24" fill="#ffffff" stroke="#1d4e89" stroke-width="1.1"/>
+            <text x="123" y="65" text-anchor="middle" font-size="8" font-weight="700" fill="#1a202c">${p.ffn_type === 'SwiGLU' ? 'W_up (升维)' : '直连/偏置'}</text>
+            <polyline points="156,22 178,22 178,34" fill="none" stroke="#1d4e89" stroke-width="1.1"/>
+            <polyline points="156,62 178,62 178,50" fill="none" stroke="#1d4e89" stroke-width="1.1"/>
+            <circle cx="178" cy="42" r="9" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="178" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">⊙</text>
+            <line x1="187" y1="42" x2="210" y2="42" stroke="#1d4e89" stroke-width="1.1" marker-end="url(#marr)"/>
+            <rect x="214" y="14" width="52" height="56" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="240" y="39" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1a202c">W_down</text>
+            <text x="240" y="52" text-anchor="middle" font-size="7.5" fill="#718096">${p.d_ff}×${p.d_model}</text>
+            <line x1="266" y1="42" x2="288" y2="42" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+            <rect x="292" y="30" width="42" height="24" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="313" y="45" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">y</text>
+          </svg>`;
+        }
+
+        if (node.type === 'ssm' || node.type === 'rnn') {
+          const stateLabel = node.type === 'ssm' ? `h_t (${p.d_state})` : `h_t (${p.d_hidden})`;
+          return `<svg viewBox="0 0 340 84" class="w-full h-auto">${defs}
+            <rect x="12" y="26" width="56" height="30" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="40" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">x_t (${dIn})</text>
+            <line x1="68" y1="41" x2="108" y2="41" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+            <rect x="112" y="20" width="110" height="42" fill="#ffffff" stroke="#1d4e89" stroke-width="1.3" rx="3"/>
+            <text x="167" y="38" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">${node.type === 'ssm' ? 'Selective SSM' : p.rnn_type + ' Cell'}</text>
+            <text x="167" y="53" text-anchor="middle" font-size="8" fill="#4a5568">状态递推 ${stateLabel}</text>
+            <path d="M 192 20 C 192 4, 142 4, 142 20" fill="none" stroke="#1d4e89" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#marr)"/>
+            <line x1="222" y1="41" x2="262" y2="41" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+            <rect x="266" y="26" width="62" height="30" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+            <text x="297" y="44" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">y_t (${dOut})</text>
+          </svg>`;
+        }
+
+        // General clean matrix block flow for Embedding, PosEnc, Linear, Conv1D, Norm, LM Head, Add, Pointer
+        const opLabel = node.type === 'token_emb' ? `查表 E (${V}×${p.d_model})`
+          : node.type === 'lm_head' ? `W_outᵀ (${dIn}×${V})`
+          : node.type === 'conv1d' ? `Conv1D (k=${p.kernel})`
+          : node.type === 'norm' ? `${p.norm_type}`
+          : node.type === 'add' ? 'x_main + x_res'
+          : node.type === 'pos_enc' ? `${p.pe_type} 编码`
+          : node.type === 'pointer_mem' ? `记忆槽 M (${p.mem_slots}×${p.d_model})`
+          : `W (${dIn}→${dOut})`;
+        const inTag = node.type === 'token_emb' ? `IDs (${L})` : `${L}×${dIn}`;
+        const outTag = node.type === 'lm_head' ? `${L}×${V}` : `${L}×${dOut}`;
+        return `<svg viewBox="0 0 340 78" class="w-full h-auto">${defs}
+          <rect x="12" y="22" width="72" height="34" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2"/>
+          <text x="48" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4e89">输入 X</text>
+          <text x="48" y="50" text-anchor="middle" font-size="8" fill="#4a5568">${inTag}</text>
+          <line x1="84" y1="39" x2="114" y2="39" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+          <rect x="118" y="18" width="106" height="42" fill="#ffffff" stroke="#1d4e89" stroke-width="1.3" rx="3"/>
+          <text x="171" y="43" text-anchor="middle" font-size="9" font-weight="700" fill="#1a202c">${opLabel}</text>
+          <line x1="224" y1="39" x2="254" y2="39" stroke="#1d4e89" stroke-width="1.2" marker-end="url(#marr)"/>
+          <rect x="258" y="22" width="70" height="34" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.2"/>
+          <text x="293" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">输出 Y</text>
+          <text x="293" y="50" text-anchor="middle" font-size="8" fill="#eef4fa">${outTag}</text>
+        </svg>`;
+      }
+
+      function renderDistSvg(shape) {
+        const axis = '<line x1="6" y1="42" x2="214" y2="42" stroke="#cbd5e1" stroke-width="1"/><line x1="110" y1="6" x2="110" y2="44" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 2"/>';
+        const paths = {
+          gaussian: '<path d="M 10 41 C 48 41, 75 9, 110 9 C 145 9, 172 41, 210 41 Z" fill="rgba(29,78,137,0.14)" stroke="#1d4e89" stroke-width="2"/>',
+          swiglu: '<path d="M 10 41 C 65 41, 88 38, 108 10 C 122 10, 142 30, 210 40 L 210 41 Z" fill="rgba(5,150,105,0.15)" stroke="#059669" stroke-width="2"/>',
+          bounded: '<path d="M 28 41 C 40 16, 65 12, 110 12 C 155 12, 180 16, 192 41 Z" fill="rgba(192,38,211,0.14)" stroke="#c026d3" stroke-width="2"/><line x1="28" y1="8" x2="28" y2="43" stroke="#d946ef" stroke-width="1" stroke-dasharray="2 2"/><line x1="192" y1="8" x2="192" y2="43" stroke="#d946ef" stroke-width="1" stroke-dasharray="2 2"/>',
+          discrete: '<rect x="26" y="16" width="14" height="26" rx="2" fill="#0284c7" opacity="0.75"/><rect x="58" y="10" width="14" height="32" rx="2" fill="#0284c7" opacity="0.85"/><rect x="90" y="22" width="14" height="20" rx="2" fill="#0284c7" opacity="0.7"/><rect x="122" y="12" width="14" height="30" rx="2" fill="#0284c7" opacity="0.85"/><rect x="154" y="18" width="14" height="24" rx="2" fill="#0284c7" opacity="0.75"/><rect x="184" y="26" width="14" height="16" rx="2" fill="#0284c7" opacity="0.65"/>',
+          logits: '<path d="M 10 41 C 45 40, 82 32, 110 14 C 138 32, 175 40, 210 41 Z" fill="rgba(15,118,110,0.14)" stroke="#0f766e" stroke-width="2"/><circle cx="152" cy="14" r="3.5" fill="#0f766e"/>',
+          residual: '<path d="M 10 41 C 35 40, 70 16, 110 16 C 150 16, 185 40, 210 41 Z" fill="rgba(234,88,12,0.14)" stroke="#ea580c" stroke-width="2"/><path d="M 10 41 C 52 41, 82 10, 110 10 C 138 10, 168 41, 210 41" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>'
+        };
+        const labels = {
+          gaussian: '<text x="110" y="47" text-anchor="middle" font-size="8" fill="#64748b">μ≈0</text>',
+          swiglu: '<text x="110" y="47" text-anchor="middle" font-size="8" fill="#64748b">0（右侧重尾）</text>',
+          bounded: '<text x="28" y="47" text-anchor="middle" font-size="8" fill="#a21caf">-1</text><text x="192" y="47" text-anchor="middle" font-size="8" fill="#a21caf">+1</text>',
+          discrete: '<text x="110" y="47" text-anchor="middle" font-size="8" fill="#0369a1">离散 ID → 稠密向量</text>',
+          logits: '<text x="110" y="47" text-anchor="middle" font-size="8" fill="#0f766e">Logits（尖峰对应预测词）</text>',
+          residual: '<text x="110" y="47" text-anchor="middle" font-size="8" fill="#c2410c">方差叠加（虚线为单路）</text>'
+        };
+        return `<svg viewBox="0 0 220 49" class="h-full w-full">${axis}${paths[shape] || paths.gaussian}${labels[shape] || ''}</svg>`;
+      }
+
+      function getAlgorithmMeta(node) {
+        const p = node.params || {};
+        const V = state.global.V;
+        switch (node.type) {
+          case 'token_emb':
+            return {
+              latex: `$$\\begin{aligned}\n\\mathbf{h}_t^{(0)} &= \\mathbf{E}_{x_t} \\in \\mathbb{R}^{${p.d_model}} \\\\\n\\mathbf{E} &\\in \\mathbb{R}^{V \\times d_{\\text{model}}} = \\mathbb{R}^{${V} \\times ${p.d_model}}\n\\end{aligned}$$`,
+              symbols: [
+                ['$x_t \\in \\{0, \\dots, V-1\\}$', '位置 $t$ 的离散输入词元索引。'],
+                ['$\\mathbf{E}$', `可学习词嵌入查找表（词表 $V=${V}$，维度 $d_{\\text{model}}=${p.d_model}$）。`],
+                ['$\\mathbf{h}_t^{(0)}$', '输出的初始连续隐藏状态向量。']
+              ],
+              role: '将离散符号 ID（如数字 0-9、+、-、=）查表映射为连续稠密向量，建立符号间的几何语义空间。',
+              distTag: '各向同性高斯初始化',
+              distShape: 'discrete',
+              distDetail: `输入为 $[0, V-1]$ 离散整数；输出向量近似 $\\mathcal{N}(0, \\sigma^2)$（常见 $\\sigma \\approx 0.02$ 或 $1/\\sqrt{${p.d_model}}$），各维零均值且范数接近。`
+            };
+          case 'pos_enc':
+            return {
+              latex: p.pe_type === 'RoPE'
+                ? `$$\\begin{aligned}\n\\tilde{\\mathbf{q}}_m &= \\mathbf{R}_{\\Theta,m}^{d_h}\\mathbf{q}_m, \\quad \\tilde{\\mathbf{k}}_n = \\mathbf{R}_{\\Theta,n}^{d_h}\\mathbf{k}_n \\\\\n\\tilde{\\mathbf{q}}_m^\\top \\tilde{\\mathbf{k}}_n &= \\mathbf{q}_m^\\top \\mathbf{R}_{\\Theta,n-m}^{d_h}\\mathbf{k}_n\n\\end{aligned}$$`
+                : p.pe_type === 'NoPE'
+                  ? `$$\\mathbf{y}_t = \\mathbf{x}_t \\quad \\text{（无显式位置编码，依赖因果掩码隐式推断位置）}$$`
+                  : `$$\\mathbf{y}_t = \\mathbf{x}_t + \\mathbf{P}_t, \\quad t \\in \\{0, \\dots, ${p.max_len}-1\\}$$`,
+              symbols: p.pe_type === 'RoPE'
+                ? [
+                    ['$\\mathbf{R}_{\\Theta,m}^{d_h}$', '位置 $m$ 对应的块对角二维正交旋转矩阵。'],
+                    ['$n - m$', '键与查询词元之间的相对位移距离。'],
+                    ['$L_{\\max}$', `预设最大支持位置长度（当前 ${p.max_len} Tokens）。`]
+                  ]
+                : [
+                    ['$\\mathbf{x}_t$', '位置 $t$ 的输入特征向量。'],
+                    ['$\\mathbf{P}_t$', `位置 $t$ 对应的${p.pe_type}位置编码向量（上限 ${p.max_len} Tokens）。`]
+                  ],
+              role: '为集合注意力注入序列顺序信息。RoPE/相对位置比绝对位置编码更有利于 4 位数→5 位数长度外推。',
+              distTag: p.pe_type === 'RoPE' ? '保范数旋转分布' : '位置偏置叠加',
+              distShape: 'gaussian',
+              distDetail: p.pe_type === 'RoPE'
+                ? '正交矩阵严格保持 L2 范数与均值方差不变（$\\|\\mathbf{R}\\mathbf{q}\\|_2 = \\|\\mathbf{q}\\|_2$），仅调制 $\\mathbf{Q},\\mathbf{K}$ 相对夹角。'
+                : '将位置向量叠加至特征上，输出方差略微增大；超出训练长度的绝对位置索引易发生分布外偏移。'
+            };
+          case 'lm_head':
+            return {
+              latex: `$$\\begin{aligned}\n\\mathbf{z}_t &= \\mathbf{h}_t^{(L)} \\mathbf{W}_{\\text{out}}^\\top \\in \\mathbb{R}^{${V}} \\\\\nP_\\theta(x_{t+1} \\mid \\mathbf{x}_{\\le t}) &= \\operatorname{softmax}(\\mathbf{z}_t / \\tau)\n\\end{aligned}$$`,
+              symbols: [
+                ['$\\mathbf{h}_t^{(L)} \\in \\mathbb{R}^{' + p.d_in + '}$', '末层隐藏状态输出向量。'],
+                ['$\\mathbf{W}_{\\text{out}} \\in \\mathbb{R}^{' + V + ' \\times ' + p.d_in + '}$', '词表输出投影矩阵。'],
+                ['$\\mathbf{z}_t$', '未归一化对数概率向量（Logits）；$\\tau$ 为采样温度。']
+              ],
+              role: '将最终隐藏状态投影回词表维度 V，输出每个候选字符的 Logits，用于交叉熵损失计算或自回归解码。',
+              distTag: '尖峰 Logits / 概率单纯形',
+              distShape: 'logits',
+              distDetail: '输出 $\\mathbf{z}_t \\in \\mathbb{R}^V$ 方差随训练收敛逐渐拉大（正确词元得分形成显著尖峰）；经 $\\operatorname{softmax}$ 后落入 $[0,1]$ 且和为 $1$。'
+            };
+          case 'mha':
+            return {
+              latex: `$$\\begin{aligned}\n\\mathbf{Q}_i &= \\mathbf{X}\\mathbf{W}_i^Q,\\; \\mathbf{K}_i = \\mathbf{X}\\mathbf{W}_i^K,\\; \\mathbf{V}_i = \\mathbf{X}\\mathbf{W}_i^V \\\\\n\\operatorname{head}_i &= \\operatorname{softmax}\\!\\left(\\frac{\\mathbf{Q}_i \\mathbf{K}_i^\\top}{\\sqrt{d_h}}${p.causal === 'True' ? ' + \\mathbf{M}' : ''}\\right)\\mathbf{V}_i \\\\\n\\mathbf{Y} &= \\operatorname{Concat}(\\operatorname{head}_1, \\dots, \\operatorname{head}_{${p.n_heads}})\\mathbf{W}^O\n\\end{aligned}$$`,
+              symbols: [
+                ['$n_h = ' + p.n_heads + '$', `并行注意力头数；单头维度 $d_h = ${Math.floor((Number(p.d_model)||128)/(Number(p.n_heads)||4))}$。`],
+                ['$\\mathbf{M}$', p.causal === 'True' ? '下三角因果掩码矩阵（屏蔽未来词元）。' : '双向全连接注意力（无因果掩码）。'],
+                ['$\\mathbf{W}^O$', `多头拼接输出投影矩阵（$\\mathbb{R}^{${p.d_model} \\times ${p.d_model}}$）。`]
+              ],
+              role: `通过 ${p.n_heads} 个并行注意力头在序列任意位置间建立全局信息路由，动态聚合对应数位或符号特征。`,
+              distTag: '加权凸组合（方差略收缩）',
+              distShape: 'gaussian',
+              distDetail: '注意力权重位于 $[0,1]$ 概率单纯形且常呈稀疏尖峰；输出为 $\\mathbf{V}$ 的凸组合，整体近似零均值，深层可能伴随少量通道离群值。'
+            };
+          case 'loop_block':
+            return {
+              latex: `$$\\begin{aligned}\n\\mathbf{h}^{(0)} &= \\mathbf{X} \\\\\n\\mathbf{h}^{(k)} &= \\mathbf{h}^{(k-1)} + \\operatorname{Attn}\\!\\left(\\operatorname{Norm}(\\mathbf{h}^{(k-1)})\\right) \\\\\n\\mathbf{h}^{(k)} &\\leftarrow \\mathbf{h}^{(k)} + \\operatorname{FFN}\\!\\left(\\operatorname{Norm}(\\mathbf{h}^{(k)})\\right), \\quad k = 1, \\dots, ${p.steps}\n\\end{aligned}$$`,
+              symbols: [
+                ['$T = ' + p.steps + '$', '权重共享的深度循环迭代步数（测试更长位数时可动态增大 $T$）。'],
+                ['$\\mathbf{h}^{(k)} \\in \\mathbb{R}^{L \\times ' + p.d_model + '}$', '第 $k$ 步迭代后的隐藏状态张量。'],
+                ['$n_h, d_{\\text{ff}}$', `共享块内注意力头数 $n_h=${p.n_heads}$、前馈中间维 $d_{\\text{ff}}=${p.d_ff}$。`]
+              ],
+              role: `以权重共享方式在深度上循环迭代 ${p.steps} 步，把“逐位进位/状态传递”学成不动点迭代算法，突破固定深度外推瓶颈。`,
+              distTag: '多步迭代收敛分布',
+              distShape: 'residual',
+              distDetail: `随迭代步数 $k=1\\dots ${p.steps}$ 累加残差更新，Pre-Norm 抑制方差线性发散，激活分布逐步向稳定不动点收敛。`
+            };
+          case 'ssm':
+            return {
+              latex: `$$\\begin{aligned}\n\\mathbf{h}_t &= \\bar{\\mathbf{A}}_t \\mathbf{h}_{t-1} + \\bar{\\mathbf{B}}_t \\mathbf{x}_t \\\\\n\\mathbf{y}_t &= \\mathbf{C}_t \\mathbf{h}_t + \\mathbf{D}\\mathbf{x}_t\n\\end{aligned}$$`,
+              symbols: [
+                ['$\\mathbf{h}_t \\in \\mathbb{R}^{' + p.d_state + '}$', `时间步 $t$ 的压缩循环隐状态（状态维 $d_{\\text{state}}=${p.d_state}$）。`],
+                ['$\\bar{\\mathbf{A}}_t, \\bar{\\mathbf{B}}_t$', '经输入依赖步长 $\\Delta_t$ 离散化后的选择性状态转移矩阵。'],
+                ['$E_{\\text{exp}} = ' + p.expand + '$', `内部通道扩展倍率（$d_{\\text{inner}} = ${Number(p.d_model)*Number(p.expand)}$）。`]
+              ],
+              role: '通过输入依赖的选择性状态空间递推，以 O(L) 复杂度沿序列维护压缩隐状态（如进位或历史上下文）。',
+              distTag: '指数衰减平滑分布',
+              distShape: 'bounded',
+              distDetail: '隐状态 $\\mathbf{h}_t$ 受衰减因子 $\\bar{\\mathbf{A}}_t \\in (0,1)$ 约束保持能量有界；输出经 SiLU 门控调制呈轻微非对称分布。'
+            };
+          case 'rnn':
+            return {
+              latex: p.rnn_type === 'LSTM'
+                ? `$$\\begin{aligned}\n\\mathbf{c}_t &= \\mathbf{f}_t \\odot \\mathbf{c}_{t-1} + \\mathbf{i}_t \\odot \\tilde{\\mathbf{c}}_t \\\\\n\\mathbf{h}_t &= \\mathbf{o}_t \\odot \\tanh(\\mathbf{c}_t)\n\\end{aligned}$$`
+                : `$$\\begin{aligned}\n\\mathbf{z}_t &= \\sigma(\\mathbf{W}_z[\\mathbf{x}_t, \\mathbf{h}_{t-1}]), \\quad \\mathbf{r}_t = \\sigma(\\mathbf{W}_r[\\mathbf{x}_t, \\mathbf{h}_{t-1}]) \\\\\n\\mathbf{h}_t &= (1-\\mathbf{z}_t) \\odot \\mathbf{h}_{t-1} + \\mathbf{z}_t \\odot \\tanh(\\mathbf{U}\\mathbf{x}_t + \\mathbf{r}_t \\odot \\mathbf{V}\\mathbf{h}_{t-1})\n\\end{aligned}$$`,
+              symbols: [
+                ['$\\mathbf{h}_t \\in \\mathbb{R}^{' + p.d_hidden + '}$', `时间步 $t$ 的隐状态向量（堆叠 ${p.layers} 层 ${p.rnn_type}）。`],
+                ['$\\sigma(\\cdot), \\odot$', 'Sigmoid 门控函数与逐元素 Hadamard 乘积。'],
+                ['$d_{\\text{in}}$', `输入特征维度（当前 $d_{\\text{in}}=${p.d_in}$）。`]
+              ],
+              role: `利用 ${p.layers} 层非线性门控循环单元显式维护与覆写序列状态，擅长有限状态机式的逐位进位追踪。`,
+              distTag: '有界门控分布 [-1, 1]',
+              distShape: 'bounded',
+              distDetail: '受 $\\tanh$ 与 $\\sigma$ 门控天然压缩，输出隐状态严格落在 $(-1, 1)$ 有界区间，无极端离群值但长序列易饱和。'
+            };
+          case 'pointer_mem':
+            return {
+              latex: `$$\\begin{aligned}\n\\mathbf{w}_t &= \\operatorname{softmax}\\!\\left(\\frac{\\mathbf{q}_t \\mathbf{M}^\\top}{\\sqrt{d_{\\text{model}}}}\\right) \\in \\Delta^{${p.mem_slots}-1} \\\\\n\\mathbf{y}_t &= \\mathbf{w}_t \\mathbf{M}\n\\end{aligned}$$`,
+              symbols: [
+                ['$\\mathbf{M} \\in \\mathbb{R}^{' + p.mem_slots + ' \\times ' + p.d_model + '}$', `可寻址外部记忆槽矩阵（共 ${p.mem_slots} 个记忆槽）。`],
+                ['$\\mathbf{w}_t$', '游标/内容寻址注意力权重向量。'],
+                ['$\\mathbf{y}_t$', '从外部记忆中读取的加权组合向量。']
+              ],
+              role: `通过可寻址外部记忆槽实现内容/游标读写，将“存储中间结果”与“执行运算”解耦，提升算法泛化能力。`,
+              distTag: '稀疏寻址凸组合',
+              distShape: 'gaussian',
+              distDetail: '寻址权重 $\\mathbf{w}_t$ 常集中于少数被激活槽位（低熵尖峰），输出严格处于记忆槽矩阵 $\\mathbf{M}$ 的凸包范围内。'
+            };
+          case 'ffn':
+            return {
+              latex: p.ffn_type === 'SwiGLU'
+                ? `$$\\begin{aligned}\n\\operatorname{FFN}(\\mathbf{x}) &= \\left(\\operatorname{SiLU}(\\mathbf{x}\\mathbf{W}_{\\text{gate}}) \\odot (\\mathbf{x}\\mathbf{W}_{\\text{up}})\\right)\\mathbf{W}_{\\text{down}} \\\\\n\\operatorname{SiLU}(z) &= z \\cdot \\sigma(z)\n\\end{aligned}$$`
+                : `$$\\operatorname{FFN}(\\mathbf{x}) = \\operatorname{GELU}(\\mathbf{x}\\mathbf{W}_1 + \\mathbf{b}_1)\\mathbf{W}_2 + \\mathbf{b}_2$$`,
+              symbols: [
+                ['$d_{\\text{model}}, d_{\\text{ff}}$', `输入输出维度 $d_{\\text{model}}=${p.d_model}$，升维中间维度 $d_{\\text{ff}}=${p.d_ff}$。`],
+                ['$\\mathbf{W}_{\\text{gate}}, \\mathbf{W}_{\\text{up}}, \\mathbf{W}_{\\text{down}}$', `${p.ffn_type} 前馈网络线性投影权重矩阵。`],
+                ['$\\odot$', 'Hadamard 逐元素门控乘积。']
+              ],
+              role: '逐位置独立进行高维非线性特征变换，充当模型内部的“键值知识库”和局部查表计算单元（如单位数加法表）。',
+              distTag: '稀疏非对称重尾分布',
+              distShape: 'swiglu',
+              distDetail: '经门控/激活后中间层呈高稀疏性（大量神经元 $\\approx 0$），负半轴被强烈压缩、正半轴呈重尾分布；投影回 $d_{\\text{model}}$ 后重趋零均值。'
+            };
+          case 'linear':
+            return {
+              latex: `$$\\mathbf{y} = \\mathbf{x}\\mathbf{W}^\\top + \\mathbf{b}, \\quad \\mathbf{W} \\in \\mathbb{R}^{${p.d_out} \\times ${p.d_in}}$$`,
+              symbols: [
+                ['$\\mathbf{x} \\in \\mathbb{R}^{' + p.d_in + '}$', '输入特征向量。'],
+                ['$\\mathbf{W}, \\mathbf{b}$', `线性映射权重矩阵与偏置向量（输出维度 ${p.d_out}）。`]
+              ],
+              role: `对每个位置的特征做仿射线性变换，完成维度升降（${p.d_in} → ${p.d_out}）与子空间特征混合。`,
+              distTag: '线性缩放高斯分布',
+              distShape: 'gaussian',
+              distDetail: '保持输入分布形态的线性组合；在 Kaiming/Xavier 初始化下输出方差与输入方差维持约 $1:1$ 量级。'
+            };
+          case 'conv1d':
+            return {
+              latex: `$$\\mathbf{y}_t = \\sum_{\\delta=-\\lfloor k/2 \\rfloor}^{\\lfloor k/2 \\rfloor} \\mathbf{W}_\\delta \\mathbf{x}_{t+\\delta} + \\mathbf{b}, \\quad k = ${p.kernel}$$`,
+              symbols: [
+                ['$k = ' + p.kernel + '$', '一维局部感受野卷积核宽度。'],
+                ['$\\mathbf{W}_\\delta \\in \\mathbb{R}^{' + p.d_out + ' \\times ' + p.d_in + '}$', '相对偏移 $\\delta$ 处的共享卷积核权重。']
+              ],
+              role: `在序列局部窗口（宽 ${p.kernel}）上共享权重滑动提取特征，天然具备位置平移不变性，适合捕捉相邻数位关系。`,
+              distTag: '局部平滑零均值分布',
+              distShape: 'gaussian',
+              distDetail: `对相邻 ${p.kernel} 个 token 特征做加权聚合，具备局部平滑效应，输出均值近似 $0$、方差随卷积核初始化缩放保持稳定。`
+            };
+          case 'norm':
+            return {
+              latex: p.norm_type === 'RMSNorm'
+                ? `$$\\begin{aligned}\n\\operatorname{RMS}(\\mathbf{x}) &= \\sqrt{\\frac{1}{${p.d_model}}\\sum_{k=1}^{${p.d_model}} x_k^2 + \\epsilon} \\\\\n\\mathbf{y} &= \\frac{\\mathbf{x}}{\\operatorname{RMS}(\\mathbf{x})} \\odot \\boldsymbol{\\gamma}\n\\end{aligned}$$`
+                : `$$\\mathbf{y} = \\frac{\\mathbf{x} - \\mu}{\\sqrt{\\sigma^2 + \\epsilon}} \\odot \\boldsymbol{\\gamma} + \\boldsymbol{\\beta}$$`,
+              symbols: [
+                ['$d_{\\text{model}} = ' + p.d_model + '$', '归一化所跨的特征通道维数。'],
+                ['$\\boldsymbol{\\gamma}$', '可学习逐通道缩放增益向量（初始化为全 $1$）。'],
+                ['$\\epsilon$', '防止除零的数值稳定极小常数（典型取值 $10^{-6}$）。']
+              ],
+              role: '稳定深层网络或循环迭代中的特征尺度与梯度流，防止激活值爆炸或消失。',
+              distTag: '标准归一化 μ≈0, σ≈1',
+              distShape: 'gaussian',
+              distDetail: p.norm_type === 'RMSNorm'
+                ? '将每词元向量的均方根拉回 $1$ 附近（由 $\\boldsymbol{\\gamma}$ 微调），不去均值但强力抑制深层方差漂移。'
+                : '将每词元特征严格标准化至 $\\mu = 0, \\sigma = 1$，再由 $\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}$ 仿射重塑。'
+            };
+          case 'add':
+            return {
+              latex: `$$\\mathbf{y} = \\mathbf{x}_{\\text{main}} + \\mathbf{x}_{\\text{residual}}$$`,
+              symbols: [
+                ['$\\mathbf{x}_{\\text{main}}$', '子层非线性变换分支输出张量。'],
+                ['$\\mathbf{x}_{\\text{residual}}$', '恒等快捷连接（Skip Connection）分支张量。']
+              ],
+              role: '建立恒等快捷通路，让梯度无衰减回传，并允许每一层只学习增量修正量 Δx。',
+              distTag: '双路叠加（方差增大）',
+              distShape: 'residual',
+              distDetail: '两路近似独立分支相加时，输出方差近似相加（$\\operatorname{Var}(\\mathbf{y}) \\approx \\operatorname{Var}(\\mathbf{x}_1) + \\operatorname{Var}(\\mathbf{x}_2)$），通常需在下游配合 Norm 稳态。'
+            };
+          default:
+            return {
+              latex: `$$\\mathbf{y} = f(\\mathbf{x})$$`,
+              symbols: [['$\\mathbf{x}, \\mathbf{y}$', '层输入与输出张量。']],
+              role: '自定义变换层。',
+              distTag: '通用张量分布',
+              distShape: 'gaussian',
+              distDetail: '输出分布取决于具体参数与上游激活尺度。'
+            };
+        }
+      }
+
+      function renderAll() {
+        const analysis = analyzeGraph();
+        renderNodes(analysis);
+        renderEdges(analysis);
+        renderInspector(analysis);
+
+        // Top live stats with explicit units
+        els.statNodes.textContent = `${state.nodes.length} 个节点`;
+        els.statParams.textContent = formatParams(analysis.totalParams);
+        els.statVram.textContent = `${formatBytes(analysis.totalParams * 2)} (BF16 权重)`;
+        if (analysis.mismatchCount > 0) {
+          els.statHealth.textContent = `${analysis.mismatchCount} 处维度冲突 ⚠`;
+          els.statHealth.className = 'font-semibold text-rose-600';
+        } else {
+          els.statHealth.textContent = '维度一致 ✓';
+          els.statHealth.className = 'font-semibold text-emerald-700';
+        }
+
+        // Update PyTorch code view
+        els.pytorchCodeView.textContent = generatePyTorchCode(analysis);
+      }
+
+      // Load Preset
+      function loadPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.nodes = JSON.parse(JSON.stringify(p.nodes));
+        state.edges = JSON.parse(JSON.stringify(p.edges));
+        state.selectedNodeId = state.nodes[2] ? state.nodes[2].id : (state.nodes[0] ? state.nodes[0].id : null);
+        state.selectedEdgeId = null;
+        state.pan = { x: 50, y: 18 };
+        state.zoom = 0.85;
+        applyTransform();
+        renderAll();
+      }
+
+      // Auto Layout (Topological layered layout)
+      function autoLayout() {
+        const analysis = analyzeGraph();
+        const depth = new Map();
+        for (const id of analysis.order) {
+          const parents = analysis.inEdges.get(id).map(e => depth.get(e.from) ?? 0);
+          depth.set(id, parents.length ? Math.max(...parents) + 1 : 0);
+        }
+        const layers = new Map();
+        for (const id of analysis.order) {
+          const d = depth.get(id) || 0;
+          if (!layers.has(d)) layers.set(d, []);
+          layers.get(d).push(id);
+        }
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+        for (const [d, ids] of layers.entries()) {
+          const totalW = ids.length * 250;
+          ids.forEach((id, i) => {
+            const n = nodeMap.get(id);
+            n.x = Math.round(320 - totalW / 2 + i * 250 + 20);
+            n.y = 28 + d * 158;
+          });
+        }
+        state.pan = { x: 50, y: 18 };
+        state.zoom = 0.85;
+        applyTransform();
+        renderAll();
+        showToast('已按拓扑层级自动排版');
+      }
+
+      // Screen coords -> Stage coords
+      function screenToStage(clientX, clientY) {
+        const rect = els.viewport.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - state.pan.x) / state.zoom,
+          y: (clientY - rect.top - state.pan.y) / state.zoom
+        };
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已复制到剪贴板');
+        } catch (err) {
+          showToast('复制失败，请手动选中复制');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(successMsg))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      // Bind Events
+      function bindEvents() {
+        els.presetSelect.addEventListener('change', (e) => {
+          loadPreset(e.target.value);
+          showToast('已切换预设架构');
+        });
+
+        // Add node from palette
+        els.paletteList.addEventListener('click', (e) => {
+          const btn = e.target.closest('.palette-add-btn');
+          if (!btn) return;
+          const typeKey = btn.dataset.addType;
+          const def = LAYER_TYPES[typeKey];
+          const id = 'n' + (++state.nextId);
+          const last = state.nodes[state.nodes.length - 1];
+          const newNode = {
+            id,
+            type: typeKey,
+            name: `${typeKey}_${state.nodes.length + 1}`,
+            x: last ? last.x + 28 : 220,
+            y: last ? last.y + 115 : 80,
+            params: JSON.parse(JSON.stringify(def.defaults))
+          };
+          state.nodes.push(newNode);
+          state.selectedNodeId = id;
+          state.selectedEdgeId = null;
+          renderAll();
+          showToast(`已添加 ${def.label}`);
+        });
+
+        // Pointer Down on Viewport (Drag Node / Start Wire / Select Edge / Pan)
+        els.viewport.addEventListener('pointerdown', (e) => {
+          // 1. Output port -> start connecting
+          const outPort = e.target.closest('[data-port-out]');
+          if (outPort) {
+            e.stopPropagation();
+            const fromId = outPort.dataset.portOut;
+            const p = getPortPos(fromId, 'out');
+            state.connecting = { fromId, startX: p.x, startY: p.y };
+            els.tempEdge.setAttribute('d', makeBezierPath(p.x, p.y, p.x, p.y));
+            els.tempEdge.classList.remove('hidden');
+            return;
+          }
+
+          // 2. Edge click -> select edge
+          const edgeHit = e.target.closest('[data-edge-hit]');
+          if (edgeHit) {
+            e.stopPropagation();
+            state.selectedEdgeId = edgeHit.dataset.edgeHit;
+            state.selectedNodeId = null;
+            renderAll();
+            return;
+          }
+
+          // 3. Node drag handle -> select & drag node
+          const nodeEl = e.target.closest('[data-node-id]');
+          if (nodeEl) {
+            e.stopPropagation();
+            const id = nodeEl.dataset.nodeId;
+            state.selectedNodeId = id;
+            state.selectedEdgeId = null;
+            const node = state.nodes.find(n => n.id === id);
+            const pt = screenToStage(e.clientX, e.clientY);
+            state.draggingNode = { id, offsetX: pt.x - node.x, offsetY: pt.y - node.y };
+            renderAll();
+            return;
+          }
+
+          // 4. Empty canvas -> pan
+          state.selectedNodeId = null;
+          state.selectedEdgeId = null;
+          state.panning = { startX: e.clientX - state.pan.x, startY: e.clientY - state.pan.y };
+          renderAll();
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (state.draggingNode) {
+            const pt = screenToStage(e.clientX, e.clientY);
+            const node = state.nodes.find(n => n.id === state.draggingNode.id);
+            if (node) {
+              node.x = Math.round(pt.x - state.draggingNode.offsetX);
+              node.y = Math.round(pt.y - state.draggingNode.offsetY);
+              const cardEl = els.nodesLayer.querySelector(`[data-node-id="${node.id}"]`);
+              if (cardEl) {
+                cardEl.style.left = `${node.x}px`;
+                cardEl.style.top = `${node.y}px`;
+              }
+              renderEdges(analyzeGraph());
+            }
+          } else if (state.connecting) {
+            const pt = screenToStage(e.clientX, e.clientY);
+            els.tempEdge.setAttribute('d', makeBezierPath(state.connecting.startX, state.connecting.startY, pt.x, pt.y));
+          } else if (state.panning) {
+            state.pan.x = e.clientX - state.panning.startX;
+            state.pan.y = e.clientY - state.panning.startY;
+            applyTransform();
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (state.connecting) {
+            const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+            const inPort = targetEl ? targetEl.closest('[data-port-in]') : null;
+            const targetNode = targetEl ? targetEl.closest('[data-node-id]') : null;
+            const toId = inPort ? inPort.dataset.portIn : (targetNode ? targetNode.dataset.nodeId : null);
+
+            if (toId && toId !== state.connecting.fromId) {
+              const targetObj = state.nodes.find(n => n.id === toId);
+              const exists = state.edges.some(ed => ed.from === state.connecting.fromId && ed.to === toId);
+              if (targetObj && targetObj.type !== 'token_emb' && !exists) {
+                state.edges.push({ id: 'e' + (++state.nextId), from: state.connecting.fromId, to: toId });
+                renderAll();
+                showToast('已建立连线');
+              }
+            }
+            state.connecting = null;
+            els.tempEdge.classList.add('hidden');
+          }
+          state.draggingNode = null;
+          state.panning = null;
+        });
+
+        // Wheel zoom
+        els.viewport.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          state.zoom = Math.min(1.8, Math.max(0.45, state.zoom + delta));
+          applyTransform();
+        }, { passive: false });
+
+        els.btnZoomIn.addEventListener('click', () => {
+          state.zoom = Math.min(1.8, state.zoom + 0.12);
+          applyTransform();
+        });
+        els.btnZoomOut.addEventListener('click', () => {
+          state.zoom = Math.max(0.45, state.zoom - 0.12);
+          applyTransform();
+        });
+        els.btnZoomReset.addEventListener('click', () => {
+          state.zoom = 1;
+          state.pan = { x: 40, y: 20 };
+          applyTransform();
+        });
+
+        // Delete edge button
+        els.btnDeleteEdge.addEventListener('click', () => {
+          if (!state.selectedEdgeId) return;
+          state.edges = state.edges.filter(e => e.id !== state.selectedEdgeId);
+          state.selectedEdgeId = null;
+          renderAll();
+          showToast('已删除连线');
+        });
+
+        // Keyboard Delete for selected edge or node
+        window.addEventListener('keydown', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+          if (e.key === 'Delete' || e.key === 'Backspace') {
+            if (state.selectedEdgeId) {
+              state.edges = state.edges.filter(ed => ed.id !== state.selectedEdgeId);
+              state.selectedEdgeId = null;
+              renderAll();
+              showToast('已删除连线');
+            } else if (state.selectedNodeId) {
+              const delId = state.selectedNodeId;
+              state.nodes = state.nodes.filter(n => n.id !== delId);
+              state.edges = state.edges.filter(ed => ed.from !== delId && ed.to !== delId);
+              state.selectedNodeId = null;
+              renderAll();
+              showToast('已删除节点');
+            }
+          }
+        });
+
+        // Right panel tabs
+        els.rtabInspector.addEventListener('click', () => {
+          state.rightTab = 'inspector';
+          els.rpanelInspector.classList.remove('hidden');
+          els.rpanelCode.classList.add('hidden');
+          els.rpanelCode.classList.remove('flex');
+          els.rtabInspector.className = 'flex-1 rounded-lg bg-white py-1.5 text-xs font-semibold text-[#1d4e89] shadow-xs transition';
+          els.rtabCode.className = 'flex-1 rounded-lg py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+        });
+        els.rtabCode.addEventListener('click', () => {
+          state.rightTab = 'code';
+          els.rpanelInspector.classList.add('hidden');
+          els.rpanelCode.classList.remove('hidden');
+          els.rpanelCode.classList.add('flex');
+          els.rtabCode.className = 'flex-1 rounded-lg bg-white py-1.5 text-xs font-semibold text-[#1d4e89] shadow-xs transition';
+          els.rtabInspector.className = 'flex-1 rounded-lg py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+        });
+
+        // Global shape inputs
+        const syncGlobal = () => {
+          state.global.B = Math.max(1, Number(els.globalBatch.value) || 32);
+          state.global.L = Math.max(1, Number(els.globalSeq.value) || 16);
+          state.global.V = Math.max(2, Number(els.globalVocab.value) || 32);
+          renderAll();
+        };
+        [els.globalBatch, els.globalSeq, els.globalVocab].forEach(inp => inp.addEventListener('input', syncGlobal));
+
+        // Inspector edits
+        els.inspName.addEventListener('input', (e) => {
+          const node = state.nodes.find(n => n.id === state.selectedNodeId);
+          if (!node) return;
+          node.name = e.target.value;
+          renderAll();
+        });
+
+        els.inspParams.addEventListener('input', (e) => {
+          const inp = e.target.closest('.insp-param-input');
+          if (!inp) return;
+          const node = state.nodes.find(n => n.id === state.selectedNodeId);
+          if (!node) return;
+          const key = inp.dataset.paramKey;
+          node.params[key] = inp.tagName === 'SELECT' ? inp.value : Math.max(1, Number(inp.value) || 1);
+          renderAll();
+        });
+
+        els.btnDupNode.addEventListener('click', () => {
+          const node = state.nodes.find(n => n.id === state.selectedNodeId);
+          if (!node) return;
+          const copy = JSON.parse(JSON.stringify(node));
+          copy.id = 'n' + (++state.nextId);
+          copy.name = node.name + '_copy';
+          copy.x += 36;
+          copy.y += 36;
+          state.nodes.push(copy);
+          state.selectedNodeId = copy.id;
+          renderAll();
+          showToast('已复制节点');
+        });
+
+        els.btnDelNode.addEventListener('click', () => {
+          if (!state.selectedNodeId) return;
+          const delId = state.selectedNodeId;
+          state.nodes = state.nodes.filter(n => n.id !== delId);
+          state.edges = state.edges.filter(e => e.from !== delId && e.to !== delId);
+          state.selectedNodeId = null;
+          renderAll();
+          showToast('已删除节点');
+        });
+
+        // Toolbar Actions
+        els.btnAutoLayout.addEventListener('click', autoLayout);
+
+        els.btnClearCanvas.addEventListener('click', () => {
+          state.nodes = [];
+          state.edges = [];
+          state.selectedNodeId = null;
+          state.selectedEdgeId = null;
+          renderAll();
+          showToast('画布已清空');
+        });
+
+        els.btnCopyCode.addEventListener('click', () => {
+          copyText(els.pytorchCodeView.textContent, 'PyTorch 代码已复制到剪贴板');
+        });
+
+        els.btnExportPy.addEventListener('click', () => {
+          const code = els.pytorchCodeView.textContent;
+          const blob = new Blob([code], { type: 'text/x-python;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'custom_architecture.py';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('已导出 custom_architecture.py');
+        });
+
+        els.btnExportJson.addEventListener('click', () => {
+          const payload = JSON.stringify({ global: state.global, nodes: state.nodes, edges: state.edges }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'network_architecture.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('已导出架构 JSON');
+        });
+
+        // Import Modal
+        const closeImport = () => els.importModal.classList.add('hidden');
+        els.btnImportJson.addEventListener('click', () => {
+          els.importJsonText.value = '';
+          els.importModal.classList.remove('hidden');
+        });
+        els.btnCloseImport.addEventListener('click', closeImport);
+        els.btnCancelImport.addEventListener('click', closeImport);
+        els.btnConfirmImport.addEventListener('click', () => {
+          try {
+            const data = JSON.parse(els.importJsonText.value);
+            if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) throw new Error('Invalid format');
+            state.nodes = data.nodes;
+            state.edges = data.edges;
+            if (data.global) {
+              state.global = { ...state.global, ...data.global };
+              els.globalBatch.value = state.global.B;
+              els.globalSeq.value = state.global.L;
+              els.globalVocab.value = state.global.V;
+            }
+            state.selectedNodeId = state.nodes[0] ? state.nodes[0].id : null;
+            state.selectedEdgeId = null;
+            closeImport();
+            renderAll();
+            showToast('架构 JSON 导入成功');
+          } catch (err) {
+            showToast('JSON 格式有误，请检查后重试');
+          }
+        });
+      }
+
+      // Initialize
+      renderPalette();
+      bindEvents();
+      loadPreset('looped_transformer');
+    })();
+  </script>
+</body>
+</html>

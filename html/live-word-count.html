@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时统计 · 单词数 & 中文字数</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #f5f7fb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+        }
+        .card {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0,10,30,0.08), 0 6px 12px rgba(0,0,0,0.05);
+            padding: 32px;
+            transition: all 0.2s;
+        }
+        h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #1a1e2b;
+            margin: 0 0 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 span {
+            background: #e9ecf3;
+            font-size: 0.9rem;
+            font-weight: 400;
+            padding: 4px 12px;
+            border-radius: 40px;
+            color: #2c3e50;
+        }
+        .sub {
+            color: #4a5568;
+            margin-top: -4px;
+            margin-bottom: 28px;
+            font-size: 0.95rem;
+            border-left: 4px solid #a5b4cb;
+            padding-left: 16px;
+            background: #f8fafd;
+            border-radius: 0 8px 8px 0;
+            line-height: 1.5;
+        }
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 20px;
+            font-size: 1rem;
+            line-height: 1.6;
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            resize: vertical;
+            outline: none;
+            background: #ffffff;
+            transition: border 0.15s, box-shadow 0.15s;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+        }
+        textarea:focus {
+            border-color: #8b9dc9;
+            box-shadow: 0 0 0 4px rgba(80, 110, 200, 0.15);
+        }
+        .stats-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 28px;
+            justify-content: space-between;
+        }
+        .stat-item {
+            background: #f8fafd;
+            border-radius: 24px;
+            padding: 20px 24px;
+            flex: 1 1 160px;
+            border: 1px solid #e9edf4;
+            backdrop-filter: blur(2px);
+            transition: transform 0.1s;
+        }
+        .stat-item:hover {
+            background: #ffffff;
+            border-color: #cfddee;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+            color: #64748b;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 600;
+            line-height: 1.1;
+            color: #0f1a2e;
+        }
+        .stat-unit {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #6f7d98;
+            margin-left: 6px;
+        }
+        .footnote {
+            margin-top: 24px;
+            font-size: 0.85rem;
+            color: #6f7d98;
+            background: #f0f4fa;
+            padding: 14px 20px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: #d9e2ef;
+            color: #1f2a44;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+        .clear-btn {
+            margin-left: auto;
+            background: none;
+            border: 1px solid #b9c8dd;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #2d3a5e;
+            cursor: pointer;
+            transition: all 0.1s;
+            font-weight: 500;
+        }
+        .clear-btn:hover {
+            background: #ffffff;
+            border-color: #6f8ab1;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>
+            📊 字数统计
+            <span>实时</span>
+        </h2>
+        <div class="sub">
+            英文单词 · 中文字符（汉字） · 自动识别
+        </div>
+
+        <!-- 文本输入区 -->
+        <textarea id="textInput" placeholder="输入或粘贴文本，支持中英文混合…">Hello 世界！ 你好，今天天气不错。 Let's count words and 中文。</textarea>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>🔤</span> 英文单词
+                </div>
+                <div class="stat-number" id="wordCount">0</div>
+                <span class="stat-unit">个单词</span>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">
+                    <span>🀄️</span> 中文字数
+                </div>
+                <div class="stat-number" id="chineseCharCount">0</div>
+                <span class="stat-unit">个汉字</span>
+            </div>
+        </div>
+
+        <!-- 辅助栏 + 清空按钮 -->
+        <div class="footnote">
+            <span class="badge">⚡ 英文单词 = 连续字母 (a-z)</span>
+            <span class="badge">中文字符 = 仅汉字 (Unicode 4E00-9FFF)</span>
+            <button class="clear-btn" id="clearBtn">清空文本框</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // 获取 DOM 元素
+            const textarea = document.getElementById('textInput');
+            const wordSpan = document.getElementById('wordCount');
+            const chineseSpan = document.getElementById('chineseCharCount');
+            const clearBtn = document.getElementById('clearBtn');
+
+            // 统计更新函数
+            function updateStats() {
+                const text = textarea.value;
+
+                // 1. 统计英文单词数（连续字母 a-z A-Z）
+                // 使用正则匹配所有由字母组成的词，忽略数字、下划线等。
+                // 如果希望连字符单词（如 "state-of-the-art"）算作一个单词，可扩展，但这里保持简单：只提取纯字母序列。
+                const wordMatches = text.match(/[a-zA-Z]+/g);
+                const wordCount = wordMatches ? wordMatches.length : 0;
+                wordSpan.textContent = wordCount;
+
+                // 2. 统计中文字符数（仅汉字，范围 \u4e00-\u9fa5）
+                // 注意：不包含中文标点（。，、“”等），只统计汉字。
+                const chineseMatches = text.match(/[\u4e00-\u9fa5]/g);
+                const chineseCount = chineseMatches ? chineseMatches.length : 0;
+                chineseSpan.textContent = chineseCount;
+            }
+
+            // 监听输入事件
+            textarea.addEventListener('input', updateStats);
+
+            // 清空按钮
+            clearBtn.addEventListener('click', function() {
+                textarea.value = '';
+                updateStats();  // 手动更新统计为0
+                textarea.focus();
+            });
+
+            // 页面加载后立即执行一次统计（填充示例文本）
+            updateStats();
+
+            // 可选：支持粘贴时自动统计（input 已覆盖）
+        })();
+    </script>
+    <!-- 
+        说明：
+        - 英文单词：基于连续字母（不分大小写），例如 "don't" 会被拆成 "don" 和 "t" 两个单词。
+          如需处理缩写可自行扩展正则，但常规统计已够用。
+        - 中文字数：仅统计汉字（Unicode 基本区 4E00-9FA5），不含标点、日韩汉字等。
+          如需包含中文标点，可将正则改为 [\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef] 等，但这里按常用习惯只计汉字。
+    -->
+</body>
+</html>

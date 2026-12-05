@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小而专语言模型（SLM）技术演进讲义（2024–2026）</title>
+
+  <!-- MathJax 3 for crisp textbook LaTeX rendering -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #f8f9fb;
+      --bg-paper: #ffffff;
+      --bg-subtle: #f3f5f8;
+      --bg-code: #f1f4f8;
+      --text-primary: #1a202c;
+      --text-secondary: #4a5568;
+      --text-muted: #64748b;
+      --accent: #1d4e89;
+      --accent-soft: #eef4fa;
+      --border-light: #e2e8f0;
+      --border-strong: #1a202c;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sidebar-width: 268px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout {
+      display: flex;
+      max-width: 1280px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* Sticky Textbook Sidebar TOC */
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 36px 20px 36px 24px;
+      border-right: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 16px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-chapter { margin-bottom: 10px; }
+
+    .toc-chapter > a {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border-left: 2px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .toc-chapter > a:hover,
+    .toc-chapter > a.active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+
+    .toc-sublist { list-style: none; padding: 2px 0 4px 14px; margin: 0; }
+    .toc-sublist li a {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 2px 8px;
+      border-radius: 4px;
+      transition: color 0.15s ease;
+    }
+    .toc-sublist li a:hover,
+    .toc-sublist li a.active {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Main Textbook Paper */
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 44px 56px 80px 56px;
+      background-color: var(--bg-paper);
+      box-shadow: 0 0 0 1px var(--border-light);
+    }
+
+    .doc-header {
+      border-bottom: 2px solid var(--border-strong);
+      padding-bottom: 22px;
+      margin-bottom: 36px;
+    }
+
+    .doc-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .doc-title {
+      font-family: var(--font-serif);
+      font-size: 27px;
+      font-weight: 700;
+      line-height: 1.32;
+      margin: 0 0 10px 0;
+      color: var(--text-primary);
+    }
+
+    .doc-subtitle {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    section.chapter {
+      margin-bottom: 52px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    section.chapter:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 14px 0;
+      padding-left: 12px;
+      border-left: 4px solid var(--accent);
+      line-height: 1.35;
+      scroll-margin-top: 24px;
+    }
+
+    .citation-box {
+      background-color: var(--bg-subtle);
+      border-left: 3px solid var(--text-muted);
+      padding: 10px 14px;
+      margin: 0 0 22px 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .citation-box strong { color: var(--text-primary); }
+
+    h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 26px 0 10px 0;
+      scroll-margin-top: 24px;
+    }
+
+    p { margin: 0 0 14px 0; text-align: justify; }
+    ul, ol { margin: 0 0 16px 0; padding-left: 22px; }
+    li { margin-bottom: 9px; text-align: justify; }
+    li > ul, li > ol { margin-top: 8px; margin-bottom: 6px; }
+    strong { color: var(--text-primary); font-weight: 600; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background-color: var(--bg-code);
+      color: #1e3a5f;
+      padding: 1.5px 5px;
+      border-radius: 3px;
+    }
+
+    .math-block {
+      margin: 14px 0 16px 0;
+      padding: 12px 18px;
+      background-color: #fafbfc;
+      border: 1px solid #edf2f7;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    .remark-box {
+      background-color: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-left: 3px solid var(--accent);
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+    }
+
+    .remark-box strong { color: var(--text-primary); }
+
+    /* Academic Diagram Box */
+    .figure-box {
+      margin: 22px 0 26px 0;
+      padding: 18px 16px 14px 16px;
+      background-color: #fafbfc;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    .figure-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .figure-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    /* Classic Academic Three-Line Table (Booktabs Style) */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 18px 0 22px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.6px;
+      line-height: 1.62;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    thead th {
+      text-align: left;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 10px 12px;
+      border-bottom: 1.2px solid var(--border-strong);
+      background-color: #fafbfc;
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #edf2f7;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background-color: #f8fafc; }
+
+    .comparison-table th:first-child,
+    .comparison-table td:first-child {
+      width: 120px;
+      font-weight: 600;
+      background-color: #fafbfc;
+    }
+
+    .table-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 960px) {
+      .layout { flex-direction: column; }
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-light);
+        padding: 20px 24px;
+      }
+      .toc-sublist { display: none; }
+      .content { padding: 28px 22px 48px 22px; }
+    }
+
+    @media print {
+      body { background-color: #ffffff; font-size: 10.5pt; }
+      .sidebar { display: none; }
+      .content { padding: 0; box-shadow: none; }
+      section.chapter { page-break-inside: avoid; }
+      h2, h3 { page-break-after: avoid; }
+      table, .figure-box { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" aria-label="目录导航">
+      <div class="sidebar-title">目录 / Contents</div>
+      <ul class="toc-list">
+        <li class="toc-chapter">
+          <a href="#sec-1">1. 问题定义与理论起点</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-1-1">1.1 规模定律与推理总成本约束</a></li>
+            <li><a href="#sec-1-2">1.2 早期压缩与表层模仿的失效机理</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-2">2. 数据提纯与低秩适配（2024 H1）</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-2-1">2.1 合成教科书数据管线</a></li>
+            <li><a href="#sec-2-2">2.2 低秩自适应微调（LoRA）</a></li>
+            <li><a href="#sec-2-3">2.3 实验评估与架构边界</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-3">3. 测试时计算与思维链蒸馏（2024 H2–2025 H1）</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-3-1">3.1 测试时计算最优分配</a></li>
+            <li><a href="#sec-3-2">3.2 长思维链离线蒸馏</a></li>
+            <li><a href="#sec-3-3">3.3 暴露偏差与过思考局限</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-4">4. 在线策略蒸馏与框架耦合（2025 H2–2026 Q4）</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-4-1">4.1 在线策略蒸馏与可验证奖励 RL</a></li>
+            <li><a href="#sec-4-2">4.2 生产日志回放与执行框架耦合</a></li>
+            <li><a href="#sec-4-3">4.3 生产实证与系统边界</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-5">5. 动态路由、置信度校准与预算协同</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-5-1">5.1 偏好预测路由（RouteLLM）</a></li>
+            <li><a href="#sec-5-2">5.2 事前置信度校准与选择性预测</a></li>
+            <li><a href="#sec-5-3">5.3 预算约束主动提问</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-6">6. 四阶段演进对照与系统消融分析</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-6-1">6.1 四阶段演进对照总表</a></li>
+            <li><a href="#sec-6-2">6.2 生产闭环形式化与组件消融</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <main class="content">
+      <header class="doc-header">
+        <div class="doc-kicker">Architecture &amp; Training Monograph · Specialized Small Language Models</div>
+        <h1 class="doc-title">小而专语言模型（SLM）挑战泛化大模型的技术演进体系（2024–2026）</h1>
+        <p class="doc-subtitle">数据提纯与低秩适配 · 测试时计算与长思维链蒸馏 · 智能体在线策略蒸馏与框架耦合 · 动态路由与置信度校准</p>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- Chapter 1                                                 -->
+      <!-- ========================================================= -->
+      <section class="chapter" id="sec-1">
+        <h2>1. 问题定义与理论起点</h2>
+        <div class="citation-box">
+          <strong>先导文献：</strong>Jordan Hoffmann et al. <em>Training Compute-Optimal Large Language Models</em> (Chinchilla, NeurIPS 2022); Arnav Gudibande, Eric Wallace, Charlie Snell, Xinyang Geng, Hao Liu, Pieter Abbeel, Sergey Levine, Dawn Song. <em>The False Promise of Imitating Proprietary LLMs</em> (arXiv:2305.15717, 2023).
+        </div>
+
+        <h3 id="sec-1-1">1.1 规模定律与推理总成本约束</h3>
+        <p>经典神经规模定律（Chinchilla Scaling Law）将预训练交叉熵损失建模为模型参数量 $N$ 与训练词元数 $D$ 的幂律函数：</p>
+        <div class="math-block">
+          $$L(N, D) = E + \frac{A}{N^\alpha} + \frac{B}{D^\beta}, \qquad C_{\text{train}} \approx 6 N D$$
+        </div>
+        <p>在仅优化预训练计算预算 $C_{\text{train}}$ 时，最优策略要求 $N$ 与 $D$ 近乎等比例扩展。然而在工业级生产部署中，系统总生命周期成本（Total Cost of Ownership, TCO）由预训练成本与大规模推理服务成本共同决定。设系统生命周期内累计推理生成词元数为 $D_{\text{inf}}$，单前向步计算近似为 $2N$ FLOPs，则全周期计算约束改写为：</p>
+        <div class="math-block">
+          $$C_{\text{total}}(N, D, D_{\text{inf}}) \approx 6 N D + 2 N D_{\text{inf}} \quad \text{s.t.} \quad \text{Latency}(N) \le \tau_{\max},\;\; \text{Mem}(N) \le M_{\text{edge}}$$
+        </div>
+        <p>当 $D_{\text{inf}} \gg 3D$（高并发客服、代码补全、端侧离线推理与涉密内网部署）时，千亿参数级泛化大模型（Frontier LLM）面临三重硬约束：推理边际成本线性正比于 $N$、自回归解码受限于高带宽显存（HBM）访存带宽导致的端到端延迟超标，以及端侧统一内存容量上限 $M_{\text{edge}}$ 的物理不可达性。</p>
+
+        <h3 id="sec-1-2">1.2 早期压缩与表层模仿的失效机理</h3>
+        <p>2023 年至 2024 年初，两类朴素的小模型构建路径均在复杂生产任务上遭遇性能悬崖：</p>
+        <ul>
+          <li><strong>等配方参数缩减（Naive Downscaling）：</strong>在同质、低信噪比的互联网爬取语料上直接缩小参数量 $N$，导致有限的权重容量被长尾噪声与低信息密度文本占据。模型在浅层语言流畅度上尚可维持，但在多步符号推理、严格结构化输出（JSON Schema）与工具调用任务中出现严重幻觉与格式坍塌。</li>
+          <li><strong>输出级表层模仿（Surface-Level Imitation）：</strong>Gudibande et al. (2023) 的实证研究表明，仅收集闭源大模型的最终响应 $y \sim \pi_{\text{teacher}}(\cdot \mid x)$ 对小模型执行标准监督微调，优化目标 $\min_\theta \mathbb{E}[-\log \pi_\theta(y \mid x)]$ 主要迁移了教师模型的<strong>表层风格与话语分布</strong>（Style Alignment），而非底层事实知识与逻辑推演能力。一旦评测脱离模仿分布或涉及事实核查与多步推理，小模型性能迅速退化。</li>
+        </ul>
+        <p>2024 年至 2026 年 Q4，学术界与工程界围绕“如何在有限参数量 $N \in [0.5\text{B}, 32\text{B}]$ 条件下突破上述瓶颈”演化出四阶段协同范式：<strong>数据密度重构与低秩专精化</strong>、<strong>测试时计算与推理轨迹蒸馏</strong>、<strong>智能体在线策略蒸馏与执行框架耦合</strong>，以及<strong>分布外置信度校准与动态协同路由</strong>。</p>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- Chapter 2                                                 -->
+      <!-- ========================================================= -->
+      <section class="chapter" id="sec-2">
+        <h2>2. 第一阶段（2024 H1）：数据提纯与低秩参数适配</h2>
+        <div class="citation-box">
+          <strong>核心文献：</strong>Marah Abdin et al. <em>Phi-3 Technical Report</em> (arXiv:2404.14219, 2024) &amp; <em>Phi-4 Technical Report</em> (arXiv:2412.08905, 2024); Edward J. Hu et al. <em>LoRA: Low-Rank Adaptation of Large Language Models</em> (ICLR 2022); Justin Zhao, Timothy Wang, Wael Abid, Geoffrey Angus, Arnav Garg, Jeffery Kinnison, Alex Sherstinsky, Piero Molino, Travis Addair, Devvret Rishi. <em>LoRA Land: 310 Fine-tuned LLMs that Rival GPT-4</em> (Predibase, arXiv:2405.00732, 2024).
+        </div>
+
+        <h3 id="sec-2-1">2.1 合成教科书数据管线（Information-Dense Synthetic Pretraining）</h3>
+        <p>针对小参数模型容量受限的问题，Phi-3 与 Phi-4 系列通过重构预训练语料分布，引入<strong>有效数据量</strong>（Effective Data Volume）概念：设原始语料分布为 $p_{\text{raw}}$，经质量过滤分类器 $s_\phi(x) \in [0, 1]$ 截断并融合强教师模型生成的合成教科书数据分布 $p_{\text{syn}}$ 后，训练分布变为：</p>
+        <div class="math-block">
+          $$p_{\text{curated}}(x) = (1 - \lambda_{\text{syn}}) \cdot p_{\text{raw}}\big(x \mid s_\phi(x) \ge \tau_q\big) + \lambda_{\text{syn}} \cdot p_{\text{syn}}(x)$$
+        </div>
+        <p>该管线包含两个关键环节：其一，利用轻量级分类器 $s_\phi$ 对原始网页按逻辑连贯性与教育密度打分，以高阈值 $\tau_q$ 滤除广告、乱码与低熵冗余文本；其二，利用前沿大模型围绕核心概念、代码与推理习题批量合成具备清晰推导结构的训练样本，填补自然网页中“有结论而缺推演”的结构性空白。在同等参数量 $N$ 下，提升单位词元信息密度等价于降低规模定律中的常数项 $B$ 与增大有效指数 $\beta$，使 3.8B–14B 紧凑模型在推理基准上逼近上一代 70B 级模型。</p>
+
+        <h3 id="sec-2-2">2.2 低秩自适应微调（LoRA）与垂直专精化</h3>
+        <p>在紧凑通用基座之上，全参数微调（Full Fine-Tuning）不仅引入高昂的优化器状态显存开销（AdamW 需额外维护 $2\times$ 动量与方差），且易引发<strong>灾难性遗忘</strong>（Catastrophic Forgetting）。低秩自适应微调（LoRA）假设特定垂直任务所需的参数更新 $\Delta W$ 位于低本征维数子空间内，将线性层前向传播参数化为冻结主干与低秩增量的叠加：</p>
+        <div class="math-block">
+          $$h = W_0 x + \Delta W x = W_0 x + \frac{\alpha}{r} B A x, \qquad W_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}},\;\; A \in \mathbb{R}^{r \times d_{\text{in}}},\;\; B \in \mathbb{R}^{d_{\text{out}} \times r}$$
+        </div>
+        <p>其中 $r \ll \min(d_{\text{in}}, d_{\text{out}})$ 为低秩维度，$\alpha$ 为缩放超参数。训练初始化满足 $A \sim \mathcal{N}(0, \sigma^2)$、$B = 0$，保证训练起点 $\Delta W = 0$ 不破坏预训练表征。反向传播期间，梯度仅对 $A, B$ 计算（$\nabla_{W_0} \mathcal{L} \equiv 0$），单层可训练参数压缩比为：</p>
+        <div class="math-block">
+          $$\rho = \frac{r(d_{\text{in}} + d_{\text{out}})}{d_{\text{in}} d_{\text{out}}} \approx 0.1\%\text{–}3\%$$
+        </div>
+        <p>由于各业务领域的 $\Delta W_i = \frac{\alpha}{r} B_i A_i$ 与共享基座 $W_0$ 线性解耦，单张 GPU 可在常驻一份冻结底座的前提下并行托管数十至上百个垂直专精适配器。</p>
+
+        <h3 id="sec-2-3">2.3 实验评估与架构边界</h3>
+        <p>Zhao et al. (2024) 在 <em>LoRA Land</em> 中系统评测了跨 10 个开源基座与 31 项垂直任务共 310 个 4-bit 量化 LoRA 微调模型（以 Mistral-7B / Zephyr-7B 为代表），其平均性能较原始未微调基座提升 <strong>34 个百分点</strong>，并较零样本/少样本提示词驱动的 GPT-4 平均领先 <strong>10 个百分点</strong>；依托 LoRAX 推理引擎，单张 NVIDIA A100（80GB）即可同时在线服务 25 个专业微调 7B 模型。</p>
+        <p><strong>架构局限：</strong>（1）合成教材管线若过度循环自采样，存在分布尾部坍塌（Model Collapse）与真实世界长尾事实覆盖不足的风险；（2）固定低秩 $r$ 限制了任务更新的表达上界，当目标任务与基座分布差异极大时弱于全量微调；（3）仅靠 SFT 与 LoRA 仍无法赋予小模型深层多步逻辑搜索与自我验证能力。</p>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- Chapter 3                                                 -->
+      <!-- ========================================================= -->
+      <section class="chapter" id="sec-3">
+        <h2>3. 第二阶段（2024 H2–2025 H1）：测试时计算扩展与长思维链蒸馏</h2>
+        <div class="citation-box">
+          <strong>核心文献：</strong>Charlie Snell, Jaehoon Lee, Kelvin Xu, Aviral Kumar. <em>Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters</em> (arXiv:2408.03314, 2024); Niklas Muennighoff, Zitong Yang, Weijia Shi et al. <em>s1: Simple test-time scaling</em> (arXiv:2501.19393, 2025); DeepSeek-AI. <em>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</em> (arXiv:2501.12948, 2025); Yixin Ye et al. <em>LIMO: Less is More for Reasoning</em> (arXiv:2502.03387, 2025).
+        </div>
+
+        <h3 id="sec-3-1">3.1 测试时计算最优分配（Test-Time Compute-Optimal Scaling）</h3>
+        <p>该阶段的核心理论突破在于将计算预算从单一的“预训练参数规模 $N$”扩展至“推理阶段搜索与验证算力 $C_{\text{test}}$”。给定问题 $q$ 与测试时计算预算 $N_{\text{budget}}$，Snell et al. (2024) 将测试时计算最优分配策略 $\theta^*$ 形式化为最大化目标输出分布准确率的优化问题：</p>
+        <div class="math-block">
+          $$\theta^*_{q, y^*(q)}(N_{\text{budget}}) = \arg\max_{\theta} \; \mathbb{E}_{y \sim \text{Target}(\theta, N_{\text{budget}}, q)}\Big[\mathbb{I}\big(y = y^*(q)\big)\Big]$$
+        </div>
+        <p>工程实现沿“并行搜索”与“串行深化”两条正交轴展开：</p>
+        <ul>
+          <li><strong>并行采样与过程奖励验证（PRM-Guided Search）：</strong>对同一输入并行采样 $K$ 条候选推理轨迹 $\{\tau^{(1)}, \dots, \tau^{(K)}\}$，引入过程奖励模型（Process Reward Model, PRM）对轨迹中每个中间推理步 $s_j$ 给出步骤正确率估计 $r_\psi(s_j \mid q, s_{<j}) \in [0, 1]$，按乘积或最弱环聚合得分执行 Best-of-$N$、束搜索（Beam Search）或前瞻搜索（Lookahead Search）：
+            <div class="math-block">
+              $$\hat{\tau} = \arg\max_{\tau^{(k)}} \; S_{\text{PRM}}\big(\tau^{(k)}\big), \qquad S_{\text{PRM}}(\tau) = \prod_{j=1}^{|\tau|} r_\psi(s_j \mid q, s_{<j}) \;\;\text{或}\;\; \min_{1 \le j \le |\tau|} r_\psi(s_j \mid q, s_{<j})$$
+            </div>
+          </li>
+          <li><strong>串行预算强制控制（Budget Forcing）：</strong>Muennighoff et al. (2025) 在 <em>s1</em> 中提出解码期硬干预机制——对思考阶段词元长度 $|\tau_{\text{think}}|$ 施加区间约束 $[L_{\min}, L_{\max}]$：当 $|\tau_{\text{think}}| &gt; L_{\max}$ 时强制插入思考终止符 <code>&lt;/think&gt;</code> 截断推理；当模型在 $|\tau_{\text{think}}| &lt; L_{\min}$ 提前尝试终止时，屏蔽终止符并追加延续词元（如 <code>"Wait"</code>），强制触发模型的自我复查与回溯。</li>
+        </ul>
+        <p><strong>算力等价性边界：</strong>Snell et al. (2024) 在 FLOPs 严格对齐的评测中证明，在基础模型具备非平凡解题率（Non-trivial Pass@$K$）的中低难度问题上，测试时计算扩展可使小模型击败参数量大 <strong>$14\times$</strong> 的模型；但在模型完全缺乏先验解题苗头的极难问题或极高推理并发比下，预训练与测试时算力并非 1:1 可互换。</p>
+
+        <h3 id="sec-3-2">3.2 长思维链离线蒸馏（Long-CoT Offline Distillation）</h3>
+        <p>与 2023 年仅模仿最终答案的浅层蒸馏不同，DeepSeek-R1 与 LIMO 确立了<strong>显式长思维链轨迹蒸馏</strong>范式：由强推理教师模型（经大规模可验证奖励强化学习训练）生成包含问题拆解、试错、自我反驳与验算的完整思维链 $c$ 及最终答案 $y$，构造拼接序列 $z = [c; y]$，对 1.5B–32B 稠密小模型执行标准极大似然监督微调：</p>
+        <div class="math-block">
+          $$\mathcal{L}_{\text{SFT-CoT}}(\theta) = -\mathbb{E}_{(q, c, y) \sim \mathcal{D}_{\text{teacher}}} \left[ \sum_{t=1}^{|c|+|y|} \log \pi_\theta\big(z_t \mid q, z_{<t}\big) \right]$$
+        </div>
+        <p>DeepSeek-R1 的消融实验揭示了一项关键规律：对于 7B–32B 级小模型，<strong>直接蒸馏强推理教师的长思维链轨迹，其推理性能显著高于对同规模小模型从零执行大规模纯强化学习</strong>。此外，s1K（1,000 条精选样本，s1-32B 在 AIME24 上配合 Budget Forcing 从 50% 提升至 57% 并超越 o1-preview）与 LIMO 均验证了高质量推理模板极高的样本效率。</p>
+
+        <h3 id="sec-3-3">3.3 暴露偏差与过思考局限</h3>
+        <p>纯离线长思维链蒸馏在进入生产环境后暴露出两项结构性缺陷：</p>
+        <ol>
+          <li><strong>暴露偏差（Exposure Bias / Covariate Shift）：</strong>离线 SFT 全程采用教师强制（Teacher Forcing），每步条件前缀均来自教师真实分布 $z_{<t} \sim p_{\text{teacher}}$；而在线自回归推理时，前缀来自学生自身生成分布 $z_{<t} \sim \pi_\theta$。一旦小模型在多步工具调用或推理中出现单步偏差，后续状态将迅速漂移至训练未覆盖区域，引发不可逆的错误累积与死循环。</li>
+          <li><strong>过思考与延迟膨胀（Overthinking Overhead）：</strong>离线蒸馏将长思维链习惯固化为无条件先验，导致小模型在极简查询上亦生成数千词元的冗余思考过程，破坏了 SLM 原本的毫秒级低延迟与低 Token 成本优势。</li>
+        </ol>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- Chapter 4                                                 -->
+      <!-- ========================================================= -->
+      <section class="chapter" id="sec-4">
+        <h2>4. 第三阶段（2025 H2–2026 Q4）：智能体在线策略蒸馏与执行框架耦合</h2>
+        <div class="citation-box">
+          <strong>核心文献与工程范式：</strong>Peter Belcak, Greg Heinrich, Shizhe Diao, Yonggan Fu, Xin Dong, Saurav Muralidharan, Yingyan Celine Lin, Pavlo Molchanov. <em>Small Language Models are the Future of Agentic AI</em> (NVIDIA Research, arXiv:2506.02153, 2025); On-Policy Distillation &amp; RL Hybrid (GKD / AdvDistill / SOD); 2026 Q4 生产实践（Preply / <em>Iterate on LLM, Serve on SLM</em> / Harness-Aware Distillation, HAD）.
+        </div>
+
+        <h3 id="sec-4-1">4.1 在线策略蒸馏（OPD）与可验证奖励强化学习混合训练</h3>
+        <p>自 2025 年下半年起，SLM 的主战场由静态问答全面转向多步工具调用与软件流水线执行（Agentic AI）。为根治离线 SFT 的暴露偏差，训练范式演进为<strong>在线策略蒸馏（On-Policy Distillation, OPD）与可验证奖励强化学习（RLVR）的混合优化</strong>。令学生策略 $\pi_\theta$ 在真实或仿真环境中自主采样多步轨迹 $\tau = (a_1, o_1, \dots, a_T, o_T) \sim \pi_\theta(\cdot \mid x)$，联合最小化学生自采轨迹上的逐词元逆向 KL（或前向/JS）散度与最大化确定性程序验真器给出的轨迹回报：</p>
+        <div class="math-block">
+          $$\mathcal{L}_{\text{OPD+RL}}(\theta) = \mathbb{E}_{\tau \sim \pi_\theta(\cdot \mid x)} \left[ \beta_{\text{kl}} \sum_{t=1}^{|\tau|} D_{\text{KL}}\Big(\pi_\theta(\cdot \mid x, \tau_{<t}) \,\Big\|\, \pi_{\text{teacher}}(\cdot \mid x, \tau_{<t})\Big) - \hat{A}_{\text{ver}}(x, \tau) \sum_{t=1}^{|\tau|} \log \pi_\theta(\tau_t \mid x, \tau_{<t}) \right]$$
+        </div>
+        <p>其中，确定性程序验真器（Deterministic Programmatic Verifier）由 JSON Schema 校验器、代码编译器、单元测试或金融幂等性规则构成，输出无噪声二值或分级奖励 $R_{\text{ver}}(\tau) \in \{0, 1\}$；采用无价值网络（Critic-Free）的组相对优势估计（如 GRPO）：</p>
+        <div class="math-block">
+          $$\hat{A}_{\text{ver}}(x, \tau^{(i)}) = \frac{R_{\text{ver}}(\tau^{(i)}) - \mu_G}{\sigma_G + \epsilon}, \qquad \mu_G = \frac{1}{G}\sum_{j=1}^{G} R_{\text{ver}}(\tau^{(j)}),\;\; \sigma_G = \sqrt{\frac{1}{G}\sum_{j=1}^{G} \big(R_{\text{ver}}(\tau^{(j)}) - \mu_G\big)^2}$$
+        </div>
+        <p><strong>理论意义：</strong>（1）采样分布严格对齐学生当前策略 $\pi_\theta$，教师仅在学生自身易错的分叉状态提供局部 logits 纠偏，彻底消除暴露偏差；（2）确定性程序验真器以零幻觉成本补齐了小模型“具备生成潜力但缺乏自我验证能力（Verification Blind Spot）”的结构性短板。</p>
+
+        <h3 id="sec-4-2">4.2 字节级生产日志回放与执行框架耦合（Harness-Aware Coupling）</h3>
+        <p>2026 年 Q4 形成成熟的工业落地闭环（<em>Iterate on LLM, Serve on SLM</em>）：企业先以云端前沿大模型快速探索并跑通业务原型，采集线上完整交互日志，经隐私脱敏与规则合规过滤后，按<strong>字节级精确还原</strong>（保留原始系统提示词、脏字符与真实接口契约）构建高纯度训练集，微调 0.8B–8B 本地专用小模型接管生产流量。</p>
+        <p>进一步地，将智能体建模为与外部执行框架（Agent Harness）耦合的马尔可夫决策过程 $\mathcal{M} = (\mathcal{S}, \mathcal{A}, \mathcal{T}_{\text{harness}}, R_{\text{ver}})$。每步工具调用 $a_t$ 经确定性执行框架返回结构化状态观测 $o_t = \mathcal{T}_{\text{harness}}(s_t, a_t)$（包含接口返回码、错误堆栈、剩余重试配额）。框架感知蒸馏（Harness-Aware Distillation, HAD）在训练期显式建模状态反馈条件分布 $\pi_\theta(a_{t+1} \mid h_t, o_t)$，实现关键分工：<strong>将稳定业务策略编码进紧凑权重，将易变实时状态卸载至外部确定性软件框架</strong>，显著降低异常报错下的重复重试死循环率。</p>
+
+        <h3 id="sec-4-3">4.3 生产实证与系统边界</h3>
+        <p>在 2026 年 Q4 多项真实企业级部署中，经生产日志回放与在线策略蒸馏微调的 0.8B–8B 专用小模型，在垂直业务一致率上追平甚至反超提示词驱动的前沿云端大模型，同时实现 <strong>7–16 倍的推理成本下降</strong>与毫秒级延迟压缩。其系统边界在于：（1）强依赖可形式化或可程序验真的业务环境，在开放式创意写作与主观审美评估中难以构建确定性 $R_{\text{ver}}$；（2）模型权重与上游接口契约及执行框架高度耦合，API 协议变更时需触发日志重采与增量重训。</p>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- Chapter 5                                                 -->
+      <!-- ========================================================= -->
+      <section class="chapter" id="sec-5">
+        <h2>5. 第四阶段（2024–2026 Q4）：动态路由、置信度校准与预算协同</h2>
+        <div class="citation-box">
+          <strong>核心文献：</strong>Isaac Ong, Amjad Almahairi, Vincent Wu, Wei-Lin Chiang, Tianhao Wu, Joseph E. Gonzalez, M Waleed Kadous, Ion Stoica. <em>RouteLLM: Learning to Route LLMs with Preference Data</em> (arXiv:2406.18665, 2024); 2026 Q4 校准与盲区研究（<em>Blind Spots</em> / Selective Prediction &amp; Budget-Constrained <em>Learning to Ask</em>）.
+        </div>
+
+        <h3 id="sec-5-1">5.1 偏好预测路由（Preference-Based Dynamic Routing）</h3>
+        <p>无论垂直特化程度多高，参数受限的 SLM 在遭遇分布外（Out-of-Distribution, OOD）长尾请求时必然出现能力断崖。动态路由层通过在强模型 $M_{\text{strong}}$ 与弱/专用小模型 $M_{\text{weak}}$ 之间建立事前分流闸门，在成本与质量间实现帕累托最优。以 RouteLLM 为例，利用人类偏好对战数据构建基于矩阵分解（Matrix Factorization）的胜率预测器：</p>
+        <div class="math-block">
+          $$\hat{P}\big(M_{\text{strong}} \succ M_{\text{weak}} \mid x\big) = \sigma\!\Big(w^\top \big(v_{\text{strong}} \odot u_x - v_{\text{weak}} \odot u_x\big)\Big)$$
+        </div>
+        <p>其中 $u_x \in \mathbb{R}^d$ 为输入提示词 $x$ 的语义嵌入，$v_{\text{strong}}, v_{\text{weak}} \in \mathbb{R}^d$ 为模型能力隐向量，$\sigma(\cdot)$ 为 Sigmoid 函数。给定可调成本阈值 $\gamma \in [0, 1]$，路由决策规则定义为：</p>
+        <div class="math-block">
+          $$\mathcal{R}_\gamma(x) = \begin{cases} M_{\text{strong}}, & \hat{P}(M_{\text{strong}} \succ M_{\text{weak}} \mid x) \ge \gamma \\ M_{\text{weak}}, & \text{otherwise} \end{cases}$$
+        </div>
+        <p>实证表明，该类轻量路由器可在毫秒级开销下将强模型调用比例压低一半以上，实现 <strong>2 倍以上成本削减</strong>而几乎不损失基准响应质量，且对未在训练集中出现的新模型对具备良好迁移能力。</p>
+
+        <h3 id="sec-5-2">5.2 事前置信度校准与选择性预测（Calibration &amp; Abstention）</h3>
+        <p>未经校准的小模型普遍存在显著的<strong>过度自信（Overconfidence）</strong>现象：在 OOD 请求上输出极高的表层 token 概率与流畅措辞，但实际事实准确率为零。系统需引入事前置信度校准器，以期望校准误差（Expected Calibration Error, ECE）度量校准质量：</p>
+        <div class="math-block">
+          $$\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{n} \Big|\,\text{acc}(B_m) - \text{conf}(B_m)\,\Big|$$
+        </div>
+        <p>其中 $B_m$ 为按预测置信度划分的第 $m$ 个区间。结合选择性预测（Selective Prediction）框架，定义接受函数 $g(x) = \mathbb{I}(\hat{c}(x) \ge \tau_{\text{conf}}) \in \{0, 1\}$，在给定覆盖率 $\text{Cov}(g) = \mathbb{E}[g(x)]$ 下最小化本地小模型的选择性风险：</p>
+        <div class="math-block">
+          $$R_{\text{sel}}(f_{\text{SLM}}, g) = \frac{\mathbb{E}\big[\ell(f_{\text{SLM}}(x), y) \cdot g(x)\big]}{\mathbb{E}[g(x)]}$$
+        </div>
+        <p>当 $g(x) = 0$ 时，本地小模型主动拒答（Abstention）并将任务安全升级至云端前沿大模型，阻断静默幻觉引发的合规与资损风险。</p>
+
+        <h3 id="sec-5-3">5.3 预算约束主动提问（Budget-Constrained Active Querying）</h3>
+        <p>2026 年 Q4 的协同范式进一步从“整单静态路由”演进为“执行中细粒度求助（Learning to Ask）”：本地小模型担任主执行者，仅在推理中途遭遇局部知识盲区时，将缺失条件提炼为自包含短查询 $q_k$ 发送给云端专家获取回复 $a_k$。在严格词元预算 $B_{\text{token}}$ 约束下，该决策可形式化为拉格朗日约束优化问题：</p>
+        <div class="math-block">
+          $$\max_{\pi_{\text{ask}}} \; \mathbb{E}_{\tau \sim \pi_{\text{ask}}}\big[R_{\text{task}}(\tau)\big] - \lambda_{\text{cost}} \sum_{k} c_{\text{oracle}}(q_k, a_k) \qquad \text{s.t.} \qquad \sum_{k} \big(|q_k| + |a_k|\big) \le B_{\text{token}}$$
+        </div>
+        <p>该机制使系统无需将数万词元的完整上下文转发至云端，仅按信息增益最高的局部卡点按需购买云端算力，进一步压缩端云协同总账单。</p>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- Chapter 6                                                 -->
+      <!-- ========================================================= -->
+      <section class="chapter" id="sec-6">
+        <h2>6. 四阶段演进对照与系统消融分析</h2>
+
+        <h3 id="sec-6-1">6.1 四阶段演进对照总表</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 6-1：2024–2026 小而专语言模型（SLM）四大核心演进阶段技术对照</div>
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>演进维度</th>
+                <th>阶段一（2024 H1）<br/>数据提纯与低秩适配</th>
+                <th>阶段二（2024 H2–2025 H1）<br/>测试时计算与思维链蒸馏</th>
+                <th>阶段三（2025 H2–2026 Q4）<br/>在线策略蒸馏与框架耦合</th>
+                <th>阶段四（2024–2026 Q4）<br/>动态路由与盲区校准</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>代表工作</td>
+                <td>Phi-3/4, LoRA, LoRA Land</td>
+                <td>Snell et al., s1, DeepSeek-R1, LIMO</td>
+                <td>NVIDIA Agentic SLM, OPD/RLVR, HAD</td>
+                <td>RouteLLM, Blind Spots, Learning to Ask</td>
+              </tr>
+              <tr>
+                <td>核心目标函数 / 机制</td>
+                <td>高信息密度过滤 $s_\phi \ge \tau_q$；低秩参数化 $W_0 + \frac{\alpha}{r}BA$</td>
+                <td>最优测试时预算分配 $\theta^*(N)$；长思维链轨迹 SFT $\mathcal{L}_{\text{SFT-CoT}}$</td>
+                <td>自采轨迹逆向 KL 蒸馏 + 确定性程序奖励优势 $\hat{A}_{\text{ver}}$</td>
+                <td>偏好胜率路由 $\mathcal{R}_\gamma(x)$；选择性风险最小化与预算约束提问</td>
+              </tr>
+              <tr>
+                <td>突破的关键瓶颈</td>
+                <td>小参数容量被低质语料稀释；全参微调显存与灾难性遗忘</td>
+                <td>小模型缺乏复杂多步符号推理与自我验算能力</td>
+                <td>离线蒸馏暴露偏差、工具调用格式错乱与异常报错死循环</td>
+                <td>小模型在分布外（OOD）长尾请求上的过度自信与静默失效</td>
+              </tr>
+              <tr>
+                <td>典型实证增益</td>
+                <td>4-bit LoRA 7B 平均超越 GPT-4 10 pts；单卡托管 25 专才</td>
+                <td>测试时算力对齐下击败 $14\times$ 更大模型；s1-32B 超越 o1-preview</td>
+                <td>生产推理成本降 $7\text{–}16\times$，垂直业务一致率追平/反超教师</td>
+                <td>同等质量下云端成本降 $2\times$ 以上；显著压低 OOD 幻觉风险</td>
+              </tr>
+              <tr>
+                <td>核心遗留局限</td>
+                <td>低秩表达上界受限；无多步逻辑搜索能力</td>
+                <td>推理延迟与 Token 膨胀（过思考）；存在暴露偏差</td>
+                <td>依赖可程序验真环境；与业务 API / Harness 强耦合</td>
+                <td>前置路由引入额外延迟；跨模型求助受限于问题压缩保真度</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-6-2">6.2 生产闭环形式化与系统组件消融分析</h3>
+        <figure class="figure-box">
+          <svg viewBox="0 0 920 220" width="920" height="220" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+            <defs>
+              <marker id="arr-sys" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#1d4e89"/>
+              </marker>
+              <marker id="arr-fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#4a5568"/>
+              </marker>
+            </defs>
+            <!-- Main forward pipeline -->
+            <rect x="14" y="28" width="150" height="66" rx="4" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.5"/>
+            <text x="89" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1a202c">1. 路由与校准层</text>
+            <text x="89" y="74" text-anchor="middle" font-size="10.5" fill="#4a5568">P(strong≻weak|x) &lt; γ</text>
+
+            <rect x="198" y="28" width="176" height="66" rx="4" fill="#ffffff" stroke="#1d4e89" stroke-width="1.5"/>
+            <text x="286" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1a202c">2. 专用 SLM + LoRA 采样</text>
+            <text x="286" y="74" text-anchor="middle" font-size="10.5" fill="#4a5568">W₀x + (α/r)BAx → K 候选</text>
+
+            <rect x="408" y="28" width="176" height="66" rx="4" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.5"/>
+            <text x="496" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1a202c">3. 程序验真器与执行框架</text>
+            <text x="496" y="74" text-anchor="middle" font-size="10.5" fill="#4a5568">R_ver(τ)∈{0,1} + o_t 反馈</text>
+
+            <rect x="618" y="28" width="136" height="66" rx="4" fill="#ffffff" stroke="#1a202c" stroke-width="1.5"/>
+            <text x="686" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1a202c">4. 响应输出</text>
+            <text x="686" y="74" text-anchor="middle" font-size="10.5" fill="#4a5568">低延迟 · 低成本</text>
+
+            <rect x="782" y="28" width="124" height="66" rx="4" fill="#f3f5f8" stroke="#64748b" stroke-dasharray="4 3"/>
+            <text x="844" y="54" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1a202c">云端前沿 LLM</text>
+            <text x="844" y="74" text-anchor="middle" font-size="10" fill="#4a5568">OOD 兜底 / 局部顾问</text>
+
+            <!-- Forward edges -->
+            <path d="M164,61 L198,61 M374,61 L408,61 M584,61 L618,61" stroke="#1d4e89" stroke-width="1.8" marker-end="url(#arr-sys)"/>
+            <!-- Escalation dashed path -->
+            <path d="M89,28 L89,10 L844,10 L844,28" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 3" fill="none" marker-end="url(#arr-fb)"/>
+            <text x="466" y="22" text-anchor="middle" font-size="10" fill="#64748b">若置信度 &lt; τ_conf 或预算内主动提问触发，升级至云端专家</text>
+
+            <!-- Feedback loop -->
+            <rect x="260" y="142" width="380" height="58" rx="4" fill="#f3f5f8" stroke="#4a5568" stroke-width="1.4"/>
+            <text x="450" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#1a202c">5. 生产日志回放 + 在线策略蒸馏与 RLVR 闭环</text>
+            <text x="450" y="186" text-anchor="middle" font-size="10.5" fill="#4a5568">保留正样本与被验真器拦截的负样本 → 仅更新增量参数 (A, B)</text>
+
+            <path d="M496,94 L496,142" stroke="#4a5568" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-fb)"/>
+            <path d="M260,171 L240,171 L240,94" stroke="#4a5568" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-fb)"/>
+          </svg>
+          <figcaption class="figure-caption">图 6-1：融合路由校准、测试时验真与在线策略蒸馏的 SLM 生产级闭环架构</figcaption>
+        </figure>
+
+        <p>以典型金融/电商退款智能体生产流水线为例（输入为包含订单核验与幂等退款指令的真实工单，本地部署 8B 专精模型），对图 6-1 中的关键子系统执行单组件消融（Component Ablation），可清晰界定各机制的不可替代性：</p>
+
+        <div class="table-wrapper">
+          <div class="table-caption">表 6-2：SLM 生产闭环架构关键组件消融分析</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:22%">消融组件</th>
+                <th style="width:18%">失效触发环节</th>
+                <th style="width:30%">退化行为与数据畸变</th>
+                <th style="width:30%">理论归因</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>移除<strong>确定性程序验真器</strong> $R_{\text{ver}}$</td>
+                <td>阶段 3：候选筛选与工具执行</td>
+                <td>模型在并行采样出合法与缺字段（如缺失 <code>idempotency_key</code>）的候选 JSON 后，误选语法简洁但违反幂等约束的候选，网络重试触发双倍退款资损。</td>
+                <td>SLM 存在<strong>验证盲区</strong>（Verification Blind Spot）：生成侧 Pass@$K$ 远高于自我判别准确率，必须以外部确定性规则替代概率自判。</td>
+              </tr>
+              <tr>
+                <td>移除<strong>在线策略蒸馏（OPD）</strong>与<strong>框架反馈耦合</strong></td>
+                <td>阶段 3→2：异常状态转移处理</td>
+                <td>面对网关返回的训练分布外状态码（如 <code>BANK_SETTLE_PENDING</code>），模型无视观测 $o_t$ 机械重复发送相同退款指令直至耗尽上下文窗口。</td>
+                <td>纯离线 SFT 的<strong>暴露偏差</strong>导致模型在自回归偏离参考轨迹后缺乏状态恢复策略；未将环境转移 $\mathcal{T}_{\text{harness}}$ 纳入优化闭环。</td>
+              </tr>
+              <tr>
+                <td>移除<strong>事前置信度校准器</strong>与<strong>动态路由</strong> $\mathcal{R}_\gamma$</td>
+                <td>阶段 1：分布外（OOD）请求拦截</td>
+                <td>跨境关税法务免责等超纲请求未被分流至云端大模型，本地 8B 模型以高表层概率输出凭空捏造的法条与法律承诺。</td>
+                <td>小模型参数容量受限且未经 ECE 校准，在 OOD 区域表现为高置信度静默幻觉；缺少选择性拒答机制 $g(x)=0$ 的安全护栏。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="remark-box">
+          <strong>架构总结：</strong>2024–2026 年小而专语言模型对泛化大模型的局部反超，并非源于单一模型结构的魔术式突破，而是<strong>信息密度预训练、低秩专精适配、测试时搜索验真、在线策略闭环与分布外协同路由</strong>五项机制系统耦合的产物。在规则可形式化、流量高并发且成本敏感的垂直生产赛道中，该体系已在精度、延迟与 TCO 三个维度确立了明确优势。
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Active TOC Highlighting -->
+  <script>
+    (function () {
+      const links = Array.from(document.querySelectorAll('.sidebar a[href^="#"]'));
+      const targets = links
+        .map(link => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+
+      if (!('IntersectionObserver' in window) || targets.length === 0) return;
+
+      const observer = new IntersectionObserver(
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+            }
+          });
+        },
+        { rootMargin: '-12% 0px -78% 0px', threshold: 0 }
+      );
+
+      targets.forEach(t => observer.observe(t));
+    })();
+  </script>
+</body>
+</html>

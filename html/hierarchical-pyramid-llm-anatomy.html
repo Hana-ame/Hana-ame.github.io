@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>解剖学图解：层次化与金字塔架构大语言模型</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-paper: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-card: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --warn-bg: #fff7ed;
+      --warn-border: #ea580c;
+      --eval-bg: #f0fdf4;
+      --eval-border: #16a34a;
+      --blackbox-bg: #f1f5f9;
+      --blackbox-border: #475569;
+      --border-light: #e2e8f0;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+      --sidebar-width: 260px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.8;
+    }
+
+    .layout {
+      display: flex;
+      max-width: 1280px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 32px 18px 32px 22px;
+      border-right: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-item { margin-bottom: 8px; }
+    .toc-item > a {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      padding: 5px 8px;
+      border-radius: 5px;
+      border-left: 3px solid transparent;
+    }
+    .toc-item > a:hover, .toc-item > a.active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+    .toc-sub { list-style: none; padding: 2px 0 4px 14px; margin: 0; }
+    .toc-sub a {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 2px 8px;
+    }
+    .toc-sub a:hover { color: var(--accent); }
+
+    /* Main Content */
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 42px 52px 80px 52px;
+      background-color: var(--bg-paper);
+      box-shadow: 0 0 0 1px var(--border-light);
+    }
+
+    .doc-header {
+      border-bottom: 2px solid var(--text-primary);
+      padding-bottom: 20px;
+      margin-bottom: 36px;
+    }
+    .doc-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .doc-title {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 0 0 10px 0;
+      line-height: 1.3;
+    }
+    .doc-subtitle {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    section.part {
+      margin-bottom: 52px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    section.part:last-of-type { border-bottom: none; }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0 0 18px 0;
+      padding-left: 12px;
+      border-left: 4px solid var(--accent);
+      scroll-margin-top: 24px;
+    }
+
+    h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 26px 0 12px 0;
+      scroll-margin-top: 24px;
+    }
+
+    p { margin: 0 0 14px 0; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* SVG Diagram Container */
+    .diagram-box {
+      background-color: #fafcff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 18px;
+      margin: 18px 0 26px 0;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Dissection Hierarchy Cards */
+    .level-0 { margin-left: 0; }
+    .level-1 { margin-left: 20px; border-left: 3px solid #93c5fd; padding-left: 16px; margin-top: 18px; }
+    .level-2 { margin-left: 20px; border-left: 3px solid #cbd5e1; padding-left: 16px; margin-top: 14px; }
+    .level-3 { margin-left: 20px; border-left: 3px dashed #94a3b8; padding-left: 16px; margin-top: 14px; }
+
+    .concept-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .concept-card.blackbox {
+      background-color: var(--blackbox-bg);
+      border-color: var(--blackbox-border);
+    }
+    .concept-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.bb {
+      background-color: #334155;
+      color: #ffffff;
+    }
+
+    .field {
+      margin-bottom: 8px;
+      font-size: 14.5px;
+      line-height: 1.72;
+    }
+    .field:last-child { margin-bottom: 0; }
+    .field-label {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .field.diff {
+      background-color: var(--warn-bg);
+      border-left: 3px solid var(--warn-border);
+      padding: 8px 12px;
+      border-radius: 4px;
+    }
+    .field.eval {
+      background-color: var(--eval-bg);
+      border-left: 3px solid var(--eval-border);
+      padding: 8px 12px;
+      border-radius: 4px;
+    }
+
+    /* Assembly Steps */
+    .assembly-step {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .assembly-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+    .assembly-formula {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .assembly-detail {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Data Trace Table */
+    .trace-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px 0;
+      font-size: 14px;
+    }
+    .trace-table th, .trace-table td {
+      border: 1px solid #cbd5e1;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .trace-table th {
+      background-color: #f1f5f9;
+      font-weight: 700;
+    }
+
+    /* Destructive Test Box */
+    .destruct-box {
+      background-color: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-left: 4px solid #dc2626;
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin-top: 16px;
+    }
+    .destruct-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #991b1b;
+      margin: 0 0 10px 0;
+    }
+
+    @media (max-width: 960px) {
+      .layout { flex-direction: column; }
+      .sidebar { position: static; width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-light); }
+      .content { padding: 24px 18px 48px 18px; }
+      .level-1, .level-2, .level-3 { margin-left: 8px; padding-left: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" aria-label="目录导航">
+      <div class="sidebar-title">解剖学目录</div>
+      <ul class="toc-list">
+        <li class="toc-item"><a href="#part-1">1. 为什么需要它（问题起点）</a></li>
+        <li class="toc-item">
+          <a href="#part-2">2. 自上而下“解剖”</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-2-map">全局解剖导览图</a></li>
+            <li><a href="#sec-2-l0">整体层：金字塔语言模型</a></li>
+            <li><a href="#sec-2-l1">第一层：四大核心子系统</a></li>
+            <li><a href="#sec-2-l2">第二层：七大真实基础机制</a></li>
+            <li><a href="#sec-2-l3">第三层：最小常识单位（黑盒）</a></li>
+          </ul>
+        </li>
+        <li class="toc-item"><a href="#part-3">3. 自下而上“组装”</a></li>
+        <li class="toc-item">
+          <a href="#part-4">4. 极简运行演示 + 抽零件测试</a>
+          <ul class="toc-sub">
+            <li><a href="#sec-4-run">完整跑一遍（数据变形追踪）</a></li>
+            <li><a href="#sec-4-test">抽掉零件测试（破坏性实验）</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <main class="content">
+      <header class="doc-header">
+        <div class="doc-kicker">Anatomical Breakdown · Hierarchical &amp; Pyramid LLMs</div>
+        <h1 class="doc-title">解剖：层次化与金字塔架构大语言模型</h1>
+        <p class="doc-subtitle">把原讲义里 2020–2025 五代架构（Funnel / Hourglass / MEGABYTE / BLT / H-Net）彻底拆到高中常识，再逐级装回整体。</p>
+      </header>
+
+      <!-- ================= PART 1 ================= -->
+      <section class="part" id="part-1">
+        <h2>1. 为什么需要它（问题起点）</h2>
+        <p>在层次化/金字塔架构出现之前，主流大语言模型采用的是<strong>标准柱状 Transformer（从头到尾等宽的计算管道）</strong>。不管输入一句话有 100 个字还是 10,000 个字，它在每一层神经网络里都死板地维持相同的长度，给每一个字分配完全一样的计算量。这导致了三个卡死的硬伤：</p>
+        <ul>
+          <li><strong>算力浪费在“废话”上：</strong>人类语言里有很多极易预测的冗余部分（比如看到英文 <code>appl</code>，几乎闭着眼睛都能猜出下一个字母是 <code>e</code>）。但标准柱状 Transformer 不分轻重缓急，在每一层都要对每个位置做两件极耗算力的事：一是让每个字两两互相打分（计算量随长度平方暴涨，长度翻 10 倍，计算量暴涨 100 倍）；二是让每个字单独过一遍庞大的<strong>逐位置前馈网络（大型知识计算器）</strong>（在 GPT-3 这类大模型里，超过 98% 的算力都耗在这里）。</li>
+          <li><strong>被“人工分词器（BPE）”绑架：</strong>为了强行缩短序列长度、省下算力，旧方法被迫在模型前面加一个人工规则工具——<strong>子词分词器（BPE 切词刀）</strong>，提前把常见字母组合打包成一个“词元”。但这带来了新灾难：一旦用户打错一个字母（拼写噪声），切词结果就会面目全非；遇到中文、代码、DNA 序列或图像音频等没有天然空格的数据，切分效率暴跌，模型根本看不清底层的单个字符结构。</li>
+          <li><strong>想直接读原始字节，算力直接爆炸：</strong>如果扔掉分词器，让旧模型直接读计算机最底层的原始字节，序列长度会瞬间膨胀 4 到 5 倍。对于标准柱状 Transformer 来说，长度膨胀 5 倍意味着注意力计算量暴涨 25 倍，显存和算力当场瘫痪。</li>
+        </ul>
+        <p><strong>破局思路：</strong>既然语言本身是分层的（字母组成词根，词根组成单词，单词组成短语），为什么不把“等宽直筒”改成<strong>“两头宽、中间窄”的金字塔/沙漏结构</strong>？在浅层处理细碎的字符，把冗余信息浓缩成简短的“语义块”送进深层大脑做高难度思考，最后再还原回细粒度去逐字输出。这就是 2020 到 2025 年五代层次化架构（Funnel → Hourglass → MEGABYTE → BLT → H-Net）共同解决的核心命题。</p>
+      </section>
+
+      <!-- ================= PART 2 ================= -->
+      <section class="part" id="part-2">
+        <h2>2. 自上而下“解剖”（沿着真实结构拆到最小单位）</h2>
+
+        <h3 id="sec-2-map">【全局解剖导览图】</h3>
+        <div class="diagram-box">
+          <div class="diagram-caption">图 1：层次化/金字塔架构大语言模型真实层级解剖树</div>
+          <svg viewBox="0 0 920 510" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+            <!-- Connectors -->
+            <g stroke="#94a3b8" stroke-width="2" fill="none">
+              <!-- Root to L1 -->
+              <path d="M460,54 L460,82 M115,82 L805,82 M115,82 L115,104 M345,82 L345,104 M575,82 L575,104 M805,82 L805,104"/>
+              <!-- L1 to L2 -->
+              <path d="M115,156 L115,188 M115,188 L45,188 L45,204 M115,188 L185,188 L185,204"/>
+              <path d="M345,156 L345,204"/>
+              <path d="M575,156 L575,188 M575,188 L505,188 L505,204 M575,188 L645,188 L645,204"/>
+              <path d="M805,156 L805,188 M805,188 L745,188 L745,204 M805,188 L865,188 L865,204"/>
+              <!-- L2 to L3 Blackbox bar -->
+              <path d="M460,330 L460,362 M95,362 L825,362 M95,362 L95,382 M278,362 L278,382 M460,362 L460,382 M642,362 L642,382 M825,362 L825,382" stroke-dasharray="5,4"/>
+            </g>
+
+            <!-- Root -->
+            <rect x="260" y="10" width="400" height="44" rx="8" fill="#1d4ed8"/>
+            <text x="460" y="37" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">整体：层次化/金字塔架构大语言模型（变焦语言模型）</text>
+
+            <!-- Level 1: 4 Core Subsystems -->
+            <rect x="20" y="104" width="190" height="52" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="115" y="126" fill="#1e3a8a" font-size="12.5" font-weight="bold" text-anchor="middle">压缩与下采样系统</text>
+            <text x="115" y="144" fill="#3b82f6" font-size="11" text-anchor="middle">（信息浓缩器）</text>
+
+            <rect x="250" y="104" width="190" height="52" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="345" y="126" fill="#1e3a8a" font-size="12.5" font-weight="bold" text-anchor="middle">潜空间全局主干网络</text>
+            <text x="345" y="144" fill="#3b82f6" font-size="11" text-anchor="middle">（宏观大脑）</text>
+
+            <rect x="480" y="104" width="190" height="52" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="575" y="126" fill="#1e3a8a" font-size="12.5" font-weight="bold" text-anchor="middle">重构与上采样系统</text>
+            <text x="575" y="144" fill="#3b82f6" font-size="11" text-anchor="middle">（细节还原器）</text>
+
+            <rect x="710" y="104" width="190" height="52" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="805" y="126" fill="#1e3a8a" font-size="12.5" font-weight="bold" text-anchor="middle">因果防泄漏与残差通道</text>
+            <text x="805" y="144" fill="#3b82f6" font-size="11" text-anchor="middle">（防作弊护栏与近视镜）</text>
+
+            <!-- Level 2: Mechanisms -->
+            <rect x="5" y="204" width="130" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="70" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">静态切分机制</text>
+            <text x="70" y="246" fill="#475569" font-size="10.5" text-anchor="middle">固定步长池化</text>
+            <text x="70" y="264" fill="#475569" font-size="10.5" text-anchor="middle">固定块无损拼接</text>
+            <text x="70" y="286" fill="#64748b" font-size="10" text-anchor="middle">Funnel / Hourglass</text>
+            <text x="70" y="301" fill="#64748b" font-size="10" text-anchor="middle">MEGABYTE</text>
+
+            <rect x="145" y="204" width="135" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="212" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">动态切分机制</text>
+            <text x="212" y="246" fill="#475569" font-size="10.5" text-anchor="middle">信息熵动态分块</text>
+            <text x="212" y="264" fill="#475569" font-size="10.5" text-anchor="middle">端到端相似度路由</text>
+            <text x="212" y="286" fill="#64748b" font-size="10" text-anchor="middle">BLT / H-Net</text>
+
+            <rect x="290" y="204" width="130" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="355" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">压缩序列推理</text>
+            <text x="355" y="246" fill="#475569" font-size="10.5" text-anchor="middle">大型因果主干</text>
+            <text x="355" y="264" fill="#475569" font-size="10.5" text-anchor="middle">支持多级递归嵌套</text>
+            <text x="355" y="286" fill="#64748b" font-size="10" text-anchor="middle">（沙漏/金字塔核心）</text>
+
+            <rect x="430" y="204" width="135" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="497" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">跨尺度提取机制</text>
+            <text x="497" y="246" fill="#475569" font-size="10.5" text-anchor="middle">仅池化查询注意力</text>
+            <text x="497" y="264" fill="#475569" font-size="10.5" text-anchor="middle">交叉注意力编解码</text>
+            <text x="497" y="286" fill="#64748b" font-size="10" text-anchor="middle">Funnel / BLT</text>
+
+            <rect x="575" y="204" width="130" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="640" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">可导还原机制</text>
+            <text x="640" y="246" fill="#475569" font-size="10.5" text-anchor="middle">因果 EMA 平滑</text>
+            <text x="640" y="264" fill="#475569" font-size="10.5" text-anchor="middle">直通估计器 (STE)</text>
+            <text x="640" y="286" fill="#64748b" font-size="10" text-anchor="middle">H-Net</text>
+
+            <rect x="715" y="204" width="95" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="762" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">因果右移</text>
+            <text x="762" y="246" fill="#475569" font-size="10.5" text-anchor="middle">右移 k-1 位</text>
+            <text x="762" y="264" fill="#475569" font-size="10.5" text-anchor="middle">块级前补位</text>
+            <text x="762" y="286" fill="#64748b" font-size="10" text-anchor="middle">Hourglass</text>
+            <text x="762" y="301" fill="#64748b" font-size="10" text-anchor="middle">MEGABYTE</text>
+
+            <rect x="820" y="204" width="95" height="108" rx="6" fill="#ffffff" stroke="#64748b"/>
+            <text x="867" y="226" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">跳跃连接</text>
+            <text x="867" y="246" fill="#475569" font-size="10.5" text-anchor="middle">浅层细节直通</text>
+            <text x="867" y="264" fill="#475569" font-size="10.5" text-anchor="middle">与高层相加</text>
+            <text x="867" y="286" fill="#64748b" font-size="10" text-anchor="middle">全系列标配</text>
+
+            <!-- Level 3: Blackbox Base -->
+            <rect x="10" y="382" width="170" height="58" rx="6" fill="#334155"/>
+            <text x="95" y="405" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">原始字节流</text>
+            <text x="95" y="425" fill="#cbd5e1" font-size="10.5" text-anchor="middle">0~255 编号字符（底座）</text>
+
+            <rect x="193" y="382" width="170" height="58" rx="6" fill="#334155"/>
+            <text x="278" y="405" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">向量与矩阵投影</text>
+            <text x="278" y="425" fill="#cbd5e1" font-size="10.5" text-anchor="middle">数字坐标变换器（黑盒）</text>
+
+            <rect x="375" y="382" width="170" height="58" rx="6" fill="#334155"/>
+            <text x="460" y="405" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">条件香农熵</text>
+            <text x="460" y="425" fill="#cbd5e1" font-size="10.5" text-anchor="middle">不确定性打分器（黑盒）</text>
+
+            <rect x="557" y="382" width="170" height="58" rx="6" fill="#334155"/>
+            <text x="642" y="405" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">余弦相似度</text>
+            <text x="642" y="425" fill="#cbd5e1" font-size="10.5" text-anchor="middle">方向夹角尺（黑盒）</text>
+
+            <rect x="740" y="382" width="170" height="58" rx="6" fill="#334155"/>
+            <text x="825" y="405" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">反向传播梯度</text>
+            <text x="825" y="425" fill="#cbd5e1" font-size="10.5" text-anchor="middle">自动纠错信号（黑盒）</text>
+
+            <text x="460" y="476" fill="#64748b" font-size="12" text-anchor="middle">▲ 最底层为通用跨学科底座（封底黑盒），向上逐层组装成现代金字塔大模型</text>
+          </svg>
+        </div>
+
+        <h3>【逐层解剖明细】</h3>
+
+        <!-- Level 0 -->
+        <div class="level-0" id="sec-2-l0">
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">整体层</span>
+              层次化/金字塔架构大语言模型（会“先浓缩后还原”的变焦语言模型）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>一种在神经网络深度方向上<strong>主动缩短序列长度、再还原回原始长度</strong>的语言模型总架构。它不再用同一把尺子硬算每一个字，而是让浅层网络处理细碎的原始输入，把连续的多个字符压缩成少数“高层语义块”交给深层网络思考，最后再还原回原始长度去预测下一个字。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是现实里“先写文章提纲、再照着提纲扩写”的文字总结。它的压缩产物不是人类能读懂的缩写词，而是一串高维数字向量；而且整个浓缩与还原过程必须严格遵守时间顺序，绝不能偷看后面的字。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>打破了“参数越多、算得越慢”的死锁，把省下来的算力全部砸给深层大脑，甚至彻底消灭了人工分词器。<strong>代价：</strong>架构复杂度飙升，变长压缩给多显卡并行推理和显存管理带来了极高的工程难度。</div>
+          </div>
+        </div>
+
+        <!-- Level 1 -->
+        <div class="level-1" id="sec-2-l1">
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第一层 · 核心子系统</span>
+              压缩与下采样系统（信息浓缩器）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>位于模型前半段，负责把很长的细粒度输入序列（如几百个原始字节）合并、缩短成较短的“块序列”。它是省算力的第一道闸门：只要把序列长度缩短 4 倍，后面深层网络的两两打分计算量就会直接暴跌到原来的 1/16。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不像压缩软件（如 ZIP）那样追求“100% 原样解压”，也不像删减文章那样直接扔掉某些字。它是把多个相邻字符的特征融合进同一个浓缩向量里，允许丢失不重要的局部拼写细节（因为细节会走另一条近路传给后面）。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>把计算瓶颈扼杀在进入深层网络之前。<strong>代价：</strong>如果切分边界选得不好（比如把一个完整单词生生劈成两半），会强迫模型死记硬背各种奇怪的半截词，反而降低智商。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第一层 · 核心子系统</span>
+              潜空间全局主干网络（宏观大脑）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>位于金字塔最窄的中央深层，容纳了整个模型绝大部分的参数（知识库）。它不直接看单个字母，而是专门在“浓缩后的块序列”上进行长距离逻辑推理和上下文理解。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不像公司老板那样只听下属汇报就拍板，也不懂什么叫“词典里的单词”。它处理的“潜空间块”既可能对应一个完整词，也可能对应半个高频短语，全看前面的浓缩器怎么打包。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>因为输入的序列被大幅缩短了，同样一份算力预算，现在可以养活一个参数量大好几倍的“超级大脑”。<strong>代价：</strong>它完全丧失了对单个字母的直接视力，如果前面浓缩漏了关键细节，大脑再聪明也无能为力。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第一层 · 核心子系统</span>
+              重构与上采样系统（细节还原器）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>位于模型后半段，负责把“宏观大脑”输出的简短高层指令，重新展开成和原始输入一样长的细粒度序列，并逐个预测出下一个具体的字母或字节。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是把低分辨率图片强行拉大变模糊的“像素放大”，而是结合宏观大脑的意图和眼前刚写完的局部字母，一个字一个字精准拼写出来的生成过程。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>让模型既享受了深层压缩的极速，又能像普通模型一样输出精细到每一个字节的结果。<strong>代价：</strong>展开过程必须保证局部自回归（一个字接一个字猜），如果为了偷懒同时猜一个块里的所有字，就会拼出把 <code>cat</code> 和 <code>dog</code> 混成 <code>cag</code> 的荒唐错词。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第一层 · 核心子系统</span>
+              因果防泄漏与残差通道（防作弊护栏与近视镜）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>贯穿压缩与还原全过程的两套安全设施。<strong>因果防泄漏</strong>强制规定：模型在猜第 10 个字时，绝对不能通过浓缩块偷看到第 10 个字及以后的任何信息；<strong>残差通道</strong>则把压缩前的原始细粒度字符直接抄近路送给还原器，弥补大脑“看不清眼前细节”的缺陷。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>日常阅读时，人眼扫一眼就能同时看到一整行字；但自回归语言模型在训练时必须像“盖住答案做题”一样严格单向遮挡，一旦有一个压缩块不小心混入了未来的字，模型训练时就会靠作弊拿满分，真正上场写文章时立刻变成白痴。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>正是这套机制，把早期只能做阅读理解的漏斗模型（Funnel），成功改造成了能写文章的自回归生成模型（Hourglass 及以后）。<strong>代价：</strong>为了防作弊必须把块往后错位，导致大脑永远比当前进度慢半拍，必须高度依赖浅层近路来补救。</div>
+          </div>
+        </div>
+
+        <!-- Level 2 -->
+        <div class="level-2" id="sec-2-l2">
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              固定步长池化与无损拼接（等距打包机 · Funnel / Hourglass / MEGABYTE）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>早期三代架构采用的静态压缩零件。<strong>平均池化</strong>是每 2 个相邻向量取平均值合成 1 个；<strong>无损拼接</strong>（MEGABYTE）是每 $P$ 个字节向量直接首尾拼成一个更粗的宽向量，不丢弃任何数字。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不像快递员按物品大小选箱子，而是像机械铡刀一样“不管里面是什么，每隔固定长度一刀切下去”。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>实现极其简单，硬件并行效率极高。<strong>代价：</strong>完全无视语言边界，同一个单词 <code>apple</code> 出现在不同位置时，可能被切成 <code>app|le</code>，也可能被切成 <code>a|pple</code>，迫使模型重复记忆。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              基于信息熵的动态分块（难度自适应切分器 · BLT）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>BLT 引入的智能切分零件。在输入端挂一个提前训练好并冻结参数的轻量小模型，实时计算“猜下一个字节有多难（信息熵）”。一旦难度超过设定的阈值，就立刻切断当前块、开启新块；好猜的地方（如长单词后半段）就一直合并成一个长块。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是按词典去查哪里该断句，而是纯靠“惊讶程度”来断句——越出乎意料的字（通常是新词的开头），就越容易成为新块的起点。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>第一次让算力精准砸在“难猜的关键字”上，在 8B 工业规模上追平甚至超越了 BPE 分词大模型，推理算力最高省一半。<strong>代价：</strong>依赖外部冻结小模型和人工设定的阈值，主干大模型学到的经验无法反向教这个切分器改进。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              端到端动态分块路由（可学习语义边界探测器 · H-Net）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>H-Net 提出的终极切分零件。它不需要任何外部小模型，而是直接计算相邻两个位置隐状态的<strong>余弦相似度</strong>：如果前后很像（还在同一个词内部），边界概率就接近 0，继续合并；如果相似度突然暴跌（跨到了新词或新语义），边界概率飙升，触发切分，只把边界位置的向量送进深层大脑。同时配合<strong>压缩率平衡损失</strong>，防止它偷懒全切或全不切。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不像考试划重点那样需要老师先教规则，而是在模型自己猜下一个字的过程中，顺带自己悟出“中文哪里是词、英文哪里是词根、DNA 哪里是片段”。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>真正实现了无人工规则、全链路端到端学习，还能像俄罗斯套娃一样多层递归嵌套（字节→词素→短语）。<strong>代价：</strong>离散的“切或不切”决定本身无法求导，必须靠后面专门的平滑垫才能稳定训练。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              仅池化查询自注意力与交叉注意力（按需提纯漏斗 · Funnel / BLT）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>用来解决“简单取平均值会糊成一团”的提纯零件。在压缩时，只把浓缩后的短向量当作<strong>查询（提问者）</strong>，去向压缩前完整的长序列<strong>键和值（原始资料库）</strong>提问并按权重提取精华；在还原时反过来，用细粒度字符去向高层块提问提取宏观指导。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是把水果直接打成均匀的糊糊（平均池化），而是带着明确的问题，从原始完整资料里挑出最有用的信息重新打包。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>大幅提升了压缩和还原的信息保真度。<strong>代价：</strong>比直接池化或拼接多了一步矩阵乘法计算，增加了浅层编解码器的开销。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              因果右移机制与块级前补（时间错位防剧透阀 · Hourglass / MEGABYTE）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>自回归金字塔里防止偷看未来的硬性规则。在把每 $k$ 个字打包压缩之前，强行把整个序列向右平移 $k-1$ 格（或像 MEGABYTE 那样在最前面塞入一个空白填充块），最左端用空占位符补齐。这样，由第 1~4 个字打包而成的块，最早也只能在第 4 个字之后才被模型看到。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>平时排队往后挪一步只是换个位置，但在这里，右移是决定“模型是在真思考还是在偷看标准答案”的生死线。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>用极其简单的位置错位，从数学上彻底堵死了未来信息泄漏的漏洞。<strong>代价：</strong>高层大脑永远看不到当前正在写的这个块里最新的几个字，必须靠旁边的跳跃连接来救场。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              因果指数移动平均平滑与直通估计器（可导软着陆垫 · H-Net）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>专门为了解决 H-Net“切或不切”无法反向传梯度而设计的数学桥梁。在还原前，用边界概率 $P_t$ 把当前新块和前一块按比例混合（$\bar{z}_t = P_t z_t + (1-P_t)\bar{z}_{t-1}$）：如果确定是新边界（$P_t \approx 1$），就全用新块；如果拿不准，就混入前一块的平滑结果。反向传播时再用<strong>直通估计器（STE）</strong>把梯度平滑地传回路由器。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>现实里一刀切下去就是断开的（0 或 1），但在神经网络里，硬开关会截断纠错信号；这个平滑垫相当于把硬开关改造成了“可连续调节的调光旋钮”，让纠错信号能顺利流回去。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>彻底攻克了层次化网络端到端训练极易崩溃的历史难题。<strong>代价：</strong>直通估计器本质上是梯度近似，在百亿、万亿参数超大规模训练中的长期稳定性仍有待验证。</div>
+          </div>
+
+          <div class="concept-card">
+            <div class="concept-title">
+              <span class="badge">第二层 · 基础机制</span>
+              全分辨率跳跃连接（原始细节直通车 · Hourglass / BLT / H-Net）
+            </div>
+            <div class="field"><span class="field-label">定义与角色：</span>一条绕过“压缩→深层大脑→还原”主干道的直通导线，直接把压缩前的浅层细粒度隐状态，原封不动地加到还原后的特征上。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是备用逃生通道，而是和主干道<strong>分工合作的双轨制</strong>：主干道负责想“整篇文章的逻辑和长远大意”，直通车负责盯紧“眼前刚写完的那两三个字母”。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>完美弥补了因果右移带来的局部视野盲区，同时让训练梯度能直接传回最浅层。<strong>代价：</strong>需要额外在显存里缓存一份全长度的浅层特征，直到深层算完才能释放。</div>
+          </div>
+        </div>
+
+        <!-- Level 3: Blackbox Base -->
+        <div class="level-3" id="sec-2-l3">
+          <div class="concept-card blackbox">
+            <div class="concept-title">
+              <span class="badge bb">第三层 · 最小常识单位（通用底座封顶）</span>
+              原始字节流（0~255 编号字符）
+            </div>
+            <div class="field"><span class="field-label">黑盒定义：</span>计算机存储一切文本、代码、图像、音频的最底层通用格式。输入是任意数字信息，输出是一串范围在 0 到 255 之间的整数序列，作用是让模型彻底摆脱人工词表限制。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>英文字母通常占 1 个字节，而一个汉字在 UTF-8 编码下通常占 3 个字节，所以字节流比人类眼里的“字数”要长得多。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>宇宙通用的无损输入底座。<strong>代价：</strong>序列极长，必须靠金字塔架构压缩才能算得动。</div>
+          </div>
+
+          <div class="concept-card blackbox">
+            <div class="concept-title">
+              <span class="badge bb">第三层 · 最小常识单位（通用底座封顶）</span>
+              向量与矩阵线性投影（数字坐标变换器）
+            </div>
+            <div class="field"><span class="field-label">黑盒定义：</span>线性代数标准件。输入是一个离散编号或一串数字（向量），乘以一个参数表格（矩阵）后，输出是一串新长度的数字（向量），作用是把字符翻译成计算机能算的坐标，并在不同层级间缩放维度。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是初中几何里只有二维/三维的箭头，而是有几百甚至几千个坐标轴的高维数字数组。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>让文字的含义变成可以加减乘除的数学坐标。<strong>代价：</strong>维度越高，乘法计算量越大。</div>
+          </div>
+
+          <div class="concept-card blackbox">
+            <div class="concept-title">
+              <span class="badge bb">第三层 · 最小常识单位（通用底座封顶）</span>
+              条件香农熵（不确定性打分器）
+            </div>
+            <div class="field"><span class="field-label">黑盒定义：</span>信息论标准公式。输入是“下一个字节各种可能性的概率分布”，输出是一个非负实数分数，作用是衡量当前位置有多难猜——概率越集中在某一个字，熵越接近 0；所有字概率都差不多，熵就极大。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它和物理学里表示房间乱不乱的“热力学熵”不是一回事，这里纯粹指“猜谜语时的不确定程度”。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>给“信息密度”提供了严格的数学尺子。<strong>代价：</strong>需要一个额外的概率预测模型才能算出来。</div>
+          </div>
+
+          <div class="concept-card blackbox">
+            <div class="concept-title">
+              <span class="badge bb">第三层 · 最小常识单位（通用底座封顶）</span>
+              余弦相似度（方向夹角尺）
+            </div>
+            <div class="field"><span class="field-label">黑盒定义：</span>高中立体几何的向量夹角余弦公式。输入是相邻两个位置的数字向量，输出是 -1 到 1 之间的数值，作用是判断两个位置的语义方向是否一致（越接近 1 越像，越低说明语义发生转折）。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它只看两个箭头的方向像不像，完全不在乎箭头本身有多长。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>计算极快，天然适合做语义突变探测器。<strong>代价：</strong>只能捕捉相邻两步的局部变化，需要配合上下文编码器使用。</div>
+          </div>
+
+          <div class="concept-card blackbox">
+            <div class="concept-title">
+              <span class="badge bb">第三层 · 最小常识单位（通用底座封顶）</span>
+              反向传播梯度（自动纠错信号）
+            </div>
+            <div class="field"><span class="field-label">黑盒定义：</span>深度学习的通用微积分求导引擎。输入是“模型猜的结果和标准答案之间的误差”，输出是“每个参数该往大调还是往小调的修改量”，作用是让神经网络越练越准。</div>
+            <div class="field diff"><span class="field-label">与现实概念的重要差别：</span>它不是人类写错题后的逻辑反思，而是纯靠数学求导算出来的“往哪边挪一点点能让误差变小”。</div>
+            <div class="field eval"><span class="field-label">简短评价：</span><strong>巧思：</strong>让几十亿参数能全自动协同进化。<strong>代价：</strong>一旦遇到不连续的硬开关（如离散切块），梯度信号就会直接归零中断。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PART 3 ================= -->
+      <section class="part" id="part-3">
+        <h2>3. 自下而上“组装”（真实逻辑关系与产物）</h2>
+        <p>现在，我们从最底层的通用底座出发，按照真实的数学与工程逻辑，一步步把五代层次化大语言模型拼装回整体。</p>
+
+        <div class="assembly-step">
+          <div class="assembly-tag">第 1 步 · 底层组装</div>
+          <div class="assembly-formula">【原始字节流（0~255 编号字符）】 + 【向量与矩阵线性投影（数字坐标变换器）】 → 通过查表映射与位置编码叠加 → 拼出【细粒度输入特征序列】</div>
+          <p class="assembly-detail"><strong>新能力：</strong>无论是英文、中文还是代码、图像，都被统一翻译成了带位置顺序的数字向量序列，彻底摆脱了对人工分词器（BPE）的依赖。</p>
+        </div>
+
+        <div class="assembly-step">
+          <div class="assembly-tag">第 2 步 · 底层组装（两条进化路线）</div>
+          <div class="assembly-formula">路线 A（静态）：【细粒度输入特征序列】 + 【固定步长池化与无损拼接（等距打包机）】 → 通过每隔固定步长合并或拼接 → 拼出【固定长度块序列】（Funnel / Hourglass / MEGABYTE 采用）</div>
+          <div class="assembly-formula" style="margin-top:8px;">路线 B（动态）：【细粒度输入特征序列】 + 【条件香农熵（不确定性打分器）】或【余弦相似度（方向夹角尺）】 → 通过阈值判定或边界概率路由 → 拼出【内容自适应动态块序列】（BLT / H-Net 采用）</div>
+          <p class="assembly-detail"><strong>新能力：</strong>序列长度被大幅缩短。特别是路线 B，让“好猜的冗余字节”合并成长块、“难猜的转折点”切分成短块，实现了算力按需分配。</p>
+        </div>
+
+        <div class="assembly-step">
+          <div class="assembly-tag">第 3 步 · 进级组装</div>
+          <div class="assembly-formula">【块序列】 + 【因果右移机制与块级前补（时间错位防剧透阀）】 → 通过压缩前向右平移 $k-1$ 位或首位填充空白块 → 拼出【严格因果压缩输入】</div>
+          <p class="assembly-detail"><strong>解决了什么新问题：</strong>堵死了压缩块夹带“未来字”的作弊漏洞，使金字塔结构从只能做双向阅读理解（Funnel），正式进化为能写文章的自回归生成架构（Hourglass 及以后）。</p>
+        </div>
+
+        <div class="assembly-step">
+          <div class="assembly-tag">第 4 步 · 进级组装</div>
+          <div class="assembly-formula">【严格因果压缩输入】 + 【仅池化查询自注意力与交叉注意力（按需提纯漏斗）】 + 【潜空间全局主干网络（宏观大脑）】 → 通过在极短的块序列上运行大型自回归网络 → 拼出【高层宏观语义表征】</div>
+          <p class="assembly-detail"><strong>解决了什么新问题：</strong>因为序列缩短了 $k$ 倍，主干网络的注意力开销暴跌至 $1/k^2$，前馈网络开销暴跌至 $1/k$。省下的算力全部用来扩充大脑参数量，甚至可以把主干网络本身再递归替换成更小的金字塔（H-Net 多级嵌套），自动实现“字节 → 词素 → 短语”的多级抽象。</p>
+        </div>
+
+        <div class="assembly-step">
+          <div class="assembly-tag">第 5 步 · 进级组装</div>
+          <div class="assembly-formula">【高层宏观语义表征】 + 【因果指数移动平均平滑与直通估计器（可导软着陆垫）】 + 【反向传播梯度（自动纠错信号）】 → 通过边界概率加权平滑与直通求导 → 拼出【端到端可微的动态上采样输出】</div>
+          <p class="assembly-detail"><strong>解决了什么新问题：</strong>让原本无法求导的“离散切块”变得全程可导。训练时的纠错信号能够顺着平滑垫一路传回前端的动态路由器，让模型在无任何人工标注的情况下自己学会切词。</p>
+        </div>
+
+        <div class="assembly-step">
+          <div class="assembly-tag">第 6 步 · 终极组装</div>
+          <div class="assembly-formula">【动态上采样输出】 + 【全分辨率跳跃连接（原始细节直通车）】 + 【重构与上采样系统（细节还原器）】 → 通过浅层细节残差相加与局部逐字节自回归预测 → 拼出完整的【层次化/金字塔架构大语言模型（变焦语言模型）】</div>
+          <p class="assembly-detail"><strong>最终产物：</strong>高层大脑负责远距离逻辑，浅层直通车负责眼前拼写，两者在末端汇合，既拥有远超同算力柱状模型的深度与参数量，又能精准输出每一个字节。</p>
+        </div>
+      </section>
+
+      <!-- ================= PART 4 ================= -->
+      <section class="part" id="part-4">
+        <h2>4. 极简运行演示（含具体数据变形追踪） + 抽零件测试</h2>
+
+        <h3 id="sec-4-run">完整跑一遍：预测 <code>"apple pie"</code> 的下一个字节</h3>
+        <p><strong>真实具体场景：</strong>模型正在逐字节生成英文短语，当前已输入 9 个原始字节 <code>"apple pie"</code>（对应 ASCII 码：<code>a, p, p, l, e, [空格], p, i, e</code>），目标是利用现代动态金字塔架构（融合 BLT / H-Net 核心流转机制）预测下一个字节。</p>
+
+        <div class="diagram-box">
+          <div class="diagram-caption">图 2：<code>"apple pie"</code> 在金字塔架构中的动态数据流转与变形图</div>
+          <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+              <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c"/>
+              </marker>
+            </defs>
+
+            <!-- Step 1 -->
+            <rect x="15" y="130" width="145" height="70" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+            <text x="87" y="154" fill="#0f172a" font-size="12" font-weight="bold" text-anchor="middle">1. 原始字节嵌入</text>
+            <text x="87" y="174" fill="#475569" font-size="11" text-anchor="middle">9 个字节向量</text>
+            <text x="87" y="190" fill="#64748b" font-size="10" text-anchor="middle">a,p,p,l,e,␣,p,i,e</text>
+
+            <!-- Step 2 -->
+            <rect x="200" y="45" width="160" height="75" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="280" y="68" fill="#1e3a8a" font-size="12" font-weight="bold" text-anchor="middle">2. 动态路由压缩</text>
+            <text x="280" y="88" fill="#1e40af" font-size="11" text-anchor="middle">9 字节 → 2 个块</text>
+            <text x="280" y="106" fill="#3b82f6" font-size="10.5" text-anchor="middle">[apple] | [␣pie]</text>
+
+            <!-- Step 3 -->
+            <rect x="405" y="45" width="160" height="75" rx="6" fill="#1d4ed8"/>
+            <text x="485" y="68" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">3. 潜空间全局主干</text>
+            <text x="485" y="88" fill="#dbeafe" font-size="11" text-anchor="middle">因果右移 + 大脑推理</text>
+            <text x="485" y="106" fill="#bfdbfe" font-size="10.5" text-anchor="middle">算力仅需 2 步（非 9 步）</text>
+
+            <!-- Step 4 -->
+            <rect x="610" y="45" width="150" height="75" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+            <text x="685" y="68" fill="#1e3a8a" font-size="12" font-weight="bold" text-anchor="middle">4. EMA 平滑上采样</text>
+            <text x="685" y="88" fill="#1e40af" font-size="11" text-anchor="middle">2 个块 → 展开回 9 位</text>
+            <text x="685" y="106" fill="#3b82f6" font-size="10.5" text-anchor="middle">输出宏观指导向量</text>
+
+            <!-- Step 5 -->
+            <rect x="740" y="155" width="145" height="80" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="812" y="178" fill="#14532d" font-size="12" font-weight="bold" text-anchor="middle">5. 融合与局部解码</text>
+            <text x="812" y="198" fill="#166534" font-size="11" text-anchor="middle">高层指导 + 浅层细节</text>
+            <text x="812" y="218" fill="#15803d" font-size="11" font-weight="bold" text-anchor="middle">预测第 10 字节: " "</text>
+
+            <!-- Arrows Main Path -->
+            <path d="M160,150 L200,90" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+            <path d="M360,82 L405,82" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+            <path d="M565,82 L610,82" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+            <path d="M760,100 L800,155" stroke="#2563eb" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+            <!-- Skip Connection -->
+            <path d="M160,185 C320,275 560,275 740,205" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="6,4" fill="none" marker-end="url(#arrow-gray)"/>
+            <rect x="330" y="242" width="240" height="32" rx="16" fill="#fff7ed" stroke="#ea580c"/>
+            <text x="450" y="262" fill="#9a3412" font-size="11.5" font-weight="bold" text-anchor="middle">全分辨率跳跃连接（9 位原始细节直通）</text>
+          </svg>
+        </div>
+
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th style="width:18%">流转步骤与零件</th>
+              <th style="width:27%">输入态</th>
+              <th style="width:28%">中间变形态（加工过程）</th>
+              <th style="width:27%">输出态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>步骤 1</strong><br/>原始字节嵌入 + 浅层编码</td>
+              <td>9 个离散整数：<br/><code>[97, 112, 112, 108, 101, 32, 112, 105, 101]</code></td>
+              <td>查表转为 9 个低维向量（如每向量 256 维），浅层网络扫过一遍，捕获相邻字母的拼写关系。</td>
+              <td>长度为 9 的细粒度向量序列（形状 <code>9 × 256</code>），同时复制一份送入<strong>全分辨率跳跃连接</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>步骤 2</strong><br/>端到端动态分块路由</td>
+              <td>长度为 9 的细粒度向量序列（<code>9 × 256</code>）</td>
+              <td>计算相邻向量余弦相似度：<code>a→p→p→l→e</code> 内部相似度高（边界概率 ≈ 0.05，合并）；遇到 <code>[空格]→p</code> 语义突变，相似度骤降（边界概率 ≈ 0.92，触发切分）。</td>
+              <td>被压缩成 <strong>2 个块向量</strong>：块 1 代表 <code>apple</code>，块 2 代表 <code>␣pie</code>（序列长度从 9 骤降至 2）。</td>
+            </tr>
+            <tr>
+              <td><strong>步骤 3</strong><br/>因果右移 + 潜空间全局主干</td>
+              <td>2 个压缩块向量（经线性投影升维至 <code>2 × 1024</code>）</td>
+              <td>先执行<strong>因果右移</strong>（首位补空白块，保证预测 <code>␣pie</code> 时只能看到 <code>apple</code>），再输入大型全局主干网络做深层推理。计算量仅为原长度的 <code>(2/9)² ≈ 5%</code>。</td>
+              <td>2 个富含宏观语义的高层指导向量（例如：预测完食物名 <code>apple pie</code> 后，接下来大概率是空格或标点）。</td>
+            </tr>
+            <tr>
+              <td><strong>步骤 4</strong><br/>因果 EMA 平滑 + 上采样</td>
+              <td>2 个高层指导向量 + 步骤 2 的边界概率</td>
+              <td>按边界概率做指数移动平均平滑，消除硬切分断层，再依据边界位置把 2 个块向量重新展开铺回 9 个时间步。</td>
+              <td>展开回长度为 9 的宏观指导序列（降维回 <code>9 × 256</code>）。</td>
+            </tr>
+            <tr>
+              <td><strong>步骤 5</strong><br/>跳跃连接融合 + 局部解码</td>
+              <td>宏观指导序列（<code>9 × 256</code>） + 跳跃连接传来的原始细节（<code>9 × 256</code>）</td>
+              <td>两组特征逐位置相加，局部轻量解码器结合“宏观意图（食物名结束）”与“眼前刚写完字母 <code>e</code>”，输出 256 个字节的概率分布。</td>
+              <td>第 10 字节最高概率预测为 <code>[空格]</code>（ASCII 32）或句号，完成单步生成。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="destruct-box" id="sec-4-test">
+          <div class="destruct-title">抽掉零件测试（破坏性实验）：如果故意拿掉“因果右移机制（时间错位防剧透阀）”会怎样？</div>
+          <p><strong>卡死与畸变节点：</strong>数据流在<strong>步骤 2 到步骤 3 的交接处</strong>立刻发生致命畸变。</p>
+          <p><strong>数据形态如何出错：</strong>在训练阶段，当模型需要预测第 2 个字母 <code>p</code>（此时只该看到第 1 个字母 <code>a</code>）时，由于没有右移错位，代表整个 <code>apple</code> 的块 1 已经把第 2、3、4、5 个字母 <code>p, p, l, e</code> 的信息全部混了进去，并在步骤 4 展开后直接送到了第 2 个位置。</p>
+          <p><strong>为什么整体立刻失效：</strong>模型在训练时发现“根本不用思考，直接从高层块里抄答案就能拿到 100% 准确率”，于是整个大脑彻底退化成一台“复读抄袭机”。一旦真正上线让它从头写文章（此时未来的字根本还不存在，无法打包进块里），模型面对空荡荡的未来信息当场失明，输出完全胡言乱语的乱码。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const links = Array.from(document.querySelectorAll('.sidebar a[href^="#"]'));
+      const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      if (!('IntersectionObserver' in window) || targets.length === 0) return;
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const id = '#' + entry.target.id;
+            links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+          }
+        });
+      }, { rootMargin: '-12% 0px -75% 0px', threshold: 0 });
+      targets.forEach(t => observer.observe(t));
+    })();
+  </script>
+</body>
+</html>

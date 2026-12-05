@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>层次化与金字塔架构大语言模型演进讲义</title>
+
+  <!-- MathJax 3 for crisp textbook LaTeX rendering -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #f8f9fb;
+      --bg-paper: #ffffff;
+      --bg-subtle: #f3f5f8;
+      --bg-code: #f1f4f8;
+      --text-primary: #1a202c;
+      --text-secondary: #4a5568;
+      --text-muted: #64748b;
+      --accent: #1d4e89;
+      --accent-soft: #eef4fa;
+      --border-light: #e2e8f0;
+      --border-strong: #1a202c;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sidebar-width: 260px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .layout {
+      display: flex;
+      max-width: 1260px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* Sticky Textbook Sidebar TOC */
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 36px 20px 36px 24px;
+      border-right: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 16px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc-chapter {
+      margin-bottom: 10px;
+    }
+
+    .toc-chapter > a {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border-left: 2px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .toc-chapter > a:hover,
+    .toc-chapter > a.active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+
+    .toc-sublist {
+      list-style: none;
+      padding: 2px 0 4px 14px;
+      margin: 0;
+    }
+
+    .toc-sublist li a {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 2px 8px;
+      border-radius: 4px;
+      transition: color 0.15s ease;
+    }
+
+    .toc-sublist li a:hover,
+    .toc-sublist li a.active {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Main Textbook Paper */
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 44px 56px 80px 56px;
+      background-color: var(--bg-paper);
+      box-shadow: 0 0 0 1px var(--border-light);
+    }
+
+    .doc-header {
+      border-bottom: 2px solid var(--border-strong);
+      padding-bottom: 22px;
+      margin-bottom: 36px;
+    }
+
+    .doc-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .doc-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 0 0 10px 0;
+      color: var(--text-primary);
+    }
+
+    .doc-subtitle {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    section.chapter {
+      margin-bottom: 52px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    section.chapter:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    h2 {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 14px 0;
+      padding-left: 12px;
+      border-left: 4px solid var(--accent);
+      line-height: 1.35;
+      scroll-margin-top: 24px;
+    }
+
+    .citation-box {
+      background-color: var(--bg-subtle);
+      border-left: 3px solid var(--text-muted);
+      padding: 10px 14px;
+      margin: 0 0 22px 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .citation-box strong {
+      color: var(--text-primary);
+    }
+
+    h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 26px 0 10px 0;
+      scroll-margin-top: 24px;
+    }
+
+    p {
+      margin: 0 0 14px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 0 0 16px 0;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 9px;
+      text-align: justify;
+    }
+
+    li > ul, li > ol {
+      margin-top: 8px;
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background-color: var(--bg-code);
+      color: #1e3a5f;
+      padding: 1.5px 5px;
+      border-radius: 3px;
+    }
+
+    .math-block {
+      margin: 14px 0 16px 0;
+      padding: 10px 16px;
+      background-color: #fafbfc;
+      border: 1px solid #edf2f7;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    /* Classic Academic Three-Line Table (Booktabs Style) */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin: 18px 0 22px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.8px;
+      line-height: 1.6;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    thead th {
+      text-align: left;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 10px 12px;
+      border-bottom: 1.2px solid var(--border-strong);
+      background-color: #fafbfc;
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #edf2f7;
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .comparison-table th:first-child,
+    .comparison-table td:first-child {
+      width: 110px;
+      font-weight: 600;
+      background-color: #fafbfc;
+      white-space: nowrap;
+    }
+
+    .table-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    /* Mobile & Responsive */
+    @media (max-width: 960px) {
+      .layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border-light);
+        padding: 20px 24px;
+      }
+      .toc-sublist {
+        display: none;
+      }
+      .content {
+        padding: 28px 22px 48px 22px;
+      }
+    }
+
+    /* Print Stylesheet */
+    @media print {
+      body {
+        background-color: #ffffff;
+        font-size: 11pt;
+      }
+      .sidebar {
+        display: none;
+      }
+      .content {
+        padding: 0;
+        box-shadow: none;
+      }
+      section.chapter {
+        page-break-inside: avoid;
+      }
+      h2, h3 {
+        page-break-after: avoid;
+      }
+      table {
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" aria-label="目录导航">
+      <div class="sidebar-title">目录 / Contents</div>
+      <ul class="toc-list">
+        <li class="toc-chapter">
+          <a href="#sec-1">1. Funnel-Transformer</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-1-1">1.1 问题定义与理论动机</a></li>
+            <li><a href="#sec-1-2">1.2 网络结构设计</a></li>
+            <li><a href="#sec-1-3">1.3 实验评估</a></li>
+            <li><a href="#sec-1-4">1.4 架构边界与局限</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-2">2. Hourglass Transformer</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-2-1">2.1 问题定义与理论动机</a></li>
+            <li><a href="#sec-2-2">2.2 网络结构设计</a></li>
+            <li><a href="#sec-2-3">2.3 实验评估</a></li>
+            <li><a href="#sec-2-4">2.4 架构边界与局限</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-3">3. MEGABYTE</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-3-1">3.1 问题定义与理论动机</a></li>
+            <li><a href="#sec-3-2">3.2 网络结构设计</a></li>
+            <li><a href="#sec-3-3">3.3 复杂度分析与扩展机制</a></li>
+            <li><a href="#sec-3-4">3.4 实验评估</a></li>
+            <li><a href="#sec-3-5">3.5 架构边界与局限</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-4">4. BLT（Byte Latent Transformer）</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-4-1">4.1 问题定义与理论动机</a></li>
+            <li><a href="#sec-4-2">4.2 网络结构设计</a></li>
+            <li><a href="#sec-4-3">4.3 实验评估</a></li>
+            <li><a href="#sec-4-4">4.4 架构边界与局限</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-5">5. H-Net</a>
+          <ul class="toc-sublist">
+            <li><a href="#sec-5-1">5.1 问题定义与理论动机</a></li>
+            <li><a href="#sec-5-2">5.2 网络结构设计</a></li>
+            <li><a href="#sec-5-3">5.3 实验评估</a></li>
+            <li><a href="#sec-5-4">5.4 架构边界与局限</a></li>
+          </ul>
+        </li>
+        <li class="toc-chapter">
+          <a href="#sec-6">6. 五代架构演进对照总表</a>
+        </li>
+      </ul>
+    </nav>
+
+    <main class="content">
+      <header class="doc-header">
+        <div class="doc-kicker">Architecture Monograph · Hierarchical Language Modeling</div>
+        <h1 class="doc-title">层次化与金字塔架构大语言模型技术演进</h1>
+        <p class="doc-subtitle">Funnel-Transformer (2020) · Hourglass Transformer (2022) · MEGABYTE (2023) · BLT (2024) · H-Net (2025)</p>
+      </header>
+
+      <!-- Chapter 1 -->
+      <section class="chapter" id="sec-1">
+        <h2>1. Funnel-Transformer</h2>
+        <div class="citation-box">
+          <strong>文献出处：</strong>Zihang Dai, Guokun Lai, Yiming Yang, Quoc V. Le. <em>Funnel-Transformer: Filtering out Sequential Redundancy for Efficient Language Processing</em>. CMU, Google AI Brain Team, NeurIPS 2020.
+        </div>
+
+        <h3 id="sec-1-1">1.1 问题定义与理论动机</h3>
+        <p>标准 Transformer 在所有网络层维持恒定序列长度 $T$，单层计算包含多头自注意力（S-Attn）与逐位置前馈网络（P-FFN）：</p>
+        <div class="math-block">
+          $$h \leftarrow \text{LayerNorm}\big(h + \text{S-Attn}(Q = h,\; KV = h)\big)$$
+          $$h_i \leftarrow \text{LayerNorm}\big(h_i + \text{P-FFN}(h_i)\big), \quad \forall i \in \{1, \dots, T\}$$
+        </div>
+        <p>在文本分类、排序、语义匹配等序列级下游任务中，模型输出仅依赖单一序列向量，深层全长度隐状态包含大量序列冗余。语言结构具备由词元逐级聚合为短语的层次化特征。沿深度方向递减隐状态序列长度可降低注意力与前馈网络的浮点运算量（FLOPs）及显存占用。将节省的计算预算重新分配至增加网络层数或隐藏维度，能够在等算力约束下扩展模型表达容量。</p>
+
+        <h3 id="sec-1-2">1.2 网络结构设计</h3>
+        <p>Funnel-Transformer 由分块压缩编码器（Encoder）与可选重构解码器（Decoder）构成。</p>
+        <ul>
+          <li>
+            <strong>分块池化编码器：</strong>编码器划分为若干连续 Transformer 块（Block），单块内部序列长度保持恒定。相邻块过渡时沿序列维度施加步长为 2、窗口为 2 的平均池化（Strided Mean Pooling），将输入隐状态 $h \in \mathbb{R}^{T \times D}$ 压缩至 $h' \in \mathbb{R}^{T' \times D}$（$T' = T/2$）：
+            <div class="math-block">
+              $$h' \leftarrow \text{Pooling}(h)$$
+            </div>
+          </li>
+          <li>
+            <strong>仅池化查询自注意力（Pool-Query-Only Self-Attention）：</strong>直接将池化结果 $h'$ 同时输入查询（Query）、键（Key）与值（Value）会导致压缩能力完全受限于静态平均池化。Funnel-Transformer 在新块首层自注意力中仅使用 $h'$ 构造查询向量与残差路径，键向量与值向量保留池化前的完整序列 $h$：
+            <div class="math-block">
+              $$h \leftarrow \text{LayerNorm}\Big(h' + \text{S-Attn}\big(Q = h',\; KV = h\big)\Big)$$
+            </div>
+            该层输出张量长度为 $T'$，每个压缩位置通过注意力权重对全部 $T$ 个未池化基向量执行可学习加权线性组合，压缩表征能力显著强于单纯池化。该层之后的同块网络恢复常规长度 $T'$ 的标准自注意力与 P-FFN 更新。
+          </li>
+          <li>
+            <strong>特殊标记隔离：</strong>预训练模型在序列首位插入 <code>[cls]</code> 标记以汇聚集体语义。执行序列池化前，系统将 <code>[cls]</code> 对应隐状态从序列中剥离，池化仅作用于其余正文标记，池化完毕后将 <code>[cls]</code> 重新拼接至序列首位，维持全局汇总结构完整性。
+          </li>
+          <li>
+            <strong>单步上采样解码器：</strong>掩码语言建模（MLM）、ELECTRA 判别器预训练及抽取式问答任务要求为每个原始词元生成独立隐状态。解码器将编码器末层压缩输出直接经由重复上采样（Repeat Up-sampling）还原至原始长度 $T$，叠加首块池化前的全分辨率跳跃连接（Skip Connection），输入少量轻量 Transformer 层恢复逐词元细粒度表征。微调序列级任务时移除解码器，无额外推理计算开销。
+          </li>
+        </ul>
+
+        <h3 id="sec-1-3">1.3 实验评估</h3>
+        <p>实验严格控制等 FLOPs 预算，覆盖 Small（L6H768）、Base（L12H768）、Large（L24H1024）三种参数规模，验证 MLM 与 ELECTRA 两种预训练范式。在同等或更低计算开销下，以序列分辨率换取深度的 Funnel-Transformer 在 GLUE 基准、多领域文本分类及阅读理解任务上均取得高于标准柱状 Transformer 的评测指标。</p>
+
+        <h3 id="sec-1-4">1.4 架构边界与局限</h3>
+        <p>Funnel-Transformer 依托双向编码器范式，不支持因果自回归生成。在自回归序列建模中，跨位置池化叠加全长度上采样会使未来时间步的特征回流至早期位置，破坏因果掩码约束。编码器压缩倍率固定为静态步长 2，缺乏内容自适应切分机制。</p>
+      </section>
+
+      <!-- Chapter 2 -->
+      <section class="chapter" id="sec-2">
+        <h2>2. Hourglass Transformer</h2>
+        <div class="citation-box">
+          <strong>文献出处：</strong>Piotr Nawrot, Szymon Tworkowski, Michał Tyrolski, Łukasz Kaiser, Yuhuai Wu, Christian Szegedy, Henryk Michalewski. <em>Hierarchical Transformers Are More Efficient Language Models</em>. arXiv:2110.13711, 2021–2022.
+        </div>
+
+        <h3 id="sec-2-1">2.1 问题定义与理论动机</h3>
+        <p>自回归语言建模要求任意位置 $t$ 的预测仅依赖历史序列 $x_{&lt;t}$。将编码器-解码器沙漏（U-Net）结构引入自回归任务，需在序列下采样（Shortening）与上采样（Upsampling）全链路消除未来信息泄漏，解耦模型参数量与单步浮点计算开销。</p>
+
+        <h3 id="sec-2-2">2.2 网络结构设计</h3>
+        <p>Hourglass Transformer 采用对称层次化拓扑，依次由浅层全分辨率自回归层、下采样模块、深层压缩自回归主干、上采样模块及浅层全分辨率解码层组成，支持多层级递归嵌套。</p>
+        <ul>
+          <li><strong>因果右移机制（Causal Shifting）：</strong>设下采样缩短因子为 $k$，输入序列长度为 $L$。进入下采样算子前，网络将隐状态序列沿时间轴整体向右平移 $k-1$ 个位置，序列左端以零向量或可学习填充向量补齐。原序列第 $1$ 至 $k$ 位经压缩生成的首个块向量，在后续上采样阶段最早映射至第 $k$ 位之后的预测位置。任意时刻 $t$ 接收的高层特征严格由严格早于 $t$ 的历史标记聚合生成，从数学上杜绝未来信息泄漏。</li>
+          <li><strong>全分辨率跳跃连接（Skip Connection）：</strong>右移 $k-1$ 位导致高层压缩主干无法观测当前块内尚未完成聚合的最近局部标记。下采样前的全分辨率隐状态经残差连接直通上采样端，建立双通路分工：浅层全分辨率路径捕获最近 $k-1$ 个局部依赖，深层压缩主干在缩短后的序列上捕获长程上下文依赖。</li>
+          <li><strong>上下采样算子：</strong>论文系统评估线性投影、平均池化与注意力机制三类采样算子。注意力上采样以浅层全分辨率残差作为查询 $Q$，以高层上采样粗粒度特征作为键 $K$ 与值 $V$，依据当前局部语境动态提取所需高层表征。</li>
+          <li><strong>计算复杂度与显存分析：</strong>序列长度缩短 $k$ 倍后，深层主干中标准二次自注意力复杂度由 $O(L^2)$ 降至 $O(L^2/k^2)$，线性注意力与逐位置 FFN 计算量均降至原开销的 $1/k$。参数规模与计算量实现解耦，单张常规 GPU 显存可容纳运行于 $32\times$ 压缩序列上的 128 层深层沙漏模型。</li>
+        </ul>
+
+        <h3 id="sec-2-3">2.3 实验评估</h3>
+        <p>在 <code>enwik8</code> 字符级语言建模基准上，采用 <code>a@b</code> 标记表示在压缩倍率 <code>b</code> 下堆叠 <code>a</code> 层，对比基线为标准 Transformer-XL：</p>
+
+        <div class="table-wrapper">
+          <div class="table-caption">表 2-1：Hourglass Transformer 与 Transformer-XL 在 enwik8 基准上的性能与资源对比</div>
+          <table>
+            <thead>
+              <tr>
+                <th>模型配置</th>
+                <th>参数量</th>
+                <th>测试集 BPC（越低越优）</th>
+                <th>显存占用</th>
+                <th>训练吞吐</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Transformer-XL <code>6@1</code></td>
+                <td>21M</td>
+                <td>1.182</td>
+                <td>4.53 GB</td>
+                <td>0.95 steps/s</td>
+              </tr>
+              <tr>
+                <td>Hourglass <code>2@1 4@4 2@1</code></td>
+                <td>34M</td>
+                <td>1.143</td>
+                <td>4.41 GB</td>
+                <td>1.10 steps/s</td>
+              </tr>
+              <tr>
+                <td>Transformer-XL <code>8@1</code></td>
+                <td>—</td>
+                <td>1.151</td>
+                <td>—</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>Hourglass <code>2@1 1@2 4@4 1@2 2@1</code></td>
+                <td>48M</td>
+                <td>1.115</td>
+                <td>低于 <code>8@1</code></td>
+                <td>高于 <code>8@1</code></td>
+              </tr>
+              <tr>
+                <td>Transformer-XL <code>12@1</code></td>
+                <td>41M</td>
+                <td>1.115</td>
+                <td>8.12 GB</td>
+                <td>0.47 steps/s</td>
+              </tr>
+              <tr>
+                <td>Hourglass <code>2@1 16@3 2@1</code></td>
+                <td>75M</td>
+                <td>1.096</td>
+                <td>5.89 GB</td>
+                <td>0.71 steps/s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>在相同或更低显存与更快训练速度下，Hourglass 容纳近两倍参数量，取得更低每字符比特数（BPC）。多级嵌套配置（<code>2@1 1@2 4@4 1@2 2@1</code>）验证了层次化堆叠有效性。将底层注意力替换为 Reformer 稀疏注意力后增益保持成立，证明沙漏拓扑与高效注意力机制相互正交。在 <code>ImageNet32</code> 自回归图像生成基准上，该架构刷新同期 Transformer 类模型密度估计最优纪录。</p>
+
+        <h3 id="sec-2-4">2.4 架构边界与局限</h3>
+        <p>下采样采用刚性固定步长 $k$，忽视文本局部信息熵差异与自然词汇边界，导致同一语义单元因位置偏移产生异构切分。实验规模停留于千万参数级字符与低分辨率图像建模，未在十亿参数级通用文本任务中对子词分词模型形成全面超越。</p>
+      </section>
+
+      <!-- Chapter 3 -->
+      <section class="chapter" id="sec-3">
+        <h2>3. MEGABYTE</h2>
+        <div class="citation-box">
+          <strong>文献出处：</strong>Lili Yu, Dániel Simig, Colin Flaherty, Armen Aghajanyan, Luke Zettlemoyer, Mike Lewis. <em>MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers</em>. Meta AI, NeurIPS 2023.
+        </div>
+
+        <h3 id="sec-3-1">3.1 问题定义与理论动机</h3>
+        <p>子词分词器（BPE）依赖特定语言启发式规则，割裂字符级结构，阻碍文本、图像、音频的统一端到端建模。直接对原始字节流应用标准自回归 Transformer 面临双重算力瓶颈：序列长度膨胀引发 $O(T^2)$ 注意力开销，在 GPT-3 规模模型中超过 98% 的 FLOPs 消耗于逐位置前馈网络（FFN）。字节序列中大量位置具备低不确定性（如单词后半段拼写补全），逐字节调用大型 FFN 造成严重算力浪费。MEGABYTE 将单一超长序列分解为块间全局建模与块内局部建模两级架构，面向百万字节级序列实现计算摊销与解码加速。</p>
+
+        <h3 id="sec-3-2">3.2 网络结构设计</h3>
+        <p>设词表大小为 $V$，输入字节序列 $x_{0:T}$ 长度为 $T$，固定块大小为 $P$，块数量 $K = T/P$，全局与局部模型维度分别为 $D_G$ 与 $D_L$。系统包含三个核心组件：</p>
+        <ul>
+          <li>
+            <strong>块嵌入器（Patch Embedder）：</strong>将离散字节查表映射为 $D_G$ 维向量，叠加位置编码：
+            <div class="math-block">
+              $$h_t^{\text{embed}} = E_{x_t}^{\text{global-embed}} + E_t^{\text{pos}}, \quad t \in [0, T)$$
+            </div>
+            将连续 $P$ 个字节嵌入无损拼接为维度 $P \cdot D_G$ 的块向量。为满足块间自回归因果性，全局输入首位填充可学习块级填充张量 $E^{\text{global-pad}} \in \mathbb{R}^{P \times D_G}$，移除序列末端块：
+            <div class="math-block">
+              $$h_k^{\text{global-in}} = \begin{cases} E^{\text{global-pad}}, & k = 0 \\ h_{((k-1)P):(kP)}^{\text{embed}}, & k \in [1, K) \end{cases}$$
+            </div>
+          </li>
+          <li>
+            <strong>全局模型（Global Model）：</strong>隐藏维度为 $P \cdot D_G$ 的大型因果解码器 Transformer，在长度 $K$ 的块序列上执行自回归计算：
+            <div class="math-block">
+              $$h_{0:K}^{\text{global-out}} = \text{Transformer}_{\text{global}}\big(h_{0:K}^{\text{global-in}}\big) \in \mathbb{R}^{K \times (P \cdot D_G)}$$
+            </div>
+            输出块张量按通道切分为 $P$ 份长度为 $D_G$ 的子向量，经线性矩阵 $w_{GL} \in \mathbb{R}^{D_G \times D_L}$ 投影至局部模型维度。
+          </li>
+          <li>
+            <strong>局部模型（Local Model）：</strong>隐藏维度为 $D_L$ 的小型因果解码器 Transformer，独立作用于每个块内的 $P$ 个位置。第 $k$ 块第 $p$ 位输入由全局投影条件与块内右移一位的局部字节嵌入相加构造（块首位叠加可学习局部填充 $E^{\text{local-pad}} \in \mathbb{R}^{D_L}$）：
+            <div class="math-block">
+              $$h_{k,p}^{\text{local-in}} = w_{GL}\, h_{k,\,(pD_G):((p+1)D_G)}^{\text{global-out}} + \begin{cases} E^{\text{local-pad}}, & p = 0 \\ E_{x_{kP+p-1}}^{\text{local-embed}}, & p \in [1, P) \end{cases}$$
+              $$h_{k,0:P}^{\text{local-out}} = \text{Transformer}_{\text{local}}\big(h_{k,0:P}^{\text{local-in}}\big)$$
+            </div>
+            时刻 $t = kP + p$ 的字节概率分布由局部输出经词表嵌入矩阵映射与 Softmax 计算：
+            <div class="math-block">
+              $$p(x_t \mid x_{0:t}) = \text{Softmax}\big(E^{\text{local-embed}} h_{k,p}^{\text{local-out}}\big)_{x_t}$$
+            </div>
+            所有 $K$ 个块的局部模型彼此独立，训练时合并至批次维度完全并行。保留自回归局部模型用于精确刻画块内联合分布；若取消局部自回归，直接建模块联合分布面临 $256^P$ 指数级输出空间，强行假设块内字节条件独立会将 50% <code>cat</code> 与 50% <code>dog</code> 的分布退化为向错误字符串 <code>cag</code> 与 <code>dot</code> 分配同等概率。
+          </li>
+        </ul>
+
+        <h3 id="sec-3-3">3.3 复杂度分析与扩展机制</h3>
+        <ul>
+          <li><strong>亚二次方注意力：</strong>全局注意力开销为 $O(T^2/P^2)$，局部注意力开销为 $O(TP)$，总注意力复杂度为 $O(T^2/P^2 + TP)$。选取 $P = T^{1/3}$ 时复杂度降至 $O(T^{4/3})$；选取 $P = T^{1/5}$ 时复杂度为 $O(T^{8/5})$。</li>
+          <li><strong>等算力参数扩展：</strong>每 $P$ 个字节仅触发一次大型全局 FFN 前向计算。同等计算预算下，基线模型逐位置运行 $P$ 次的 $m$ 参数 FFN，在 MEGABYTE 中可替换为单次运行的 $mP$ 参数全局 FFN。</li>
+          <li><strong>解码吞吐提升：</strong>生成 $P$ 个字节仅需 1 次全局前向与 $P$ 次轻量局部前向。实测 1.5B 参数 MEGABYTE 生成速度较 350M 标准 Transformer 提升 40%，等算力训练困惑度更优。</li>
+          <li>
+            <strong>结构扩展变体：</strong>
+            <ul>
+              <li><strong>卷积块编码器：</strong>分块前叠加核尺寸为 3、5、7 的因果卷积层，提升字节特征平移不变性。</li>
+              <li><strong>跨块注意力：</strong>局部自注意力层拼接前一块末尾 $r$ 个键值，配合旋转位置编码（RoPE）扩展局部上下文视野，全链路可微。</li>
+              <li><strong>跨步推理（Strided Inference）：</strong>针对块末尾字节预测损失升高现象，以 $P/2$ 偏移量执行两次前向传播，拼接每块前半段预测结果，推理开销翻倍以换取更低困惑度。</li>
+              <li><strong>二维块扫描（Patch Scan）：</strong>图像建模中以 $p \times p \times 3$（$p = \sqrt{P/3}$）二维块组织字节顺序，块内与块间执行光栅扫描，替代全图逐行光栅扫描。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3 id="sec-3-4">3.4 实验评估</h3>
+        <p>实验在严格控制计算量与数据量条件下覆盖长文本、高分辨率图像与原始音频三类模态，支持超 100 万字节端到端建模。在 <code>ImageNet256</code> 基准上，采用二维块扫描的 MEGABYTE 取得 3.158 bpb，优于光栅扫描版本（3.428 bpb）及 Perceiver AR 块扫描基线（3.373 bpb）。在长文本 <code>PG-19</code> 基准上，1.3B 全局 + 350M 局部模型（$P=8$）在 8,192 上下文长度取得 0.8751 bpb，16,384 上下文长度取得 0.8787 bpb。</p>
+
+        <h3 id="sec-3-5">3.5 架构边界与局限</h3>
+        <p>固定块长 $P$ 违背语言平移不变性，相同词项落入不同块偏移位置时需重复记忆多种切分模式。所有文本区域被迫接受相同压缩率，无法依据局部信息密度动态调度计算资源。在标准纯文本等算力对比中，固定分块字节模型未能全面压制成熟 BPE 子词模型。</p>
+      </section>
+
+      <!-- Chapter 4 -->
+      <section class="chapter" id="sec-4">
+        <h2>4. BLT（Byte Latent Transformer）</h2>
+        <div class="citation-box">
+          <strong>文献出处：</strong>Artidoro Pagnoni, Ram Pasunuru, Pedro Rodriguez, John Nguyen, Benjamin Muller, Margaret Li, Chunting Zhou, Lili Yu, Jason Weston, Luke Zettlemoyer, Gargi Ghosh, Mike Lewis, Ari Holtzman, Srinivasan Iyer. <em>Byte Latent Transformer: Patches Scale Better Than Tokens</em>. Meta AI, University of Washington, arXiv:2412.09871, 2024.12.
+        </div>
+
+        <h3 id="sec-4-1">4.1 问题定义与理论动机</h3>
+        <p>静态词表分词器（如 BPE）存在四项固有缺陷：跨领域与跨模态压缩效率剧烈波动；对拼写错误与格式噪声高度敏感；遮蔽字符级正字法结构；对非英语及低资源语言施加高词元切分税。BPE 强制为每个词元分配均等计算量，违背语言信息分布高度不均匀的统计特性。高预测确定性的词尾或固定搭配消耗与高不确定性词首相同的全局算力，造成计算资源错配。BLT 引入内容自适应动态分块机制，直接对原始字节流建模，将重型算力集中于高信息熵决策点。</p>
+
+        <h3 id="sec-4-2">4.2 网络结构设计</h3>
+        <p>BLT 采用基于信息熵的动态分块策略与三段式交叉注意力沙漏架构。</p>
+        <ul>
+          <li>
+            <strong>基于信息熵的动态分块（Entropy-based Dynamic Patching）：</strong>预训练一个轻量级字节级语言模型作为外部探针并冻结参数，在线计算当前历史字节条件下预测下一字节的条件香农熵：
+            <div class="math-block">
+              $$H(x_i) = -\sum_{v \in \mathcal{V}} p(v \mid x_{1\dots i-1}) \log p(v \mid x_{1\dots i-1})$$
+            </div>
+            边界判定支持全局绝对阈值（$H(x_i) &gt; \theta_g$）与相对跃升阈值（$H(x_i) - H(x_{i-1}) &gt; \theta_r$）两类规则。触发阈值时切断当前块并开启新块。低熵连续字节段（高频短语、长词后缀、规则代码模板）被聚合为长动态块，仅消耗单次全局主干计算；高熵位置（词首、转折词、实体起始处）触发密集切分，获得充足全局计算预算。
+          </li>
+          <li>
+            <strong>三段式交叉注意力架构：</strong>
+            <ol>
+              <li><strong>局部编码器（Local Encoder）：</strong>轻量级字节级因果 Transformer，引入字节级哈希 N-gram 嵌入以极低参数成本增强局部词法表征能力。通过交叉注意力（Cross-Attention）将变长字节序列聚合为固定维度的动态块潜向量。</li>
+              <li><strong>潜空间全局 Transformer（Latent Global Transformer）：</strong>容纳主体模型参数的重型自回归主干网络，在动态块潜向量序列上执行长程语义建模。</li>
+              <li><strong>局部解码器（Local Decoder）：</strong>轻量级字节级因果 Transformer，承接局部编码器传来的细粒度字节残差表征作为查询向量，经交叉注意力反向检索全局主干输出的块潜向量，逐字节自回归生成输出序列。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <h3 id="sec-4-3">4.3 实验评估</h3>
+        <p>实验在 1B 至 8B 参数规模上遵循 Llama 3 计算最优（Compute-Optimal）训练数据配比，直接对标同规模 BPE 分词基线 Llama 3：</p>
+        <ul>
+          <li><strong>大规模扩展曲线对齐与超越：</strong>在 8B 工业级规模上，字节级 BLT 在语言建模指标与标准下游评测基准上达到与 Llama 3 持平或更优的综合性能，打破无分词模型在大规模训练中落后于 BPE 的历史结论。</li>
+          <li><strong>推理算力与块长协同扩展维度：</strong>BPE 模型受固定词表约束，平均字节/词元比率固定；BLT 允许在固定推理 FLOPs 预算下调高熵阈值以增大平均动态块长度，减少全局主干执行步数，将节省的推理算力全部投入扩大全局主干参数量，显著抬升扩展曲线效率，在同等性能下推理阶段 FLOPs 最高降低 50%。</li>
+          <li><strong>细粒度鲁棒性与多语言优势：</strong>原生字节表征使 BLT 在字符操作、拼写噪声干扰、代码格式扰动及低资源多语言任务上全面领先分词模型。</li>
+        </ul>
+
+        <h3 id="sec-4-4">4.4 架构边界与局限</h3>
+        <p>动态分块边界完全依赖外部冻结小模型与人工设定熵阈值，主干语言模型的梯度无法反向传播至切分决策模块，未实现真正的端到端联合边界学习。跨模态迁移时需为新模态单独训练并调优外部熵预测器。架构层次局限于单级压缩（原始字节至潜空间块），不支持多级递归抽象。</p>
+      </section>
+
+      <!-- Chapter 5 -->
+      <section class="chapter" id="sec-5">
+        <h2>5. H-Net</h2>
+        <div class="citation-box">
+          <strong>文献出处：</strong>Sukjun Hwang, Brandon Wang, Albert Gu. <em>Dynamic Chunking for End-to-End Hierarchical Sequence Modeling</em>. CMU, Cartesia AI, arXiv:2507.07955, 2025.07.
+        </div>
+
+        <h3 id="sec-5-1">5.1 问题定义与理论动机</h3>
+        <p>端到端深度学习的核心原则是以数据驱动的表征学习替代人工预处理规则。现有语言模型仍依赖人工设计的 BPE 分词器，动态分块先驱（SpaceByte、BLT）则依赖分隔符或外部冻结熵模型等模态特定启发式规则。早期尝试联合训练离散边界预测器的层次化网络受限于离散选择不可导，存在严重训练不稳定性，无法扩展至大规模参数或多级递归堆叠。H-Net 提出全链路可微的动态分块机制（Dynamic Chunking, DC），在无分词器、无外部辅助预测器的条件下实现端到端多级层次化序列建模。</p>
+
+        <h3 id="sec-5-2">5.2 网络结构设计</h3>
+        <p>H-Net 采用对称自回归 U-Net 骨架，由编码器 $\mathcal{E}$、主干网络 $\mathcal{M}$、解码器 $\mathcal{D}$ 及动态分块接口 DC 构成。接口输入输出形状与语义层级完全模块化，允许将主干 $\mathcal{M}$ 递归替换为子 H-Net，形成 $S$ 级嵌套金字塔（如 2-Stage H-Net 实现原始字节 $\to$ 子词/词素 $\to$ 词汇/短语的自动逐级抽象）。</p>
+        <ul>
+          <li><strong>异构序列混合层与维度规划：</strong>主干网络 $\mathcal{M}$ 可采用标准 Transformer 或状态空间模型（SSM）。外层细粒度编码器 $\mathcal{E}$ 与解码器 $\mathcal{D}$ 采用 SSM（如 Mamba-2）显著优于纯 Transformer，归因于 SSM 循环隐状态对细粒度序列压缩的强归纳偏置。随层级加深，序列长度逐级缩短，隐状态维度单调递增以承载高阶抽象语义。</li>
+          <li>
+            <strong>动态分块机制（Dynamic Chunking, DC）：</strong>
+            <ol>
+              <li><strong>路由模块（Routing Module）：</strong>依据相邻时间步隐状态间的相似度得分预测当前位置作为新块边界的概率 $p_t \in [0, 1]$，经阈值离散化生成边界指示符 $b_t \in \{0, 1\}$。语义连贯区域相邻相似度高，$p_t$ 趋近 0，保持合并；词界或语义跃迁处相似度下降，$p_t$ 升高并触发切分。</li>
+              <li><strong>下采样器（Downsampler）：</strong>依据离散指示符 $b_t$ 执行选择性保留，仅提取 $b_t = 1$ 位置的隐向量组成压缩序列，送入内层主干网络 $\mathcal{M}$。</li>
+              <li>
+                <strong>因果平滑模块（Smoothing Module）：</strong>内层主干输出的压缩表征 $z_t$ 在还原前，利用对应边界概率 $P_t$ 执行因果指数移动平均（EMA）插值：
+                <div class="math-block">
+                  $$\bar{z}_t = P_t z_t + (1 - P_t)\bar{z}_{t-1}$$
+                </div>
+                边界置信度趋近 1 时平滑输出收敛于当前新块表征 $z_t$；边界不确定时衰减当前块权重并混入前一块平滑表征 $\bar{z}_{t-1}$。该连续平滑操作消除离散硬截断带来的优化断层，为路由模块提供低方差、高信噪比的端到端梯度信号。
+              </li>
+              <li><strong>上采样器与直通估计（Upsampler &amp; STE）：</strong>依据边界指示符将平滑后的块向量还原至原始序列分辨率，结合直通估计器（Straight-Through Estimator, STE）施加置信度缩放，叠加外层编码器的跳跃连接残差，输入解码器 $\mathcal{D}$ 完成逐字节预测。</li>
+            </ol>
+          </li>
+          <li>
+            <strong>辅助压缩率损失与信号传播稳定技术：</strong>
+            <ul>
+              <li><strong>压缩率平衡损失（Ratio Loss）：</strong>借鉴 MoE 负载均衡机制构建辅助损失项，约束路由器平均边界选取比例贴近目标下采样倍率 $N$，防止网络退化为全保留（丧失压缩效率）或过度压缩（丢失信息）。</li>
+              <li><strong>信号传播与优化调控：</strong>在跨尺度子网络接口精确配置线性投影与归一化层以平衡信号幅值；依据不同层次的隐藏维度与压缩后有效批次大小（Effective Batch Size），对各层独立校准学习率等优化超参数，保障多级嵌套结构在大规模训练中的稳定收敛。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3 id="sec-5-3">5.3 实验评估</h3>
+        <p>实验在超过 1B 参数规模、严格对齐计算预算与训练数据的条件下开展，模型代码与预训练权重已公开发布：</p>
+        <ul>
+          <li><strong>英语字节建模与多级递归增益：</strong>单级（1-Stage）字节级 H-Net 在无任何外部监督与分词启发式规则下，自发收敛至 4.5–5 字节/块的压缩粒度，困惑度与下游任务性能全面持平强 BPE 分词 Transformer。扩展至两级递归（2-Stage）H-Net 后，训练仅 30B 字节即在困惑度上反超强 BPE Transformer，随训练字节数增加优势持续拉大，下游综合评测追平参数量翻倍（$2\times$）的 BPE Transformer。</li>
+          <li><strong>弱分词启发式语言与非文本模态突破：</strong>在缺乏天然空格分隔符的语言与数据模态中，端到端动态分块优势大幅放大。中文 <code>XWinograd-zh</code> 基准准确率由 BPE Transformer 的 59.9 跃升至 66.3；DNA 序列语言建模相较柱状基线实现 3.6 倍（近 4 倍）数据效率提升。</li>
+          <li><strong>鲁棒性与可解释性：</strong>在带拼写与字符扰动的 noisy HellaSwag 评测集上，H-Net 鲁棒性大幅领先分词基线。学得的边界分布可视化表明，网络在纯自回归预训练下自动发现了具备清晰语义边界的中文词汇、英文词根与代码语法单元。</li>
+        </ul>
+
+        <h3 id="sec-5-4">5.4 架构边界与局限</h3>
+        <p>当前实证验证主要集中于十亿级参数规模，STE 梯度近似、辅助比率损失与多级嵌套路由在百亿至万亿参数超长周期预训练中的稳定性缺乏大规模集群实证。同一批次内不同样本经内容自适应压缩后产生异构序列长度，叠加多层级跨尺度 KV Cache 状态管理，对现有张量并行负载均衡与分页显存推理调度引擎构成严峻的系统工程挑战。</p>
+      </section>
+
+      <!-- Chapter 6 -->
+      <section class="chapter" id="sec-6">
+        <h2>6. 五代架构演进对照总表</h2>
+        <div class="table-wrapper">
+          <div class="table-caption">表 6-1：Funnel-Transformer 至 H-Net 五代层次化/金字塔语言模型架构核心特征对照</div>
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>维度</th>
+                <th>Funnel-Transformer<br/>(2020)</th>
+                <th>Hourglass Transformer<br/>(2022)</th>
+                <th>MEGABYTE<br/>(2023)</th>
+                <th>BLT<br/>(2024)</th>
+                <th>H-Net<br/>(2025)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>生成范式</td>
+                <td>双向编码（非自回归）</td>
+                <td>因果自回归</td>
+                <td>因果自回归</td>
+                <td>因果自回归</td>
+                <td>因果自回归</td>
+              </tr>
+              <tr>
+                <td>输入粒度</td>
+                <td>子词 Token</td>
+                <td>字符 / 像素</td>
+                <td>原始字节</td>
+                <td>原始字节</td>
+                <td>原始字节</td>
+              </tr>
+              <tr>
+                <td>分块/压缩机制</td>
+                <td>固定步长 2 平均池化 + Pool-Query-Only 注意力</td>
+                <td>固定步长 $k$ 下采样</td>
+                <td>固定块长 $P$ 无损拼接</td>
+                <td>外部冻结熵模型动态切块</td>
+                <td>端到端余弦相似度路由动态切块</td>
+              </tr>
+              <tr>
+                <td>因果防泄漏方案</td>
+                <td>无（双向架构）</td>
+                <td>下采样前强制右移 $k-1$ 位 + 全分辨率残差</td>
+                <td>全局块级前补 $P$ 位 + 局部块内前补 1 位</td>
+                <td>因果动态块 Cross-Attention 编解码</td>
+                <td>因果下采样 + 因果 EMA 平滑 + 残差融合</td>
+              </tr>
+              <tr>
+                <td>层次深度</td>
+                <td>单向多级漏斗 + 单步解码</td>
+                <td>支持多级对称沙漏</td>
+                <td>两级（Global + Local）</td>
+                <td>单级动态沙漏</td>
+                <td>支持任意 $S$ 级递归嵌套</td>
+              </tr>
+              <tr>
+                <td>核心计算优化</td>
+                <td>压缩序列换取网络深度</td>
+                <td>$O(L^2/k^2)$ 注意力与 $1/k$ FFN</td>
+                <td>$O(T^{4/3})$ 注意力与 $P$ 倍 FFN 算力摊销</td>
+                <td>算力向高熵字节倾斜，推理 FLOPs 最高降 50%</td>
+                <td>端到端多级抽象，2-Stage 追平 $2\times$ 规模 BPE</td>
+              </tr>
+              <tr>
+                <td>核心遗留瓶颈</td>
+                <td>无法用于自回归生成</td>
+                <td>固定步长错切语义边界</td>
+                <td>固定块长缺乏平移不变性，纯文本等算力难胜 BPE</td>
+                <td>依赖外部冻结熵模型，单级层次</td>
+                <td>百亿级超大规模路由稳定性与变长并行推理系统适配</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Active TOC Highlighting -->
+  <script>
+    (function () {
+      const links = Array.from(document.querySelectorAll('.sidebar a[href^="#"]'));
+      const targets = links
+        .map(link => document.querySelector(link.getAttribute('href')))
+        .filter(Boolean);
+
+      if (!('IntersectionObserver' in window) || targets.length === 0) return;
+
+      const observer = new IntersectionObserver(
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === id));
+            }
+          });
+        },
+        { rootMargin: '-12% 0px -78% 0px', threshold: 0 }
+      );
+
+      targets.forEach(t => observer.observe(t));
+    })();
+  </script>
+</body>
+</html>

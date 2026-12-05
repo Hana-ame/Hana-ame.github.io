@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D 迷宫屏保</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .hint {
+    position: fixed; left: 0; right: 0; bottom: 22px; text-align: center;
+    font: 13px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: rgba(255, 255, 255, .5); letter-spacing: .12em;
+    pointer-events: none; animation: hintFade 6s ease forwards;
+  }
+  @keyframes hintFade { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hint">3D 迷宫屏保 &nbsp;·&nbsp; 按任意键 / 移动鼠标 退出</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 参数 ================= */
+  const MAZE_W = 17;        // 迷宫宽（格，必须为奇数）
+  const MAZE_H = 17;        // 迷宫高
+  const TEX = 64;           // 砖块纹理分辨率
+  const NUM_SHADES = 12;    // 距离明暗分级数量
+  const FOV = 0.68;         // 摄像机平面长度（视野）
+  const SPEED = 2.2;        // 移动速度（格/秒）
+  const TURN_SMOOTH = 9;    // 转向平滑系数
+  const MAX_W = 1280;       // 内部渲染最大宽度
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  /* ================= 迷宫生成（递归回溯 + 少量环路） ================= */
+  function generateMaze(w, h) {
+    const g = new Uint8Array(w * h).fill(1);
+    const at = (x, y) => y * w + x;
+    const stack = [[1, 1]];
+    g[at(1, 1)] = 0;
+
+    while (stack.length) {
+      const [x, y] = stack[stack.length - 1];
+      const dirs = [[2, 0], [-2, 0], [0, 2], [0, -2]];
+      for (let i = dirs.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        const t = dirs[i]; dirs[i] = dirs[j]; dirs[j] = t;
+      }
+      let advanced = false;
+      for (let k = 0; k < 4; k++) {
+        const nx = x + dirs[k][0], ny = y + dirs[k][1];
+        if (nx > 0 && nx < w - 1 && ny > 0 && ny < h - 1 && g[at(nx, ny)] === 1) {
+          g[at(x + dirs[k][0] / 2, y + dirs[k][1] / 2)] = 0;
+          g[at(nx, ny)] = 0;
+          stack.push([nx, ny]);
+          advanced = true;
+          break;
+        }
+      }
+      if (!advanced) stack.pop();
+    }
+
+    // 打通少量墙体形成环路，避免一直在死胡同里掉头
+    const extra = Math.floor(w * h * 0.03);
+    for (let k = 0; k < extra; k++) {
+      const x = 1 + ((Math.random() * (w - 2)) | 0);
+      const y = 1 + ((Math.random() * (h - 2)) | 0);
+      if (g[at(x, y)] !== 1) continue;
+      const horiz = g[at(x - 1, y)] === 0 && g[at(x + 1, y)] === 0;
+      const vert = g[at(x, y - 1)] === 0 && g[at(x, y + 1)] === 0;
+      if (horiz !== vert) g[at(x, y)] = 0;
+    }
+    return g;
+  }
+
+  const maze = generateMaze(MAZE_W, MAZE_H);
+  const isWall = (x, y) =>
+    x < 0 || y < 0 || x >= MAZE_W || y >= MAZE_H || maze[y * MAZE_W + x] === 1;
+
+  /* ================= 砖墙纹理 ================= */
+  function makeBrickTexture(size) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+
+    // 灰浆底色
+    g.fillStyle = '#3b3029';
+    g.fillRect(0, 0, size, size);
+
+    const bh = 16, bw = 32, m = 2;
+    let seed = 20240517;
+    const rnd = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+
+    for (let row = 0; row * bh < size + bh; row++) {
+      const off = (row % 2) * (bw >> 1);
+      for (let col = -1; col * bw + off < size + bw; col++) {
+        const x = col * bw + off, y = row * bh;
+        const v = rnd();
+        const r = 128 + v * 44;
+        const gg = 62 + v * 26;
+        const b = 46 + v * 20;
+        // 同一块砖在水平方向重复绘制，保证纹理可无缝平铺
+        for (const dx of [0, size, -size]) {
+          g.fillStyle = 'rgb(' + (r | 0) + ',' + (gg | 0) + ',' + (b | 0) + ')';
+          g.fillRect(x + dx + m, y + m, bw - m * 2, bh - m * 2);
+          g.fillStyle = 'rgba(255,255,255,0.07)';
+          g.fillRect(x + dx + m, y + m, bw - m * 2, 1);
+          g.fillStyle = 'rgba(0,0,0,0.20)';
+          g.fillRect(x + dx + m, y + bh - m - 1, bw - m * 2, 1);
+        }
+      }
+    }
+
+    // 颗粒噪点
+    const img = g.getImageData(0, 0, size, size);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rnd() - 0.5) * 24;
+      d[i] += n; d[i + 1] += n; d[i + 2] += n;
+    }
+    g.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // 生成不同暗度的纹理副本（代替逐列叠加半透明矩形，性能更好）
+  function makeShades(baseCanvas) {
+    const src = baseCanvas.getContext('2d').getImageData(0, 0, TEX, TEX).data;
+    const list = [];
+    for (let s = 0; s < NUM_SHADES; s++) {
+      const f = 1 - (s / (NUM_SHADES - 1)) * 0.88;
+      const c = document.createElement('canvas');
+      c.width = c.height = TEX;
+      const g = c.getContext('2d');
+      const img = g.createImageData(TEX, TEX);
+      const out = img.data;
+      for (let i = 0; i < src.length; i += 4) {
+        out[i] = src[i] * f;
+        out[i + 1] = src[i + 1] * f;
+        out[i + 2] = src[i + 2] * f;
+        out[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      list.push(c);
+    }
+    return list;
+  }
+
+  const shades = makeShades(makeBrickTexture(TEX));
+
+  /* ================= 方向与导航 ================= */
+  const DIRS = [
+    { x: 1, y: 0, a: 0 },
+    { x: 0, y: 1, a: Math.PI / 2 },
+    { x: -1, y: 0, a: Math.PI },
+    { x: 0, y: -1, a: -Math.PI / 2 }
+  ];
+
+  function canGo(cx, cy, d) {
+    return !isWall(cx + DIRS[d].x, cy + DIRS[d].y);
+  }
+
+  function chooseHeading(cx, cy, cur) {
+    const opts = [];
+    for (let d = 0; d < 4; d++) if (canGo(cx, cy, d)) opts.push(d);
+    if (opts.length === 0) return cur;
+
+    const back = (cur + 2) & 3;
+    let pool = opts.filter((d) => d !== back);
+    if (pool.length === 0) pool = opts;          // 死胡同，只能掉头
+    if (pool.indexOf(cur) >= 0 && Math.random() < 0.85) return cur; // 优先直行
+    return pool[(Math.random() * pool.length) | 0];
+  }
+
+  /* ================= 玩家状态 ================= */
+  let cell = { x: 1, y: 1 };
+  let heading = 0;
+  let progress = 0;       // 0..1，从当前格中心走向下一格中心的进度
+  let posX = 1.5, posY = 1.5;
+  let angle = 0, targetAngle = 0;
+
+  function initPlayer() {
+    cell = { x: 1, y: 1 };
+    progress = 0;
+    heading = 0;
+    for (let d = 0; d < 4; d++) {
+      if (canGo(1, 1, d)) { heading = d; break; }
+    }
+    angle = targetAngle = DIRS[heading].a;
+    posX = cell.x + 0.5;
+    posY = cell.y + 0.5;
+  }
+  initPlayer();
+
+  /* ================= 更新逻辑 ================= */
+  function update(dt) {
+    let remain = SPEED * dt;
+    let guard = 0;
+
+    while (remain > 0 && guard++ < 16) {
+      const room = 1 - progress;
+      if (remain < room) {
+        progress += remain;
+        remain = 0;
+      } else {
+        remain -= room;
+        cell.x += DIRS[heading].x;
+        cell.y += DIRS[heading].y;
+        progress = 0;
+        heading = chooseHeading(cell.x, cell.y, heading);
+        targetAngle = DIRS[heading].a;
+      }
+    }
+
+    posX = cell.x + 0.5 + DIRS[heading].x * progress;
+    posY = cell.y + 0.5 + DIRS[heading].y * progress;
+
+    // 视角平滑转向（取最短角度差）
+    let diff = targetAngle - angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    angle += diff * Math.min(1, TURN_SMOOTH * dt);
+  }
+
+  /* ================= 画布尺寸 & 渐变缓存 ================= */
+  let ceilGrad = null, floorGrad = null;
+
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(1, MAX_W / Math.max(1, w));
+    canvas.width = Math.max(2, Math.round(w * scale));
+    canvas.height = Math.max(2, Math.round(h * scale));
+
+    const W = canvas.width, H = canvas.height;
+    const half = Math.floor(H / 2);
+
+    ceilGrad = ctx.createLinearGradient(0, 0, 0, half);
+    ceilGrad.addColorStop(0, '#050507');
+    ceilGrad.addColorStop(1, '#23232c');
+
+    floorGrad = ctx.createLinearGradient(0, half, 0, H);
+    floorGrad.addColorStop(0, '#080606');
+    floorGrad.addColorStop(1, '#241d18');
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ================= 光线投射渲染 ================= */
+  function render() {
+    const W = canvas.width, H = canvas.height;
+    const half = Math.floor(H / 2);
+
+    // 天花板 / 地板
+    ctx.fillStyle = ceilGrad;
+    ctx.fillRect(0, 0, W, half);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, half, W, H - half);
+
+    const px = posX, py = posY;
+    const dirX = Math.cos(angle), dirY = Math.sin(angle);
+    const planeX = -dirY * FOV, planeY = dirX * FOV;
+
+    const maxShade = NUM_SHADES - 1;
+
+    for (let x = 0; x < W; x++) {
+      const cameraX = (2 * x) / W - 1;
+      const rdx = dirX + planeX * cameraX;
+      const rdy = dirY + planeY * cameraX;
+
+      let mapX = Math.floor(px), mapY = Math.floor(py);
+      const ddx = rdx === 0 ? 1e30 : Math.abs(1 / rdx);
+      const ddy = rdy === 0 ? 1e30 : Math.abs(1 / rdy);
+
+      let stepX, stepY, sdx, sdy;
+      if (rdx < 0) { stepX = -1; sdx = (px - mapX) * ddx; }
+      else { stepX = 1; sdx = (mapX + 1 - px) * ddx; }
+      if (rdy < 0) { stepY = -1; sdy = (py - mapY) * ddy; }
+      else { stepY = 1; sdy = (mapY + 1 - py) * ddy; }
+
+      let side = 0, dist = 0, hit = false, guard = 0;
+
+      while (!hit && guard++ < 256) {
+        if (sdx < sdy) { sdx += ddx; mapX += stepX; side = 0; }
+        else { sdy += ddy; mapY += stepY; side = 1; }
+
+        if (mapX < 0 || mapY < 0 || mapX >= MAZE_W || mapY >= MAZE_H) {
+          hit = true; dist = 60;
+        } else if (maze[mapY * MAZE_W + mapX] === 1) {
+          hit = true;
+          dist = side === 0 ? sdx - ddx : sdy - ddy;
+        }
+      }
+
+      if (dist < 0.06) dist = 0.06;
+
+      // 墙面纹理横坐标
+      let wallX = side === 0 ? py + dist * rdy : px + dist * rdx;
+      wallX -= Math.floor(wallX);
+      let texX = (wallX * TEX) | 0;
+      if (side === 0 && rdx > 0) texX = TEX - texX - 1;
+      if (side === 1 && rdy < 0) texX = TEX - texX - 1;
+      if (texX < 0) texX = 0;
+      if (texX >= TEX) texX = TEX - 1;
+
+      // 距离 + 侧面 → 明暗等级
+      let sh = (dist * 0.85) | 0;
+      if (side === 1) sh += 1;
+      if (sh > maxShade) sh = maxShade;
+
+      const lineH = H / dist;
+      const y0 = (H - lineH) * 0.5;
+
+      ctx.drawImage(shades[sh], texX, 0, 1, TEX, x, y0, 1, lineH);
+    }
+  }
+
+  /* ================= 主循环 ================= */
+  let last = performance.now();
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+
+  /* ================= 退出屏保 ================= */
+  let exited = false;
+  function exitScreensaver() {
+    if (exited) return;
+    exited = true;
+    document.body.style.cursor = 'default';
+    const hint = document.querySelector('.hint');
+    if (hint) {
+      hint.textContent = '屏保已退出 —— 刷新页面重新开始';
+      hint.style.animation = 'none';
+      hint.style.opacity = '1';
+    }
+    // 停止绘制
+    window.__STOP__ = true;
+  }
+
+  window.addEventListener('keydown', exitScreensaver);
+  window.addEventListener('mousedown', exitScreensaver);
+  window.addEventListener('touchstart', exitScreensaver, { passive: true });
+  window.addEventListener('mousemove', exitScreensaver);
+
+  // 应用停止标记
+  const _loop = loop;
+  loop = function (now) {
+    if (window.__STOP__) { render(); return; }
+    _loop(now);
+  };
+  requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

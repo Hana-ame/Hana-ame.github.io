@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>16G 显存本地部署大模型指南：引擎对比、底层原因与实测表现</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian + engineering/developer tools · answer-first hero with inline metrics · benchmark chart + table -> root-cause engineering analysis -> hardware matrix -> strata/ninfer config -> dark band real-world verdict -> sources · Noto Sans SC + IBM Plex Sans + IBM Plex Mono · crisp gallery white + cobalt/teal accents + dark slate band · 0px image radius · 150 tps metric strip · full-bleed dark slate reality-check band · dual-panel horizontal SVG bar chart */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #0F6CBD;
+      --accent-text: #0B4F8A;
+      --accent-2: #0D8A72;
+      --accent-2-text: #086352;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.72;
+      letter-spacing: 0;
+    }
+
+    .page {
+      padding: 64px clamp(24px, 10.4vw, 112px) 92px;
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .col-12 { grid-column: 1 / -1; }
+    .col-10 { grid-column: 1 / span 10; }
+    .col-8  { grid-column: 1 / span 8; }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(30px, 3.3vw, 44px);
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h2 {
+      margin: 0 0 20px;
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13.5px;
+      color: var(--accent-text);
+      background: #F1F5F9;
+      padding: 1px 5px;
+    }
+
+    .deck {
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 66ch;
+      margin-bottom: 36px;
+    }
+
+    /* Answer-first metric strip (open hairlines, 0 cards) */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      padding: 24px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      margin-bottom: 64px;
+    }
+
+    .metric-val {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: clamp(28px, 3.2vw, 40px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--accent-text);
+      white-space: nowrap;
+      margin-bottom: 6px;
+    }
+
+    .metric-val.secondary {
+      color: var(--accent-2-text);
+    }
+
+    .metric-val.neutral {
+      color: var(--ink);
+    }
+
+    .metric-desc {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--mute);
+    }
+
+    /* Sections */
+    .sec {
+      margin-bottom: 68px;
+    }
+
+    .sec-split {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .sec-split-head {
+      grid-column: 1 / span 4;
+    }
+
+    .sec-split-body {
+      grid-column: 5 / span 8;
+    }
+
+    /* Figures & SVG charts */
+    figure {
+      margin: 28px 0 36px;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .chart-svg .bar-group {
+      transition: opacity 0.15s ease;
+    }
+
+    .chart-svg:hover .bar-group {
+      opacity: 0.45;
+    }
+
+    .chart-svg .bar-group:hover {
+      opacity: 1;
+    }
+
+    /* Open tables (no zebra, no boxes) */
+    .table-wrap {
+      overflow: visible;
+      margin: 24px 0 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--mute);
+      padding: 10px 14px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 13px 14px 13px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    tbody td:first-child {
+      color: var(--ink);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13.5px;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .highlight-row td:first-child {
+      color: var(--accent-text);
+    }
+
+    .tag-inline {
+      font-family: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-text);
+      margin-left: 6px;
+    }
+
+    /* Open multi-column strips (0 cards) */
+    .open-cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px 36px;
+      margin-top: 24px;
+    }
+
+    .open-item {
+      padding-top: 16px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .open-item.accent-top {
+      border-top: 2px solid var(--accent);
+    }
+
+    /* Root-cause analysis rows (open hairlines, asymmetric 2-col) */
+    .cause-list {
+      margin-top: 24px;
+      border-top: 2px solid var(--ink);
+    }
+
+    .cause-row {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .cause-title {
+      grid-column: 1 / span 4;
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .cause-body {
+      grid-column: 5 / span 8;
+    }
+
+    /* Clean lists */
+    ul.clean-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    ul.clean-list li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 10px;
+      color: var(--ink2);
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 7px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    /* Full-bleed dark slate band (max 1 per report) */
+    .band-dark {
+      margin: 68px calc(-1 * clamp(24px, 10.4vw, 112px)) 64px;
+      padding: 56px clamp(24px, 10.4vw, 112px);
+      background: #0F172A;
+      color: #F8FAFC;
+    }
+
+    .band-dark h2 {
+      color: #FFFFFF;
+      margin-bottom: 24px;
+    }
+
+    .band-dark h3 {
+      color: #FFFFFF;
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .band-dark p {
+      color: #CBD5E1;
+    }
+
+    .band-dark strong {
+      color: #FFFFFF;
+    }
+
+    .band-dark code {
+      background: #1E293B;
+      color: #7DD3FC;
+    }
+
+    .band-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid #334155;
+    }
+
+    .band-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 22px;
+      font-weight: 500;
+      color: #38BDF8;
+      margin-bottom: 8px;
+    }
+
+    /* Pull quote */
+    .pull-quote {
+      margin: 0 0 64px;
+      padding: 24px 0 24px 28px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(20px, 2.2vw, 26px);
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--ink);
+      max-width: 48ch;
+      text-wrap: pretty;
+    }
+
+    .pull-cite {
+      display: block;
+      margin-top: 12px;
+      font-size: 13.5px;
+      font-weight: 400;
+      color: var(--mute);
+    }
+
+    /* Sources section */
+    .sources {
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .sources ol {
+      margin: 14px 0 0;
+      padding-left: 22px;
+      color: var(--mute);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .sources li {
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 900px) {
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sec-split-head,
+      .sec-split-body,
+      .cause-title,
+      .cause-body,
+      .col-10,
+      .col-8 {
+        grid-column: 1 / -1;
+      }
+      .band-cols {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .open-cols-2 {
+        grid-template-columns: 1fr;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+
+    <!-- Answer-first Hero -->
+    <header class="grid-12">
+      <div class="col-10">
+        <h1>16G 显存本地跑大模型：选 Strata 配最大量化，Qwen4 35A3B 速度与稳定双赢</h1>
+        <p class="deck">结合社区实测（361#–400#）与开源引擎源码文档调查，拆解 Qwen3.8 27B 至 Qwen4 35A3B 的部署方案、四大推理引擎性能差距背后的底层原因，以及真实项目中的能力边界。</p>
+      </div>
+    </header>
+
+    <!-- Single emphasis moment: 4 key benchmark numbers -->
+    <section class="metrics-strip" aria-label="核心实测指标">
+      <div>
+        <div class="metric-val">150 tps</div>
+        <div class="metric-desc">Strata 跑 Qwen4 35A3B 的输出速度，与 ninfer 持平且全程顺滑不卡死</div>
+      </div>
+      <div>
+        <div class="metric-val secondary">2,500 tps</div>
+        <div class="metric-desc">Strata 预填充速度，为 llama.cpp 的三倍以上</div>
+      </div>
+      <div>
+        <div class="metric-val neutral">32K 显存</div>
+        <div class="metric-desc">Strata 仅在显存保留 32K 活跃上下文，其余部分自动卸载至系统内存</div>
+      </div>
+      <div>
+        <div class="metric-val neutral">256K 上限</div>
+        <div class="metric-desc">本地执行 Agent 的有效上下文甜点区，超过后智力衰减明显</div>
+      </div>
+    </section>
+
+    <!-- Section 1: Engine Benchmark & Chart -->
+    <section class="sec">
+      <div class="measure">
+        <h2>四大推理引擎在 Qwen4 35A3B 上拉开明显差距</h2>
+        <p>楼主 <code>qwased</code> 在 Qwen4 35A3B 发布后横向实测了 <strong>strata</strong>、<strong>ninfer</strong>、<strong>llama.cpp</strong> 与 <strong>basalt</strong>。纯拼极限吞吐的引擎往往以牺牲稳定性或推理质量为代价，而 <strong>strata</strong> 在速度、格式兼容与长时间运行稳定性之间取得了最佳平衡。</p>
+      </div>
+
+      <figure>
+        <div class="fig-title">Strata 以 150 tps 稳定输出领跑综合体验，Basalt 最快但推理质量崩坏</div>
+        <svg class="chart-svg" viewBox="0 0 700 380" role="img" aria-label="四大推理引擎输出速度与预填充速度对比条形图">
+          <!-- Panel headers -->
+          <text x="120" y="26" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#111827">输出速度（tokens/s）</text>
+          <text x="415" y="26" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#111827">预填充速度（tokens/s）</text>
+
+          <!-- Vertical gridlines: Left panel (x: 120 to 340 => 0 to 200 tps, scale 1.1px/tps) -->
+          <line x1="120" y1="42" x2="120" y2="306" stroke="#9CA3AF" stroke-width="1"/>
+          <line x1="175" y1="42" x2="175" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+          <line x1="230" y1="42" x2="230" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+          <line x1="285" y1="42" x2="285" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+          <line x1="340" y1="42" x2="340" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+
+          <!-- Left X-axis ticks -->
+          <text x="120" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">0</text>
+          <text x="175" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">50</text>
+          <text x="230" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">100</text>
+          <text x="285" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">150</text>
+          <text x="340" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">200</text>
+
+          <!-- Vertical gridlines: Right panel (x: 415 to 635 => 0 to 6000 tps, scale 220/6000 = 0.03667px/tps) -->
+          <line x1="415" y1="42" x2="415" y2="306" stroke="#9CA3AF" stroke-width="1"/>
+          <line x1="488" y1="42" x2="488" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+          <line x1="562" y1="42" x2="562" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+          <line x1="635" y1="42" x2="635" y2="306" stroke="#E5E7EB" stroke-width="1"/>
+
+          <!-- Right X-axis ticks -->
+          <text x="415" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">0</text>
+          <text x="488" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">2000</text>
+          <text x="562" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">4000</text>
+          <text x="635" y="328" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563">6000</text>
+
+          <!-- Row 1: strata (recommended) y=66 -->
+          <g class="bar-group">
+            <title>strata：输出 150 tps，预填充 2500 tps（全 GGUF 兼容、运行顺滑，综合推荐）</title>
+            <text x="108" y="84" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0B4F8A">strata（推荐）</text>
+            <rect x="120" y="64" width="165" height="28" fill="#0F6CBD"/>
+            <text x="293" y="83" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="500" fill="#0B4F8A">150</text>
+            <rect x="415" y="64" width="91.7" height="28" fill="#0D8A72"/>
+            <text x="515" y="83" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="500" fill="#086352">2500</text>
+          </g>
+
+          <!-- Row 2: ninfer y=132 -->
+          <g class="bar-group">
+            <title>ninfer：输出 150 tps，预填充 4000 tps（仅限 GGUF Q4，开 MTP，多次卡死）</title>
+            <text x="108" y="150" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="15" font-weight="500" fill="#111827">ninfer</text>
+            <rect x="120" y="130" width="165" height="28" fill="#64748B"/>
+            <text x="293" y="149" font-family="IBM Plex Mono, monospace" font-size="14" fill="#374151">150</text>
+            <rect x="415" y="130" width="146.7" height="28" fill="#64748B"/>
+            <text x="570" y="149" font-family="IBM Plex Mono, monospace" font-size="14" fill="#374151">4000</text>
+          </g>
+
+          <!-- Row 3: basalt y=198 -->
+          <g class="bar-group">
+            <title>basalt：输出 180 tps，预填充 5500 tps（仅 NVFP4，额外量化导致质量严重受损）</title>
+            <text x="108" y="216" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="15" font-weight="500" fill="#111827">basalt</text>
+            <rect x="120" y="196" width="198" height="28" fill="#94A3B8"/>
+            <text x="326" y="215" font-family="IBM Plex Mono, monospace" font-size="14" fill="#374151">180</text>
+            <rect x="415" y="196" width="201.7" height="28" fill="#94A3B8"/>
+            <text x="625" y="215" font-family="IBM Plex Mono, monospace" font-size="14" fill="#374151">5500</text>
+          </g>
+
+          <!-- Row 4: llama.cpp y=264 -->
+          <g class="bar-group">
+            <title>llama.cpp：输出 70 tps，预填充 800 tps（不开 MTP、开专家缓存，推理质量最高）</title>
+            <text x="108" y="282" text-anchor="end" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="15" font-weight="500" fill="#111827">llama.cpp</text>
+            <rect x="120" y="262" width="77" height="28" fill="#64748B"/>
+            <text x="205" y="281" font-family="IBM Plex Mono, monospace" font-size="14" fill="#374151">70</text>
+            <rect x="415" y="262" width="29.3" height="28" fill="#64748B"/>
+            <text x="452" y="281" font-family="IBM Plex Mono, monospace" font-size="14" fill="#374151">800</text>
+          </g>
+
+          <!-- Legend note at bottom -->
+          <rect x="120" y="352" width="12" height="12" fill="#0F6CBD"/>
+          <text x="138" y="363" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">推荐方案输出</text>
+          <rect x="242" y="352" width="12" height="12" fill="#0D8A72"/>
+          <text x="260" y="363" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">推荐方案预填充</text>
+          <rect x="378" y="352" width="12" height="12" fill="#64748B"/>
+          <text x="396" y="363" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">其他对比引擎</text>
+        </svg>
+        <figcaption>单位：tokens/s。测试模型为 Qwen4 35A3B，数据来源为原帖 400# 楼主实测。</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>推理引擎</th>
+              <th>兼容格式</th>
+              <th>输出 / 填充</th>
+              <th>推理质量</th>
+              <th>稳定性与资源特征</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td>strata <span class="tag-inline">首推</span></td>
+              <td>GGUF 全兼容（UD Q4 / Q5 等）</td>
+              <td class="num">150 / 2500 tps</td>
+              <td>与 ninfer 同模型一致</td>
+              <td>运行顺滑无卡死；比 ninfer 多占 2~3G 内存；显存仅留 32K 上下文其余全入内存</td>
+            </tr>
+            <tr>
+              <td>ninfer</td>
+              <td>仅兼容 GGUF Q4（Q5 报 OOM）</td>
+              <td class="num">150 / 4000 tps</td>
+              <td>略低于 llama.cpp</td>
+              <td>开启 MTP 填充极快、较省内存，但实测中出现多次卡死</td>
+            </tr>
+            <tr>
+              <td>llama.cpp</td>
+              <td>GGUF 全兼容</td>
+              <td class="num">70 / 800 tps</td>
+              <td>四者中最高</td>
+              <td>不开 MTP 时最慢，开启 MoE 专家缓存后对低显存、小内存设备非常友好</td>
+            </tr>
+            <tr>
+              <td>basalt</td>
+              <td>仅限 NVFP4（50 系常用）</td>
+              <td class="num">180 / 5500 tps</td>
+              <td>最差（画图轮子乱飞）</td>
+              <td>为调用 Tensor Core 做了额外量化导致质量崩坏，不过工具调用未出大问题</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="measure">
+        <p><strong>Agent 客户端（Harness）选型：</strong>本地部署时楼主明确推荐更轻量的 <code>pi</code>。相比之下，<code>dsh</code> 偏重——标准模式自带 <strong>20K–40K</strong> 系统提示词，预填充慢的显卡连问一句“你是谁”都要等待约 40 秒；如果追求轻量响应，应优先避开重型提示词框架。</p>
+      </div>
+    </section>
+
+    <!-- Section 2: Root Cause Investigation -->
+    <section class="sec">
+      <div class="measure">
+        <h2>底层原因调查：为什么各引擎与配置表现差异如此悬殊？</h2>
+        <p>结合各引擎的 GitHub 技术文档、Issue 追踪与量化说明，帖子里出现的 OOM、卡死、画图崩坏、多吃内存与 40 秒首字延迟，背后都有明确的架构与数值原因。</p>
+      </div>
+
+      <div class="cause-list">
+        <div class="cause-row">
+          <div class="cause-title">为何 Strata 能稳跑 262K，却比 ninfer 多吃 2~3G 内存？</div>
+          <div class="cause-body">
+            <p>根据 <a href="https://github.com/Niko1221/Strata/blob/main/docs/DETAILS.md" target="_blank" rel="noopener noreferrer">Strata 官方架构文档</a>，Strata 要求将全部 MoE 专家完整驻留在系统内存中，同时在显存内维护一块可弹性缩容的动态专家缓存（expert cache）——KV 缓存仅按当前实际到达的上下文长度按需占用显存（<code>--kv-grow</code>），上下文增长时专家缓存自动让出槽位，常规下显存只保留 32K 活跃窗口，其余溢出至内存。</p>
+            <p>它比 ninfer 多占用 2~3G 内存，正是因为通过 <code>STRATA_PIN_BY_NEED=1</code> 将热点专家按需锁在主机物理内存中，配合 PCIe 异步分担避免操作系统换页抖动，用少量常驻内存换来了全格式兼容与零卡死。</p>
+          </div>
+        </div>
+
+        <div class="cause-row">
+          <div class="cause-title">为何 Basalt 最快（180 / 5500 tps），推理与画图质量却崩坏？</div>
+          <div class="cause-body">
+            <p><a href="https://github.com/jesdga95/basalt" target="_blank" rel="noopener noreferrer">Basalt</a> 专为 NVIDIA Blackwell（RTX 50 系，<code>sm_120</code>）优化，原生运行 <a href="https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/" target="_blank" rel="noopener noreferrer">NVFP4</a>（每 16 个权重共享一个 FP8 缩放因子的微块 4-bit 浮点格式），以直接驱动第五代 Tensor Core 获得极高吞吐。</p>
+            <p>质量翻车来自双重叠加：一是为吃满 Tensor Core 引入的额外量化与低精度误差，以及 Basalt 可选的激进草稿解码和路由捷径（relaxed drafting / routing shortcuts）；二是 <a href="https://www.reddit.com/r/LocalLLM/comments/1ychc6c/qwen435ba3b_is_out_heres_a_working_nvfp4_pack_for/" target="_blank" rel="noopener noreferrer">r/LocalLLM 对 Qwen4-35B-A3B NVFP4 包的实测</a>证实，Basalt 早期针对新架构 <code>qwen4exp</code> 的构建存在严重精度 Bug（修复前大海捞针测试仅 4~5/12，修复构建后才恢复至 36/36）。因此空间构图等对数值敏感的任务会直接“轮子乱飞”，而容错率较高的 JSON 工具调用表面上仍能跑通。</p>
+          </div>
+        </div>
+
+        <div class="cause-row">
+          <div class="cause-title">为何 ninfer 跑 Q5 报 OOM、频繁卡死，且 mmproj 必须用 bf16？</div>
+          <div class="cause-body">
+            <p><a href="https://github.com/kvmem/kvmem" target="_blank" rel="noopener noreferrer">KVMem</a> 通过虚拟内存工作集将 256K 逻辑上下文卸载到 RAM，但如 <a href="https://github.com/Anbeeld/beellama.cpp/issues/192" target="_blank" rel="noopener noreferrer">beellama.cpp 的 KVMem 集成分析</a>所指出的，当高 bit 权重（如 Q5）挤占了显存基础预算，或未能命中虚拟工作集路径而回退到静态分配时，16G 显存会立刻触发 OOM。同时社区分支（如 <code>ninfer-fusion-kvmem</code>）对部分量化格式和内置 MTP 头的解析支持不完善（见 <a href="https://huggingface.co/nerkyor/Qwen3.8-27B-Coder390-EfficientThink-Opus5.5-GPT6Astra-Grok4.7-DSV4Pro-K3-SFT-RLOO-MTP-DFlash2/commit/a55e9b5b1c25b2d1cb718cf5ac0484d07f670ad1" target="_blank" rel="noopener noreferrer">Hugging Face 模型卡变更记录</a>），叠加热路径 INT8 预填充与高频显存/内存换页，在长上下文下极易发生死锁卡死。</p>
+            <p>至于 <code>mmproj</code> 必须使用 bf16，是因为 <code>gguf to ninfer</code> 打包器（见 <a href="https://github.com/iamwavecut/ninfer-all/blob/master/docs/looped-qwen.md" target="_blank" rel="noopener noreferrer">ninfer-all 打包文档</a>）需要将文本、视觉、MTP 组件拆解后合并为单一 <code>.ninfer</code> 容器，其转换管线按标准浮点张量读取视觉投影层，Q5 混合低 bit 量化的 <code>mmproj</code> 无法被正常反量化合并，故直接报错。</p>
+          </div>
+        </div>
+
+        <div class="cause-row">
+          <div class="cause-title">为何 llama.cpp 质量最高但最慢？</div>
+          <div class="cause-body">
+            <p><a href="https://github.com/hanxiao/Qwen3.6-35B-A3B-MTP-L4" target="_blank" rel="noopener noreferrer">Qwen 35B-A3B 的 llama.cpp 基准分析</a>表明，llama.cpp 默认采用高保真路径（无损 F16 KV 缓存、不做激进的路由近似或二次量化），因此输出质量最接近原版；但 MoE 模型一旦有专家落在 CPU 端，每个命中 CPU 专家的 token 都要承受严重的内存带宽瓶颈。在不开启 MTP（多 token 投机预测，严格保持原输出分布的无损加速技术）时，解码速度会直接卡死在显存/内存读取上限（约 70 tps），预填充也落后于专门优化大块预填充的 Strata 与 ninfer。</p>
+          </div>
+        </div>
+
+        <div class="cause-row">
+          <div class="cause-title">为何 dsh 问“你是谁”都要等 40 秒，且超 256K / iq3s 会变笨？</div>
+          <div class="cause-body">
+            <p><strong>40 秒卡顿来自提示词预填充瓶颈：</strong><code>dsh</code> 标准模式每次会话都会注入 20K–40K tokens 的系统提示词与工具描述。如果显卡预填充速率只有几百 tps，即便只问“你是谁”，首次请求也必须先花几十秒把这几万个系统 token 算完；改用轻量的 <code>pi</code> 即可消除这一额外开销。</p>
+            <p><strong>智力与知识衰减来自低 bit 噪声累积：</strong>3-bit 级重度量化（如 <code>iq3_s</code>）大幅压缩了存储长尾事实的 FFN/专家权重，因此世界知识受损严重，但结构化的代码与推理通路保留较好；而超过 256K 上下文后，注意力稀释再叠加 KV 缓存量化（如 <code>k8v4</code> / <code>q4_0</code>）的累积误差（见 <a href="https://www.reddit.com/r/LocalLLM/comments/1vvu1uj/qwen3827b_one_week_later_the_rlocalllama/" target="_blank" rel="noopener noreferrer">r/LocalLLM 社区长文本测试</a>），会导致长程推理精度断崖式下降。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Hardware-based Deployment Paths -->
+    <section class="sec">
+      <div class="measure">
+        <h2>按硬件对号入座：从 16G 主流卡到低配笔记本的部署路径</h2>
+        <p>不同显存与系统内存配比决定了能否承担 MoE 卸载与大上下文。对于多数人而言，<strong>直接把教程和配置文件交给 AI（如 WorkBuddy、dsh 或大肥鱼）自动调优并生成一键启动脚本</strong>，是试错成本最低的落地方式；<a href="https://github.com/niko1221/strata" target="_blank" rel="noopener noreferrer">Strata 桌面端 App</a> 也已支持运行中随时调整参数。</p>
+      </div>
+
+      <div class="open-cols-2">
+        <div class="open-item accent-top">
+          <h3>主流 16G 显存 + 充裕内存</h3>
+          <p>直接采用 <strong>Strata + 内存能装下的最大量化</strong>（例如 Q4KXL，不满意再换更高量化）。楼主已清空旧版 27B 稠密模型，主力转向 Qwen4 35A3B 并等待 Qwen4 27B。上下文可放心放大，基本不用手工调参。</p>
+        </div>
+
+        <div class="open-item">
+          <h3>低显存笔记本（6G–8G 显存 + 32G 内存）</h3>
+          <p>如 1660 Max-Q 等配置，本地跑通用 Coding Agent 过于笨拙，不建议硬上。更实用的方案是用 <strong>llama.cpp 开启 MoE 缓存</strong>：跑 <code>hy mt2 30a3b</code> 做翻译，或找 Hugging Face 上的 RP 特调 <code>35a3b</code> 日常对话（约 <strong>40–50 tps</strong>），也可兼顾本地生图。</p>
+        </div>
+
+        <div class="open-item">
+          <h3>内存紧张的 AMD 显卡（如 R9700 Linux）</h3>
+          <p>若整机仅 32G 内存、实际只能腾出约 10G 给模型，内存不足以支撑 Strata 的专家常驻与卸载开销。建议改用 <code>llama.cpp</code> 或近期较火的 R 开头 A 卡专用推理引擎来跑 27B 模型。</p>
+        </div>
+
+        <div class="open-item">
+          <h3>大统一内存、Intel 卡与云端 A100</h3>
+          <ul class="clean-list">
+            <li><strong>64G 统一内存掌机（GPD Win Max 3 / 395）</strong>：可在 B 站搜索 395 跑 38FN 的专用框架教程。</li>
+            <li><strong>Intel 显卡</strong>：实测 Intel B70 32G 运行本地模型可用。</li>
+            <li><strong>Colab A100 80G</strong>：云端 CPU 与硬盘性能较弱，跑 Strata 卸载不划算，直接用 <strong>sglang</strong> 全塞进 80G 显存。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Concrete Parameter Cheat Sheet -->
+    <section class="sec sec-split">
+      <div class="sec-split-head">
+        <h2>Strata 262K 精细参数与 ninfer 打包要点</h2>
+        <p>如果不满足于默认配置，可参考 370#–371# 经过 AI 二次优化的单卡 262K 上下文参数（以 <code>swift-iq3_s</code> 为例），以及 378# 的 ninfer 打包避坑记录。</p>
+      </div>
+
+      <div class="sec-split-body">
+        <div class="table-wrap" style="margin-top: 0;">
+          <table>
+            <thead>
+              <tr>
+                <th>模块</th>
+                <th>核心参数 / 环境变量</th>
+                <th>作用与实测状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>上下文与 KV</td>
+                <td><code>--max-context 262144</code> <code>--kv k8v4</code> <code>--kv-grow</code></td>
+                <td>INT8 K + 旋转 4bit V（816 B/cell）；KV 按需增长，不一次占满显存</td>
+              </tr>
+              <tr>
+                <td>显存与预填充</td>
+                <td><code>--vram-reserve-mib 1024</code> <code>--expert-cache auto</code> <code>--prefill auto</code></td>
+                <td>专家缓存自动分配 1978 槽（3.80 GiB）；预填充 chunk 7680 tokens、96 槽 ring</td>
+              </tr>
+              <tr>
+                <td>投机与调度</td>
+                <td><code>--spec 4</code> <code>--spec-min-p 0.5</code> <code>--adapt-async 1</code></td>
+                <td>MTP 草稿层占 1098 MiB（目录非 GGUF）；每 4 个 window 异步换一轮，每轮不超过 96 次 swap</td>
+              </tr>
+              <tr>
+                <td>内存与多模态</td>
+                <td><code>STRATA_PIN_BY_NEED=1</code> <code>--vision</code></td>
+                <td>按需锁 28.91 GiB 内存、48/48 层 PCIe 分担；chunk &lt; 1024 时默认借用 CPU 专家；视觉编码器放 CPU</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><strong>ninfer 自行打包避坑：</strong>若需用 <code>gguf to ninfer</code> 转换工具打包 27B（如 <code>gsq-rco-iq3-s</code> + froggeric 修复版 jinja 模板 + 多模态 <code>mmproj</code>），<strong>mmproj 必须选用 bf16 版本</strong>（Q5 版合并会失败），打包后使用 0.18+ 正式版 <code>kvmem</code> 启动即可。</p>
+      </div>
+    </section>
+
+    <!-- Full-bleed dark band: Real-world Results & Limits -->
+    <section class="band-dark">
+      <div class="measure">
+        <h2>真实生产力表现：极佳的执行苦力，但别让它做顶层规划</h2>
+        <p>本地量化模型并非玩具。实测中，<code>strata iq3s</code> 在 <code>mame2016</code> 的 wasm 移植排错里，点醒一次就解决了 <code>glm 5.3</code> 反复兜圈的难题；楼主评价其编程手感与官方 Qoder API 差距不大。更有用户完全依赖本地 Qwen3.8（搭配 ninfer + strata + dsh）推进 3D 游戏全流程开发，覆盖建模修改、骨骼动画、写代码与写策划案。</p>
+      </div>
+
+      <div class="band-cols">
+        <div>
+          <div class="band-num">01</div>
+          <h3>规划靠云端，执行靠本地</h3>
+          <p>重度量化（如 iq3s）为了保住编程和推理，牺牲了大量世界知识与全局架构能力。最佳实践是用云端大模型搭好设计规划文档，再交给本地模型充当高性价比执行 Agent。</p>
+        </div>
+
+        <div>
+          <div class="band-num">02</div>
+          <h3>允许迭代修复，拒绝 One-shot</h3>
+          <p>复杂前端任务（如单文件 HTML/SVG 动画）做一次性输出效果往往很糟糕；删掉“禁止测试”限制、放手让模型反复自测修复（即便消耗 10M token），最终成品质量会大幅跃升。</p>
+        </div>
+
+        <div>
+          <div class="band-num">03</div>
+          <h3>守住 256K 上下文甜点区</h3>
+          <p>256K 勉强够执行 Agent 使用，但超过 256K 后智力衰减非常明显（即便官方 API 也建议 400K 封顶并在 70% 左右触发压缩）。日常使用临近 256K 时直接压缩或新开对话最省心。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Pull Quote -->
+    <section class="grid-12">
+      <div class="col-10">
+        <blockquote class="pull-quote">
+          “总体来说就无脑使用 strata + 你的内存能装进去的最大量化就行……上下文随便开，显存只会放 32K 剩下的都在内存里，也没什么参数要调的。”
+          <cite class="pull-cite">—— 原帖楼主 qwased，Qwen4 35A3B 横向实测结论（400#）</cite>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section class="sources">
+      <h2>参考资料</h2>
+      <ol>
+        <li><a href="https://github.com/Niko1221/Strata/blob/main/docs/DETAILS.md" target="_blank" rel="noopener noreferrer">Niko1221/Strata — Engine Architecture &amp; Expert Cache Details (GitHub)</a></li>
+        <li><a href="https://github.com/niko1221/strata" target="_blank" rel="noopener noreferrer">Niko1221/Strata — Desktop App &amp; CLI Releases (GitHub)</a></li>
+        <li><a href="https://github.com/jesdga95/basalt" target="_blank" rel="noopener noreferrer">jesdga95/basalt — Local Inference Engine Optimized for NVIDIA Blackwell (GitHub)</a></li>
+        <li><a href="https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/" target="_blank" rel="noopener noreferrer">NVIDIA Developer — Introducing NVFP4 for Efficient and Accurate Low-Precision Inference</a></li>
+        <li><a href="https://www.reddit.com/r/LocalLLM/comments/1ychc6c/qwen435ba3b_is_out_heres_a_working_nvfp4_pack_for/" target="_blank" rel="noopener noreferrer">r/LocalLLM — Qwen4-35B-A3B NVFP4 Pack for Basalt &amp; Quality Fix Report</a></li>
+        <li><a href="https://github.com/kvmem/kvmem" target="_blank" rel="noopener noreferrer">kvmem/kvmem — Virtualized KV Memory Across Inference Backends (GitHub)</a></li>
+        <li><a href="https://github.com/Anbeeld/beellama.cpp/issues/192" target="_blank" rel="noopener noreferrer">Anbeeld/beellama.cpp #192 — Integrating KVMem Virtual Working Set &amp; OOM Causes</a></li>
+        <li><a href="https://github.com/iamwavecut/ninfer-all/blob/master/docs/looped-qwen.md" target="_blank" rel="noopener noreferrer">iamwavecut/ninfer-all — Multimodal mmproj-BF16 Packaging Documentation (GitHub)</a></li>
+        <li><a href="https://huggingface.co/nerkyor/Qwen3.8-27B-Coder390-EfficientThink-Opus5.5-GPT6Astra-Grok4.7-DSV4Pro-K3-SFT-RLOO-MTP-DFlash2/commit/a55e9b5b1c25b2d1cb718cf5ac0484d07f670ad1" target="_blank" rel="noopener noreferrer">Hugging Face — ninfer-fusion-kvmem Format &amp; Q8MTP Compatibility Notes</a></li>
+        <li><a href="https://github.com/hanxiao/Qwen3.6-35B-A3B-MTP-L4" target="_blank" rel="noopener noreferrer">hanxiao/Qwen3.6-35B-A3B-MTP-L4 — llama.cpp Offload Bandwidth &amp; MTP Analysis (GitHub)</a></li>
+        <li><a href="https://www.reddit.com/r/LocalLLM/comments/1vvu1uj/qwen3827b_one_week_later_the_rlocalllama/" target="_blank" rel="noopener noreferrer">r/LocalLLM — Qwen3.8-27B Long-Context &amp; KV Quantization Community Verdict</a></li>
+      </ol>
+    </section>
+
+  </main>
+</body>
+</html>

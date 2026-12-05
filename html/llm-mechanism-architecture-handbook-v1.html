@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大语言模型核心机理与系统架构学术速查手册</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        tags: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      chtml: {
+        scale: 0.96,
+        matchFontHeight: false
+      }
+    };
+  </script>
+  <script async id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8f9fb;
+      --bg-paper: #ffffff;
+      --text-main: #1a202c;
+      --text-muted: #4a5568;
+      --text-light: #718096;
+      --accent: #1d4e89;
+      --accent-soft: #eef4fa;
+      --accent-border: #c6d9ec;
+      --border-subtle: #e2e8f0;
+      --code-bg: #f4f6f9;
+      --serif-font: 'Songti SC', 'Noto Serif CJK SC', 'STSong', 'SimSun', Georgia, serif;
+      --sans-font: 'PingFang SC', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono-font: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--sans-font);
+      font-size: 15.5px;
+      line-height: 1.82;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 主双栏容器 */
+    .layout-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 28px;
+      padding: 0 20px;
+    }
+
+    /* 左侧固定粘性目录栏 */
+    .sidebar {
+      width: 268px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 16px 32px 4px;
+      border-right: 1px solid var(--border-subtle);
+      background-color: var(--bg-page);
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: #cbd5e0;
+      border-radius: 2px;
+    }
+
+    .sidebar-header {
+      font-family: var(--serif-font);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      text-transform: uppercase;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1.5px solid var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-toggle-btn {
+      display: none;
+      background: var(--bg-paper);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12.5px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--sans-font);
+    }
+
+    .toc-nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .toc-nav li {
+      margin: 2px 0;
+    }
+
+    .toc-nav a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 5px 8px 5px 10px;
+      border-left: 2px solid transparent;
+      border-radius: 0 4px 4px 0;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .toc-nav a.toc-h2 {
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 8px;
+    }
+
+    .toc-nav a.toc-h3 {
+      padding-left: 22px;
+      font-size: 12.3px;
+      color: var(--text-light);
+    }
+
+    .toc-nav a:hover {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .toc-nav a.active {
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border-left-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 右侧白底正文纸张区 */
+    .paper-main {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--bg-paper);
+      margin: 24px 0 48px 0;
+      padding: 52px 60px 64px 60px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    /* 题头元数据 */
+    .doc-header {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 24px;
+      margin-bottom: 36px;
+    }
+
+    .doc-kicker {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .doc-title {
+      font-family: var(--serif-font);
+      font-size: 29px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--text-main);
+      margin: 0 0 12px 0;
+    }
+
+    .doc-subtitle {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin: 0 0 18px 0;
+      line-height: 1.65;
+    }
+
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--text-light);
+      font-family: var(--mono-font);
+    }
+
+    /* 标题体系 */
+    h2 {
+      font-family: var(--serif-font);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 46px 0 18px 0;
+      padding-bottom: 8px;
+      border-bottom: 1.2px solid var(--accent-border);
+      scroll-margin-top: 24px;
+    }
+
+    h3 {
+      font-family: var(--serif-font);
+      font-size: 17.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 28px 0 12px 0;
+      scroll-margin-top: 24px;
+    }
+
+    h4 {
+      font-family: var(--sans-font);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 20px 0 8px 0;
+    }
+
+    p {
+      margin: 0 0 14px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 8px 0 16px 0;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+      text-align: justify;
+    }
+
+    /* 文献出处盒 */
+    .citation-box {
+      background-color: var(--accent-soft);
+      border-left: 3.5px solid var(--accent);
+      padding: 12px 16px;
+      margin: 14px 0 22px 0;
+      font-size: 13.5px;
+      line-height: 1.68;
+      color: #23384e;
+    }
+
+    .citation-box strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .citation-box ul {
+      margin: 4px 0 0 0;
+      padding-left: 18px;
+    }
+
+    .citation-box li {
+      margin-bottom: 3px;
+      text-align: left;
+    }
+
+    /* 数学公式容器 */
+    .math-block {
+      margin: 16px 0 18px 0;
+      padding: 12px 18px;
+      background-color: #fbfcfd;
+      border: 1px solid #edf2f7;
+      border-radius: 3px;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .symbol-note {
+      font-size: 13.8px;
+      color: var(--text-muted);
+      margin: -8px 0 16px 0;
+      padding-left: 12px;
+      border-left: 2px solid var(--border-subtle);
+    }
+
+    /* 代码与伪代码块 */
+    code {
+      font-family: var(--mono-font);
+      font-size: 13.5px;
+      background-color: var(--code-bg);
+      padding: 1.5px 5px;
+      border-radius: 3px;
+      color: #1e3a5f;
+    }
+
+    pre {
+      background-color: var(--code-bg);
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--accent);
+      padding: 14px 16px;
+      margin: 16px 0 20px 0;
+      overflow-x: auto;
+      font-family: var(--mono-font);
+      font-size: 13px;
+      line-height: 1.62;
+      color: var(--text-main);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* 学术三线表 (Booktabs 风格) */
+    .table-wrapper {
+      margin: 22px 0 26px 0;
+      overflow-x: auto;
+      break-inside: avoid;
+    }
+
+    .table-caption {
+      font-family: var(--serif-font);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    table.booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--text-main);
+      border-bottom: 2px solid var(--text-main);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    table.booktabs thead th {
+      border-bottom: 1.2px solid var(--text-main);
+      padding: 9px 10px;
+      text-align: left;
+      font-weight: 700;
+      color: var(--text-main);
+      background-color: #fafbfc;
+      vertical-align: bottom;
+    }
+
+    table.booktabs tbody td {
+      padding: 8px 10px;
+      border: none;
+      vertical-align: top;
+      color: var(--text-main);
+    }
+
+    table.booktabs tbody tr:nth-child(even) {
+      background-color: #fafbfd;
+    }
+
+    table.booktabs tbody tr.group-sep td {
+      border-top: 0.8px solid var(--border-subtle);
+    }
+
+    /* 内联 SVG 学术图框 */
+    .figure-block {
+      margin: 24px 0 28px 0;
+      text-align: center;
+      break-inside: avoid;
+    }
+
+    .figure-frame {
+      background-color: #ffffff;
+      border: 1px solid var(--border-subtle);
+      padding: 16px 12px;
+      overflow-x: auto;
+    }
+
+    .figure-frame svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .figure-caption {
+      font-family: var(--serif-font);
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 9px;
+      text-align: center;
+    }
+
+    /* 关键公式速查提示框 */
+    .theorem-box {
+      border: 1px solid var(--accent-border);
+      background-color: #fcfdff;
+      padding: 14px 18px;
+      margin: 18px 0;
+      border-radius: 3px;
+    }
+
+    .theorem-title {
+      font-family: var(--serif-font);
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .doc-footer {
+      margin-top: 48px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12.8px;
+      color: var(--text-light);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* 移动端响应式折叠 */
+    @media (max-width: 960px) {
+      .layout-container {
+        flex-direction: column;
+        padding: 0 12px;
+        gap: 0;
+      }
+
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 12px 14px;
+        background-color: rgba(248, 249, 251, 0.96);
+        backdrop-filter: blur(6px);
+      }
+
+      .sidebar-header {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+
+      .toc-toggle-btn {
+        display: inline-block;
+      }
+
+      .toc-nav {
+        display: none;
+        margin-top: 10px;
+        max-height: 60vh;
+        overflow-y: auto;
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 8px;
+      }
+
+      .toc-nav.open {
+        display: block;
+      }
+
+      .paper-main {
+        margin: 14px 0 32px 0;
+        padding: 28px 20px 36px 20px;
+      }
+
+      .doc-title {
+        font-size: 23px;
+      }
+
+      h2 {
+        font-size: 19px;
+      }
+    }
+
+    /* 干净的打印样式 */
+    @media print {
+      body {
+        background-color: #ffffff;
+        font-size: 11pt;
+        line-height: 1.6;
+      }
+
+      .sidebar {
+        display: none !important;
+      }
+
+      .layout-container {
+        max-width: 100%;
+        padding: 0;
+        display: block;
+      }
+
+      .paper-main {
+        margin: 0;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+      }
+
+      h2, h3 {
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+
+      .table-wrapper,
+      .figure-block,
+      .math-block,
+      .citation-box,
+      .theorem-box,
+      pre {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout-container">
+    <!-- 左侧固定粘性目录栏 -->
+    <aside class="sidebar" aria-label="文档目录">
+      <div class="sidebar-header">
+        <span>Contents · 讲义目录</span>
+        <button class="toc-toggle-btn" id="tocToggleBtn" type="button" aria-expanded="false">展开目录</button>
+      </div>
+      <nav class="toc-nav" id="tocNav">
+        <ul>
+          <li><a href="#ch1" class="toc-h2">1. 形式化定义与系统瓶颈</a></li>
+          <li><a href="#ch1-1" class="toc-h3">1.1 自回归建模与词元化</a></li>
+          <li><a href="#ch1-2" class="toc-h3">1.2 Prefill 与 Decode 性能模型</a></li>
+
+          <li><a href="#ch2" class="toc-h2">2. 核心架构与注意力演进</a></li>
+          <li><a href="#ch2-1" class="toc-h3">2.1 问题定义与理论动机</a></li>
+          <li><a href="#ch2-2" class="toc-h3">2.2 核心机制与数学形式化</a></li>
+          <li><a href="#ch2-3" class="toc-h3">2.3 实验评估与定量结果</a></li>
+          <li><a href="#ch2-4" class="toc-h3">2.4 架构边界与系统局限</a></li>
+
+          <li><a href="#ch3" class="toc-h2">3. 规模定律与分布式预训练</a></li>
+          <li><a href="#ch3-1" class="toc-h3">3.1 问题定义与理论动机</a></li>
+          <li><a href="#ch3-2" class="toc-h3">3.2 核心机制与数学形式化</a></li>
+          <li><a href="#ch3-3" class="toc-h3">3.3 实验评估与定量结果</a></li>
+          <li><a href="#ch3-4" class="toc-h3">3.4 架构边界与系统局限</a></li>
+
+          <li><a href="#ch4" class="toc-h2">4. 后训练对齐与强化推理</a></li>
+          <li><a href="#ch4-1" class="toc-h3">4.1 问题定义与理论动机</a></li>
+          <li><a href="#ch4-2" class="toc-h3">4.2 核心机制与数学形式化</a></li>
+          <li><a href="#ch4-3" class="toc-h3">4.3 实验评估与定量结果</a></li>
+          <li><a href="#ch4-4" class="toc-h3">4.4 架构边界与系统局限</a></li>
+
+          <li><a href="#ch5" class="toc-h2">5. 推理引擎与解码加速</a></li>
+          <li><a href="#ch5-1" class="toc-h3">5.1 问题定义与理论动机</a></li>
+          <li><a href="#ch5-2" class="toc-h3">5.2 核心机制与数学形式化</a></li>
+          <li><a href="#ch5-3" class="toc-h3">5.3 实验评估与定量结果</a></li>
+          <li><a href="#ch5-4" class="toc-h3">5.4 架构边界与系统局限</a></li>
+
+          <li><a href="#ch6" class="toc-h2">6. 横向对照与工程选型矩阵</a></li>
+          <li><a href="#ch6-1" class="toc-h3">6.1 全栈演进横向对照总表</a></li>
+          <li><a href="#ch6-2" class="toc-h3">6.2 系统消融分析表</a></li>
+          <li><a href="#ch6-3" class="toc-h3">6.3 工程选型与速查决策矩阵</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- 右侧正文纸张区 -->
+    <main class="paper-main">
+      <header class="doc-header">
+        <div class="doc-kicker">Graduate Reference Handbook · Large Language Models &amp; AI Systems</div>
+        <h1 class="doc-title">大语言模型核心机理与系统架构学术速查手册</h1>
+        <p class="doc-subtitle">
+          面向人工智能研究者与底层系统工程师的全栈技术参考：涵盖自回归建模基础、注意力与位置编码演进（RoPE/GQA/MLA）、Chinchilla 规模定律与 3D 并行/MoE、对齐优化（LoRA/PPO/DPO/GRPO）及高性能推理系统（FlashAttention/PagedAttention/Speculative Decoding/AWQ）。
+        </p>
+        <div class="doc-meta">
+          <span>SCOPE: Architecture · Training · Alignment · Inference</span>
+          <span>NOTATION: Self-Consistent Tensor Calculus</span>
+          <span>EDITION: 2026 Academic Quick Reference</span>
+        </div>
+      </header>
+
+      <!-- ================= 第 1 章 ================= -->
+      <section id="ch1">
+        <h2>第 1 章 形式化定义、理论动机与系统瓶颈</h2>
+
+        <h3 id="ch1-1">1.1 自回归语言建模与词元化形式化</h3>
+        <p>
+          现代大语言模型（Large Language Models, LLMs）普遍采用仅解码器（Decoder-only）的因果 Transformer 架构。给定离散词表（Vocabulary）$\mathcal{V}$ 且 $|\mathcal{V}| = V$（典型规模为 $32\text{K}$ 至 $152\text{K}$），字节对编码（Byte-Pair Encoding, BPE）或 Unigram 分词器将原始字节序列映射为长度为 $T$ 的整数词元序列 $\mathbf{x} = (x_1, x_2, \dots, x_T) \in \mathcal{V}^T$。依据概率链式法则，联合分布 $P_\theta(\mathbf{x})$ 分解为条件概率的连乘，预训练目标为最小化负对数似然（Negative Log-Likelihood, NLL）：
+        </p>
+        <div class="math-block">
+          $$P_\theta(\mathbf{x}) = \prod_{t=1}^{T} P_\theta(x_t \mid \mathbf{x}_{&lt;t}), \qquad \mathcal{L}_{\text{CLM}}(\theta) = -\frac{1}{T}\sum_{t=1}^{T} \log \frac{\exp\left(\mathbf{w}_{x_t}^\top \mathbf{h}_t^{(L)}\right)}{\sum_{v \in \mathcal{V}} \exp\left(\mathbf{w}_v^\top \mathbf{h}_t^{(L)}\right)}$$
+        </div>
+        <div class="symbol-note">
+          符号说明：$\theta$ 为模型参数集合（总参数量记为 $N$ 或 $\Psi$）；$\mathbf{h}_t^{(L)} \in \mathbb{R}^{d_{\text{model}}}$ 为第 $L$ 层解码器在位置 $t$ 输出的隐藏状态；$\mathbf{W}_{\text{lm}} = [\mathbf{w}_1, \dots, \mathbf{w}_V]^\top \in \mathbb{R}^{V \times d_{\text{model}}}$ 为语言模型输出头（LM Head）权重矩阵。
+        </div>
+
+        <p>
+          在单层标准多头因果自注意力（Multi-Head Causal Self-Attention, MHA）中，输入隐状态 $\mathbf{X} \in \mathbb{R}^{T \times d_{\text{model}}}$ 经线性投影得到查询、键、值张量 $\mathbf{Q}, \mathbf{K}, \mathbf{V} \in \mathbb{R}^{T \times n_h \times d_h}$（其中 $n_h d_h = d_{\text{model}}$）。对单头 $i \in \{1,\dots,n_h\}$，带因果掩码 $\mathbf{M} \in \{0, -\infty\}^{T \times T}$（当 $j &gt; t$ 时 $M_{t,j} = -\infty$）的缩放点积注意力定义为：
+        </p>
+        <div class="math-block">
+          $$\operatorname{Attn}(\mathbf{Q}_i, \mathbf{K}_i, \mathbf{V}_i) = \operatorname{softmax}\!\left(\frac{\mathbf{Q}_i \mathbf{K}_i^\top}{\sqrt{d_h}} + \mathbf{M}\right)\mathbf{V}_i$$
+        </div>
+
+        <h3 id="ch1-2">1.2 Prefill 与 Decode 阶段的 Roofline 性能瓶颈</h3>
+        <p>
+          从计算机体系结构视角，自回归推理可严格解耦为<strong>预填充（Prefill）</strong>与<strong>自回归解码（Decode）</strong>两个具有截然不同计算特征的阶段。设批大小（Batch Size）为 $B$，序列长度为 $S$，浮点精度字节数为 $b$（BF16/FP16 下 $b = 2$ 字节），硬件峰值算力为 $\Pi_{\text{peak}}$（FLOP/s），高带宽显存（HBM）带宽为 $\beta_{\text{HBM}}$（Byte/s），则硬件算术强度拐点（Ridge Point）为 $I^* = \Pi_{\text{peak}} / \beta_{\text{HBM}}$（例如 NVIDIA H100 SXM5 在 FP16 Tensor Core 下 $\Pi_{\text{peak}} \approx 989\,\text{TFLOPS}$，$\beta_{\text{HBM}} \approx 3.35\,\text{TB/s}$，拐点 $I^* \approx 295\,\text{FLOPs/Byte}$）。
+        </p>
+        <div class="math-block">
+          $$I_{\text{prefill}} \approx \frac{2 B S N_{\text{act}}}{b N_{\text{act}}} = \frac{2 B S}{b} \gg I^* \;\; (\text{Compute-Bound}), \qquad I_{\text{decode}} \approx \frac{2 B N_{\text{act}}}{b N_{\text{act}} + \text{Bytes}_{\text{KV}}} \le \frac{2B}{b} \ll I^* \;\; (\text{Memory-Bound})$$
+        </div>
+        <div class="symbol-note">
+          符号说明：$N_{\text{act}}$ 为单次前向激活的非嵌入参数量；$\text{Bytes}_{\text{KV}}$ 为单步解码从 HBM 读取的键值缓存（KV Cache）字节数。
+        </div>
+
+        <div class="theorem-box">
+          <div class="theorem-title">核心系统瓶颈速查（三大约束）</div>
+          <ol>
+            <li><strong>二次注意力计算与激活开销</strong>：Prefill 与训练阶段标准注意力时间复杂度为 $\mathcal{O}(B L S^2 d_{\text{model}})$，朴素实现需在 HBM 实例化 $\mathcal{O}(B n_h S^2)$ 的注意力权重矩阵，直接触发显存墙。</li>
+            <li><strong>KV Cache 容量与带宽墙</strong>：在 Decode 阶段，为避免重复计算历史 $\mathbf{K}, \mathbf{V}$，必须常驻显存。标准 MHA 的 KV Cache 占用为 $M_{\text{KV}} = 2 b B L S n_h d_h$；当 $B, S$ 增大时，KV Cache 迅速超过模型权重本身，且单步读取开销主导单词元生成延迟（TPOT）。</li>
+            <li><strong>显存碎片化与优化器状态膨胀</strong>：训练阶段混合精度 AdamW 需保存权重、梯度及 FP32 主副本与一/二阶矩，总静态显存达 $16\Psi$ 字节；推理阶段动态序列长度导致静态预分配产生严重内部碎片（Internal Fragmentation）。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= 第 2 章 ================= -->
+      <section id="ch2">
+        <h2>第 2 章 核心架构组件与注意力机制演进</h2>
+        <div class="citation-box">
+          <strong>核心参考文献：</strong>
+          <ul>
+            <li>Vaswani et al., <em>Attention Is All You Need</em>, NeurIPS 2017.</li>
+            <li>Zhang &amp; Sennrich, <em>Root Mean Square Layer Normalization (RMSNorm)</em>, NeurIPS 2019.</li>
+            <li>Shazeer, <em>GLU Variants Improve Transformer (SwiGLU)</em>, arXiv:2002.05202, 2020.</li>
+            <li>Su et al., <em>RoFormer: Enhanced Transformer with Rotary Position Embedding (RoPE)</em>, Neurocomputing / arXiv:2104.09864, 2021.</li>
+            <li>Ainslie et al., <em>GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</em>, EMNLP 2023.</li>
+            <li>DeepSeek-AI, <em>DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model (MLA)</em>, arXiv:2405.04434, 2024.</li>
+          </ul>
+        </div>
+
+        <h3 id="ch2-1">2.1 问题定义与理论动机</h3>
+        <p>
+          原始 Transformer（Post-LN + ReLU FFN + 绝对正弦位置编码 + MHA）在扩展至百亿参数与长上下文（$S \ge 32\text{K}$）时面临三类理论与工程缺陷：(1) Post-LN 在深层网络初始化阶段导致梯度范数在靠近输出层处剧烈放大，迫使训练高度依赖脆弱的 Warmup；(2) 绝对位置编码缺乏显式的相对距离衰减先验，导致外推至训练长度之外时困惑度（Perplexity, PPL）崩溃；(3) MHA 中每个查询头独立维护键值头，使每词元 KV Cache 维度与 $n_h d_h$ 线性绑定，极大压缩并发批大小上限。
+        </p>
+
+        <h3 id="ch2-2">2.2 核心机制与数学形式化</h3>
+        <h4>1. Pre-RMSNorm 与 SwiGLU 前馈网络</h4>
+        <p>
+          现代 LLM 统一采用前置均方根归一化（Pre-RMSNorm），去除 LayerNorm 中的均值中心化（Re-centering）操作以降低约 7%–64% 的归一化核函数开销，仅保留缩放不变性（Re-scaling invariance）。给定向量 $\mathbf{x} \in \mathbb{R}^{d_{\text{model}}}$ 与可学习增益 $\boldsymbol{\gamma} \in \mathbb{R}^{d_{\text{model}}}$：
+        </p>
+        <div class="math-block">
+          $$\operatorname{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{d_{\text{model}}}\sum_{k=1}^{d_{\text{model}}} x_k^2 + \epsilon}} \odot \boldsymbol{\gamma}$$
+        </div>
+        <p>
+          门控线性单元变体 SwiGLU 引入双线性路径与 SiLU（$\operatorname{SiLU}(z) = z \cdot \sigma(z)$）激活函数。为与标准 $4d_{\text{model}}$ 隐藏层的 2 矩阵 FFN 保持参数量等价（$2 \cdot 4d^2 = 3 \cdot d_{\text{ff}} d$），中间维度通常设为 $d_{\text{ff}} = \lfloor \frac{8}{3} d_{\text{model}} \rfloor$ 并向上对齐至 128 或 256 的整数倍：
+        </p>
+        <div class="math-block">
+          $$\operatorname{FFN}_{\text{SwiGLU}}(\mathbf{x}) = \left(\operatorname{SiLU}(\mathbf{x}\mathbf{W}_{\text{gate}}) \odot (\mathbf{x}\mathbf{W}_{\text{up}})\right)\mathbf{W}_{\text{down}}$$
+        </div>
+        <div class="symbol-note">
+          符号说明：$\mathbf{W}_{\text{gate}}, \mathbf{W}_{\text{up}} \in \mathbb{R}^{d_{\text{model}} \times d_{\text{ff}}}$，$\mathbf{W}_{\text{down}} \in \mathbb{R}^{d_{\text{ff}} \times d_{\text{model}}}$，$\odot$ 表示 Hadamard 逐元素乘积。
+        </div>
+
+        <h4>2. 旋转位置编码（RoPE）与长上下文频率缩放</h4>
+        <p>
+          RoPE 将 $d_h$ 维特征空间分解为 $d_h / 2$ 个二维子空间，在第 $m$ 个位置对查询/键向量施加块对角正交旋转矩阵 $\mathbf{R}_{\Theta, m}^{d_h} \in \mathbb{R}^{d_h \times d_h}$，其中旋转角频率 $\theta_j = b_{\text{base}}^{-2(j-1)/d_h}$（经典 $b_{\text{base}} = 10000$，长上下文扩展如 Llama-3/Qwen-2.5 提升至 $5\times 10^5$ 至 $10^6$）：
+        </p>
+        <div class="math-block">
+          $$\left(\mathbf{R}_{\Theta, m}^{d_h}\mathbf{q}\right)^\top \left(\mathbf{R}_{\Theta, n}^{d_h}\mathbf{k}\right) = \mathbf{q}^\top \left(\mathbf{R}_{\Theta, m}^{d_h}\right)^\top \mathbf{R}_{\Theta, n}^{d_h} \mathbf{k} = \mathbf{q}^\top \mathbf{R}_{\Theta, n-m}^{d_h} \mathbf{k}$$
+        </div>
+        <p>
+          正交性保证内积仅依赖于相对位移 $n - m$，且复数域等价表达为 $\tilde{q}_{m, j} = q_{m, j} e^{i m \theta_j}$。当推理长度超过预训练窗口 $L_0$（扩展因子 $s = L / L_0 &gt; 1$）时，NTK-Aware Scaling 通过调整基频 $b' = b_{\text{base}} \cdot s^{d_h/(d_h - 2)}$ 避免高频局部位置分辨率损失；YaRN 进一步引入按波长分段插值与注意力温度系数 $\sqrt{t} = 0.1 \ln(s) + 1$。
+        </p>
+
+        <h4>3. 注意力键值压缩：MHA $\to$ GQA $\to$ MLA</h4>
+        <p>
+          分组查询注意力（Grouped-Query Attention, GQA）将 $n_h$ 个查询头划分为 $n_{kv}$ 个组（$n_{kv} \mid n_h$），组内共享同一组键值投影，使 KV Cache 缩减至 MHA 的 $n_{kv}/n_h$（特例 $n_{kv}=1$ 即为 MQA）。多头潜在注意力（Multi-Head Latent Attention, MLA）则对输入隐状态 $\mathbf{h}_t \in \mathbb{R}^{d_{\text{model}}}$ 执行低秩联合压缩（压缩维度 $d_c \ll n_h d_h$），仅缓存低秩潜在向量 $\mathbf{c}_t^{KV} \in \mathbb{R}^{d_c}$ 与解耦位置键向量 $\mathbf{k}_t^R \in \mathbb{R}^{d_h^R}$：
+        </p>
+        <div class="math-block">
+          $$\mathbf{c}_t^{KV} = \mathbf{W}^{DKV}\mathbf{h}_t, \qquad \mathbf{k}_t^C = \mathbf{W}^{UK}\mathbf{c}_t^{KV}, \qquad \mathbf{v}_t^C = \mathbf{W}^{UV}\mathbf{c}_t^{KV}, \qquad \mathbf{k}_t^R = \operatorname{RoPE}(\mathbf{W}^{KR}\mathbf{h}_t)$$
+        </div>
+        <p>
+          推理阶段的矩阵吸收（Matrix Absorption）性质使 $\mathbf{W}^{UK}$ 可提前吸收至查询投影 $\mathbf{W}^{UQ}$，无需显式还原高维 $\mathbf{k}_t^C$：
+        </p>
+        <div class="math-block">
+          $$\left(\mathbf{q}_t^C\right)^\top \mathbf{k}_j^C = \left(\mathbf{W}^{UQ}\mathbf{c}_t^Q\right)^\top \left(\mathbf{W}^{UK}\mathbf{c}_j^{KV}\right) = \left(\mathbf{c}_t^Q\right)^\top \underbrace{\left((\mathbf{W}^{UQ})^\top \mathbf{W}^{UK}\right)}_{\text{Offline Absorbed Weight}} \mathbf{c}_j^{KV}$$
+        </div>
+
+        <!-- 内联 SVG 学术架构图 2-1 -->
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 270" width="820" height="270" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <!-- 背景分组框：左 Pre-RMSNorm Block -->
+              <rect x="16" y="18" width="350" height="234" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="191" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4e89">现代 Decoder-Only Layer (Pre-RMSNorm)</text>
+
+              <!-- 输入 -->
+              <rect x="40" y="198" width="90" height="32" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="85" y="218" text-anchor="middle" font-size="11.5" fill="#1a202c">h^(l-1) ∈ R^d</text>
+
+              <!-- RMSNorm 1 -->
+              <rect x="40" y="142" width="90" height="30" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="85" y="161" text-anchor="middle" font-size="11.5" fill="#1a202c">RMSNorm</text>
+
+              <!-- Attention (RoPE + GQA/MLA) -->
+              <rect x="40" y="84" width="90" height="34" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.4" rx="3"/>
+              <text x="85" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">GQA / MLA</text>
+              <text x="85" y="112" text-anchor="middle" font-size="10" fill="#4a5568">+ RoPE</text>
+
+              <!-- 残差加号 1 -->
+              <circle cx="176" cy="101" r="11" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="176" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">+</text>
+
+              <!-- RMSNorm 2 -->
+              <rect x="218" y="86" width="122" height="30" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="279" y="105" text-anchor="middle" font-size="11.5" fill="#1a202c">RMSNorm</text>
+
+              <!-- SwiGLU FFN -->
+              <rect x="218" y="140" width="122" height="34" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.4" rx="3"/>
+              <text x="279" y="155" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">SwiGLU / MoE</text>
+              <text x="279" y="168" text-anchor="middle" font-size="10" fill="#4a5568">d_ff ≈ 8/3 d</text>
+
+              <!-- 残差加号 2 -->
+              <circle cx="279" cy="214" r="11" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="279" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4e89">+</text>
+
+              <!-- 连线 左块 -->
+              <line x1="85" y1="198" x2="85" y2="172" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="85" y1="142" x2="85" y2="118" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="130" y1="101" x2="165" y2="101" stroke="#1d4e89" stroke-width="1.2"/>
+              <!-- 残差路径 1 -->
+              <polyline points="130,214 176,214 176,112" fill="none" stroke="#718096" stroke-width="1.1" stroke-dasharray="4,2"/>
+              <line x1="187" y1="101" x2="218" y2="101" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="279" y1="116" x2="279" y2="140" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="279" y1="174" x2="279" y2="203" stroke="#1d4e89" stroke-width="1.2"/>
+              <!-- 残差路径 2 -->
+              <polyline points="200,101 200,214 268,214" fill="none" stroke="#718096" stroke-width="1.1" stroke-dasharray="4,2"/>
+              <line x1="290" y1="214" x2="348" y2="214" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="328" y="206" text-anchor="middle" font-size="10.5" fill="#1a202c">h^(l)</text>
+
+              <!-- 右侧对比框：KV Cache 维度演进 -->
+              <rect x="390" y="18" width="414" height="234" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="597" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4e89">单层单 Token KV Cache 存储结构对比</text>
+
+              <!-- MHA -->
+              <text x="412" y="76" font-size="11.5" font-weight="700" fill="#1a202c">MHA</text>
+              <rect x="466" y="60" width="210" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="571" y="76" text-anchor="middle" font-size="10.5" fill="#1a202c">2 · n_h · d_h (全头独立缓存)</text>
+              <text x="690" y="76" font-size="10.5" fill="#4a5568">占比 100%</text>
+
+              <!-- GQA -->
+              <text x="412" y="128" font-size="11.5" font-weight="700" fill="#1a202c">GQA</text>
+              <rect x="466" y="112" width="62" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="497" y="128" text-anchor="middle" font-size="10" fill="#1a202c">2·n_kv·d_h</text>
+              <rect x="528" y="112" width="148" height="24" fill="#ffffff" stroke="#cbd5e0" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="602" y="128" text-anchor="middle" font-size="10" fill="#718096">组内共享缩减 (如 8:1)</text>
+              <text x="690" y="128" font-size="10.5" fill="#1d4e89" font-weight="700">12.5%–25%</text>
+
+              <!-- MLA -->
+              <text x="412" y="180" font-size="11.5" font-weight="700" fill="#1d4e89">MLA</text>
+              <rect x="466" y="164" width="28" height="24" fill="#1d4e89" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="480" y="180" text-anchor="middle" font-size="9.5" fill="#ffffff">c^KV</text>
+              <rect x="494" y="164" width="14" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="501" y="180" text-anchor="middle" font-size="8.5" fill="#1d4e89">k^R</text>
+              <rect x="508" y="164" width="168" height="24" fill="#ffffff" stroke="#cbd5e0" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="592" y="180" text-anchor="middle" font-size="10" fill="#718096">d_c + d_h^R (低秩压缩+吸收)</text>
+              <text x="690" y="180" font-size="10.5" fill="#1d4e89" font-weight="700">≈ 5%–7%</text>
+
+              <!-- 底部公式标注 -->
+              <text x="597" y="226" text-anchor="middle" font-size="10.5" fill="#4a5568">例 (DeepSeek-V2): n_h=128, d_h=128, d_c=512, d_h^R=64 ⇒ 显存压缩比 93.3%</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 2-1 现代 Decoder-Only 层数据流与 MHA / GQA / MLA 单词元 KV Cache 压缩结构对比</figcaption>
+        </figure>
+
+        <h3 id="ch2-3">2.3 实验评估与定量结果</h3>
+        <p>
+          在受控训练与推理基准上，GQA 与 MLA 在极大幅度降低显存占用的同时保持了与 MHA 持平甚至更优的建模性能（见表 2-1）。其中 DeepSeek-V2 的 MLA 通过解耦 RoPE 与矩阵吸收，在 236B MoE 架构下将 KV Cache 降低至同等 MHA 的 $6.7\%$，使最大推理吞吐提升至 $5.76\times$。
+        </p>
+
+        <div class="table-wrapper">
+          <div class="table-caption">表 2-1 主流开源大模型注意力机制与单 Token KV Cache（BF16）定量对比</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>代表模型</th>
+                <th>注意力机制</th>
+                <th>层数 $L$ / $n_h$ / $n_{kv}$</th>
+                <th>单 Token KV 元素数/层</th>
+                <th>单 Token 全模型 KV (KB)</th>
+                <th>相对同规格 MHA 压缩率</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Llama-2 70B</td>
+                <td>GQA (8:1)</td>
+                <td>80 / 64 / 8 ($d_h=128$)</td>
+                <td>$2 \times 8 \times 128 = 2048$</td>
+                <td>320.0 KB</td>
+                <td>87.5% 缩减</td>
+              </tr>
+              <tr>
+                <td>Llama-3.1 70B</td>
+                <td>GQA (8:1)</td>
+                <td>80 / 64 / 8 ($d_h=128$)</td>
+                <td>$2 \times 8 \times 128 = 2048$</td>
+                <td>320.0 KB</td>
+                <td>87.5% 缩减</td>
+              </tr>
+              <tr>
+                <td>Qwen-2.5 72B</td>
+                <td>GQA (8:1)</td>
+                <td>80 / 64 / 8 ($d_h=128$)</td>
+                <td>$2 \times 8 \times 128 = 2048$</td>
+                <td>320.0 KB</td>
+                <td>87.5% 缩减</td>
+              </tr>
+              <tr>
+                <td>DeepSeek-V2 (236B)</td>
+                <td>MLA ($d_c=512, d_h^R=64$)</td>
+                <td>60 / 128 / —</td>
+                <td>$512 + 64 = 576$</td>
+                <td>67.5 KB</td>
+                <td>93.3% 缩减</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch2-4">2.4 架构边界与系统局限</h3>
+        <ul>
+          <li><strong>RoPE 长程衰减与位置外推失真</strong>：当推理长度超过基频 $b_{\text{base}}$ 对应的最大周期时，低频分量发生相位混叠（Aliasing），导致“中间遗忘”（Lost-in-the-Middle）与 Needle-in-a-Haystack 召回下降，仍需通过长上下文继续预训练（Long-Context Continual Pre-training）配合 ABF/YaRN 校正。</li>
+          <li><strong>MLA 的计算与张量并行权衡</strong>：MLA 矩阵吸收将解码期变为更高算术强度的矩阵乘法，在短序列小批量场景下可能增加投影 FLOPs；且在张量并行（TP）下，压缩潜在向量 $\mathbf{c}_t^{KV}$ 需在各卡间复制，限制了跨卡 KV 切分的线性显存红利。</li>
+        </ul>
+      </section>
+
+      <!-- ================= 第 3 章 ================= -->
+      <section id="ch3">
+        <h2>第 3 章 规模定律、预训练优化与分布式并行</h2>
+        <div class="citation-box">
+          <strong>核心参考文献：</strong>
+          <ul>
+            <li>Hoffmann et al., <em>Training Compute-Optimal Large Language Models (Chinchilla)</em>, NeurIPS 2022.</li>
+            <li>Rajbhandari et al., <em>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</em>, SC 2020.</li>
+            <li>Shoeybi et al., <em>Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</em>, arXiv:1909.08053, 2019.</li>
+            <li>Fedus et al., <em>Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (MoE)</em>, JMLR 2022.</li>
+          </ul>
+        </div>
+
+        <h3 id="ch3-1">3.1 问题定义与理论动机</h3>
+        <p>
+          给定固定预训练计算预算 $C$（单位 FLOPs），预训练面临两个核心系统优化问题：(1) 如何在模型参数量 $N$ 与训练词元数 $D$ 之间进行最优资源分配以最小化测试交叉熵损失 $L(N, D)$；(2) 当单卡显存容量（如 80GB HBM）远小于模型训练态总显存占用时，如何通过参数分片、3D 模型并行与稀疏激活（MoE）在维持高硬件算力利用率（Model FLOPs Utilization, MFU）的前提下完成万亿词元级训练。
+        </p>
+
+        <h3 id="ch3-2">3.2 核心机制与数学形式化</h3>
+        <h4>1. Chinchilla 计算最优规模定律（Scaling Laws）</h4>
+        <p>
+          对于稠密自回归 Transformer，单词元前向与反向传播（含激活重计算时系数为 $8$，否则为 $6$）总计算量近似满足 $C \approx 6 N D$。Hoffmann 等人拟合的经验风险泛函及其约束优化解为：
+        </p>
+        <div class="math-block">
+          $$L(N, D) = E + \frac{A}{N^\alpha} + \frac{B}{D^\beta}, \qquad \min_{6ND = C} L(N, D) \implies N_{\text{opt}} \propto C^{\frac{\beta}{\alpha+\beta}}, \; D_{\text{opt}} \propto C^{\frac{\alpha}{\alpha+\beta}}$$
+        </div>
+        <div class="symbol-note">
+          经验参数：$E \approx 1.69$（自然语言不可约熵），$A \approx 406.4$，$B \approx 410.7$，$\alpha \approx 0.34$，$\beta \approx 0.28$。由此导出 $N_{\text{opt}}$ 与 $D_{\text{opt}}$ 应近似等比例扩展（$D_{\text{opt}} \approx 20 N_{\text{opt}}$）。在推理成本主导的工业实践中，普遍采用“过训练（Over-training）”策略（如 Llama-3 8B 训练 $15\text{T}$ tokens，$D/N \approx 1875$），以换取更小的推理延迟。
+        </div>
+
+        <h4>2. 混合精度 AdamW 显存模型与 ZeRO 分片</h4>
+        <p>
+          设模型参数量为 $\Psi$，采用 BF16 权重与梯度配合 FP32 优化器状态（FP32 主权重 $4\Psi$ + 一阶矩 $m_t$ $4\Psi$ + 二阶矩 $v_t$ $4\Psi$），单卡静态显存需求为 $M_{\text{static}} = 2\Psi + 2\Psi + 12\Psi = 16\Psi$ 字节。在数据并行度 $N_d$ 下，ZeRO 三个阶段逐级消除冗余：
+        </p>
+        <div class="math-block">
+          $$M_{\text{ZeRO-1}} = 4\Psi + \frac{12\Psi}{N_d}, \qquad M_{\text{ZeRO-2}} = 2\Psi + \frac{14\Psi}{N_d}, \qquad M_{\text{ZeRO-3}} = \frac{16\Psi}{N_d}$$
+        </div>
+        <p>
+          通信量方面，ZeRO-1/2 每步维持与标准 Ring-AllReduce 相同的 $2\Psi$ 通信量；ZeRO-3 引入前向与反向实时参数拉取（AllGather），总通信量上升至 $3\Psi$。
+        </p>
+
+        <h4>3. 3D 并行通信与稀疏混合专家（MoE）路由</h4>
+        <p>
+          在张量并行（TP，并行度 $t$）中，Megatron-LM 对 FFN 采用列切分接行切分（Column-Parallel $\to$ Row-Parallel），每层前向与反向各仅需 2 次 AllReduce（总计每层 4 次，激活张量通信量为 $4 B S d_{\text{model}}$，强依赖节点内 NVLink 高带宽）。流水线并行（PP，并行度 $p$）将层切分至不同阶段，在 1F1B 调度与微批数 $m$ 下，流水线气泡率（Bubble Fraction）为 $(p - 1)/(m + p - 1)$。
+        </p>
+        <p>
+          稀疏混合专家（Mixture of Experts, MoE）将稠密 FFN 替换为 $E$ 个专家网络 $\{f_1, \dots, f_E\}$，通过门控网络 $\mathbf{W}_g \in \mathbb{R}^{d_{\text{model}} \times E}$ 仅路由至得分最高的 $K$ 个专家（典型 $K \in \{2, 6, 8\}$）：
+        </p>
+        <div class="math-block">
+          $$\mathbf{y} = \sum_{i \in \operatorname{TopK}(\mathbf{x}\mathbf{W}_g, K)} \frac{\exp(g_i(\mathbf{x}))}{\sum_{j \in \operatorname{TopK}} \exp(g_j(\mathbf{x}))} f_i(\mathbf{x}), \qquad \mathcal{L}_{\text{aux}} = \alpha_{\text{bal}} E \sum_{i=1}^{E} \tilde{f}_i \cdot \tilde{P}_i$$
+        </div>
+        <div class="symbol-note">
+          符号说明：$\tilde{f}_i$ 为当前批次分配至专家 $i$ 的词元比例，$\tilde{P}_i$ 为路由器分配给专家 $i$ 的平均概率；最小化 $\mathcal{L}_{\text{aux}}$ 抑制路由坍缩（Routing Collapse），或采用无辅助损失的动态偏置均衡（Auxiliary-Loss-Free Load Balancing）。
+        </div>
+
+        <!-- 内联 SVG 学术图 3-1 -->
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 230" width="820" height="230" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <!-- 左侧：3D 并行层次 -->
+              <rect x="16" y="16" width="380" height="198" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="206" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4e89">3D 并行硬件拓扑映射 (TP × PP × DP)</text>
+
+              <!-- Node 1 -->
+              <rect x="34" y="52" width="160" height="106" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="114" y="69" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">Node 1 (NVLink 900 GB/s)</text>
+              <rect x="44" y="78" width="64" height="30" fill="#ffffff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="76" y="97" text-anchor="middle" font-size="10" fill="#1a202c">GPU 0 (TP0)</text>
+              <rect x="120" y="78" width="64" height="30" fill="#ffffff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="152" y="97" text-anchor="middle" font-size="10" fill="#1a202c">GPU 1 (TP1)</text>
+              <line x1="108" y1="93" x2="120" y2="93" stroke="#1d4e89" stroke-width="1.4"/>
+              <text x="114" y="128" text-anchor="middle" font-size="10" fill="#4a5568">Stage 0 (Layers 1..L/2)</text>
+              <text x="114" y="146" text-anchor="middle" font-size="9.5" fill="#718096">AllReduce: 4BSd / Layer</text>
+
+              <!-- Node 2 -->
+              <rect x="218" y="52" width="160" height="106" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="298" y="69" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">Node 2 (NVLink 900 GB/s)</text>
+              <rect x="228" y="78" width="64" height="30" fill="#ffffff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="260" y="97" text-anchor="middle" font-size="10" fill="#1a202c">GPU 0 (TP0)</text>
+              <rect x="304" y="78" width="64" height="30" fill="#ffffff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="336" y="97" text-anchor="middle" font-size="10" fill="#1a202c">GPU 1 (TP1)</text>
+              <line x1="292" y1="93" x2="304" y2="93" stroke="#1d4e89" stroke-width="1.4"/>
+              <text x="298" y="128" text-anchor="middle" font-size="10" fill="#4a5568">Stage 1 (Layers L/2+1..L)</text>
+              <text x="298" y="146" text-anchor="middle" font-size="9.5" fill="#718096">P2P Send/Recv (IB/RoCE)</text>
+
+              <!-- PP 箭头 -->
+              <line x1="194" y1="105" x2="218" y2="105" stroke="#1d4e89" stroke-width="1.5"/>
+              <polygon points="218,105 212,101 212,109" fill="#1d4e89"/>
+              <text x="206" y="96" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4e89">PP</text>
+
+              <!-- DP / ZeRO 底座 -->
+              <rect x="34" y="170" width="344" height="32" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2" stroke-dasharray="4,2" rx="3"/>
+              <text x="206" y="190" text-anchor="middle" font-size="10.5" fill="#1d4e89">跨副本数据并行 (DP / ZeRO-1/2/3 / FSDP) · InfiniBand 400Gbps</text>
+
+              <!-- 右侧：MoE All-to-All 专家并行 -->
+              <rect x="414" y="16" width="390" height="198" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="609" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4e89">稀疏 MoE 专家并行 (Expert Parallelism, EP)</text>
+
+              <rect x="434" y="58" width="90" height="34" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="479" y="79" text-anchor="middle" font-size="11" fill="#1a202c">Router Top-K</text>
+
+              <rect x="556" y="54" width="106" height="42" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="609" y="72" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">All-to-All</text>
+              <text x="609" y="87" text-anchor="middle" font-size="9.5" fill="#4a5568">Token Dispatch</text>
+
+              <rect x="694" y="50" width="92" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="740" y="66" text-anchor="middle" font-size="10" fill="#1a202c">Expert 1..e</text>
+              <rect x="694" y="80" width="92" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="740" y="96" text-anchor="middle" font-size="10" fill="#1a202c">Expert e+1..E</text>
+
+              <rect x="556" y="132" width="106" height="36" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="609" y="148" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">All-to-All</text>
+              <text x="609" y="162" text-anchor="middle" font-size="9.5" fill="#4a5568">Weighted Combine</text>
+
+              <line x1="524" y1="75" x2="556" y2="75" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="662" y1="66" x2="694" y2="62" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="662" y1="84" x2="694" y2="92" stroke="#1d4e89" stroke-width="1.2"/>
+              <polyline points="740,104 740,150 662,150" fill="none" stroke="#1d4e89" stroke-width="1.2"/>
+              <line x1="556" y1="150" x2="479" y2="150" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="454" y="154" text-anchor="middle" font-size="10.5" fill="#1a202c">输出 y</text>
+
+              <text x="609" y="196" text-anchor="middle" font-size="10" fill="#4a5568">激活参数 N_act ≪ 总参数 N_total，单 Token FLOPs 解耦于参数规模</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 3-1 3D 分布式并行硬件拓扑映射与稀疏 MoE All-to-All 专家并行通信流</figcaption>
+        </figure>
+
+        <h3 id="ch3-3">3.3 实验评估与定量结果</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 3-1 预训练显存分片（$\Psi = 70\text{B}, N_d = 64$）与计算最优缩放定量参考</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>并行 / 优化策略</th>
+                <th>单卡静态显存公式</th>
+                <th>70B ($N_d=64$) 单卡静态占用</th>
+                <th>步间通信量</th>
+                <th>典型瓶颈</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>标准 DDP (BF16 AdamW)</td>
+                <td>$16\Psi$</td>
+                <td>1,120.0 GB (OOM)</td>
+                <td>$2\Psi$</td>
+                <td>单卡显存无法容纳</td>
+              </tr>
+              <tr>
+                <td>ZeRO-1 (OS 分片)</td>
+                <td>$4\Psi + 12\Psi/N_d$</td>
+                <td>293.1 GB (仍需 TP/PP)</td>
+                <td>$2\Psi$</td>
+                <td>权重与梯度副本冗余</td>
+              </tr>
+              <tr>
+                <td>ZeRO-2 (OS + Grad)</td>
+                <td>$2\Psi + 14\Psi/N_d$</td>
+                <td>155.3 GB</td>
+                <td>$2\Psi$</td>
+                <td>权重副本冗余</td>
+              </tr>
+              <tr>
+                <td>ZeRO-3 / FSDP Full Shard</td>
+                <td>$16\Psi / N_d$</td>
+                <td>17.5 GB</td>
+                <td>$3\Psi$</td>
+                <td>小微批下 AllGather 延迟暴露</td>
+              </tr>
+              <tr class="group-sep">
+                <td>Chinchilla 70B vs Gopher 280B</td>
+                <td>$D = 1.4\text{T}$ vs $0.3\text{T}$</td>
+                <td>同算力预算 $C \approx 5.76\times 10^{23}$</td>
+                <td>—</td>
+                <td>MMLU 67.5% vs 60.0% (+7.5%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch3-4">3.4 架构边界与系统局限</h3>
+        <ul>
+          <li><strong>通信墙与 MFU 衰减</strong>：大规模集群中，MoE 的 All-to-All 通信极易受路由负载不均（Straggler 效应）拖累，若缺乏节点限制路由（Device-Limited Routing）与计算-通信重叠（如 DualPipe），集群 MFU 往往从 $45\%$–$55\%$ 跌至 $30\%$ 以下。</li>
+          <li><strong>激活显存与数值不稳定</strong>：序列长度增至 $128\text{K}$ 时，激活值显存超越权重本身，必须联合序列并行（Sequence Parallelism, SP）或上下文并行（Context Parallelism, Ring Attention）及选择性激活重计算（Selective Activation Checkpointing）；FP8 混合精度训练则需细粒度块级缩放（Tile-wise / Block-wise Scaling）以防下溢与 Loss Spike。</li>
+        </ul>
+      </section>
+
+      <!-- ================= 第 4 章 ================= -->
+      <section id="ch4">
+        <h2>第 4 章 后训练对齐与强化学习推理优化</h2>
+        <div class="citation-box">
+          <strong>核心参考文献：</strong>
+          <ul>
+            <li>Hu et al., <em>LoRA: Low-Rank Adaptation of Large Language Models</em>, ICLR 2022.</li>
+            <li>Ouyang et al., <em>Training language models to follow instructions with human feedback (InstructGPT)</em>, NeurIPS 2022.</li>
+            <li>Rafailov et al., <em>Direct Preference Optimization: Your Language Model is Secretly a Reward Model (DPO)</em>, NeurIPS 2023.</li>
+            <li>Shao et al., <em>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (GRPO)</em>, arXiv:2402.03300, 2024.</li>
+          </ul>
+        </div>
+
+        <h3 id="ch4-1">4.1 问题定义与理论动机</h3>
+        <p>
+          预训练基础模型仅拟合互联网语料的下一词元分布，缺乏指令遵循、人类偏好对齐及复杂多步推理（Chain-of-Thought）能力。后训练（Post-Training）依次通过监督微调（SFT）建立输出格式先验，再经基于人类反馈或可验证奖励的强化学习（RLHF / RLVR）优化期望回报。其核心理论矛盾在于：如何在最大化奖励的同时控制策略 $\pi_\theta$ 相对参考策略 $\pi_{\text{ref}}$ 的 KL 散度，避免奖励作弊（Reward Hacking）与语言能力退化（Alignment Tax）。
+        </p>
+
+        <h3 id="ch4-2">4.2 核心机制与数学形式化</h3>
+        <h4>1. 参数高效微调（LoRA）与监督微调（SFT）</h4>
+        <p>
+          SFT 仅对响应部分词元 $\mathbf{y}$ 计算条件交叉熵损失（对提示词 $\mathbf{x}$ 应用掩码 $-100$）。低秩适应（LoRA）冻结预训练权重 $\mathbf{W}_0 \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$，仅优化秩 $r \ll \min(d_{\text{out}}, d_{\text{in}})$ 的增量矩阵：
+        </p>
+        <div class="math-block">
+          $$\mathbf{h} = \mathbf{W}_0 \mathbf{x} + \Delta \mathbf{W} \mathbf{x} = \mathbf{W}_0 \mathbf{x} + \frac{\alpha}{r} \mathbf{B}\mathbf{A}\mathbf{x}, \qquad \mathbf{A} \in \mathbb{R}^{r \times d_{\text{in}}}, \; \mathbf{B} \in \mathbb{R}^{d_{\text{out}} \times r}$$
+        </div>
+        <div class="symbol-note">
+          初始化规范：$\mathbf{A} \sim \mathcal{N}(0, \sigma^2)$，$\mathbf{B} = \mathbf{0}$，保证训练起始点 $\Delta \mathbf{W} = \mathbf{0}$；推理部署前可将 $\frac{\alpha}{r}\mathbf{B}\mathbf{A}$ 合并入 $\mathbf{W}_0$ 实现零推理延迟开销。
+        </div>
+
+        <h4>2. RLHF-PPO 与直接偏好优化（DPO）</h4>
+        <p>
+          带 KL 惩罚的 RLHF 优化目标为 $\max_{\pi_\theta} \mathbb{E}_{x \sim \mathcal{D}, y \sim \pi_\theta(\cdot|x)} [r_\phi(x, y)] - \beta \mathbb{D}_{\text{KL}}(\pi_\theta(\cdot|x) \,\|\, \pi_{\text{ref}}(\cdot|x))$。经典 PPO 需同时驻留策略模型 $\pi_\theta$、参考模型 $\pi_{\text{ref}}$、奖励模型 $r_\phi$ 与价值网络（Critic）$V_\psi$ 四个同等量级网络，系统显存与同步开销巨大。
+        </p>
+        <p>
+          DPO 利用上述 KL 约束优化的闭式最优解 $\pi^*(y|x) = \frac{1}{Z(x)}\pi_{\text{ref}}(y|x)\exp\left(\frac{1}{\beta}r(x,y)\right)$，反解出隐式奖励 $r(x, y) = \beta \log \frac{\pi^*(y|x)}{\pi_{\text{ref}}(y|x)} + \beta \log Z(x)$，代入 Bradley-Terry 偏好模型后配分函数 $Z(x)$ 精确相消，直接得到离线偏好损失：
+        </p>
+        <div class="math-block">
+          $$\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}} \left[ \log \sigma\!\left( \beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} \right) \right]$$
+        </div>
+        <div class="symbol-note">
+          符号说明：$(y_w, y_l)$ 为同一提示 $x$ 下的胜出/落败响应对，$\beta \in [0.05, 0.5]$ 控制偏离 $\pi_{\text{ref}}$ 的惩罚强度，$\sigma(\cdot)$ 为 Sigmoid 函数。
+        </div>
+
+        <h4>3. 组相对策略优化（GRPO）与可验证奖励强化学习（RLVR）</h4>
+        <p>
+          针对数学、代码等具备确定性验证器（Verifier）的推理任务，GRPO 移除价值网络（Critic），对每个提示 $q$ 从旧策略 $\pi_{\theta_{\text{old}}}$ 采样一组 $G$ 条轨迹 $\{o_1, \dots, o_G\}$，以组内归一化奖励作为相对优势 $\hat{A}_i$，并使用无偏低方差 Schulman KL 估计器：
+        </p>
+        <div class="math-block">
+          $$\hat{A}_i = \frac{r_i - \operatorname{mean}(\{r_1, \dots, r_G\})}{\operatorname{std}(\{r_1, \dots, r_G\}) + \epsilon}, \qquad \mathbb{D}_{\text{KL}}(\pi_\theta \,\|\, \pi_{\text{ref}}) = \frac{\pi_{\text{ref}}(o_{i,t}|q, o_{i,&lt;t})}{\pi_\theta(o_{i,t}|q, o_{i,&lt;t})} - \log \frac{\pi_{\text{ref}}(o_{i,t}|q, o_{i,&lt;t})}{\pi_\theta(o_{i,t}|q, o_{i,&lt;t})} - 1$$
+        </div>
+        <div class="math-block">
+          $$\mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}\left[\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|} \left(\min\!\left(\rho_{i,t}(\theta)\hat{A}_i, \operatorname{clip}(\rho_{i,t}(\theta), 1-\varepsilon, 1+\varepsilon)\hat{A}_i\right) - \beta \mathbb{D}_{\text{KL}}(\pi_\theta \,\|\, \pi_{\text{ref}})\right)\right]$$
+        </div>
+        <div class="symbol-note">
+          符号说明：重要性采样比率 $\rho_{i,t}(\theta) = \frac{\pi_\theta(o_{i,t}|q, o_{i,&lt;t})}{\pi_{\theta_{\text{old}}}(o_{i,t}|q, o_{i,&lt;t})}$；组大小典型取值 $G \in [8, 64]$。
+        </div>
+
+        <!-- 内联 SVG 学术图 4-1 -->
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 215" width="820" height="215" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <!-- PPO 栏 -->
+              <rect x="16" y="16" width="252" height="184" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="142" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">PPO (On-Policy, 4 Models)</text>
+              <rect x="32" y="50" width="100" height="26" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="2"/>
+              <text x="82" y="67" text-anchor="middle" font-size="10.5" fill="#1a202c">Policy π_θ (训练)</text>
+              <rect x="152" y="50" width="100" height="26" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="2"/>
+              <text x="202" y="67" text-anchor="middle" font-size="10.5" fill="#1a202c">Critic V_ψ (训练)</text>
+              <rect x="32" y="90" width="100" height="26" fill="#ffffff" stroke="#718096" stroke-width="1.1" rx="2"/>
+              <text x="82" y="107" text-anchor="middle" font-size="10.5" fill="#4a5568">Ref π_ref (冻结)</text>
+              <rect x="152" y="90" width="100" height="26" fill="#ffffff" stroke="#718096" stroke-width="1.1" rx="2"/>
+              <text x="202" y="107" text-anchor="middle" font-size="10.5" fill="#4a5568">Reward r_φ (冻结)</text>
+              <rect x="32" y="136" width="220" height="48" fill="#ffffff" stroke="#c6d9ec" stroke-width="1" rx="2"/>
+              <text x="142" y="156" text-anchor="middle" font-size="10" fill="#1a202c">GAE 词元级优势估计 A_t</text>
+              <text x="142" y="173" text-anchor="middle" font-size="9.5" fill="#718096">显存最高 (2×优化器 + 4×权重)</text>
+
+              <!-- DPO 栏 -->
+              <rect x="284" y="16" width="252" height="184" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="410" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">DPO (Off-Policy, 2 Models)</text>
+              <rect x="300" y="50" width="220" height="26" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="2"/>
+              <text x="410" y="67" text-anchor="middle" font-size="10.5" fill="#1a202c">Policy π_θ (训练 · 隐式奖励)</text>
+              <rect x="300" y="90" width="220" height="26" fill="#ffffff" stroke="#718096" stroke-width="1.1" rx="2"/>
+              <text x="410" y="107" text-anchor="middle" font-size="10.5" fill="#4a5568">Ref π_ref (冻结 / 可离线预计算 logp)</text>
+              <rect x="300" y="136" width="220" height="48" fill="#ffffff" stroke="#c6d9ec" stroke-width="1" rx="2"/>
+              <text x="410" y="156" text-anchor="middle" font-size="10" fill="#1a202c">静态偏好对 (y_w, y_l) 二元交叉熵</text>
+              <text x="410" y="173" text-anchor="middle" font-size="9.5" fill="#718096">无需采样 Rollout，易受分布偏移影响</text>
+
+              <!-- GRPO 栏 -->
+              <rect x="552" y="16" width="252" height="184" fill="#fbfcfd" stroke="#1d4e89" stroke-width="1.4" rx="4"/>
+              <text x="678" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">GRPO (On-Policy, 无 Critic)</text>
+              <rect x="568" y="50" width="100" height="26" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.2" rx="2"/>
+              <text x="618" y="67" text-anchor="middle" font-size="10.5" fill="#1a202c">Policy π_θ (训练)</text>
+              <rect x="688" y="50" width="100" height="26" fill="#ffffff" stroke="#718096" stroke-width="1.1" rx="2"/>
+              <text x="738" y="67" text-anchor="middle" font-size="10.5" fill="#4a5568">Ref π_ref (冻结)</text>
+              <rect x="568" y="90" width="220" height="26" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1" rx="2"/>
+              <text x="678" y="107" text-anchor="middle" font-size="10.5" fill="#1d4e89">组采样 {o_1..o_G} → 规则验证器 / RM</text>
+              <rect x="568" y="136" width="220" height="48" fill="#ffffff" stroke="#c6d9ec" stroke-width="1" rx="2"/>
+              <text x="678" y="156" text-anchor="middle" font-size="10" fill="#1a202c">组内均值方差归一化优势 Â_i</text>
+              <text x="678" y="173" text-anchor="middle" font-size="9.5" fill="#1d4e89">节省 ~50% 训练显存，适配长思维链 RLVR</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 4-1 PPO、DPO 与 GRPO 在显存驻留组件、采样范式与优势估计机制上的结构对照</figcaption>
+        </figure>
+
+        <h3 id="ch4-3">4.3 实验评估与定量结果</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 4-1 主流后训练对齐与微调方法的系统开销与实验特性对照</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>方法</th>
+                <th>可训练网络数</th>
+                <th>在线采样 (Rollout)</th>
+                <th>典型代表指标 / 收益</th>
+                <th>核心适用场景</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Full SFT</td>
+                <td>1 ($\pi_\theta$)</td>
+                <td>否</td>
+                <td>确立指令格式与领域知识注入</td>
+                <td>多任务指令遵循冷启动</td>
+              </tr>
+              <tr>
+                <td>LoRA ($r=16$)</td>
+                <td>$&lt;1\%$ 参数</td>
+                <td>否</td>
+                <td>显存降低 $\sim 65\%$，窄域任务接近 Full SFT</td>
+                <td>低算力垂直领域适配</td>
+              </tr>
+              <tr>
+                <td>DPO</td>
+                <td>1 ($\pi_\theta$)</td>
+                <td>否 (Offline)</td>
+                <td>训练耗时仅为 PPO 的 $1/3$–$1/5$</td>
+                <td>风格对齐、安全拒答、对话偏好</td>
+              </tr>
+              <tr>
+                <td>PPO</td>
+                <td>2 ($\pi_\theta, V_\psi$)</td>
+                <td>是 (Online)</td>
+                <td>词元级细粒度信用分配</td>
+                <td>开放域复杂对话与过程奖励</td>
+              </tr>
+              <tr>
+                <td>GRPO (RLVR)</td>
+                <td>1 ($\pi_\theta$)</td>
+                <td>是 (Group $G$)</td>
+                <td>DeepSeekMath 7B GSM8K $82.9\% \to 88.2\%$</td>
+                <td>数学证明、代码生成、长 CoT 推理</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch4-4">4.4 架构边界与系统局限</h3>
+        <ul>
+          <li><strong>DPO 的概率同时下降与分布外退化</strong>：当正负样本词元重叠度高或 $\beta$ 设置不当，DPO 梯度会同步压低 $y_w$ 与 $y_l$ 的绝对对数似然（仅拉大相对差值），在推理类任务中表现弱于在线采样（On-Policy）算法。</li>
+          <li><strong>GRPO 的长度偏差与零方差组退化</strong>：当同一提示采样的 $G$ 条轨迹全部答对或全部答错时，组内标准差为 $0$ 导致有效梯度归零；此外按轨迹长度 $1/|o_i|$ 归一化可能引入对错误长轨迹惩罚不足的长度偏置（后续如 DAPO 采用 Token-level Loss 与 Dynamic Sampling 缓解）。</li>
+        </ul>
+      </section>
+
+      <!-- ================= 第 5 章 ================= -->
+      <section id="ch5">
+        <h2>第 5 章 高性能推理引擎、IO 感知注意力与解码加速</h2>
+        <div class="citation-box">
+          <strong>核心参考文献：</strong>
+          <ul>
+            <li>Dao et al., <em>FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</em>, NeurIPS 2022; <em>FlashAttention-2</em>, ICLR 2024.</li>
+            <li>Kwon et al., <em>Efficient Memory Management for Large Language Model Serving with PagedAttention (vLLM)</em>, SOSP 2023.</li>
+            <li>Leviathan et al., <em>Fast Inference from Transformers via Speculative Decoding</em>, ICML 2023.</li>
+            <li>Lin et al., <em>AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</em>, MLSys 2024.</li>
+          </ul>
+        </div>
+
+        <h3 id="ch5-1">5.1 问题定义与理论动机</h3>
+        <p>
+          推理服务的核心 SLA 指标包括首词元延迟（Time To First Token, TTFT）、单词元生成延迟（Time Per Output Token, TPOT）与系统总吞吐量（Tokens/s）。针对第 1 章揭示的三大瓶颈——注意力 HBM IO 墙、KV Cache 显存碎片墙与自回归串行解码墙——现代推理引擎（vLLM、SGLang、TensorRT-LLM）在算子、内存管理、数值精度与解码算法四个层面协同重构。
+        </p>
+
+        <h3 id="ch5-2">5.2 核心机制与数学形式化</h3>
+        <h4>1. FlashAttention 分块 Online Softmax 与 IO 复杂度</h4>
+        <p>
+          FlashAttention 将 $\mathbf{Q}, \mathbf{K}, \mathbf{V}$ 按块大小 $B_r, B_c$ 切分加载至片上高速缓存 SRAM（容量 $M$，带宽 $\approx 19\,\text{TB/s}$），利用 Online Softmax 统计量（局部最大值 $m$ 与指数和 $\ell$）增量更新输出块 $\mathbf{O}_i$，完全避免在 HBM 读写 $\mathcal{O}(S^2)$ 的注意力矩阵：
+        </p>
+        <div class="math-block">
+          $$m_i^{\text{new}} = \max(m_i, \tilde{m}_{ij}), \qquad \ell_i^{\text{new}} = e^{m_i - m_i^{\text{new}}}\ell_i + e^{\tilde{m}_{ij} - m_i^{\text{new}}}\tilde{\ell}_{ij}$$
+          $$\mathbf{O}_i^{\text{new}} = \operatorname{diag}(\ell_i^{\text{new}})^{-1}\!\left(\operatorname{diag}(\ell_i) e^{m_i - m_i^{\text{new}}}\mathbf{O}_i + e^{\tilde{m}_{ij} - m_i^{\text{new}}}\tilde{\mathbf{P}}_{ij}\mathbf{V}_j\right)$$
+        </div>
+        <p>
+          其 HBM 访问次数从标准注意力的 $\Theta(S d_h + S^2)$ 严格降至 $\Theta(S^2 d_h^2 M^{-1})$；由于典型 GPU 上 $d_h^2 \ll M$，IO 带宽需求降低近一个数量级，同时激活显存从 $\mathcal{O}(S^2)$ 降至 $\mathcal{O}(S)$。
+        </p>
+
+        <h4>2. PagedAttention 与连续批处理（Continuous Batching）</h4>
+        <p>
+          借鉴操作系统虚拟内存分页机制，PagedAttention 将每个请求的逻辑 KV Cache 切分为固定大小的 KV Block（每块容纳 $B_{\text{blk}} = 16$ 个词元），通过块表（Block Table）映射至非连续物理 HBM 块。单块显存仅在末尾块存在平均 $B_{\text{blk}}/2$ 个词元的内部碎片，将 KV 显存利用率从静态预分配的 $20\%$–$40\%$ 提升至 $&gt; 96\%$，并天然支持前缀缓存复用（Prefix Caching / RadixAttention）与 Beam Search 写时复制（Copy-on-Write）。配合迭代级调度（Continuous Batching），已结束序列立即释放槽位并插入新请求。
+        </p>
+
+        <h4>3. 解码采样准则与无损投机解码（Speculative Decoding）</h4>
+        <p>
+          给定温度系数 $\tau &gt; 0$ 与 logits 向量 $\mathbf{z} \in \mathbb{R}^V$，分布缩放为 $p_\tau(v) = \operatorname{softmax}(z_v / \tau)$。核采样（Top-$p$）构造最小子集 $\mathcal{V}^{(p)} \subseteq \mathcal{V}$ 满足 $\sum_{v \in \mathcal{V}^{(p)}} p_\tau(v) \ge p$ 并重归一化采样。
+        </p>
+        <p>
+          为突破 Decode 阶段的访存瓶颈，投机解码使用轻量草稿模型 $q$ 连续自回归生成 $\gamma$ 个候选词元 $\tilde{x}_1, \dots, \tilde{x}_\gamma$，再由目标大模型 $p$ 在**单次前向传播**中并行验证所有 $\gamma + 1$ 个位置。对每个位置 $i$，按如下拒绝采样准则接收，当首次拒绝时从残差分布 $p'(x)$ 重采样：
+        </p>
+        <div class="math-block">
+          $$P(\text{accept } \tilde{x}_i) = \min\!\left(1, \frac{p(\tilde{x}_i \mid \mathbf{x}_{&lt;i})}{q(\tilde{x}_i \mid \mathbf{x}_{&lt;i})}\right), \qquad p'(x) = \operatorname{norm}\!\left(\max\!\left(0, p(x) - q(x)\right)\right)$$
+        </div>
+        <p>
+          该机制在数学上严格保证最终输出分布与单独运行目标模型 $p$ 完全同分布（Lossless）。设平均单步接受率为 $\alpha \in (0, 1)$，草稿与目标模型单步耗时比为 $c = T_q / T_p$，则期望端到端加速比为：
+        </p>
+        <div class="math-block">
+          $$\text{Speedup}(\gamma, \alpha, c) = \frac{1 - \alpha^{\gamma+1}}{(1 - \alpha)(\gamma c + 1)}$$
+        </div>
+
+        <h4>4. 激活感知权重量化（AWQ, W4A16）</h4>
+        <p>
+          在 Decode 阶段，权重读取主导延迟。将权重压缩至 4-bit（W4A16）可将权重显存带宽需求降至 $1/4$。AWQ 观察到仅 $0.1\%$–$1\%$ 的显著权重通道对困惑度起决定性作用，且显著性由对应输入激活幅值 $\mathbf{s}_X$ 而非权重自身幅值决定。通过对权重与激活施加等价逐通道缩放 $\mathbf{s}$：
+        </p>
+        <div class="math-block">
+          $$Q(\mathbf{W} \cdot \operatorname{diag}(\mathbf{s})) \cdot (\operatorname{diag}(\mathbf{s})^{-1}\mathbf{X}) \approx \mathbf{W}\mathbf{X}, \qquad \mathbf{s}^* = \arg\min_{\mathbf{s}} \left\| Q(\mathbf{W}\cdot \operatorname{diag}(\mathbf{s}))(\operatorname{diag}(\mathbf{s})^{-1}\mathbf{X}) - \mathbf{W}\mathbf{X} \right\|_F^2$$
+        </div>
+
+        <!-- 伪代码片段 -->
+<pre><code># Algorithm 5-1: Lossless Speculative Decoding Step (Target p, Draft q, Window γ)
+def speculative_step(prefix, p_model, q_model, gamma):
+    draft_tokens, q_probs = [], []
+    cur = prefix
+    for _ in range(gamma):
+        q_dist = q_model.next_token_probs(cur)
+        tok = sample(q_dist)
+        draft_tokens.append(tok); q_probs.append(q_dist)
+        cur = cur + [tok]
+
+    # Single parallel forward pass of target model over γ+1 positions
+    p_probs = p_model.parallel_next_token_probs(prefix, draft_tokens)  # shape: [γ+1, V]
+    accepted = []
+    for i in range(gamma):
+        x_i = draft_tokens[i]
+        if uniform(0, 1) &lt;= min(1.0, p_probs[i][x_i] / (q_probs[i][x_i] + 1e-12)):
+            accepted.append(x_i)
+        else:
+            residual = normalize(clamp_min(p_probs[i] - q_probs[i], 0.0))
+            return accepted + [sample(residual)]
+    return accepted + [sample(p_probs[gamma])]</code></pre>
+
+        <!-- 内联 SVG 学术图 5-1 -->
+        <figure class="figure-block">
+          <div class="figure-frame">
+            <svg viewBox="0 0 820 225" width="820" height="225" xmlns="http://www.w3.org/2000/svg" font-family="'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+              <!-- 左：FlashAttention 存储层次 -->
+              <rect x="16" y="16" width="384" height="194" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="208" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">FlashAttention: GPU 内存层次与 Tiling</text>
+
+              <rect x="34" y="54" width="128" height="136" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2" rx="3"/>
+              <text x="98" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#1a202c">HBM (80 GB)</text>
+              <text x="98" y="88" text-anchor="middle" font-size="9.5" fill="#718096">~3.35 TB/s</text>
+              <rect x="46" y="100" width="104" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="98" y="116" text-anchor="middle" font-size="10" fill="#1a202c">Q, K, V ∈ R^(S×d)</text>
+              <rect x="46" y="132" width="104" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1"/>
+              <text x="98" y="148" text-anchor="middle" font-size="10" fill="#1a202c">Output O ∈ R^(S×d)</text>
+              <text x="98" y="176" text-anchor="middle" font-size="9.5" fill="#1d4e89">无 O(S²) 矩阵写回</text>
+
+              <!-- 双向传输 -->
+              <line x1="162" y1="112" x2="220" y2="112" stroke="#1d4e89" stroke-width="1.3"/>
+              <polygon points="220,112 214,108 214,116" fill="#1d4e89"/>
+              <text x="191" y="104" text-anchor="middle" font-size="9.5" fill="#4a5568">Load Tiles</text>
+
+              <line x1="220" y1="144" x2="162" y2="144" stroke="#1d4e89" stroke-width="1.3"/>
+              <polygon points="162,144 168,140 168,148" fill="#1d4e89"/>
+              <text x="191" y="136" text-anchor="middle" font-size="9.5" fill="#4a5568">Write O_i</text>
+
+              <rect x="220" y="54" width="164" height="136" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.4" rx="3"/>
+              <text x="302" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4e89">On-Chip SRAM (~20 MB)</text>
+              <text x="302" y="88" text-anchor="middle" font-size="9.5" fill="#4a5568">~19 TB/s (高速片上融合)</text>
+              <rect x="234" y="98" width="136" height="36" fill="#ffffff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="302" y="113" text-anchor="middle" font-size="10" fill="#1a202c">S_ij = Q_i K_j^T / √d</text>
+              <text x="302" y="127" text-anchor="middle" font-size="9.5" fill="#1d4e89">Online Softmax (m_i, ℓ_i)</text>
+              <rect x="234" y="142" width="136" height="34" fill="#ffffff" stroke="#1d4e89" stroke-width="1"/>
+              <text x="302" y="157" text-anchor="middle" font-size="10" fill="#1a202c">增量累加 O_i ← P_ij V_j</text>
+              <text x="302" y="170" text-anchor="middle" font-size="9" fill="#718096">HBM IO: Θ(S²d²/M)</text>
+
+              <!-- 右：PagedAttention 逻辑-物理块表 -->
+              <rect x="418" y="16" width="386" height="194" fill="#fbfcfd" stroke="#c6d9ec" stroke-width="1.2" rx="4"/>
+              <text x="611" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4e89">PagedAttention: 虚拟-物理 KV 块映射</text>
+
+              <!-- 逻辑块 -->
+              <text x="478" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a202c">请求 A 逻辑块</text>
+              <rect x="434" y="68" width="88" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="478" y="84" text-anchor="middle" font-size="9.5" fill="#1a202c">Logical Blk 0</text>
+              <rect x="434" y="96" width="88" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="478" y="112" text-anchor="middle" font-size="9.5" fill="#1a202c">Logical Blk 1</text>
+              <rect x="434" y="124" width="88" height="24" fill="#ffffff" stroke="#1d4e89" stroke-width="1.1" stroke-dasharray="3,2"/>
+              <text x="478" y="140" text-anchor="middle" font-size="9.5" fill="#4a5568">Blk 2 (未满)</text>
+
+              <!-- Block Table -->
+              <text x="582" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4e89">Block Table</text>
+              <rect x="546" y="68" width="72" height="80" fill="#ffffff" stroke="#1d4e89" stroke-width="1.2"/>
+              <text x="582" y="84" text-anchor="middle" font-size="9.5" fill="#1a202c">0 → P3</text>
+              <text x="582" y="112" text-anchor="middle" font-size="9.5" fill="#1a202c">1 → P0</text>
+              <text x="582" y="140" text-anchor="middle" font-size="9.5" fill="#1a202c">2 → P5</text>
+
+              <!-- 物理 HBM 池 -->
+              <text x="720" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1a202c">物理 HBM 块池</text>
+              <rect x="656" y="68" width="60" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="686" y="84" text-anchor="middle" font-size="9.5" fill="#1d4e89">P0 (A1)</text>
+              <rect x="724" y="68" width="60" height="24" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+              <text x="754" y="84" text-anchor="middle" font-size="9.5" fill="#718096">P1 (ReqB)</text>
+
+              <rect x="656" y="98" width="60" height="24" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+              <text x="686" y="114" text-anchor="middle" font-size="9.5" fill="#718096">P2 (Free)</text>
+              <rect x="724" y="98" width="60" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="754" y="114" text-anchor="middle" font-size="9.5" fill="#1d4e89">P3 (A0)</text>
+
+              <rect x="656" y="128" width="60" height="24" fill="#ffffff" stroke="#cbd5e0" stroke-width="1"/>
+              <text x="686" y="144" text-anchor="middle" font-size="9.5" fill="#718096">P4 (ReqB)</text>
+              <rect x="724" y="128" width="60" height="24" fill="#eef4fa" stroke="#1d4e89" stroke-width="1.1"/>
+              <text x="754" y="144" text-anchor="middle" font-size="9.5" fill="#1d4e89">P5 (A2)</text>
+
+              <!-- 映射连线 -->
+              <line x1="522" y1="80" x2="546" y2="80" stroke="#1d4e89" stroke-width="1.1"/>
+              <line x1="522" y1="108" x2="546" y2="108" stroke="#1d4e89" stroke-width="1.1"/>
+              <line x1="522" y1="136" x2="546" y2="136" stroke="#1d4e89" stroke-width="1.1"/>
+              <line x1="618" y1="80" x2="724" y2="110" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="618" y1="108" x2="656" y2="80" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="618" y1="136" x2="724" y2="140" stroke="#1d4e89" stroke-width="1" stroke-dasharray="3,2"/>
+
+              <text x="611" y="182" text-anchor="middle" font-size="9.8" fill="#4a5568">显存碎片率 &lt; 4% · 支持共享前缀 (System Prompt) 零拷贝复用</text>
+            </svg>
+          </div>
+          <figcaption class="figure-caption">图 5-1 FlashAttention 片上 SRAM 分块融合与 PagedAttention 非连续物理块映射机制</figcaption>
+        </figure>
+
+        <h3 id="ch5-3">5.3 实验评估与定量结果</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 5-1 核心推理加速技术在典型基准下的定量收益汇总</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>推理技术</th>
+                <th>受控基线与测试环境</th>
+                <th>关键定量指标</th>
+                <th>精度 / 分布影响</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>FlashAttention-2</td>
+                <td>A100 80GB, $S=4\text{K}$–$16\text{K}$, BF16</td>
+                <td>达理论峰值 72% FLOPs；较 FA-1 提速 $2\times$</td>
+                <td>数值精确等价（Exact）</td>
+              </tr>
+              <tr>
+                <td>vLLM (PagedAttention)</td>
+                <td>OPT-13B / Llama-13B, ShareGPT 负载</td>
+                <td>吞吐较 FasterTransformer 提升 $2\text{–}4\times$，较 HF 提升 $24\times$</td>
+                <td>数值精确等价（Exact）</td>
+              </tr>
+              <tr>
+                <td>AWQ (W4A16, $g=128$)</td>
+                <td>Llama-2 7B/70B, WikiText-2 PPL</td>
+                <td>显存缩减 $\sim 3.5\times$，Decode 提速 $2.5\text{–}3.2\times$</td>
+                <td>PPL 增量仅 $+0.10\text{–}0.15$</td>
+              </tr>
+              <tr>
+                <td>Speculative Decoding</td>
+                <td>$\gamma=5, \alpha \approx 0.75, c \approx 0.08$</td>
+                <td>单流 Decode 延迟降低 $2.1\text{–}2.8\times$</td>
+                <td>严格同分布（Lossless）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch5-4">5.4 架构边界与系统局限</h3>
+        <ul>
+          <li><strong>Prefill-Decode 干扰（Interference）</strong>：长上下文 Prefill（计算密集）与 Decode（访存密集）混部在同一 GPU 时，Prefill 会阻塞正在进行的 Decode 迭代导致 TPOT 尾延迟（P99）飙升；高并发集群需引入 Chunked Prefill 或 PD 分离架构（Prefill-Decode Disaggregation，如 DistServe / Mooncake）。</li>
+          <li><strong>投机解码的批量饱和失效</strong>：当在线批大小 $B$ 增大至算术强度接近硬件拐点 $I^*$ 时，目标模型并行验证 $\gamma+1$ 词元的额外计算量将抵消访存摊销收益，此时投机解码加速比退化甚至转为负收益。</li>
+        </ul>
+      </section>
+
+      <!-- ================= 第 6 章 ================= -->
+      <section id="ch6">
+        <h2>第 6 章 全栈横向演进对照与工程选型决策矩阵</h2>
+
+        <h3 id="ch6-1">6.1 全栈核心技术横向演进对照总表</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 6-1 LLM 核心技术栈演进阶段、数学复杂度与系统特性对照总表</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>技术维度</th>
+                <th>先导基线</th>
+                <th>主流演进方案</th>
+                <th>复杂度 / 显存定量变化</th>
+                <th>核心工程权衡</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>位置编码</td>
+                <td>绝对正弦 / 学习编码</td>
+                <td>RoPE + ABF / YaRN</td>
+                <td>$\mathcal{O}(S d_h)$，零额外参数</td>
+                <td>支持相对位置与长上下文外推</td>
+              </tr>
+              <tr>
+                <td>注意力 KV</td>
+                <td>MHA ($n_{kv}=n_h$)</td>
+                <td>GQA $\to$ MLA</td>
+                <td>KV 显存降至 $12.5\%$ (GQA) / $6.7\%$ (MLA)</td>
+                <td>MLA 需矩阵吸收与解耦 RoPE</td>
+              </tr>
+              <tr>
+                <td>前馈与扩展</td>
+                <td>Dense ReLU FFN</td>
+                <td>SwiGLU / 稀疏 MoE</td>
+                <td>FLOPs $\propto N_{\text{act}} \ll N_{\text{total}}$</td>
+                <td>MoE 引入 EP All-to-All 与负载均衡</td>
+              </tr>
+              <tr>
+                <td>分布式训练</td>
+                <td>DDP ($16\Psi$/卡)</td>
+                <td>3D 并行 + ZeRO-3 / FSDP</td>
+                <td>静态显存降至 $16\Psi/N_d$</td>
+                <td>TP 限节点内 NVLink；ZeRO-3 通信 $3\Psi$</td>
+              </tr>
+              <tr>
+                <td>后训练对齐</td>
+                <td>RLHF-PPO (4 模型)</td>
+                <td>DPO / GRPO (RLVR)</td>
+                <td>训练显存缩减 $\sim 50\%$（无 Critic）</td>
+                <td>DPO 离线快但易偏；GRPO 强推理需验证器</td>
+              </tr>
+              <tr>
+                <td>推理引擎</td>
+                <td>静态批 + 朴素 Attn</td>
+                <td>FlashAttn-2 + PagedAttn + W4A16</td>
+                <td>Attn IO 降 $O(d^2/M)$；碎片 $&lt;4\%$</td>
+                <td>高并发下需 PD 分离消除尾延迟</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch6-2">6.2 系统消融分析表（Component Ablation）</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 6-2 现代 LLM 架构与推理系统关键组件消融影响定量分析</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>被消融 / 替换组件</th>
+                <th>替换为基线方案</th>
+                <th>训练 / 推理定量退化</th>
+                <th>底层机理原因</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Pre-RMSNorm</td>
+                <td>Post-LN</td>
+                <td>深层 ($L \ge 32$) 训练发散风险剧增</td>
+                <td>残差主干梯度范数缺乏恒等通路保护</td>
+              </tr>
+              <tr>
+                <td>GQA / MLA</td>
+                <td>标准 MHA</td>
+                <td>长序列最大并发批大小缩减 $8\times\text{–}15\times$</td>
+                <td>KV Cache 占满 HBM，Decode 严重受带宽限制</td>
+              </tr>
+              <tr>
+                <td>FlashAttention-2</td>
+                <td>PyTorch 朴素 SDPA</td>
+                <td>$S=16\text{K}$ 时显存溢出 (OOM) 或减速 $3\text{–}5\times$</td>
+                <td>$\mathcal{O}(S^2)$ 注意力矩阵频繁往返 HBM</td>
+              </tr>
+              <tr>
+                <td>PagedAttention</td>
+                <td>连续显存预分配</td>
+                <td>并发吞吐下降 $2\text{–}4\times$</td>
+                <td>预留最大长度造成 $60\%$ 以上显存碎片浪费</td>
+              </tr>
+              <tr>
+                <td>AWQ 通道缩放 $\mathbf{s}$</td>
+                <td>朴素 RTN W4 量化</td>
+                <td>WikiText-2 困惑度恶化 $+0.5\text{–}2.0$</td>
+                <td>离群激活放大 $1\%$ 显著通道的量化截断误差</td>
+              </tr>
+              <tr>
+                <td>GRPO 在线采样</td>
+                <td>纯离线 SFT / DPO</td>
+                <td>AIME/MATH 等难题 Pass@1 明显受限</td>
+                <td>缺乏自主探索纠错与可验证奖励反馈闭环</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ch6-3">6.3 工程选型与核心速查决策矩阵</h3>
+        <div class="table-wrapper">
+          <div class="table-caption">表 6-3 不同算力约束下的 LLM 微调与推理部署工程选型决策矩阵</div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>硬件与业务场景</th>
+                <th>推荐模型与精度</th>
+                <th>训练 / 微调配置</th>
+                <th>推理引擎与并行策略</th>
+                <th>核心监控指标</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>单卡消费级 / 边缘<br/>(24GB VRAM)</td>
+                <td>7B–14B 稠密模型<br/>W4A16 (AWQ/GPTQ)</td>
+                <td>QLoRA (NF4 + BF16, $r=16$)<br/>梯度检查点 + 8-bit AdamW</td>
+                <td>vLLM / llama.cpp<br/>Prefix Caching + 投机解码</td>
+                <td>TPOT $&lt; 30\,\text{ms}$<br/>显存水位 $&lt; 90\%$</td>
+              </tr>
+              <tr>
+                <td>单机企业级<br/>(8×H100 80GB NVLink)</td>
+                <td>70B 稠密或 236B MoE<br/>FP8 / BF16</td>
+                <td>FSDP / ZeRO-3 + TP=8<br/>FlashAttn-2 + DPO/GRPO</td>
+                <td>vLLM / SGLang<br/>TP=4 或 TP=8 + Chunked Prefill</td>
+                <td>TTFT, P99 TPOT<br/>KV Cache 命中率</td>
+              </tr>
+              <tr>
+                <td>多机大规模集群<br/>($\ge 64\times$ H100 IB)</td>
+                <td>400B+ 稠密 / 671B MoE<br/>FP8 细粒度量化</td>
+                <td>3D 并行 (TP×PP×DP) + EP<br/>CP (Ring Attn) 长上下文</td>
+                <td>PD 分离集群 (Prefill/Decode)<br/>跨节点 EP + 全局 Radix KV 池</td>
+                <td>集群 MFU ($\ge 45\%$)<br/>Goodput (满足 SLA 吞吐)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="theorem-box">
+          <div class="theorem-title">附录：LLM 系统工程高频估算公式速查卡</div>
+          <ul>
+            <li><strong>模型权重显存（GB）</strong>：$\text{Params (B)} \times \frac{\text{Bits}}{8}$（例：70B BF16 $\approx 140\,\text{GB}$；W4A16 $\approx 38\,\text{GB}$ 含缩放因子）。</li>
+            <li><strong>单层单 Token KV Cache（Bytes, GQA）</strong>：$2 \times b \times n_{kv} \times d_h$（全模型再乘层数 $L$ 与并发总 Token 数 $B \cdot S$）。</li>
+            <li><strong>单步 Decode 理论最低延迟（内存带宽下界）</strong>：$T_{\text{decode}} \ge \frac{M_{\text{weights}} + M_{\text{KV}}}{\beta_{\text{HBM}}}$。</li>
+            <li><strong>预训练总算力与耗时估算</strong>：$C \approx 6 N D$；集群训练天数 $\approx \frac{6 N D}{86400 \times N_{\text{GPU}} \times \Pi_{\text{peak}} \times \text{MFU}}$。</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        <span>大语言模型核心机理与系统架构学术速查手册 · Single-File Academic Reference</span>
+        <span>Rendered with MathJax 3 · Booktabs Typography</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // 移动端目录折叠交互
+      const toggleBtn = document.getElementById('tocToggleBtn');
+      const tocNav = document.getElementById('tocNav');
+      if (toggleBtn && tocNav) {
+        toggleBtn.addEventListener('click', function () {
+          const isOpen = tocNav.classList.toggle('open');
+          toggleBtn.setAttribute('aria-expanded', String(isOpen));
+          toggleBtn.textContent = isOpen ? '收起目录' : '展开目录';
+        });
+        tocNav.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            if (window.innerWidth <= 960) {
+              tocNav.classList.remove('open');
+              toggleBtn.setAttribute('aria-expanded', 'false');
+              toggleBtn.textContent = '展开目录';
+            }
+          });
+        });
+      }
+
+      // 轻量原生 IntersectionObserver 实现目录滚动高亮
+      const tocLinks = Array.from(document.querySelectorAll('.toc-nav a[href^="#"]'));
+      const sectionMap = new Map();
+      tocLinks.forEach(function (link) {
+        const id = link.getAttribute('href').slice(1);
+        const target = document.getElementById(id);
+        if (target) {
+          sectionMap.set(target, link);
+        }
+      });
+
+      function setActiveLink(activeLink) {
+        tocLinks.forEach(function (l) { l.classList.remove('active'); });
+        if (activeLink) {
+          activeLink.classList.add('active');
+        }
+      }
+
+      if ('IntersectionObserver' in window && sectionMap.size > 0) {
+        const observer = new IntersectionObserver(
+          function (entries) {
+            const visible = entries
+              .filter(function (entry) { return entry.isIntersecting; })
+              .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+            if (visible.length > 0) {
+              setActiveLink(sectionMap.get(visible[0].target));
+            }
+          },
+          {
+            rootMargin: '-8% 0px -72% 0px',
+            threshold: 0
+          }
+        );
+
+        sectionMap.forEach(function (_, el) {
+          observer.observe(el);
+        });
+      }
+
+      if (tocLinks.length > 0) {
+        setActiveLink(tocLinks[0]);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《龙王的工作！》全剧情交互式思维导图（第1卷～第21卷大结局）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --shogi-wood: #f3dfb6;
+      --shogi-wood-dark: #d8b87c;
+      --shogi-ink: #1c1917;
+      --ryuo-gold: #d97706;
+      --ginko-snow: #38bdf8;
+      --ai-sakura: #f43f5e;
+      --ten-violet: #8b5cf6;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .serif-title {
+      font-family: 'Noto Serif SC', serif;
+    }
+    /* Shogi board subtle grid background */
+    .shogi-grid-bg {
+      background-color: #0f172a;
+      background-image: 
+        linear-gradient(to right, rgba(217, 119, 6, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(217, 119, 6, 0.07) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    /* Mindmap Node Transitions */
+    .mm-node {
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .mm-node:hover {
+      filter: brightness(1.1);
+    }
+    .mm-link {
+      fill: none;
+      stroke-width: 2.2px;
+      transition: stroke 0.25s ease, opacity 0.25s ease;
+    }
+    /* Shogi Piece Pentagon Shape */
+    .koma-badge {
+      clip-path: polygon(50% 0%, 93% 18%, 100% 100%, 0% 100%, 7% 18%);
+      background: linear-gradient(145deg, #fde68a, #d97706);
+      color: #1c1917;
+      font-family: 'Noto Serif SC', serif;
+      font-weight: 900;
+    }
+    @keyframes pulse-Highlight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    .node-selected {
+      animation: pulse-Highlight 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col shogi-grid-bg text-slate-100">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-amber-500/20 px-4 py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-11 koma-badge flex items-center justify-center text-lg shadow-md shrink-0" title="龙王 (Ryuo)">
+          龍
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold serif-title tracking-wide text-amber-400">
+              《龙王的工作！》全剧情导图
+            </h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
+              第1卷 ～ 第21卷完结终章
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">
+            白鸟士郎 著 / しらび 插画 · 11年连载全故事脉络、全角色归宿、关键对局与幕后秘话
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/70 overflow-x-auto max-w-full">
+        <button id="tab-mindmap" data-view="mindmap" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amber-500 text-slate-950 shadow">
+          🗺️ 交互式导图
+        </button>
+        <button id="tab-timeline" data-view="timeline" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+          📖 分卷全剧情 (1-21卷)
+        </button>
+        <button id="tab-characters" data-view="characters" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+          ♟️ 角色大结局图鉴
+        </button>
+        <button id="tab-matches" data-view="matches" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+          🏆 巅峰对局与幕后
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex flex-col gap-4">
+
+    <!-- Quick Summary Banner -->
+    <section class="bg-gradient-to-r from-slate-900 via-slate-800/90 to-slate-900 border border-slate-700/80 rounded-2xl p-4 shadow-md">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-amber-500/20">
+          <div class="text-xs text-slate-400">连载跨度与卷数</div>
+          <div class="text-sm sm:text-base font-bold text-amber-400 mt-0.5">2015–2026 · 全21卷+盘外编</div>
+          <div class="text-[11px] text-slate-400">20卷本篇完结 / 21卷婚礼终章</div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-sky-500/20">
+          <div class="text-xs text-slate-400">恋爱线最终正宫</div>
+          <div class="text-sm sm:text-base font-bold text-sky-300 mt-0.5">空银子（浪速的白雪姬）</div>
+          <div class="text-[11px] text-slate-400">12卷交往 · 19卷求婚 · 21卷完婚</div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-rose-500/20">
+          <div class="text-xs text-slate-400">将棋线最终决战</div>
+          <div class="text-sm sm:text-base font-bold text-rose-400 mt-0.5">九头龙八一 vs 雏鹤爱</div>
+          <div class="text-[11px] text-slate-400">20卷爱击败银子入段 · 3年后挑战龙王</div>
+        </div>
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-violet-500/20">
+          <div class="text-xs text-slate-400">重要创作秘辛</div>
+          <div class="text-sm sm:text-base font-bold text-violet-300 mt-0.5">推翻第11卷银子病逝原案</div>
+          <div class="text-[11px] text-slate-400">白鸟士郎与しらび携手改写圆满HE</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: INTERACTIVE MIND MAP ==================== -->
+    <section id="view-mindmap" class="flex-1 flex flex-col gap-3">
+      <!-- Toolbar -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input id="mm-search" type="text" placeholder="搜索节点（如：空银子、三段联赛、婚礼）..." 
+              class="bg-slate-800 text-xs sm:text-sm text-slate-100 rounded-lg pl-8 pr-3 py-1.5 border border-slate-600 focus:outline-none focus:border-amber-400 w-52 sm:w-64" />
+            <span class="absolute left-2.5 top-1.5 text-slate-400 text-xs">🔍</span>
+          </div>
+          <select id="mm-branch-filter" class="bg-slate-800 text-xs sm:text-sm text-slate-200 rounded-lg px-2.5 py-1.5 border border-slate-600 focus:outline-none focus:border-amber-400">
+            <option value="all">全部分支（完整导图）</option>
+            <option value="arc1">第一篇：内弟子与龙王防卫战 (1-5卷)</option>
+            <option value="arc2">第二篇：三段联赛与白雪姬觉醒 (6-13卷)</option>
+            <option value="arc3">第三篇：离别、AI狂潮与百年将棋 (14-19卷)</option>
+            <option value="arc4">终局篇：编入试验与龙王婚礼 (20-21卷)</option>
+            <option value="relations">核心人物结局与CP归宿</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btn-expand-all" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600 transition">
+            ➕ 全部展开
+          </button>
+          <button id="btn-collapse-level" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600 transition">
+            ➖ 仅看主干
+          </button>
+          <button id="btn-zoom-in" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600 transition" title="放大">
+            🔍+
+          </button>
+          <button id="btn-zoom-out" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-600 transition" title="缩小">
+            🔍-
+          </button>
+          <button id="btn-reset-view" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-xs text-amber-300 border border-amber-500/40 transition">
+            🎯 居中重置
+          </button>
+        </div>
+      </div>
+
+      <!-- Mindmap Canvas + Detail Panel Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-[560px]">
+        <!-- Interactive SVG Mindmap Container -->
+        <div id="mm-viewport" class="lg:col-span-8 bg-slate-950/90 border border-slate-700/80 rounded-2xl relative overflow-hidden cursor-grab active:cursor-grabbing min-h-[460px] sm:min-h-[560px] flex flex-col">
+          <!-- Legend overlay -->
+          <div class="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5 pointer-events-none">
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-[11px] text-amber-300">🟡 龙王防卫篇(1-5)</span>
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-500/40 text-[11px] text-sky-300">🔵 三段联赛篇(6-13)</span>
+            <span class="px-2 py-0.5 rounded bg-violet-500/20 border border-violet-500/40 text-[11px] text-violet-300">🟣 AI与离别篇(14-19)</span>
+            <span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-[11px] text-rose-300">🔴 终局与婚礼篇(20-21)</span>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-[11px] text-emerald-300">🟢 人物归宿与秘辛</span>
+          </div>
+          <div class="absolute bottom-3 left-3 z-10 text-[11px] text-slate-400 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-700/60 pointer-events-none">
+            💡 提示：拖拽画布平移 · 滚轮缩放 · 点击节点查看右侧详尽剧透 · 点击节点右侧 <span class="text-amber-300 font-bold">▾/▸</span> 折叠/展开子分支
+          </div>
+
+          <svg id="mm-svg" class="w-full h-full flex-1 select-none" xmlns="http://www.w3.org/2000/svg">
+            <g id="mm-stage">
+              <g id="mm-links"></g>
+              <g id="mm-nodes"></g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Right Side Detail Inspector -->
+        <div class="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 flex flex-col justify-between shadow-xl">
+          <div id="node-detail-content" class="space-y-3 overflow-y-auto max-h-[520px] pr-1">
+            <!-- Populated dynamically via JS -->
+          </div>
+          <div class="pt-3 mt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+            <span id="detail-breadcrumb">当前节点：全剧总览</span>
+            <button id="btn-toggle-children" class="text-amber-400 hover:underline font-medium">
+              展开/收起下级
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: VOLUME 1-21 TIMELINE ==================== -->
+    <section id="view-timeline" class="hidden flex-col gap-4">
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-semibold text-slate-400">篇章筛选：</span>
+          <button data-arc="all" class="vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-amber-500 text-slate-950">全部 (1-21卷)</button>
+          <button data-arc="arc1" class="vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">第一篇：动画篇 (1-5卷)</button>
+          <button data-arc="arc2" class="vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">第二篇：三段联赛 (6-13卷)</button>
+          <button data-arc="arc3" class="vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">第三篇：AI与独立 (14-19卷)</button>
+          <button data-arc="arc4" class="vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">终局篇：完结与婚礼 (20-21卷)</button>
+        </div>
+        <div class="relative">
+          <input id="vol-search" type="text" placeholder="搜索卷数、角色或关键战役..." 
+            class="bg-slate-800 text-xs sm:text-sm text-slate-100 rounded-lg pl-8 pr-3 py-1.5 border border-slate-600 focus:outline-none focus:border-amber-400 w-56" />
+          <span class="absolute left-2.5 top-1.5 text-slate-400 text-xs">🔍</span>
+        </div>
+      </div>
+
+      <div id="volumes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CHARACTER ENDINGS ==================== -->
+    <section id="view-characters" class="hidden flex-col gap-4">
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-semibold text-slate-400">阵营筛选：</span>
+          <button data-group="all" class="char-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-amber-500 text-slate-950">全部角色</button>
+          <button data-group="kiyotaki" class="char-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">清泷一门</button>
+          <button data-group="joryu" class="char-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">女流棋士 & JS研</button>
+          <button data-group="pro" class="char-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">职业棋士 & 奖励会</button>
+        </div>
+        <p class="text-xs text-slate-400">包含全员截至第20卷（三年后）与第21卷（婚礼终章）的最终段位、头衔与感情结局</p>
+      </div>
+
+      <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: KEY MATCHES & BEHIND THE SCENES ==================== -->
+    <section id="view-matches" class="hidden flex-col gap-6">
+      <!-- Behind the Scenes Box -->
+      <div class="bg-gradient-to-br from-slate-900 via-sky-950/30 to-slate-900 border border-sky-500/30 rounded-2xl p-5 shadow-lg">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-xl">❄️</span>
+          <h2 class="text-lg font-bold serif-title text-sky-300">完结纪念访谈秘辛：为什么空银子逃过了“第11卷病逝”的原定悲剧？</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-700/70">
+            <h3 class="font-bold text-rose-400 mb-1.5">1. 最初的残酷大纲（15卷完结案）</h3>
+            <p>白鸟士郎在完结后公开透露，早期大纲中空银子患有特发性血小板减少性紫癜与先天心脏病，原计划在成为职业棋士后于第11卷左右离世（第9卷封面背对读者即死亡伏笔）。按原案，雏鹤爱不愿趁虚而入，会等到自己也成为职业棋士后才回到八一身边，全书预计15卷完结。</p>
+          </div>
+          <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-700/70">
+            <h3 class="font-bold text-amber-300 mb-1.5">2. 插画师しらび的强烈反对与作者心境巨变</h3>
+            <p>负责插画的しらび老师对银子倾注了极大的心血，得知银子将被写死后提出强烈反对；同时白鸟士郎在连载期间经历了现实中亲人离世的悲痛，开始反思“用角色死亡换取催泪是否太廉价”，最终决定推翻悲剧，哪怕多写6卷也要让银子合理地活下去。</p>
+          </div>
+          <div class="bg-slate-900/80 p-3.5 rounded-xl border border-slate-700/70">
+            <h3 class="font-bold text-emerald-400 mb-1.5">3. 现实棋士藤井聪太带来的“次元冲击”</h3>
+            <p>2015年开篇时“16岁龙王”被读者吐槽过于夸张，没想到现实中藤井聪太以14岁2个月成为职业棋士、29连胜、19岁夺龙王并达成八冠独占。白鸟士郎参考棋士佐佐木大地的休养复出实例圆回了银子的病情，并在后期引入超算AI与职业编入考试，走出了独属于小说的热血终局。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Matches Table -->
+      <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <h2 class="text-base sm:text-lg font-bold serif-title text-amber-400 mb-3">♟️ 贯穿全书的十场史诗级将棋对局</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400 bg-slate-800/60">
+                <th class="py-2.5 px-3 font-semibold">卷数 / 赛事</th>
+                <th class="py-2.5 px-3 font-semibold">对局双方</th>
+                <th class="py-2.5 px-3 font-semibold">战型与核心看点</th>
+                <th class="py-2.5 px-3 font-semibold">胜负结果与剧情影响</th>
+              </tr>
+            </thead>
+            <tbody id="matches-tbody" class="divide-y divide-slate-800">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-950 border-t border-slate-800/80 py-3 px-4 text-center text-xs text-slate-500 mt-auto">
+    《龙王的工作！》(りゅうおうのおしごと！) 全21卷剧情交互式导图 · 支持思维导图缩放拖拽、分卷检索与全角色结局查阅
+  </footer>
+
+  <script>
+    // ==================== 1. MIND MAP TREE DATA ====================
+    const mindMapData = {
+      id: "root",
+      title: "《龙王的工作！》全21卷总览",
+      subtitle: "2015–2026 · 11年大河将棋轻小说",
+      branch: "root",
+      badge: "核心总览",
+      summary: "16岁成为将棋界最年轻“龙王”的九头龙八一，在陷入11连败低谷时迎来了9岁的小学三年级内弟子雏鹤爱。故事横跨21卷，交织了“人类棋士如何面对才能极限、年龄铁律与AI超算冲击”的硬核将棋主线，以及“八一与师姐空银子、大弟子雏鹤爱、二弟子夜叉神天衣”的情感羁绊，最终在第20卷迎来师徒龙王战巅峰对决，并于第21卷完成八一与空银子的盛大婚礼。",
+      bullets: [
+        "【双线叙事】将棋竞技线（龙王防卫→三段联赛→AI百年将棋→职业编入考试）+ 情感羁绊线（清泷一门师徒传承与恋爱修罗场）",
+        "【本篇结局（第20卷）】雏鹤爱在“一局胜负”的职业编入考试中击败复出的空银子四段，成为史上第2位女性职业棋士；3年后（初二・七段）成为龙王挑战者，与师父八一会师龙王战七番胜负",
+        "【终章结局（第21卷）】《白雪姬与龙王的婚礼》：八一与银子迎来首次职业公式战对决（八一获胜），克服会场倒闭危机，在全新关西将棋会馆举行婚礼"
+      ],
+      children: [
+        {
+          id: "arc1",
+          title: "第一篇：内弟子与龙王防卫战",
+          subtitle: "第1卷 ～ 第5卷（TV动画改编范围）",
+          branch: "arc1",
+          badge: "第1-5卷",
+          summary: "讲述雏鹤爱上门拜师、夜叉神天衣入门、清泷桂香冲刺女流棋士资格，以及九头龙八一在夏威夷至和仓温泉的龙王防卫战中，于0胜3败绝境下4连胜逆转“史上最强”永世六冠名人的热血开篇。",
+          bullets: [
+            "第1卷：9岁雏鹤爱上门拜师，凭惊人终盘算力通过母亲“研修会3连胜”苛刻条件，正式成为八一的内弟子",
+            "第2卷：“神户的灰姑娘”夜叉神天衣拜入八一门下；八一寻回天衣亡父手写棋谱制成的棋驹，融化天衣傲娇外壳",
+            "第3卷：八一为击败苦主山刀伐尽八段，向“振飞车党总裁”生石充玉将拜师学习振飞车，蜕变为全能型棋士",
+            "第4卷：迈那比女子公开赛打响，爱与天衣双双突破预选；神锅步梦在龙王挑战者决定战惜败于名人",
+            "第5卷：龙王战七番胜负对决名人！八一3连败后在“雏鹤”旅馆第4局经历299手泥沼死斗逆转，最终4连胜卫冕龙王、升九段；桂香、爱、天衣同日成为女流棋士"
+          ],
+          children: [
+            {
+              id: "v1_2",
+              title: "双“爱”入门：雏鹤爱 & 夜叉神天衣",
+              subtitle: "第1～2卷 · 相挂攻杀 vs 一手损换角",
+              branch: "arc1",
+              badge: "第1-2卷",
+              summary: "雏鹤爱（擅长相挂、极致终盘进攻）与夜叉神天衣（擅长后手一手损角换、精密序盘防守）构成镜像般的双子宿敌。两人的日语读音同为“Ai”，也呼应了作者最初被否决的书名《相挂（Aigakari）》。",
+              bullets: [
+                "雏鹤爱：和仓温泉旅馆巨女，因八一在龙王战给她的憧憬而自学詰将棋，包办八一饮食起居但自带重度吃醋病娇属性",
+                "夜叉神天衣：父母车祸双亡、由黑道洗白的企业家祖父弘天抚养，表面高傲毒舌，实则极度重视清泷一门家人",
+                "JS研成立：水越澪、贞任绫乃、6岁法国萝莉夏洛特每月聚集八一公寓研究将棋"
+              ]
+            },
+            {
+              id: "v3_4",
+              title: "全方位棋士蜕变与女子公开赛",
+              subtitle: "第3～4卷 · 振飞车修行与东京远征",
+              branch: "arc1",
+              badge: "第3-4卷",
+              summary: "八一放下一居飞车党的骄傲，带爱到生石充九段经营的钱汤道场学习振飞车，仅两周便在与山刀伐八段的对局中逆转获胜。夏季全员远征东京参加最大女流棋战“迈那比女子公开赛”。",
+              bullets: [
+                "生石飞鸟与雏鹤爱的对局让爱理解了对手败北的痛楚，跨越“才能带来的罪恶感”",
+                "空银子展现对女流棋士公式战不败的统治力（“浪速的白雪姬”），桂香在25岁年龄限制前陷入苦战",
+                "神锅步梦对阵永世六冠名人，虽败犹荣，为八一探明了名人的恐怖深渊"
+              ]
+            },
+            {
+              id: "v5",
+              title: "第30期龙王防卫战：弑“神”之战",
+              subtitle: "第5卷 · 八一 vs 名人 & 桂香破茧",
+              branch: "arc1",
+              badge: "第5卷高潮",
+              summary: "八一在夏威夷揭幕局被名人彻底粉碎将棋观，陷入0胜3败绝境。第4局回到爱老家“雏鹤”旅馆，同时桂香在迈那比败者复活战逆转年少的天衣与粥新田丽，成功晋升女流3级，激励八一绝地反击。",
+              bullets: [
+                "清泷桂香跨越年龄大限成为女流棋士，证明“凡人（地球人）”的努力同样能绽放光芒",
+                "八一在第4局与名人弈出持将棋（和棋）后指直局299手险胜，随后势如破竹连扳四局（4胜3败）卫冕龙王",
+                "八一以17岁之龄创下史上最年少九段纪录；雏鹤爱、夜叉神天衣双双晋升女流2级正式出道"
+              ]
+            }
+          ]
+        },
+        {
+          id: "arc2",
+          title: "第二篇：三段联赛炼狱与白雪姬觉醒",
+          subtitle: "第6卷 ～ 第13卷（银子冲段与东寻坊封手）",
+          branch: "arc2",
+          badge: "第6-13卷",
+          summary: "核心转向“浪速的白雪姬”空银子冲击前无古人的“女性首位职业棋士（四段）”。在被称为“地狱”的奖励会三段联赛中，银子与天才小学生椚创多、大龄老将镜洲飞马、盘外战术家辛香将司展开殊死搏杀，并与八一确立恋人关系。",
+          bullets: [
+            "第6-7卷：银子击败天才小学生椚创多升入三段；顺位战八一升入C级1组，师父清泷钢介降级，展现职业棋界新老交替的残酷",
+            "第8-9卷：山城樱花战（万智防卫）与女王战（银子击败天衣防卫，但被天衣逼出一局持将棋打破全胜金身）",
+            "第10卷：第63期三段联赛开幕；JS研征战浪速王将战；爱击败岳灭鬼翼夺得女流名迹预选冠军",
+            "第11卷：银子连败崩溃求死，八一带她私奔至东寻坊与福井老家；揭晓银子幼年心脏病史，两人以吻定下“封手”婚约，银子觉醒踏入“将棋星人”境界",
+            "第12-13卷：银子带伤击败镜洲飞马，与椚创多双双升入四段成为职业棋士！银子与八一正式交往，天衣强吻八一宣战；水越澪移居欧洲告别"
+          ],
+          children: [
+            {
+              id: "v6_9",
+              title: "世代交替与女王防卫战",
+              subtitle: "第6～9卷 · 师徒顺位战与天衣挑战女王",
+              branch: "arc2",
+              badge: "第6-9卷",
+              summary: "引入天才小学生椚创多（因网棋太强被误认AI封号）与80岁“浪速帝王”藏王达雄九段。清泷师父在顺位战降级的苦涩与天衣为留住亡父记忆挑战银子“女王”头衔的悲壮交相辉映。",
+              bullets: [
+                "第6卷：藏王达雄九段引退战击败八一；银子在二段关键战力克椚创多，成为史上首位女性三段",
+                "第7卷：清泷钢介九段在顺位战B级2组降级，重拾“我的全盛期在明天”的斗志；八一升入C级1组",
+                "第8-9卷：供御饭万智在京都山城樱花战击败挚友月夜见坂燎；夜叉神天衣挑战空银子女王头衔，虽0胜3败1持将棋落败，但首次真正融入清泷一门"
+              ]
+            },
+            {
+              id: "v10_11",
+              title: "东寻坊逃避行与“封手”之吻",
+              subtitle: "第10～11卷 · 银子的心脏病真相与觉醒",
+              branch: "arc2",
+              badge: "第11卷神回",
+              summary: "第63期三段联赛中，银子遭遇3败濒临出局，绝望中握住菜刀请求八一砍下自己的右手或杀了自己。八一在月光会长暗中安排下带银子前往福井县东寻坊与大野市老家旅行。",
+              bullets: [
+                "过去篇揭秘：银子幼年患严重先天性心脏病（5年生存率仅50%），主治医明石圭（前奖励会三段）教她将棋并托付给清泷师父，4岁银子与6岁八一由此相伴成长",
+                "东寻坊告白：八一在悬崖边向银子告白，银子以亲吻将答复作为“封手”，约定成为四段职业棋士之日再揭晓",
+                "白雪姬觉醒：重返三段联赛的第11轮，银子迎战全胜领跑的椚创多，首次踏入“将棋星人”视界，逆转击败创多保留升段希望"
+              ]
+            },
+            {
+              id: "v12_13",
+              title: "史上首位女性职业棋士诞生",
+              subtitle: "第12～13卷 · 三段联赛终局与水越澪远行",
+              branch: "arc2",
+              badge: "第12-13卷",
+              summary: "三段联赛最终日，银子接连面对辛香将司的盘外诛心战术与老大哥镜洲飞马的生死战。心脏濒临停跳的银子用拳头猛击自己胸口、敲断肋骨咯血不止，依然在棋盘前击败镜洲，与椚创多一同晋升四段！",
+              bullets: [
+                "银子揭开“封手”，正式成为八一的女友；同时八一在帝位挑战者决定战击败名人，并在帝位战首局战胜AI先驱于鬼头曜",
+                "夜叉神天衣得知八一与银子交往后，召集爱与夏洛特开会，借整理领带之机亲吻八一并直球告白：“我喜欢你，八一”",
+                "第13卷：JS研队长水越澪因父工作调动移居欧洲，爱与伙伴们突破台风交通停摆赶往关西机场含泪送别"
+              ]
+            }
+          ]
+        },
+        {
+          id: "arc3",
+          title: "第三篇：离别、AI狂潮与百年将棋",
+          subtitle: "第14卷 ～ 第19卷（双双离去与超算冲击）",
+          branch: "arc3",
+          badge: "第14-19卷",
+          summary: "全书最跌宕虐心的转折期：八一虽夺取“帝位”成为最年轻二冠王，但银子在出道战击败祭神雷后因身心透支突然休场隐退，雏鹤爱也主动与八一对局解除内弟子关系、剪发远走东京。随后夜叉神天衣携超级计算机“淡路”掀翻将棋界常识，八一与爱各自在低谷中摸索人类将棋的意义。",
+          bullets: [
+            "第14卷：八一夺取帝位达成二冠；银子出道战击败祭神雷后宣布休场；爱与八一弈出诀别之局，解除内弟子移籍关东",
+            "第15卷：万智与八一合著《九头龙笔记》并全裸告白被拒；天衣与八一同居；爱寄宿山刀伐尽处，剪成短发夺取女流名迹挑战权",
+            "第16卷：爱3胜2败击败释迦堂里奈夺得“女流名迹”，宣言冲击职业编入考试；天衣用超算“淡路”展现“百年后的将棋”连夺女王・女流玉座",
+            "第17-18卷：八一闭关研究超算陷入绝望；银子母亲告知心脏病遗传风险；天衣夺女流帝位并击败爱；八一在帝位战负于神锅步梦失冠",
+            "第19卷：八一败给银子后仍献上婚戒求婚成功；爱克服脑算力变化焦虑获全国声援；银子受爱激励提交复出申请；桂香作为轻小说作家出道"
+          ],
+          children: [
+            {
+              id: "v14_15",
+              title: "双翼折断：银子休场与雏鹤爱独立",
+              subtitle: "第14～15卷 · 诀别对局与《九头龙笔记》",
+              branch: "arc3",
+              badge: "第14-15卷",
+              summary: "银子在龙王战6组出道战燃尽心力击败女流帝位祭神雷，随后不告而别提交休场届。同一天，深知自己再留在师父身边只会依赖他的雏鹤爱，在金泽旅行后向八一提出解除内弟子关系、移籍东京。",
+              bullets: [
+                "入门与出师的镜像对比：爱与八一在最初相遇的房间、用相同的“相挂”战型指完内弟子解除局，八一独自留在空荡房间痛哭，幸得桂香安慰振作",
+                "供御饭万智的回合：万智借协助八一撰写战术名著《九头龙笔记》与八一独处数日并倾诉多年暗恋，但八一坚守对银子的心意",
+                "爱剪去长发寄宿山刀伐尽与鹿路庭珠代公寓旁，在女流名迹联赛最后一轮击败万智，首获头衔挑战权；天衣买下高级公寓与八一、池田晶开启同居生活"
+              ]
+            },
+            {
+              id: "v16_18",
+              title: "女流名迹加冕与超算“淡路”危机",
+              subtitle: "第16～18卷 · 爱的编入宣言 vs 天衣百年将棋",
+              branch: "arc3",
+              badge: "第16-18卷",
+              summary: "爱在女流名迹五番胜负3-2力克“永恒女王”释迦堂里奈，在3000人就位式上宣布“不走奖励会，以最快速度通过职业编入考试成为职业棋士”，引发棋界轩然大波。同时天衣动用每小时耗资堪比龙王年薪的超算“淡路”，横扫女流棋界。",
+              bullets: [
+                "天衣统合女流三冠（女王、女流玉座、女流帝位），甚至在与爱的公式战中立下“败者放弃将棋”赌约并击败爱，令爱陷入“大脑算力衰退”的恐慌",
+                "八一被超算“淡路”展示的“将棋终极结论”击溃道心，在帝位防卫战不敌为求婚释迦堂而拼命的神锅步梦，跌回一冠",
+                "银子母亲空笙子向八一坦白：银子父亲死于同款遗传性心脏病，银子虽手术痊愈但未来孩子有遗传风险，八一依然坚定选择银子"
+              ]
+            },
+            {
+              id: "v19",
+              title: "求婚戒指、全国声援与白雪姬复归",
+              subtitle: "第19卷 · 绝境中的全面反击",
+              branch: "arc3",
+              badge: "第19卷转折",
+              summary: "丢掉帝位的八一回到银子身边，提出“如果我赢了就请嫁给我”的对局，结果惨败给实力未减的银子，但八一依然掏出订婚戒指求婚成功！另一边，前三段医生明石圭查明爱大脑并无病变，只是从神童期向成人大局观过渡。",
+              bullets: [
+                "八一在迎战天才椚创多的电视直播对局中漂亮获胜，并特意指名清泷师父与雏鹤爱担任解说，助爱在全国观众面前发出要求设立“职业编入考试”的呼声",
+                "原本见到将棋会馆就会发作创伤恐慌症的空银子，听到爱在电视上点名“想和空银子四段对局”的宣言后燃起斗志，当即向将棋会馆提交复归申请",
+                "29岁的清泷桂香将自身经历写成轻小说《虽是最底层女流棋士(29岁)但捡到美少年培育成天才职业棋士》，以笔名“桂香织”成功出版"
+              ]
+            }
+          ]
+        },
+        {
+          id: "arc4",
+          title: "终局篇：职业编入战与龙王婚礼",
+          subtitle: "第20卷（本篇完结） & 第21卷（完结终章）",
+          branch: "arc4",
+          badge: "第20-21卷大结局",
+          summary: "第20卷完成所有将棋线的终极收束：临时棋士总会通过编入考试制度，八一在海外龙王战击败生石充卫冕，雏鹤爱在一局定胜负的职业编入考试中击败空银子成为职业棋士，并在3年后以七段身份挑战八一的龙王头衔！第21卷则以450余页篇幅描绘八一与银子的首场公式战与笑泪交织的盛大婚礼。",
+          bullets: [
+            "【第20卷·棋士总会】清泷钢介担任议长，“留给后人财产而非负债”的演说打动众棋士，投票通过将职业编入考试制度化",
+            "【第20卷·龙王防卫战】八一 vs 生石充九段，居飞车与振飞车的终极战争，八一顶住压力成功卫冕龙王",
+            "【第20卷·编入决战】雏鹤爱女流名迹 vs 空银子四段（一局胜负）！爱击败银子正式成为“雏鹤爱四段”（史上第2位女性&小学生职业棋士）",
+            "【第20卷·三年后尾声】初二（14岁）的雏鹤爱七段夺得龙王挑战权，在龙王战向师父九头龙八一发起挑战，向八一说出：“九头龙八一老师，您愿意再次教我将棋吗？”",
+            "【第21卷·公式战与婚礼】八一用“初手3六步”在首次职业公式战击败银子；突破会场倒闭危机，在新关西将棋会馆完婚；藏王达雄九段在喜宴尾声安详离世，婚礼秒变浪速风情葬礼"
+          ],
+          children: [
+            {
+              id: "v20_main",
+              title: "第20卷本篇完结：爱 vs 银子 & 师徒龙王战",
+              subtitle: "第20卷 · 跨越十年的书名回收",
+              branch: "arc4",
+              badge: "第20卷本篇终局",
+              summary: "临时棋士总会通过编入考试后，复出的空银子四段主动请缨担任雏鹤爱的唯一考试官——一场赌上双方全部人生的一番胜负！赛前爱向转型居飞车的祭神雷请教，银子向坂梨澄人请教，但最终两人都用最纯粹的自我将棋正面对决。",
+              bullets: [
+                "雏鹤爱击败空银子，跨越“浪速的白雪姬”这座大山，从“雏鹤爱女流名迹”晋升为“雏鹤爱四段”",
+                "桂香的轻小说经历首印低迷后口碑逆袭火速重版，稿费一举拯救了父亲濒临倒闭的将棋道场",
+                "3年后（第20卷尾声）：八一始终守住龙王宝座，迎来的新任挑战者正是已升至七段的中学二年级弟子雏鹤爱——师徒在最高殿堂龙王战重逢！"
+              ]
+            },
+            {
+              id: "v21_wedding",
+              title: "第21卷终章：白雪姬与龙王的婚礼",
+              subtitle: "第21卷 · 夫妻公式战与波澜万丈的婚礼",
+              branch: "arc4",
+              badge: "第21卷大团圆",
+              summary: "八一与银子同住在清泷师父家筹备婚礼，银子因婚前焦虑及觉得八一不重视两人的首次职业公式战而一度退还婚戒。直到公式战当天，八一弈出脱离AI题库的“初手3六步”，用只属于两人的将棋击败银子，令银子感受到八一的深情与清泷师父的影子，两人甜蜜复合并步入礼堂。",
+              bullets: [
+                "南国孤岛单身派对：供御饭万智与月夜见坂燎给八一下药绑架到南国岛屿拍摄婚礼余兴视频，月夜见坂燎完成最后的赤诚告白",
+                "新关西将棋会馆婚礼：原定婚礼场地突然倒闭，拥有1级婚庆师资格的新任将棋联盟会长释迦堂里奈力挽狂澜，改在新落成的关西将棋会馆举行婚礼",
+                "笑泪交织的终幕：神锅步梦与马莉爱兄妹负责接待，夏洛特当花童，水越澪从欧洲赶回；银子在婚礼上动情称呼清泷钢介为“爸爸”；最后高龄的藏王达雄九段在宴席上喝醉安详仙逝，婚礼无缝切换成热闹葬礼，在最地道的浪速人情喜剧中圆满落幕"
+              ]
+            }
+          ]
+        },
+        {
+          id: "relations",
+          title: "核心人物最终归宿与CP结局",
+          subtitle: "全角色第20～21卷最终状态一览",
+          branch: "relations",
+          badge: "人物大结局",
+          summary: "连载11年间，清泷一门、JS研、女流棋界与职业棋士们各自找到了属于自己的棋道与人生归宿。",
+          bullets: [
+            "【官配完婚】九头龙八一（龙王・九段）❤️ 空银子（四段・前女流二冠）：第21卷正式举办婚礼，既是夫妻也是职业赛场的对手",
+            "【宿命师徒】雏鹤爱（七段・前女流名迹）：成为史上第2位女性职业棋士，因对师父余情未了未出席婚礼，在3年后的龙王战作为挑战者与八一巅峰对决",
+            "【意外成婚】镜洲飞马（前奖励会三段・指导棋士）❤️ 池田晶（夜叉神天衣的贴身保镖兼女仆）：第21卷惊喜结婚，令暗恋镜洲的桂香大受打击",
+            "【其他角色】夜叉神天衣看开恋情准备留学深造；清泷桂香成为畅销轻小说作家；神锅步梦继续向名人与迎娶释迦堂里奈迈进；山刀伐尽与鹿路庭珠代维持欢喜冤家同居邻居关系"
+          ],
+          children: [
+            {
+              id: "end_main3",
+              title: "八一・银子・爱：三角关系的最终答案",
+              subtitle: "爱情归于白雪姬，将棋归于大弟子",
+              branch: "relations",
+              badge: "核心三人组",
+              summary: "作品用极具宿命感的方式回应了党争：陪伴八一走过幼年孤独与绝望的师姐空银子赢得了婚姻与日常家庭；而因将棋与八一结缘的大弟子雏鹤爱，则在棋盘上成为与龙王并肩的挑战者。",
+              bullets: [
+                "空银子：克服先天心脏病与创伤综合症重返职业四段，虽然家务零分、傲娇依旧，但与八一过上了吵吵闹闹的新婚生活",
+                "雏鹤爱：在第21卷观看八一与银子的公式战棋谱后彻底明白自己无法介入两人的感情，因此缺席婚礼，将全部心意化作3年后龙王战挑战师父的棋步"
+              ]
+            },
+            {
+              id: "end_others",
+              title: "天衣・桂香・万智・燎与群像结局",
+              subtitle: "败犬女主们的洒脱退场与新人生",
+              branch: "relations",
+              badge: "群像归宿",
+              summary: "每位配角都在第20～21卷迎来了鲜活的收尾，没有任何工具人化。",
+              bullets: [
+                "夜叉神天衣：中学后把双马尾换成单马尾，放下对八一的执念，与强化后的鹿路庭珠代进行头衔战并计划出国留学",
+                "清泷桂香：29岁转型轻小说作家“桂香织”大获成功拯救道场，虽错失心仪的镜洲飞马，但作为婚礼顾问协助八一与银子完婚",
+                "供御饭万智 & 月夜见坂燎：在南国孤岛完成荒唐又深情的单身派对告别后，在婚礼现场分别担任调酒师与啤酒招待，潇洒祝福八一",
+                "释迦堂里奈 & 藏王达雄：释迦堂升任女流八段并接任日本将棋联盟会长；80余岁的藏王达雄九段在见证八一与银子婚礼后含笑离世"
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    // ==================== 2. VOLUME 1-21 DATA ====================
+    const volumesData = [
+      {
+        vol: "第1卷",
+        date: "2015年9月",
+        arc: "arc1",
+        arcName: "第一篇：内弟子与龙王防卫战",
+        title: "押しかけ弟子（硬送上门的徒弟）",
+        coverChar: "雏鹤爱 & 九头龙八一",
+        summary: "16岁夺得“龙王”头衔却陷入公式战11连败的九头龙八一，开门发现9岁的小学三年级少女雏鹤爱上门要求兑现收徒承诺。八一被爱惊人的终盘詰将棋才能震撼，助她在关西研修会测试中连战连捷（包括面对七段职业棋士久留野义经），说服反对将棋的母亲雏鹤亚希奈，正式收爱为内弟子。",
+        highlights: ["雏鹤爱正式入住八一公寓成为内弟子", "JS研（小学女生将棋研究会）成立", "亚希奈定下“初中毕业前拿不到女流头衔八一就要入赘旅馆”的婚约条件"]
+      },
+      {
+        vol: "第2卷",
+        date: "2016年1月",
+        arc: "arc1",
+        arcName: "第一篇：内弟子与龙王防卫战",
+        title: "もう一人のあい（另一个“爱”）",
+        coverChar: "夜叉神天衣",
+        summary: "将棋联盟会长月光圣市委托八一指导住在神户豪宅的9岁孤女夜叉神天衣。天衣与爱同龄且读音相同，擅长精密的“后手一手损角换”防守将棋。八一发现天衣背负着对车祸早逝父母的思念，托镜洲飞马找回天衣亡父生前手写棋谱并制成将棋驹赠予天衣，令天衣号泣拜师。",
+        highlights: ["二弟子“神户的灰姑娘”夜叉神天衣正式入门", "八一理解了师父清泷钢介当年培养自己时的良苦用心", "双“爱”宿敌格局正式确立"]
+      },
+      {
+        vol: "第3卷",
+        date: "2016年5月",
+        arc: "arc1",
+        arcName: "第一篇：内弟子与龙王防卫战",
+        title: "オールラウンダー（全方位棋士）",
+        coverChar: "空银子 & 清泷桂香",
+        summary: "八一为战胜出道以来两连败的苦主山刀伐尽八段，带着雏鹤爱前往“振飞车党总裁”生石充玉将经营的钱汤道场修行振飞车，仅两周便融会贯通并逆转击败山刀伐。同时，即将满26岁面临研修会退会大限的清泷桂香向师姐空银子请求指导，而爱也在与生石飞鸟的对局中初次体会到“赢棋会击碎他人人生”的沉重。",
+        highlights: ["八一习得振飞车，进化为全方位棋士", "生石充、生石飞鸟父女与山刀伐尽八段登场", "刻画25岁清泷桂香在年龄铁律前的焦灼"]
+      },
+      {
+        vol: "第4卷",
+        date: "2016年9月",
+        arc: "arc1",
+        arcName: "第一篇：内弟子与龙王防卫战",
+        title: "八月一日（迈那比女子公开赛预选）",
+        coverChar: "雏鹤爱 & 月夜见坂燎",
+        summary: "暑假期间，爱、天衣与桂香远征东京参加最大规模女流棋战“迈那比女子公开赛”一齐预选。爱与天衣展现压倒性天赋双双杀入本战，桂香则落入败者复活战。同时，第30期龙王挑战者决定战在八一的挚友神锅步梦与“永世六冠”名人之间展开，名人击败步梦成为八一的防卫战挑战者。",
+        highlights: ["女流棋界群像（释迦堂里奈、祭神雷、鹿路庭珠代）全面登场", "爱与天衣突破一齐预选晋级本战", "史上最强“名人”击败神锅步梦，正式向八一发起龙王挑战"]
+      },
+      {
+        vol: "第5卷",
+        date: "2017年2月",
+        arc: "arc1",
+        arcName: "第一篇：内弟子与龙王防卫战",
+        title: "最後の審判（龙王初防卫战）",
+        coverChar: "九头龙八一 & 雏鹤爱",
+        summary: "八一在夏威夷龙王战揭幕局被名人的深邃棋力击溃，陷入0胜3败绝境。第4局回到爱老家和仓温泉“雏鹤”旅馆，恰逢桂香在迈那比败者复活战先后逆转天衣与粥新田丽三段，成功在年龄限制前晋升女流3级！受桂香激励的八一在第4局经历持将棋指直局、鏖战299手击败名人，随后势如破竹达成4连胜大逆转卫冕龙王！",
+        highlights: ["八一让三追四（4胜3败）逆转名人卫冕龙王，17岁成为史上最年少九段", "清泷桂香跨越年龄限制成为女流棋士", "雏鹤爱、夜叉神天衣双双晋升女流2级成为职业女流棋士"]
+      },
+      {
+        vol: "第6卷",
+        date: "2017年7月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "浪速の白雪姫（冲击女性首位三段）",
+        coverChar: "空银子",
+        summary: "新的一年，11岁的天才小学生椚创多登场并在奖励会一路狂飙。15岁的空银子迎来晋升奖励会三段的生死战，对手正是被寄予打破最年少职业棋士纪录厚望的椚创多。银子在重压下爆发击败创多，成为将棋史上第一位女性奖励会三段；同时80岁的“浪速帝王”藏王达雄九段在顺位战引退局中用古谱定迹击败八一。",
+        highlights: ["天才小学生椚创多、三段老将镜洲飞马登场", "空银子击败椚创多，成为史上首位女性奖励会三段", "藏王达雄九段80岁光荣引退"]
+      },
+      {
+        vol: "第7卷",
+        date: "2018年1月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "俺の全盛期は明日（师徒顺位战）",
+        coverChar: "清泷钢介 & 清泷桂香",
+        summary: "聚焦职业棋士最重要的阶级阶梯“名人战顺位战”。八一在C级2组凭借新研究高歌猛进成功升入C级1组；而50岁的师父清泷钢介九段却在B级2组陷入降级危机。面对徒弟超越自己、体力与棋力衰退的残酷现实，清泷九段在最后关头虽败犹荣降入C级1组，在扇面上写下“我的全盛期在明天”。",
+        highlights: ["深入刻画师父清泷钢介九段的骄傲与不屈", "八一升入顺位战C级1组，与降级的师父同处一个级别", "释迦堂里奈与清泷钢介昔日险些联姻的往事初露端倪"]
+      },
+      {
+        vol: "第8卷",
+        date: "2018年3月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "山城桜花戦（京都女流头衔战）",
+        coverChar: "供御饭万智 & 月夜见坂燎",
+        summary: "春假期间，八一与爱造访京都，见证女流六大头衔战之一的“山城樱花战”——由“进攻的大天使”月夜见坂燎挑战“虐杀的万智”供御饭万智。万智克服儿时小学生名人战失误败给燎的心理阴影，最终守住头衔达成永世山城樱花资格；同时天衣在女王挑战者决定战击败强敌，获得向空银子挑战的资格。",
+        highlights: ["供御饭万智 vs 月夜见坂燎的儿时因缘与友情", "万智成功防卫山城樱花头衔", "夜叉神天衣夺得迈那比女子公开赛（女王）挑战权"]
+      },
+      {
+        vol: "第9卷",
+        date: "2018年8月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "女王戦（天衣挑战浪速白雪姬）",
+        coverChar: "空银子（背影） & 夜叉神天衣",
+        summary: "夜叉神天衣在亡父墓前立誓夺取“女王”头衔，挑战对女流棋士58战全胜的空银子。首局天衣因失误溃败陷入自暴自弃，八一与担任特别观战记者的雏鹤爱各自用行动激励天衣。天衣在后续对局中逼出银子职业生涯首次“持将棋（平局）”，虽最终0胜3败1持将棋挑战失败，却真正体会到清泷一门家人的温暖。",
+        highlights: ["天衣逼平空银子，打破银子对女流棋士的全胜纪录", "雏鹤爱首次撰写观战记，与天衣建立亦敌亦友的深厚羁绊", "封面银子背影原为作者早期的死亡伏笔，后被成功改写"]
+      },
+      {
+        vol: "第10卷",
+        date: "2019年2月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "地獄の三段リーグ（地狱的三段联赛）",
+        coverChar: "神锅马莉爱 & 雏鹤爱",
+        summary: "第63期奖励会三段联赛开幕，银子初入“地狱”遭遇连败；少儿将棋最大赛事“浪速王将战”打响，水越澪、贞任绫乃、夏洛特迎战步梦的妹妹、新科小学生名人神锅马莉爱；女流名迹战预选决赛中，爱击败从奖励会2级退会转入女流、棋风诡异的“不灭之翼”岳灭鬼翼。",
+        highlights: ["第63期三段联赛群像（坂梨澄人、辛香将司、镜洲飞马、椚创多）全面铺开", "神锅马莉爱（猫耳中二病天才少女）与岳灭鬼翼登场", "水越澪立下成为女流棋士的志向"]
+      },
+      {
+        vol: "第11卷",
+        date: "2019年8月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "封じ手（东寻坊逃避行与封手之吻）",
+        coverChar: "幼年空银子 & 幼年九头龙八一",
+        summary: "三段联赛吞下3败的银子濒临绝境，精神崩溃握刀求死。八一在月光会长暗中协助下带银子前往福井县东寻坊与大野市老家秘密旅行。旅途中揭晓银子幼年因严重先天心脏病住院、4岁被清泷师父收养并与6岁八一相遇的往事。东寻坊崖边八一深情告白，银子以一吻将回答作为“封手”。重返赛场的银子在第11轮迎战全胜的椚创多，觉醒踏入“将棋星人”领域逆转获胜！",
+        highlights: ["全书感情线最高潮之一：东寻坊告白与“封手”之吻", "揭开银子先天性心脏病与雪花发饰的来历", "银子觉醒“将棋星人”境界，击败不败金身的椚创多"]
+      },
+      {
+        vol: "第12卷",
+        date: "2020年2月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "女性初のプロ棋士（跨越地狱的最终例会）",
+        coverChar: "空银子（四段昇段）",
+        summary: "第63期三段联赛最终例会！银子顶住辛香将司恶毒的言语攻心，并在最后一局与老大哥镜洲飞马展开“胜者升段、败者出局”的死斗。心脏几近停跳的银子用拳头锤击胸口、肋骨骨折吐血不止仍坚持指完最后一手，奇迹般击败镜洲，与12岁的椚创多双双晋升四段！银子揭开“封手”与八一正式交往；而夜叉神天衣也主动吻了八一并告白宣战。",
+        highlights: ["空银子成为将棋史上第一位女性职业棋士（四段）", "椚创多成为史上第一位小学生职业棋士（四段）", "八一与银子正式成为恋人；天衣吻八一正式参战；八一帝位战首局击败于鬼头曜"]
+      },
+      {
+        vol: "第13卷",
+        date: "2020年8月",
+        arc: "arc2",
+        arcName: "第二篇：三段联赛炼狱与白雪姬觉醒",
+        title: "旅立ち（水越澪的告别）",
+        coverChar: "水越澪 & 雏鹤爱 & JS研",
+        summary: "银子升段次日，JS研队长水越澪即将随父亲移居欧洲。为了给澪送行并完成最后一次对局，爱、天衣、绫乃、夏洛特与八一在交通受阻的情况下一路换乘奔向关西国际机场。爱与挚友澪在机场完成泪水与笑容交织的道别，标志着早期无忧无虑的JS研日常篇章正式落幕。",
+        highlights: ["水越澪移居欧洲，JS研全员关西机场催泪送别", "连接前半部青春日常与后半部残酷最终章的桥梁卷", "腰封打出名言：“不要输给现实（藤井聪太）！”"]
+      },
+      {
+        vol: "第14卷",
+        date: "2021年2月",
+        arc: "arc3",
+        arcName: "第三篇：离别、AI狂潮与百年将棋",
+        title: "喪失（银子休场与雏鹤爱解除内弟子）",
+        coverChar: "流泪的雏鹤爱",
+        summary: "最终章突入！八一击败于鬼头曜夺得“帝位”，成为最年少二冠王；银子在职业出道战（龙王战6组）拼尽全力击败于鬼头的私生女、天才女流帝位祭神雷，随后因身心透支单方面宣布长期休场并失联。紧接着，雏鹤爱在金泽二人旅行后向八一提出解除内弟子关系、移籍关东，并在最初入门的房间以一局“相挂”对局含泪告别八一。",
+        highlights: ["八一夺取“帝位”达成二冠，却在同一天失去银子与爱", "银子出道战击败祭神雷后休场隐退", "爱与八一弈出催泪的“内弟子解除局”，离开大阪远赴东京"]
+      },
+      {
+        vol: "第15卷",
+        date: "2021年9月",
+        arc: "arc3",
+        arcName: "第三篇：离别、AI狂潮与百年将棋",
+        title: "供御飯万智の手番（九头龙笔记与短发之爱）",
+        coverChar: "短发雏鹤爱 & 供御饭万智",
+        summary: "供御饭万智向消沉的八一提议合著战术棋书《九头龙笔记》，借机展开最后的恋爱猛攻甚至赤身告白，但八一依然坚守与银子的约定。天衣买下八一公寓并带保镖池田晶与八一同居。移籍东京的雏鹤爱剪去长发，寄宿在山刀伐尽与鹿路庭珠代隔壁，在女流名迹联赛最终轮击败万智，夺得首个头衔挑战权！卷末神锅步梦当众向师父释迦堂里奈求婚。",
+        highlights: ["八一与万智合著《九头龙笔记》震动棋界，万智体面退场", "雏鹤爱剪成干练短发，夺得女流名迹挑战权", "夜叉神天衣与八一开始同居；神锅步梦向释迦堂里奈求婚"]
+      },
+      {
+        vol: "第16卷",
+        date: "2022年4月",
+        arc: "arc3",
+        arcName: "第三篇：离别、AI狂潮与百年将棋",
+        title: "百年後の将棋（女流名迹加冕与超算冲击）",
+        coverChar: "雏鹤爱 & 释迦堂里奈",
+        summary: "雏鹤爱在女流名迹五番胜负中苦战五局，以3胜2败击败统治女流棋界30年的“永恒女王”释迦堂里奈，首夺女流头衔！爱在三千人就位式上宣布“将以最快速度通过职业编入考试成为职业棋士”。然而同一时刻，夜叉神天衣在女王・女流玉座决战中击败三段登龙花莲，展现出由超级计算机解析的“百年后的将棋”，八一震惊之下径直奔向天衣。",
+        highlights: ["雏鹤爱击败释迦堂里奈成为新任“女流名迹”，解除入赘婚约", "爱公开宣布冲击“职业编入考试”引发棋界巨大争议", "夜叉神天衣启用超算“淡路”，展现颠覆常识的“百年后的将棋”"]
+      },
+      {
+        vol: "第17卷",
+        date: "2022年12月",
+        arc: "arc3",
+        arcName: "第三篇：离别、AI狂潮与百年将棋",
+        title: "将棋の結論（超算闭关与遗传宿命）",
+        coverChar: "长发空银子",
+        summary: "八一在天衣协助下闭关与每小时运行费堪比龙王年薪的超算“淡路”对局，直面AI推演的“将棋必胜结论”而陷入深重绝望。另一边，立志编入职业的爱在男性棋战连战连捷，击败前龙王碓冰尊九段；椚创多公开表态支持编入考试并前往宫崎县寻找退会的镜洲飞马；银子母亲空笙子则向八一告知银子心脏病具有遗传给下一代的风险。",
+        highlights: ["八一闭关挑战超算“淡路”，道心遭受前所未有的冲击", "银子母亲告知心脏病遗传风险，考验八一的婚姻决心", "椚创多成为推动职业编入考试的关键推手"]
+      },
+      {
+        vol: "第18卷",
+        date: "2023年7月",
+        arc: "arc3",
+        arcName: "第三篇：离别、AI狂潮与百年将棋",
+        title: "AIの時代（帝位失冠与双爱死斗）",
+        coverChar: "夜叉神天衣 & 雏鹤爱",
+        summary: "掌握超算“淡路”研究结论的夜叉神天衣从祭神雷手中夺取女流帝位，加冕女流三冠，并在公式战与雏鹤爱正面对决，赛前立下“败者放弃将棋”的残酷赌约并击败爱。爱在败北后惊觉自己引以为傲的终盘高速算力出现衰退迹象。同时，八一在帝位防卫战迎战挚友神锅步梦，最終败给步梦痛失帝位头衔。",
+        highlights: ["夜叉神天衣夺取女流帝位并击败雏鹤爱，登顶女流霸主", "神锅步梦击败八一夺得首个头衔“帝位”，八一跌回龙王一冠", "雏鹤爱遭遇脑算力变化危机，跌入谷底"]
+      },
+      {
+        vol: "第19卷",
+        date: "2024年6月",
+        arc: "arc3",
+        arcName: "第三篇：离别、AI狂潮与百年将棋",
+        title: "プロポーズと復帰願（求婚戒指与白雪姬归来）",
+        coverChar: "空银子 & 雏鹤爱",
+        summary: "失冠的八一造访银子，提出“赢棋就结婚”的赌局却惨败给棋力未减的银子，但八一依然献上订婚戒指求婚成功！医生明石圭检查确认爱的大脑并无病变，只是正常成长带来的思维转型。八一在电视直播对局击败椚创多，与清泷师父及众女流棋士合力在直播中助爱向全国发出编入考试诉求。深受触动的银子克服将棋会馆创伤症，当场提交复归申请；桂香则作为轻小说作家出道。",
+        highlights: ["八一向银子求婚成功，献上订婚戒指", "银子受爱宣言激励，克服心理创伤正式提交复出申请", "29岁清泷桂香以笔名“桂香织”出版将棋轻小说出道"]
+      },
+      {
+        vol: "第20卷",
+        date: "2025年7月",
+        arc: "arc4",
+        arcName: "终局篇：职业编入战与龙王婚礼",
+        title: "本編完結（爱vs银子编入战 & 师徒龙王决战）",
+        coverChar: "九头龙八一（背影） & 特装版婚纱银子",
+        summary: "本篇完结卷！清泷钢介主持临时棋士总会，投票通过将“职业编入考试”制度化；桂香的轻小说大卖重版拯救道场。八一远赴海外在龙王防卫战迎战“振飞车党总裁”生石充九段，打响居飞车与振飞车的终极战争并成功卫冕。国内迎来一局定胜负的职业编入考试：雏鹤爱 vs 复出的空银子四段！爱击败银子成功晋升四段职业棋士。3年后，升至七段（初二）的雏鹤爱成为龙王挑战者，与师父八一在龙王战巅峰重逢！",
+        highlights: ["临时棋士总会通过职业编入考试制度；桂香轻小说重版逆袭", "雏鹤爱在一局胜负的编入考试中击败空银子，成为史上第2位女性&小学生职业棋士（四段）", "八一击败生石充卫冕龙王；3年后雏鹤爱七段挑战九头龙八一龙王，完美回收书名！"]
+      },
+      {
+        vol: "第21卷",
+        date: "2026年7月",
+        arc: "arc4",
+        arcName: "终局篇：职业编入战与龙王婚礼",
+        title: "白雪姫と竜王の結婚（完结终章・盛大婚礼）",
+        coverChar: "纯白婚纱空银子",
+        summary: "真正的大结局终章！八一与银子筹备婚礼期间因摩擦一度退婚，但在两人首次职业公式战中，八一以脱离AI题库的“初手3六步”与银子展开纯粹的人类将棋乱战并获胜，令银子感受到八一的深情与清泷师父的影子，两人甜蜜复合。历经万智与燎的南国孤岛绑架单身派对、原定婚礼场地倒闭等风波后，新任将棋联盟会长释迦堂里奈借出全新关西将棋会馆举办盛大婚礼，银子含泪唤清泷师父“爸爸”。宴席尾声80多岁的藏王达雄九段醉酒安详辞世，婚礼无缝变葬礼，全剧在笑与泪中圆满谢幕！",
+        highlights: ["八一与银子首次职业公式战（初手3六步，八一胜）", "万智与燎绑架八一举办南国单身派对，月夜见坂燎做最后告白；镜洲飞马与池田晶结婚", "新关西将棋会馆盛大完婚，银子唤清泷“爸爸”，藏王九段喜丧收尾"]
+      }
+    ];
+
+    // ==================== 3. CHARACTER ENDINGS DATA ====================
+    const charactersData = [
+      {
+        name: "九头龙八一",
+        kana: "Kuzuryu Yaichi",
+        group: "kiyotaki",
+        role: "男主角 · 龙王 · 九段",
+        color: "amber",
+        initialStatus: "16岁史上最年少龙王（八段），开篇遭遇公式战11连败低谷",
+        finalStatus: "九段 · 龙王持续连霸（曾夺帝位达成二冠）· 空银子之夫",
+        endingDetail: "在第20卷击败生石充九段守住龙王头衔，并在3年后迎来已升至七段的大弟子雏鹤爱的龙王战挑战；第21卷在首次夫妻职业公式战中以“初手3六步”击败空银子，随后在全新关西将棋会馆与银子正式完婚，并做好了承担婚后全部家务与育儿的准备。"
+      },
+      {
+        name: "空银子",
+        kana: "Sora Ginko",
+        group: "kiyotaki",
+        role: "第一女主（正宫） · 浪速的白雪姬 · 四段",
+        color: "sky",
+        initialStatus: "14岁奖励会二段 · 女流二冠（女王、女流玉座），对女流棋士公式战不败",
+        finalStatus: "职业棋士四段（史上首位女性职业棋士）· 九头龙八一之妻",
+        endingDetail: "克服先天性心脏病与三段联赛炼狱，在第12卷成为史上首位女性四段职业棋士并与八一交往；第14卷短暂休场后于第19卷复归，第20卷担任雏鹤爱职业编入考试官并完成了传承一战；第21卷与八一在公式战对决后正式举办婚礼，在婚礼上含泪称呼师父清泷钢介为“爸爸”。"
+      },
+      {
+        name: "雏鹤爱",
+        kana: "Hinatsuru Ai",
+        group: "kiyotaki",
+        role: "核心女主 · 八一大弟子 · 七段",
+        color: "rose",
+        initialStatus: "9岁小学三年级学生，和仓温泉“雏鹤”旅馆千金，上门拜师成为内弟子",
+        finalStatus: "职业棋士七段（3年后）· 前女流名迹 · 龙王战挑战者",
+        endingDetail: "第14卷为独立成长含泪与八一解除内弟子关系移籍东京，第16卷击败释迦堂里奈夺得“女流名迹”，第20卷在一局定胜负的职业编入考试中击败空银子成为四段职业棋士（史上第2位女性&小学生职业棋士）。3年后（初二）升至七段并夺得龙王挑战权，在龙王战向师父八一发起宿命挑战。因仍深爱师父，第21卷未出席八一与银子的婚礼。"
+      },
+      {
+        name: "夜叉神天衣",
+        kana: "Yashajin Ai",
+        group: "kiyotaki",
+        role: "核心女主 · 八一二弟子 · 女流三冠",
+        color: "violet",
+        initialStatus: "9岁神户豪门千金，父母双亡后由祖父抚养，受月光会长托付拜入八一门下",
+        finalStatus: "女流三冠（女王、女流玉座、女流帝位）· 准备海外留学",
+        endingDetail: "第12卷亲吻八一告白，第15卷起与八一同居，第16～18卷运用超级计算机“淡路”展现“百年后的将棋”横扫女流棋界夺得三冠。但在八一坚定选择银子后洒脱放手，第21卷升入初中、将双马尾改为成熟的单马尾，在与强化后的鹿路庭珠代进行头衔战的同时准备出国留学。"
+      },
+      {
+        name: "清泷桂香",
+        kana: "Kiyotaki Keika",
+        group: "kiyotaki",
+        role: "清泷师父独生女 · 女流棋士兼畅销轻小说作家",
+        color: "emerald",
+        initialStatus: "25岁研修会C2级会员，面临26岁年龄限制退会危机",
+        finalStatus: "女流棋士 · 畅销轻小说作家“桂香织（かつらかおり）”",
+        endingDetail: "第5卷在マイナビ败者复活战逆转晋级成为女流棋士；第19～20卷以笔名“桂香织”出版轻小说《虽是最底层女流棋士(29岁)但捡到美少年培育成天才职业棋士》，重版大卖一举挽救了父亲濒临倒闭的将棋道场；第21卷虽因暗恋的镜洲飞马与池田晶结婚而抓狂，但仍作为婚礼顾问帮助八一与银子圆满完婚。"
+      },
+      {
+        name: "清泷钢介",
+        kana: "Kiyotaki Kosuke",
+        group: "kiyotaki",
+        role: "八一与银子的师父 · 九段",
+        color: "amber",
+        initialStatus: "50岁九段，顺位战B级2组，独自抚养女儿桂香并收养幼年银子与八一",
+        finalStatus: "九段（顺位战C级1组）· 临时棋士总会议长 · 嫁出“女儿”银子的慈父",
+        endingDetail: "第7卷降级至C级1组仍不失斗志；第20卷在决定雏鹤爱职业编入考试的临时棋士总会上担任议长，以“给后辈留下财产而非负债”的感人演讲促成编入制度通过；第21卷在婚礼上听到银子喊自己“爸爸”时热泪盈眶。"
+      },
+      {
+        name: "供御饭万智",
+        kana: "Kugui Machi",
+        group: "joryu",
+        role: "永世山城樱花 · 观战记者“鹄”",
+        color: "rose",
+        initialStatus: "京都公家出身的女流头衔保持者，八一青梅竹马，以笔名“鹄”撰写观战记",
+        finalStatus: "永世山城樱花 · 撰稿人 · 婚礼特邀调酒师",
+        endingDetail: "第15卷与八一合著《九头龙笔记》并赌上全部心意全裸告白，被八一拒绝后体面放下执念；第21卷与挚友月夜见坂燎合谋将八一绑架至南国孤岛举办单身派对，婚礼当天在现场为宾客调制鸡尾酒。"
+      },
+      {
+        name: "月夜见坂燎",
+        kana: "Tsukiyomizaka Ryo",
+        group: "joryu",
+        role: "女流玉将 · “进攻的大天使”",
+        color: "amber",
+        initialStatus: "八一儿时小学生名人战决赛对手，曾为追赶八一进入奖励会后退会",
+        finalStatus: "女流玉将 · 婚礼特邀招待",
+        endingDetail: "第19卷在全国电视节目上霸气挑衅输给女流棋士的男棋士，声援雏鹤爱的职业编入考试；第21卷在南国孤岛单身派对上向八一做出人生最后一次直球告白，婚礼当天豪爽地在会场为来宾供应啤酒。"
+      },
+      {
+        name: "神锅步梦 & 释迦堂里奈",
+        kana: "Kannabe Ayumu & Shakando Rina",
+        group: "pro",
+        role: "帝位头衔保持者(A级) & 新任将棋联盟会长(女流八段)",
+        color: "violet",
+        initialStatus: "步梦为八一宿敌（六段），释迦堂为步梦师父、保持女流名迹30年的“永恒女王”",
+        finalStatus: "步梦夺取“帝位”头衔；释迦堂升任女流八段并当选日本将棋联盟会长",
+        endingDetail: "步梦在第15～16卷当众向师父释迦堂求婚（约定成为名人后结婚），并在第18卷击败八一夺得“帝位”头衔；释迦堂在第16卷将女流名迹头衔交棒给雏鹤爱，第21卷已成为日本将棋联盟会长，并在八一原定婚礼场地倒闭时力挽狂澜，用新关西将棋会馆为八一和银子操办了婚礼。"
+      },
+      {
+        name: "椚创多",
+        kana: "Kunugi Sota",
+        group: "pro",
+        role: "史上首位小学生职业棋士 · 四段+",
+        color: "sky",
+        initialStatus: "11岁奈良神童，因网棋太强被误认软件作弊封号，第6卷登场",
+        finalStatus: "职业棋士（史上首位小学生四段）· 将棋界新一代人气偶像",
+        endingDetail: "第12卷以12岁之龄与空银子同时从三段联赛突围，成为史上首位小学生职业棋士；极度崇拜八一，第17～20卷大力支持雏鹤爱的职业编入考试，并亲赴宫崎县将退会的镜洲飞马带回将棋界。"
+      },
+      {
+        name: "生石充 & 山刀伐尽 & 鹿路庭珠代",
+        kana: "Oishi / Natagiri / Rokuroba",
+        group: "pro",
+        role: "“谷间世代”A级顶尖棋士与“职业女流棋士”",
+        color: "emerald",
+        initialStatus: "生石为玉将（振飞车党总裁），山刀伐为A级八段（全能型），珠代为山刀伐邻居兼弟子",
+        finalStatus: "生石在20卷担任龙王挑战者；珠代向山刀伐告白后实力大增挑战天衣",
+        endingDetail: "第15卷珠代向山刀伐告白，两人共同照顾移籍东京的雏鹤爱；第20卷生石充九段代表振飞车党在海外龙王战与八一展开史诗对决；第21卷强化后的珠代与天衣展开女流头衔战，与山刀伐离正式入籍只差临门一脚。"
+      },
+      {
+        name: "镜洲飞马 & 池田晶 & 藏王达雄",
+        kana: "Kagamizu / Ikeda / Zao",
+        group: "pro",
+        role: "清泷一门的守护者与浪速将棋界长老",
+        color: "amber",
+        initialStatus: "镜洲为29岁三段老大哥；池田晶为天衣保镖；藏王为80岁最高龄九段",
+        finalStatus: "镜洲与池田晶在第21卷惊喜完婚；藏王达雄九段在婚礼尾声安详仙逝",
+        endingDetail: "第12卷镜洲在三段联赛最终局惜败给银子退会，后在创多邀请下重返棋界从事普及指导，并因教池田晶下将棋擦出火花，在第21卷正式结婚！而80多岁的“浪速帝王”藏王达雄九段在出席八一与银子婚礼时开怀畅饮、安详离世，让婚礼无缝变成热闹的浪速葬礼。"
+      }
+    ];
+
+    // ==================== 4. KEY MATCHES DATA ====================
+    const matchesData = [
+      {
+        vol: "第1卷 · 研修会入会测试",
+        players: "雏鹤爱 (9岁) vs 久留野义经 七段",
+        tactics: "平手局 · 终盘超长手数詰将棋",
+        outcome: "雏鹤爱 胜。迫使母亲亚希奈承认其才能，正式成为九头龙八一的内弟子。"
+      },
+      {
+        vol: "第5卷 · 第30期龙王战七番胜负",
+        players: "九头龙八一 龙王 vs 名人 (永世六冠)",
+        tactics: "全方位战型 · 第4局和仓温泉持将棋指直局299手死斗",
+        outcome: "九头龙八一 4胜3败 逆转卫冕（0连败后4连胜），17岁晋升史上最年少九段。"
+      },
+      {
+        vol: "第5卷 · 迈那比女子公开赛败者复活决胜",
+        players: "清泷桂香 研修会员 vs 夜叉神天衣 / 粥新田丽 女流三段",
+        tactics: "后手一手损角换 / 居飞车力战",
+        outcome: "清泷桂香 连胜突围，在26岁年龄限制前夕成功晋升女流3级，打破“凡人无法战胜天才”的宿命。"
+      },
+      {
+        vol: "第9卷 · 女王战五番胜负",
+        players: "空银子 女王 vs 夜叉神天衣 挑战者",
+        tactics: "精密序盘研究 vs 浪速白雪姬的绝对算力",
+        outcome: "空银子 3胜0败1持将棋 防卫女王，但天衣逼出平局，终结了银子对女流棋士58战全胜纪录。"
+      },
+      {
+        vol: "第11–12卷 · 第63期三段联赛第11轮 & 最终轮",
+        players: "空银子 三段 vs 椚创多 三段 / 镜洲飞马 三段",
+        tactics: "东寻坊觉醒之局 & 锤胸断肋喋血死斗",
+        outcome: "空银子 胜。打破不败神童创多金身，最终轮击败镜洲，与创多同日晋升四段，成为史上首位女性职业棋士。"
+      },
+      {
+        vol: "第14卷 · 龙王战6组 & 内弟子解除局",
+        players: "空银子 四段 vs 祭神雷 女流帝位 ／ 雏鹤爱 vs 九头龙八一",
+        tactics: "银子职业出道极限战 ／ 复刻第1卷初遇的“相挂”诀别战",
+        outcome: "银子击败祭神雷后休场；爱在与八一的相挂对局后正式解除内弟子关系、剪发移籍东京。"
+      },
+      {
+        vol: "第16卷 · 女流名迹战五番胜负",
+        players: "雏鹤爱 女流二段 vs 释迦堂里奈 女流名迹",
+        tactics: "手持“云外苍天”扇子的持久战与终盘爆发",
+        outcome: "雏鹤爱 3胜2败 夺冠，终结释迦堂30年连霸，并在就位式公开宣言冲击“职业编入考试”。"
+      },
+      {
+        vol: "第18卷 · 帝位防卫战 & 双爱公式战",
+        players: "神锅步梦 vs 九头龙八一 ／ 夜叉神天衣 vs 雏鹤爱",
+        tactics: "步梦赌上求婚誓言之战 ／ 超算“淡路”百年将棋研究",
+        outcome: "神锅步梦击败八一首夺“帝位”；天衣击败爱并夺取女流帝位达成女流三冠。"
+      },
+      {
+        vol: "第20卷 · 龙王防卫战 & 职业编入考试一番胜负",
+        players: "九头龙八一 vs 生石充 九段 ／ 雏鹤爱 vs 空银子 四段",
+        tactics: "居飞车vs振飞车最终战争 ／ 一局定生死的职业编入大决战",
+        outcome: "八一卫冕龙王；雏鹤爱击败空银子晋升四段职业棋士，并于3年后以七段身份在龙王战挑战八一！"
+      },
+      {
+        vol: "第21卷 · 夫妻首次职业公式战",
+        players: "九头龙八一 龙王 vs 空银子 四段",
+        tactics: "初手“3六步”（彻底避开AI定迹研究的人类乱战将棋）",
+        outcome: "九头龙八一 胜。银子从八一棋步中感受到深情与清泷师父的传承，两人解除婚前危机步入婚礼殿堂。"
+      }
+    ];
+
+    // ==================== 5. INTERACTIVE MIND MAP ENGINE ====================
+    const svg = document.getElementById("mm-svg");
+    const stage = document.getElementById("mm-stage");
+    const linksGroup = document.getElementById("mm-links");
+    const nodesGroup = document.getElementById("mm-nodes");
+    const viewport = document.getElementById("mm-viewport");
+
+    let selectedNodeId = "root";
+    let branchFilter = "all";
+    let searchQuery = "";
+    const collapsedSet = new Set(); // stores node IDs whose children are collapsed
+
+    // Pan & Zoom state
+    let panX = 40;
+    let panY = 30;
+    let scale = 0.92;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    const branchColors = {
+      root: { bg: "#1e293b", border: "#f59e0b", text: "#fbbf24", badgeBg: "#f59e0b", badgeText: "#0f172a", stroke: "#f59e0b" },
+      arc1: { bg: "#1c1917", border: "#f59e0b", text: "#fde68a", badgeBg: "#d97706", badgeText: "#fff", stroke: "#f59e0b" },
+      arc2: { bg: "#0c192c", border: "#38bdf8", text: "#bae6fd", badgeBg: "#0284c7", badgeText: "#fff", stroke: "#38bdf8" },
+      arc3: { bg: "#1e1033", border: "#a855f7", text: "#e9d5ff", badgeBg: "#7e22ce", badgeText: "#fff", stroke: "#a855f7" },
+      arc4: { bg: "#2a0e1b", border: "#f43f5e", text: "#fecdd3", badgeBg: "#e11d48", badgeText: "#fff", stroke: "#f43f5e" },
+      relations: { bg: "#08221e", border: "#10b981", text: "#a7f3d0", badgeBg: "#059669", badgeText: "#fff", stroke: "#10b981" }
+    };
+
+    function findNodeById(node, id) {
+      if (node.id === id) return node;
+      if (node.children) {
+        for (const c of node.children) {
+          const found = findNodeById(c, id);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    function getFilteredTree() {
+      if (branchFilter === "all") return mindMapData;
+      const filteredChildren = (mindMapData.children || []).filter(c => c.branch === branchFilter);
+      return {
+        ...mindMapData,
+        children: filteredChildren
+      };
+    }
+
+    // Compute clean horizontal tree layout
+    function computeTreeLayout(root) {
+      const NODE_W = 248;
+      const NODE_H = 74;
+      const LEVEL_GAP_X = 305;
+      const SIBLING_GAP_Y = 20;
+
+      let currentLeafY = 20;
+      const nodes = [];
+      const links = [];
+
+      function traverse(node, depth, parent) {
+        const isCollapsed = collapsedSet.has(node.id);
+        const visibleChildren = (!isCollapsed && node.children) ? node.children : [];
+
+        const item = {
+          data: node,
+          depth,
+          x: depth * LEVEL_GAP_X + 20,
+          y: 0,
+          w: NODE_W,
+          h: NODE_H,
+          hasChildren: Boolean(node.children && node.children.length > 0),
+          isCollapsed
+        };
+        nodes.push(item);
+
+        if (visibleChildren.length === 0) {
+          item.y = currentLeafY;
+          currentLeafY += NODE_H + SIBLING_GAP_Y;
+        } else {
+          const childItems = visibleChildren.map(ch => traverse(ch, depth + 1, item));
+          const firstY = childItems[0].y;
+          const lastY = childItems[childItems.length - 1].y;
+          item.y = (firstY + lastY) / 2;
+          for (const ci of childItems) {
+            links.push({ source: item, target: ci });
+          }
+        }
+        return item;
+      }
+
+      traverse(root, 0, null);
+      return { nodes, links, totalHeight: currentLeafY };
+    }
+
+    function applyTransform() {
+      stage.setAttribute("transform", `translate(${panX}, ${panY}) scale(${scale})`);
+    }
+
+    function renderMindMap() {
+      const tree = getFilteredTree();
+      const { nodes, links } = computeTreeLayout(tree);
+
+      linksGroup.innerHTML = "";
+      nodesGroup.innerHTML = "";
+
+      // Render smooth cubic bezier links
+      for (const link of links) {
+        const x1 = link.source.x + link.source.w;
+        const y1 = link.source.y + link.source.h / 2;
+        const x2 = link.target.x;
+        const y2 = link.target.y + link.target.h / 2;
+        const cx1 = x1 + (x2 - x1) * 0.45;
+        const cx2 = x1 + (x2 - x1) * 0.55;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`);
+        path.setAttribute("class", "mm-link");
+        const color = (branchColors[link.target.data.branch] || branchColors.root).stroke;
+        path.setAttribute("stroke", color);
+        path.setAttribute("opacity", "0.65");
+        linksGroup.appendChild(path);
+      }
+
+      // Render nodes
+      const q = searchQuery.trim().toLowerCase();
+
+      for (const item of nodes) {
+        const d = item.data;
+        const palette = branchColors[d.branch] || branchColors.root;
+        const isSelected = d.id === selectedNodeId;
+        const matchesSearch = q && (
+          d.title.toLowerCase().includes(q) ||
+          d.subtitle.toLowerCase().includes(q) ||
+          d.summary.toLowerCase().includes(q) ||
+          (d.bullets && d.bullets.some(b => b.toLowerCase().includes(q)))
+        );
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${item.x}, ${item.y})`);
+        g.setAttribute("class", "mm-node");
+
+        // Card background rect
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("width", item.w);
+        rect.setAttribute("height", item.h);
+        rect.setAttribute("rx", "12");
+        rect.setAttribute("fill", palette.bg);
+        rect.setAttribute("stroke", matchesSearch ? "#facc15" : (isSelected ? "#fbbf24" : palette.border));
+        rect.setAttribute("stroke-width", (isSelected || matchesSearch) ? "3" : "1.8");
+        g.appendChild(rect);
+
+        // Badge pill
+        const badgeRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        badgeRect.setAttribute("x", "10");
+        badgeRect.setAttribute("y", "8");
+        badgeRect.setAttribute("width", Math.min(115, d.badge.length * 12 + 16));
+        badgeRect.setAttribute("height", "18");
+        badgeRect.setAttribute("rx", "5");
+        badgeRect.setAttribute("fill", palette.badgeBg);
+        g.appendChild(badgeRect);
+
+        const badgeText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        badgeText.setAttribute("x", "18");
+        badgeText.setAttribute("y", "20.5");
+        badgeText.setAttribute("fill", palette.badgeText);
+        badgeText.setAttribute("font-size", "10.5");
+        badgeText.setAttribute("font-weight", "700");
+        badgeText.textContent = d.badge;
+        g.appendChild(badgeText);
+
+        // Title
+        const titleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        titleText.setAttribute("x", "10");
+        titleText.setAttribute("y", "44");
+        titleText.setAttribute("fill", palette.text);
+        titleText.setAttribute("font-size", "13");
+        titleText.setAttribute("font-weight", "700");
+        titleText.textContent = d.title.length > 16 ? d.title.slice(0, 16) + "…" : d.title;
+        g.appendChild(titleText);
+
+        // Subtitle
+        const subText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        subText.setAttribute("x", "10");
+        subText.setAttribute("y", "62");
+        subText.setAttribute("fill", "#94a3b8");
+        subText.setAttribute("font-size", "11");
+        subText.textContent = d.subtitle.length > 20 ? d.subtitle.slice(0, 20) + "…" : d.subtitle;
+        g.appendChild(subText);
+
+        // Expand/Collapse toggle button if hasChildren
+        if (item.hasChildren) {
+          const toggleGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          toggleGroup.setAttribute("transform", `translate(${item.w - 26}, 10)`);
+
+          const toggleCircle = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          toggleCircle.setAttribute("width", "18");
+          toggleCircle.setAttribute("height", "18");
+          toggleCircle.setAttribute("rx", "4");
+          toggleCircle.setAttribute("fill", "#334155");
+          toggleCircle.setAttribute("stroke", palette.border);
+          toggleCircle.setAttribute("stroke-width", "1");
+          toggleGroup.appendChild(toggleCircle);
+
+          const toggleSymbol = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          toggleSymbol.setAttribute("x", "9");
+          toggleSymbol.setAttribute("y", "13");
+          toggleSymbol.setAttribute("text-anchor", "middle");
+          toggleSymbol.setAttribute("fill", "#f8fafc");
+          toggleSymbol.setAttribute("font-size", "11");
+          toggleSymbol.setAttribute("font-weight", "bold");
+          toggleSymbol.textContent = item.isCollapsed ? "+" : "−";
+          toggleGroup.appendChild(toggleSymbol);
+
+          toggleGroup.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (collapsedSet.has(d.id)) {
+              collapsedSet.delete(d.id);
+            } else {
+              collapsedSet.add(d.id);
+            }
+            renderMindMap();
+          });
+          g.appendChild(toggleGroup);
+        }
+
+        // Click node to inspect details
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedNodeId = d.id;
+          renderMindMap();
+          renderDetailInspector(d);
+        });
+
+        nodesGroup.appendChild(g);
+      }
+
+      applyTransform();
+    }
+
+    function renderDetailInspector(nodeData) {
+      const container = document.getElementById("node-detail-content");
+      const breadcrumb = document.getElementById("detail-breadcrumb");
+      const palette = branchColors[nodeData.branch] || branchColors.root;
+
+      breadcrumb.textContent = `当前节点：${nodeData.badge}`;
+
+      const bulletsHtml = (nodeData.bullets || []).map(b => `
+        <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <span class="text-amber-400 mt-1 shrink-0">♟️</span>
+          <span>${b}</span>
+        </li>
+      `).join("");
+
+      const childrenButtonsHtml = (nodeData.children && nodeData.children.length > 0) ? `
+        <div class="pt-3 border-t border-slate-800">
+          <div class="text-xs font-semibold text-slate-400 mb-2">下属分支节点（点击快速跳转）：</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${nodeData.children.map(ch => `
+              <button data-jump="${ch.id}" class="jump-node-btn text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                ${ch.title}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-md text-xs font-bold" style="background:${palette.badgeBg}; color:${palette.badgeText}">
+            ${nodeData.badge}
+          </span>
+          <span class="text-xs text-slate-400">${nodeData.subtitle}</span>
+        </div>
+        <h2 class="text-base sm:text-lg font-bold serif-title text-white leading-snug">
+          ${nodeData.title}
+        </h2>
+        <div class="bg-slate-800/75 border border-slate-700/80 rounded-xl p-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+          ${nodeData.summary}
+        </div>
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-2">核心剧情要点与转折</h3>
+          <ul class="space-y-2">
+            ${bulletsHtml}
+          </ul>
+        </div>
+        ${childrenButtonsHtml}
+      `;
+
+      container.querySelectorAll(".jump-node-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-jump");
+          collapsedSet.delete(nodeData.id);
+          selectedNodeId = targetId;
+          const targetNode = findNodeById(mindMapData, targetId);
+          renderMindMap();
+          if (targetNode) renderDetailInspector(targetNode);
+        });
+      });
+    }
+
+    // Pan & Zoom Event Listeners
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".mm-node")) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+    });
+
+    // Touch pan support for mobile
+    let touchStartX = 0;
+    let touchStartY = 0;
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1 && !e.target.closest(".mm-node")) {
+        isDragging = true;
+        touchStartX = e.touches[0].clientX - panX;
+        touchStartY = e.touches[0].clientY - panY;
+      }
+    }, { passive: true });
+
+    viewport.addEventListener("touchmove", (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      panX = e.touches[0].clientX - touchStartX;
+      panY = e.touches[0].clientY - touchStartY;
+      applyTransform();
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", () => {
+      isDragging = false;
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 1.1 : 0.9;
+      scale = Math.min(1.8, Math.max(0.35, scale * delta));
+      applyTransform();
+    }, { passive: false });
+
+    // Toolbar Controls
+    document.getElementById("btn-expand-all").addEventListener("click", () => {
+      collapsedSet.clear();
+      renderMindMap();
+    });
+
+    document.getElementById("btn-collapse-level").addEventListener("click", () => {
+      collapsedSet.clear();
+      (mindMapData.children || []).forEach(c => collapsedSet.add(c.id));
+      renderMindMap();
+    });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      scale = Math.min(1.8, scale * 1.18);
+      applyTransform();
+    });
+
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      scale = Math.max(0.35, scale * 0.85);
+      applyTransform();
+    });
+
+    document.getElementById("btn-reset-view").addEventListener("click", () => {
+      panX = 30;
+      panY = 25;
+      scale = 0.88;
+      applyTransform();
+    });
+
+    document.getElementById("btn-toggle-children").addEventListener("click", () => {
+      if (collapsedSet.has(selectedNodeId)) {
+        collapsedSet.delete(selectedNodeId);
+      } else {
+        collapsedSet.add(selectedNodeId);
+      }
+      renderMindMap();
+    });
+
+    document.getElementById("mm-branch-filter").addEventListener("change", (e) => {
+      branchFilter = e.target.value;
+      panX = 30;
+      panY = 25;
+      renderMindMap();
+    });
+
+    document.getElementById("mm-search").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      if (searchQuery.trim()) {
+        collapsedSet.clear();
+      }
+      renderMindMap();
+    });
+
+    // ==================== 6. RENDER VOLUMES VIEW ====================
+    let activeVolArc = "all";
+    let volSearchText = "";
+
+    function renderVolumes() {
+      const grid = document.getElementById("volumes-grid");
+      const q = volSearchText.trim().toLowerCase();
+
+      const filtered = volumesData.filter(v => {
+        const matchArc = activeVolArc === "all" || v.arc === activeVolArc;
+        const matchQuery = !q ||
+          v.vol.toLowerCase().includes(q) ||
+          v.title.toLowerCase().includes(q) ||
+          v.summary.toLowerCase().includes(q) ||
+          v.coverChar.toLowerCase().includes(q) ||
+          v.highlights.some(h => h.toLowerCase().includes(q));
+        return matchArc && matchQuery;
+      });
+
+      const arcBadgeStyle = {
+        arc1: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+        arc2: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+        arc3: "bg-violet-500/20 text-violet-300 border-violet-500/40",
+        arc4: "bg-rose-500/20 text-rose-300 border-rose-500/40"
+      };
+
+      grid.innerHTML = filtered.map(v => `
+        <article class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-amber-500/50 transition shadow-md">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">
+                  ${v.vol}
+                </span>
+                <span class="text-xs px-2 py-0.5 rounded-md border ${arcBadgeStyle[v.arc]}">
+                  ${v.arcName}
+                </span>
+              </div>
+              <span class="text-xs text-slate-400">${v.date} · 封面：${v.coverChar}</span>
+            </div>
+            <h3 class="text-base font-bold serif-title text-white mb-2">${v.title}</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">${v.summary}</p>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+            <div class="text-[11px] font-semibold text-amber-400 mb-1">本卷关键看点：</div>
+            <ul class="space-y-1">
+              ${v.highlights.map(h => `<li class="text-xs text-slate-300 flex items-start gap-1.5"><span class="text-amber-400">▸</span><span>${h}</span></li>`).join("")}
+            </ul>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    document.querySelectorAll(".vol-filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".vol-filter-btn").forEach(b => {
+          b.className = "vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+        });
+        btn.className = "vol-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-amber-500 text-slate-950";
+        activeVolArc = btn.getAttribute("data-arc");
+        renderVolumes();
+      });
+    });
+
+    document.getElementById("vol-search").addEventListener("input", (e) => {
+      volSearchText = e.target.value;
+      renderVolumes();
+    });
+
+    // ==================== 7. RENDER CHARACTERS VIEW ====================
+    let activeCharGroup = "all";
+
+    function renderCharacters() {
+      const grid = document.getElementById("characters-grid");
+      const filtered = charactersData.filter(c => activeCharGroup === "all" || c.group === activeCharGroup);
+
+      const borderMap = {
+        amber: "border-amber-500/40",
+        sky: "border-sky-500/40",
+        rose: "border-rose-500/40",
+        violet: "border-violet-500/40",
+        emerald: "border-emerald-500/40"
+      };
+
+      const badgeMap = {
+        amber: "bg-amber-500/20 text-amber-300",
+        sky: "bg-sky-500/20 text-sky-300",
+        rose: "bg-rose-500/20 text-rose-300",
+        violet: "bg-violet-500/20 text-violet-300",
+        emerald: "bg-emerald-500/20 text-emerald-300"
+      };
+
+      grid.innerHTML = filtered.map(c => `
+        <div class="bg-slate-900/95 border ${borderMap[c.color]} rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-md">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h3 class="text-base font-bold serif-title text-white">${c.name}</h3>
+              <span class="text-[11px] text-slate-400 font-mono">${c.kana}</span>
+            </div>
+            <div class="inline-block px-2 py-0.5 rounded text-xs font-semibold mb-3 ${badgeMap[c.color]}">
+              ${c.role}
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="bg-slate-800/70 rounded-lg p-2 border border-slate-700/60">
+                <span class="text-slate-400 font-semibold">登场初期：</span>
+                <span class="text-slate-200">${c.initialStatus}</span>
+              </div>
+              <div class="bg-slate-800/90 rounded-lg p-2 border border-amber-500/30">
+                <span class="text-amber-400 font-semibold">最终地位：</span>
+                <span class="text-amber-200 font-medium">${c.finalStatus}</span>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mt-3">
+              ${c.endingDetail}
+            </p>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".char-filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".char-filter-btn").forEach(b => {
+          b.className = "char-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700";
+        });
+        btn.className = "char-filter-btn px-3 py-1 rounded-lg text-xs font-medium bg-amber-500 text-slate-950";
+        activeCharGroup = btn.getAttribute("data-group");
+        renderCharacters();
+      });
+    });
+
+    // ==================== 8. RENDER MATCHES VIEW ====================
+    function renderMatches() {
+      const tbody = document.getElementById("matches-tbody");
+      tbody.innerHTML = matchesData.map(m => `
+        <tr class="hover:bg-slate-800/50 transition">
+          <td class="py-3 px-3 font-semibold text-amber-300 whitespace-nowrap">${m.vol}</td>
+          <td class="py-3 px-3 font-medium text-white">${m.players}</td>
+          <td class="py-3 px-3 text-slate-300">${m.tactics}</td>
+          <td class="py-3 px-3 text-slate-200">${m.outcome}</td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== 9. TAB NAVIGATION ====================
+    const views = {
+      mindmap: document.getElementById("view-mindmap"),
+      timeline: document.getElementById("view-timeline"),
+      characters: document.getElementById("view-characters"),
+      matches: document.getElementById("view-matches")
+    };
+
+    document.querySelectorAll(".nav-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-view");
+        document.querySelectorAll(".nav-tab").forEach(t => {
+          t.className = "nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700/60";
+        });
+        tab.className = "nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amber-500 text-slate-950 shadow";
+
+        Object.entries(views).forEach(([k, el]) => {
+          if (k === target) {
+            el.classList.remove("hidden");
+            el.classList.add("flex");
+          } else {
+            el.classList.add("hidden");
+            el.classList.remove("flex");
+          }
+        });
+      });
+    });
+
+    // Initial boot
+    window.addEventListener("DOMContentLoaded", () => {
+      renderMindMap();
+      renderDetailInspector(mindMapData);
+      renderVolumes();
+      renderCharacters();
+      renderMatches();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小而专语言模型（SLM）挑战泛化大模型的技术演进体系（2024–2026）解剖学图解</title>
+  <style>
+    /* ============================================================
+       1. 设计令牌与基础排版（现代科学解剖图鉴风格）
+       ============================================================ */
+    :root {
+      --bg-page: #F7F7F5;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F2EE;
+      --text-main: #1A1D21;
+      --text-muted: #4B5563;
+      --text-light: #6B7280;
+      --border-light: #E2E5E0;
+      --border-strong: #CBD2C9;
+
+      /* 四大演进子系统 + 黑盒 + 警示 语义色标 */
+      --c-blue: #1D4ED8;
+      --c-blue-bg: #EFF6FF;
+      --c-blue-bd: #BFDBFE;
+
+      --c-purple: #6D28D9;
+      --c-purple-bg: #F5F3FF;
+      --c-purple-bd: #DDD6FE;
+
+      --c-green: #047857;
+      --c-green-bg: #ECFDF5;
+      --c-green-bd: #A7F3D0;
+
+      --c-amber: #B45309;
+      --c-amber-bg: #FFFBEB;
+      --c-amber-bd: #FDE68A;
+
+      --c-slate: #475569;
+      --c-slate-bg: #F1F5F9;
+      --c-slate-bd: #CBD5E1;
+
+      --c-red: #DC2626;
+      --c-red-bg: #FEF2F2;
+      --c-red-bd: #FECACA;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 2px 10px rgba(26, 29, 33, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================================
+       2. 顶部粘性导航栏
+       ============================================================ */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(247, 247, 245, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .nav-brand {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: #FFFFFF;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    /* ============================================================
+       3. 主容器与页头
+       ============================================================ */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2.25rem 1.25rem 4rem;
+    }
+
+    .hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 2.25rem 2.25rem 2rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 2.25rem;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--c-blue);
+      margin-bottom: 0.6rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      line-height: 1.3;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 1rem;
+    }
+
+    .hero-lead {
+      font-size: 1.02rem;
+      color: var(--text-muted);
+      max-width: 900px;
+      margin-bottom: 1.5rem;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chip-blue { background: var(--c-blue-bg); color: var(--c-blue); border-color: var(--c-blue-bd); }
+    .chip-purple { background: var(--c-purple-bg); color: var(--c-purple); border-color: var(--c-purple-bd); }
+    .chip-green { background: var(--c-green-bg); color: var(--c-green); border-color: var(--c-green-bd); }
+    .chip-amber { background: var(--c-amber-bg); color: var(--c-amber); border-color: var(--c-amber-bd); }
+    .chip-slate { background: var(--c-slate-bg); color: var(--c-slate); border-color: var(--c-slate-bd); }
+    .chip-red { background: var(--c-red-bg); color: var(--c-red); border-color: var(--c-red-bd); }
+
+    /* ============================================================
+       4. 章节标题与通用卡片
+       ============================================================ */
+    section.chapter {
+      margin-bottom: 3rem;
+      scroll-margin-top: 76px;
+    }
+
+    .chapter-header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 2px solid var(--text-main);
+    }
+
+    .chapter-num {
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-sm);
+      background: var(--text-main);
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .chapter-header h2 {
+      font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .prose-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem 2rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .prose-card p {
+      margin-bottom: 1rem;
+      color: var(--text-main);
+    }
+
+    .prose-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .callout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+
+    .callout-box {
+      background: var(--bg-subtle);
+      border-left: 4px solid var(--text-main);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+    }
+
+    .callout-box h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .callout-box p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    /* ============================================================
+       5. SVG 图表容器
+       ============================================================ */
+    .diagram-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 1.75rem;
+    }
+
+    .diagram-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    .diagram-subtitle {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .svg-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      background: #FCFDFB;
+      padding: 0.75rem;
+    }
+
+    .svg-scroll-wrap svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* ============================================================
+       6. 第二部分：解剖学层级缩进与三栏解析卡片
+       ============================================================ */
+    .anatomy-group {
+      margin-bottom: 1.75rem;
+    }
+
+    .anatomy-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-left-width: 5px;
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* 层级缩进体系 */
+    .lvl-0 { margin-left: 0; border-left-color: var(--text-main); }
+    .lvl-1 { margin-left: 0; }
+    .lvl-2 { margin-left: 1.75rem; }
+    .lvl-3 { margin-left: 3.5rem; }
+
+    /* 语义色标绑定 */
+    .theme-blue { border-left-color: var(--c-blue); }
+    .theme-purple { border-left-color: var(--c-purple); }
+    .theme-green { border-left-color: var(--c-green); }
+    .theme-amber { border-left-color: var(--c-amber); }
+    .theme-slate { border-left-color: var(--c-slate); background: #FAFBFD; }
+
+    .card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .level-tag {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.03em;
+    }
+
+    .tag-root { background: var(--text-main); color: #FFFFFF; }
+    .tag-blue { background: var(--c-blue-bg); color: var(--c-blue); border: 1px solid var(--c-blue-bd); }
+    .tag-purple { background: var(--c-purple-bg); color: var(--c-purple); border: 1px solid var(--c-purple-bd); }
+    .tag-green { background: var(--c-green-bg); color: var(--c-green); border: 1px solid var(--c-green-bd); }
+    .tag-amber { background: var(--c-amber-bg); color: var(--c-amber); border: 1px solid var(--c-amber-bd); }
+    .tag-slate { background: var(--c-slate-bg); color: var(--c-slate); border: 1px solid var(--c-slate-bd); }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .tri-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+
+    .tri-item {
+      padding: 0.7rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      line-height: 1.68;
+    }
+
+    .tri-def {
+      background: #F9FAF8;
+      border: 1px solid #EAECE8;
+    }
+
+    .tri-diff {
+      background: #FFFBF2;
+      border: 1px solid #F3E4C2;
+    }
+
+    .tri-eval {
+      background: #F5F7FA;
+      border: 1px solid #E2E8F0;
+    }
+
+    .tri-label {
+      display: inline-block;
+      font-weight: 700;
+      font-size: 0.84rem;
+      margin-right: 0.35rem;
+    }
+
+    .tri-def .tri-label { color: var(--text-main); }
+    .tri-diff .tri-label { color: #92400E; }
+    .tri-eval .tri-label { color: #334155; }
+
+    /* ============================================================
+       7. 第三部分：自下而上组装链路
+       ============================================================ */
+    .assembly-stage {
+      margin-bottom: 1.75rem;
+    }
+
+    .stage-heading {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-main);
+    }
+
+    .assembly-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.35rem;
+      margin-bottom: 0.9rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .assembly-formula {
+      font-size: 0.94rem;
+      line-height: 1.85;
+    }
+
+    .term-pill {
+      display: inline;
+      font-weight: 700;
+      padding: 0.1rem 0.38rem;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+    }
+
+    .term-result {
+      display: inline;
+      font-weight: 800;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      background: var(--c-blue-bg);
+      color: var(--c-blue);
+      border: 1px solid var(--c-blue-bd);
+    }
+
+    .result-purple { background: var(--c-purple-bg); color: var(--c-purple); border-color: var(--c-purple-bd); }
+    .result-green { background: var(--c-green-bg); color: var(--c-green); border-color: var(--c-green-bd); }
+    .result-amber { background: var(--c-amber-bg); color: var(--c-amber); border-color: var(--c-amber-bd); }
+    .result-root { background: var(--text-main); color: #FFFFFF; border-color: var(--text-main); }
+
+    .arrow-sym {
+      font-weight: 800;
+      color: var(--text-light);
+      margin: 0 0.25rem;
+    }
+
+    /* ============================================================
+       8. 第四部分：交互式流转控制、数据变形追踪与破坏性实验
+       ============================================================ */
+    .mode-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+
+    .mode-btn {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .mode-btn.active-normal {
+      background: var(--c-green);
+      color: #FFFFFF;
+      border-color: var(--c-green);
+    }
+
+    .mode-btn.active-fault {
+      background: var(--c-red);
+      color: #FFFFFF;
+      border-color: var(--c-red);
+    }
+
+    .status-banner {
+      padding: 0.85rem 1.1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      margin-top: 0.85rem;
+      border: 1px solid var(--c-green-bd);
+      background: var(--c-green-bg);
+      color: #065F46;
+    }
+
+    .status-banner.is-fault {
+      border-color: var(--c-red-bd);
+      background: var(--c-red-bg);
+      color: #991B1B;
+    }
+
+    .scenario-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-left: 5px solid var(--c-green);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sample-quote {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.92rem;
+      background: var(--bg-subtle);
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      margin-top: 0.5rem;
+      color: var(--text-main);
+    }
+
+    .trace-step {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.35rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .trace-step.highlighted {
+      border-color: var(--c-blue);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .trace-step-header {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      color: var(--text-main);
+    }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .state-box {
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 0.9rem;
+      font-size: 0.87rem;
+      line-height: 1.6;
+      border: 1px solid var(--border-light);
+      background: #FAFBF9;
+    }
+
+    .state-box strong {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 0.35rem;
+      letter-spacing: 0.02em;
+    }
+
+    .state-in strong { color: var(--c-blue); }
+    .state-proc strong { color: var(--c-purple); }
+    .state-out strong { color: var(--c-green); }
+
+    .mono {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.82rem;
+      background: #F1F3EF;
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
+      word-break: break-all;
+    }
+
+    /* 破坏性实验卡片 */
+    .fault-card {
+      background: var(--bg-card);
+      border: 1px solid var(--c-red-bd);
+      border-left: 5px solid var(--c-red);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.15rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .fault-card h4 {
+      font-size: 1.03rem;
+      font-weight: 800;
+      color: #991B1B;
+      margin-bottom: 0.65rem;
+    }
+
+    .fault-card p {
+      font-size: 0.92rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .fault-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .fault-code {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.83rem;
+      background: var(--c-red-bg);
+      color: #7F1D1D;
+      border: 1px solid var(--c-red-bd);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+      margin: 0.5rem 0;
+      overflow-x: auto;
+    }
+
+    /* SVG 交互节点样式 */
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .svg-node:hover rect.node-box {
+      stroke-width: 2.6;
+    }
+
+    /* 响应式调整 */
+    @media (max-width: 768px) {
+      .hero { padding: 1.5rem 1.25rem; }
+      .prose-card { padding: 1.25rem; }
+      .lvl-2 { margin-left: 0.85rem; }
+      .lvl-3 { margin-left: 1.6rem; }
+    }
+
+    /* 打印友好样式 */
+    @media print {
+      .top-nav, .mode-toolbar { display: none; }
+      body { background: #FFFFFF; }
+      .hero, .prose-card, .diagram-card, .anatomy-card, .assembly-card, .trace-step, .fault-card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <nav class="top-nav" aria-label="章节导航">
+    <div class="nav-inner">
+      <div class="nav-brand">
+        <span class="nav-badge">解剖图鉴</span>
+        <span>小而专语言模型演进体系（2024–2026）</span>
+      </div>
+      <div class="nav-links">
+        <a href="#sec-1">1. 为什么需要它</a>
+        <a href="#sec-2">2. 自上而下解剖</a>
+        <a href="#sec-3">3. 自下而上组装</a>
+        <a href="#sec-4">4. 极简运行演示与抽零件测试</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- 页头总览 -->
+    <header class="hero">
+      <div class="hero-eyebrow">Anatomical Atlas of Specialized Small Language Models · 2024–2026 Q4</div>
+      <h1>小而专语言模型（SLM）挑战泛化大模型的技术演进体系解剖学图解</h1>
+      <p class="hero-lead">
+        本图鉴严格采用“解剖学”方法：先从 2023–2024 年前的行业死胡同出发，将 2024 年初至 2026 年第四季度（Q4）真实发生的技术演进体系层层切开至高中生可直接理解的最小单位，再按真实数学与工程逻辑逐级拼装回整体，最后用一条真实电商退款工单跑通全链路，并通过抽掉关键零件的破坏性实验检验体系的真实边界。
+      </p>
+      <div class="legend-bar">
+        <span class="legend-chip chip-blue"><span class="legend-dot" style="background:#1D4ED8"></span>2024 上半年 · 数据提纯与低秩适配</span>
+        <span class="legend-chip chip-purple"><span class="legend-dot" style="background:#6D28D9"></span>2024 下半年–2025 上半年 · 推理时计算与思维链蒸馏</span>
+        <span class="legend-chip chip-green"><span class="legend-dot" style="background:#047857"></span>2025 下半年–2026 Q4 · 智能体在线策略蒸馏与框架耦合</span>
+        <span class="legend-chip chip-amber"><span class="legend-dot" style="background:#B45309"></span>2024–2026 全周期 · 大小模型协同与盲区校准</span>
+        <span class="legend-chip chip-slate"><span class="legend-dot" style="background:#475569"></span>通用底层标准件（黑盒封底）</span>
+        <span class="legend-chip chip-red"><span class="legend-dot" style="background:#DC2626"></span>破坏性实验故障态</span>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         第一部分：为什么需要它（问题起点）
+         ============================================================ -->
+    <section id="sec-1" class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">第一部分</span>
+        <h2>为什么需要它（问题起点）</h2>
+      </div>
+      <div class="prose-card">
+        <p>
+          在 2023 年到 2024 年初，人工智能行业几乎被一条铁律统治着——“参数越多、算力越大、模型越聪明”（经典规模定律）。当时大家普遍认为，只要把模型越做越大，就能包打天下。但当企业真正想把千亿级泛化大模型塞进日常业务时，立刻撞上了三堵现实的硬墙：泛化大模型就像一座必须建在云端的巨型发电厂，每处理一次请求都要烧掉高昂的电费和算力账单；生成一段回答动辄等待几秒甚至十几秒，根本扛不住高并发客服或实时代码补全；而且手机、汽车座舱、涉密财务内网要求“断网能用、数据不出门”，巨型云端模型根本塞不进去。
+        </p>
+
+        <div class="callout-grid">
+          <div class="callout-box">
+            <h4>旧方法一为什么卡死：直接把参数砍小</h4>
+            <p>如果只是照搬大模型的训练配方，把几千亿参数直接缩水成几十亿，模型就像被拿走了大半内存容量却还要背诵全人类杂乱网页的普通人。它在简单闲聊时勉强过关，一旦遇到多步数学推理、严格格式输出或复杂工具调用，就会频繁漏字段、胡编乱造。</p>
+          </div>
+          <div class="callout-box">
+            <h4>旧方法二为什么卡死：简单照抄大模型答案</h4>
+            <p>2023 年学界（《The False Promise of Imitating Proprietary LLMs》）通过严格实验泼了一盆冷水：如果只是收集闭源大模型的最终回答，让小模型照抄背下来，小模型学到的主要是“像专家一样的客套语气和排版风格”，一旦碰上没见过的真题或事实核查，准确率立刻断崖式下跌。</p>
+          </div>
+        </div>
+
+        <p>
+          摆在全行业面前的核心矛盾非常清晰：<strong>云端泛化大模型太贵、太慢、进不了端侧；而按老办法造出来的小模型又太笨、太脆、一上生产环境就翻车。</strong>为了打破这个死局，从 2024 年初到 2026 年第四季度，学术界与工程界花了整整三年时间，接力演化出了一整套“用数据提纯、轻量微调、考场打草稿、学霸思路传承、真实战场纠偏和难度分诊护栏，让小参数模型在专业赛道反超泛化大模型”的系统方法论——这就是我们要解剖的<strong>小而专语言模型演进体系（专精特训与协同作战范式，2024–2026）</strong>。
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         第二部分：自上而下“解剖”
+         ============================================================ -->
+    <section id="sec-2" class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">第二部分</span>
+        <h2>自上而下“解剖”（沿着真实结构拆到最小单位）</h2>
+      </div>
+
+      <!-- 图一：全局解剖导览图（原生 SVG） -->
+      <div class="diagram-card">
+        <div class="diagram-title">图一：全局解剖导览图（2024–2026 小而专语言模型演进体系层级与时间轴映射）</div>
+        <div class="diagram-subtitle">自顶向下展示：整体范式 → 四大核心演进子系统 → 七大基础机制 → 底层最小常识单位 → 底部通用现成标准件（黑盒封底）。</div>
+        <div class="svg-scroll-wrap">
+          <svg viewBox="0 0 1060 660" width="1060" height="660" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="全局解剖导览图">
+            <!-- 背景时间轴横条 -->
+            <rect x="20" y="16" width="1020" height="58" rx="10" fill="#1A1D21" />
+            <text x="530" y="42" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800">整体：小而专语言模型演进体系（专精特训与协同作战范式，2024–2026）</text>
+            <text x="530" y="62" text-anchor="middle" fill="#CBD5E1" font-size="12">核心目标：在垂直生产赛道以 1/10 成本与毫秒级延迟，追平甚至反超泛化大模型，并守住分布外安全边界</text>
+
+            <!-- 顶层到四大子系统的连线 -->
+            <path d="M530 74 L530 94 M142 94 L918 94 M142 94 L142 112 M400 94 L400 112 M658 94 L658 112 M918 94 L918 112" stroke="#94A3B8" stroke-width="2" fill="none" />
+
+            <!-- ===== 第一列：2024 上半年（深海蓝） ===== -->
+            <rect x="20" y="112" width="244" height="62" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+            <text x="142" y="132" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="700">2024 上半年 · 奠基子系统</text>
+            <text x="142" y="150" text-anchor="middle" fill="#1A1D21" font-size="12.5" font-weight="800">数据提纯与低秩适配层</text>
+            <text x="142" y="166" text-anchor="middle" fill="#4B5563" font-size="11">（精编教材与轻量外挂系统）</text>
+
+            <!-- 基础机制 1 -->
+            <line x1="142" y1="174" x2="142" y2="194" stroke="#1D4ED8" stroke-width="1.5" />
+            <rect x="26" y="194" width="232" height="50" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" />
+            <text x="142" y="214" text-anchor="middle" fill="#1D4ED8" font-size="11.5" font-weight="700">合成教科书数据管线</text>
+            <text x="142" y="232" text-anchor="middle" fill="#4B5563" font-size="10.5">（高密度精编教材工厂 · Phi-3/4）</text>
+
+            <rect x="34" y="254" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="142" y="274" text-anchor="middle" fill="#1A1D21" font-size="10.5">语料质量过滤分类器（废话质检筛）</text>
+            <rect x="34" y="294" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="142" y="314" text-anchor="middle" fill="#1A1D21" font-size="10.5">大模型合成题库生成（规范例题库）</text>
+
+            <!-- 基础机制 2 -->
+            <line x1="142" y1="326" x2="142" y2="346" stroke="#1D4ED8" stroke-width="1.5" />
+            <rect x="26" y="346" width="232" height="50" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" />
+            <text x="142" y="366" text-anchor="middle" fill="#1D4ED8" font-size="11.5" font-weight="700">低秩自适应微调（LoRA）</text>
+            <text x="142" y="384" text-anchor="middle" fill="#4B5563" font-size="10.5">（外挂轻量化补丁本 · LoRA Land）</text>
+
+            <rect x="34" y="406" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="142" y="426" text-anchor="middle" fill="#1A1D21" font-size="10.5">冻结主干权重（锁死原厂脑参数）</text>
+            <rect x="34" y="446" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="142" y="466" text-anchor="middle" fill="#1A1D21" font-size="10.5">低秩增量矩阵（领域差值薄笔记）</text>
+
+            <!-- ===== 第二列：2024 下半年–2025 上半年（靛紫） ===== -->
+            <rect x="278" y="112" width="244" height="62" rx="8" fill="#F5F3FF" stroke="#6D28D9" stroke-width="2" />
+            <text x="400" y="132" text-anchor="middle" fill="#6D28D9" font-size="11" font-weight="700">2024 下半年–2025 上半年 · 跃迁子系统</text>
+            <text x="400" y="150" text-anchor="middle" fill="#1A1D21" font-size="12.5" font-weight="800">推理时计算与思维链蒸馏层</text>
+            <text x="400" y="166" text-anchor="middle" fill="#4B5563" font-size="11">（考场打草稿与学霸思路传承）</text>
+
+            <!-- 基础机制 3 -->
+            <line x1="400" y1="174" x2="400" y2="194" stroke="#6D28D9" stroke-width="1.5" />
+            <rect x="284" y="194" width="232" height="50" rx="6" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5" />
+            <text x="400" y="214" text-anchor="middle" fill="#6D28D9" font-size="11.5" font-weight="700">测试时计算扩展</text>
+            <text x="400" y="232" text-anchor="middle" fill="#4B5563" font-size="10.5">（多花答题时间换高正确率 · s1）</text>
+
+            <rect x="292" y="254" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="400" y="274" text-anchor="middle" fill="#1A1D21" font-size="10.5">重复采样与候选生成（多写草稿）</text>
+            <rect x="292" y="294" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="400" y="314" text-anchor="middle" fill="#1A1D21" font-size="10.5">过程奖励模型（分步阅卷打分器）</text>
+            <rect x="292" y="334" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="400" y="354" text-anchor="middle" fill="#1A1D21" font-size="10.5">预算强制控制（交卷前强行加时）</text>
+
+            <!-- 基础机制 4 -->
+            <line x1="400" y1="366" x2="400" y2="384" stroke="#6D28D9" stroke-width="1.5" />
+            <rect x="284" y="384" width="232" height="50" rx="6" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5" />
+            <text x="400" y="404" text-anchor="middle" fill="#6D28D9" font-size="11.5" font-weight="700">长思维链离线蒸馏</text>
+            <text x="400" y="422" text-anchor="middle" fill="#4B5563" font-size="10.5">（学霸草稿印进小脑 · R1 / LIMO）</text>
+
+            <rect x="292" y="444" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="400" y="464" text-anchor="middle" fill="#1A1D21" font-size="10.5">教师推理轨迹（试错验算草稿）</text>
+            <rect x="292" y="484" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="400" y="504" text-anchor="middle" fill="#1A1D21" font-size="10.5">监督微调逐词对齐（逐字纠错）</text>
+
+            <!-- ===== 第三列：2025 下半年–2026 Q4（松石绿） ===== -->
+            <rect x="536" y="112" width="244" height="62" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="2" />
+            <text x="658" y="132" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">2025 下半年–2026 Q4 · 生产闭环</text>
+            <text x="658" y="150" text-anchor="middle" fill="#1A1D21" font-size="12.5" font-weight="800">智能体在线策略蒸馏与框架耦合层</text>
+            <text x="658" y="166" text-anchor="middle" fill="#4B5563" font-size="11">（真实战场纠偏与工具联动系统）</text>
+
+            <!-- 基础机制 5 -->
+            <line x1="658" y1="174" x2="658" y2="194" stroke="#047857" stroke-width="1.5" />
+            <rect x="542" y="194" width="232" height="50" rx="6" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5" />
+            <text x="658" y="214" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700">在线策略蒸馏与强化学习混合训练</text>
+            <text x="658" y="232" text-anchor="middle" fill="#4B5563" font-size="10.5">（现场批改奖惩 · AdvDistill / SOD）</text>
+
+            <rect x="550" y="254" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="658" y="274" text-anchor="middle" fill="#1A1D21" font-size="10.5">学生自主采样轨迹（独立操作记录）</text>
+            <rect x="550" y="294" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="658" y="314" text-anchor="middle" fill="#1A1D21" font-size="10.5">确定性程序验真器（规则铁裁判）</text>
+
+            <!-- 基础机制 6 -->
+            <line x1="658" y1="326" x2="658" y2="346" stroke="#047857" stroke-width="1.5" />
+            <rect x="542" y="346" width="232" height="50" rx="6" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5" />
+            <text x="658" y="366" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700">生产日志回放与执行框架耦合</text>
+            <text x="658" y="384" text-anchor="middle" fill="#4B5563" font-size="10.5">（真错题复盘 · Preply / HAD）</text>
+
+            <rect x="550" y="406" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="658" y="426" text-anchor="middle" fill="#1A1D21" font-size="10.5">字节级生产日志过滤（真实工单库）</text>
+            <rect x="550" y="446" width="216" height="32" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="658" y="466" text-anchor="middle" fill="#1A1D21" font-size="10.5">外部执行框架状态反馈（仪表台）</text>
+
+            <!-- ===== 第四列：2024–2026 全周期（琥珀橙） ===== -->
+            <rect x="794" y="112" width="246" height="62" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="2" />
+            <text x="917" y="132" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">2024–2026 Q4 · 边界护栏</text>
+            <text x="917" y="150" text-anchor="middle" fill="#1A1D21" font-size="12.5" font-weight="800">大小模型动态协同与盲区校准层</text>
+            <text x="917" y="166" text-anchor="middle" fill="#4B5563" font-size="11">（难度分诊与自知之明护栏）</text>
+
+            <!-- 基础机制 7 -->
+            <line x1="917" y1="174" x2="917" y2="194" stroke="#B45309" stroke-width="1.5" />
+            <rect x="800" y="194" width="234" height="50" rx="6" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5" />
+            <text x="917" y="214" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="700">动态路由与预算内主动提问</text>
+            <text x="917" y="232" text-anchor="middle" fill="#4B5563" font-size="10.5">（分诊与省钱求助 · RouteLLM）</text>
+
+            <rect x="808" y="254" width="218" height="36" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="917" y="276" text-anchor="middle" fill="#1A1D21" font-size="10.5">偏好预测路由器（难度分诊台）</text>
+            <rect x="808" y="300" width="218" height="36" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="917" y="322" text-anchor="middle" fill="#1A1D21" font-size="10.5">事前置信度校准器（自知之明仪）</text>
+            <rect x="808" y="346" width="218" height="36" rx="5" fill="#F8FAFC" stroke="#CBD5E1" />
+            <text x="917" y="368" text-anchor="middle" fill="#1A1D21" font-size="10.5">预算约束提问模块（精简求助单）</text>
+
+            <!-- ===== 底部黑盒标准件封底区（石墨灰） ===== -->
+            <rect x="20" y="542" width="1020" height="102" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" />
+            <text x="530" y="566" text-anchor="middle" fill="#334155" font-size="12.5" font-weight="800">通用底层现成标准件（跨学科黑盒封底区 · 不做无限套娃）</text>
+
+            <rect x="38" y="580" width="232" height="48" rx="6" fill="#FFFFFF" stroke="#94A3B8" />
+            <text x="154" y="600" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">词元化器</text>
+            <text x="154" y="618" text-anchor="middle" fill="#64748B" font-size="10.5">（文字切块数字编码器）</text>
+
+            <rect x="288" y="580" width="232" height="48" rx="6" fill="#FFFFFF" stroke="#94A3B8" />
+            <text x="404" y="600" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">Transformer 神经网络底座</text>
+            <text x="404" y="618" text-anchor="middle" fill="#64748B" font-size="10.5">（固定容量的关联计算骨架）</text>
+
+            <rect x="538" y="580" width="232" height="48" rx="6" fill="#FFFFFF" stroke="#94A3B8" />
+            <text x="654" y="600" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">交叉熵损失与反向传播</text>
+            <text x="654" y="618" text-anchor="middle" fill="#64748B" font-size="10.5">（误差测量与参数微调发动机）</text>
+
+            <rect x="788" y="580" width="234" height="48" rx="6" fill="#FFFFFF" stroke="#94A3B8" />
+            <text x="905" y="600" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">策略梯度优化器</text>
+            <text x="905" y="618" text-anchor="middle" fill="#64748B" font-size="10.5">（按输赢奖惩调概率的教练）</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           逐层解剖明细：整体
+           ============================================================ -->
+      <div class="anatomy-group">
+        <div class="anatomy-card lvl-0">
+          <div class="card-top">
+            <span class="level-tag tag-root">整体范式</span>
+            <span class="card-title">小而专语言模型演进体系（专精特训与协同作战范式，2024–2026）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>指 2024 年至 2026 年 Q4 间形成的一整套完整工程与学术方法论：不再追求用单个巨无霸模型包揽全人类知识，而是把几十亿甚至不到十亿参数的小模型，通过高纯度教材训练、考场加时思考、学霸思路蒸馏、真实线上错题纠偏以及云端大模型兜底分流，打造成在特定业务赛道上“比前沿大模型更准、更快、更便宜”的生产主力。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是把大模型像压缩图片一样简单“缩小体积”，也不是让小模型单打独斗去彻底淘汰大模型；在现实生产中，它是一套包含训练管线、外部程序裁判和云端兜底路由的协同作战体系。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>设计巧思在于把有限的参数容量全部聚焦到高价值业务规则上，并用推理时间和外部工具弥补记忆不足；代价是必须持续投入领域数据清洗与工程闭环维护，无法像泛化大模型那样靠一句提示词就跨界通吃。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           子系统一：2024 上半年（深海蓝）
+           ============================================================ -->
+      <div class="anatomy-group">
+        <div class="anatomy-card lvl-1 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">核心子系统 · 2024 上半年奠基</span>
+            <span class="card-title">数据提纯与低秩适配层（精编教材与轻量外挂系统）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>2024 年上半年打响小模型反击战的第一层地基，由“把训练资料提纯”和“给小模型挂轻量专业补丁”两大机制组成。它解决了“小模型脑容量小，装不下互联网垃圾信息，且全量重训太贵”的入门瓶颈。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>日常直觉常认为“书读得越多越聪明”，但对小模型而言，海量低质网页反而会挤占宝贵的参数空间，必须像编精简高考复习册一样宁缺毋滥。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于用极低成本打破了“小参数必笨”的偏见，让 3.8B–7B 模型在手机和单张显卡上站稳脚跟；代价是高度依赖高质量数据源，且单靠这一层还无法让小模型学会复杂的多步逻辑推理。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：合成教科书数据管线 -->
+        <div class="anatomy-card lvl-2 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">基础机制</span>
+            <span class="card-title">合成教科书数据管线（高密度精编教材工厂，如 Phi-3 / Phi-4）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>在预训练阶段，用严格筛选出的优质网页加上大模型批量编写的规范习题、逻辑推导和概念解释，替代杂乱无章的原始互联网爬取文本。之所以必须这样做，是因为小模型参数少，如果把容量浪费在记八卦和错别字上，就学不会严谨的推理结构。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>不是拿现成的纸质课本扫描进电脑，而是用自动化程序把原始语料洗净、改写并批量生成结构清晰的“机器可读教材”。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于大幅提高了每单位训练数据的信息密度，让 3.8B 参数的 Phi-3 追平上一代大模型；代价是合成教材容易丢失真实世界的长尾冷门知识，遇到教材外的偏门事实容易答不上来。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">最小单位</span>
+            <span class="card-title">语料质量过滤分类器（互联网废话质检筛）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>一个专门负责给网页文章打分的小型判断模型，逐条检查原始文本是否逻辑清晰、有教育价值，把广告、乱码、重复水贴直接筛掉。设定严格打分门槛的原因，是防止低质文本稀释小模型的学习效率。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不像图书馆管理员那样靠人工逐本挑书，而是根据统计特征和语义评分自动批量丢弃 90% 以上的原始网页。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于用极低算力把垃圾挡在训练门外；代价是分类器自身的偏见可能会误杀某些表达口语化但包含真实生活常识的语料。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">最小单位</span>
+            <span class="card-title">大模型合成题库生成（老师批量编写规范例题）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>利用更强的云端大模型，围绕核心知识点批量生成带有清晰步骤的问答、代码题和案例分析，直接填补互联网上“有结论但缺推导过程”的数据空白。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>和人类老师出卷子不同，大模型出题可能会暗藏自己编造的错误前提，因此必须配合规则检查，不能盲目全信。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于能按需定制稀缺领域的训练样本；代价是如果过度循环使用模型自己生成的数据，会导致表达多样性退化（模型坍缩风险）。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：低秩自适应微调 -->
+        <div class="anatomy-card lvl-2 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">基础机制</span>
+            <span class="card-title">低秩自适应微调（外挂轻量化补丁本，LoRA，如 LoRA Land）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>在不改动原模型绝大部分参数的前提下，只在旁边挂载一组极小的可训练数字表格，专门学习某个垂直业务（如写 SQL、审合同）所需的知识增量。之所以不直接改全部参数，是因为全量修改既费显存，又容易让模型把原本会的通用语言能力全忘光。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是给软件打完就覆盖旧文件的传统补丁，而是可以随时热插拔的独立小文件——同一个底座模型，换一本几十兆的补丁本就能瞬间从客服变成程序员。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于把微调显存占用压低一个数量级，让单张显卡能同时托管几十个专业小模型；代价是补丁容量有限，若目标任务与底座原有知识差距过大，表达上限不如全量重训。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">最小单位</span>
+            <span class="card-title">冻结主干权重（锁死不改的原厂脑参数）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>在微调期间把预训练好的神经网络核心参数设为“只读锁定状态”，只参与前向计算，不接受任何修改。这样做的目的是牢牢保住模型原本的阅读理解和基本常识，防止“学了新规矩、忘了怎么说人话”。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>“冻结”不是把模型关机停用，而是像给重要文件加上只读保护：内容照常读取运算，只是不许涂改原稿。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于彻底消除了灾难性遗忘风险并省去主干参数的显存梯度开销；代价是如果原厂底座本身存在底层知识盲区，锁死主干会让修复变得困难。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-blue">
+          <div class="card-top">
+            <span class="level-tag tag-blue">最小单位</span>
+            <span class="card-title">低秩增量矩阵（只记录领域差值的薄笔记本）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>用两个非常瘦长的数字表格相乘，来近似表示原参数矩阵需要调整的差值（就像把一张 1000×1000 的大表拆成 1000×8 和 8×1000 两张薄表，参数量瞬间缩小几十倍）。训练时只更新这两张薄表，推理时把结果加回主干输出。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>这里的“低秩”不是“低等级”，而是数学上“用少数几个核心方向就能概括大部分变化”的压缩特性。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于用极少参数精准捕捉单一业务的风格与格式要求；代价是“秩”设得太小会装不下复杂规则，设得太大又会失去省显存的优势。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           子系统二：2024 下半年–2025 上半年（靛紫）
+           ============================================================ -->
+      <div class="anatomy-group">
+        <div class="anatomy-card lvl-1 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">核心子系统 · 2024 下半年–2025 上半年跃迁</span>
+            <span class="card-title">推理时计算与思维链蒸馏层（考场打草稿与学霸思路传承系统）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>这一阶段的突破让小模型从“只能做简单分类和抽取”跃升为“能解高难数学和复杂逻辑题”。核心靠两条腿走路：一是答题时允许多花时间打草稿、多试几条路；二是直接把推理大模型的完整思考过程传授给小模型。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>过去大家以为模型一收到问题就必须立刻脱口而出答案，而这一层打破了“一口气答完”的惯性，证明“多算几步”同样能换来智商提升。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于开辟了“用推理时间换参数规模”的新赛道，让 7B–32B 模型在数学和代码基准上大幅越级；代价是响应时间变长、输出的草稿字数增多，不再适合要求毫秒级秒回的场景。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：测试时计算扩展 -->
+        <div class="anatomy-card lvl-2 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">基础机制</span>
+            <span class="card-title">测试时计算扩展（多花答题时间换更高正确率，如 Scaling Test-Time Compute / s1）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>在模型已经训练好、正式上场答题（测试时）阶段，主动分配更多算力让它多生成几份候选解法、拉长验算步骤并逐一筛查。2024 年 8 月的研究证明，在总算力相同的情况下，让小模型多花时间搜索验算，甚至能击败参数量大 14 倍的模型。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是把考试时间无限延长就能拿满分——前提是小模型对这道题本身具备一点解题苗头；如果完全一窍不通，再怎么多算也是原地打转。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于能按题目难易动态调配算力，简单题秒答、难题多算；代价是高并发场景下，如果每道题都多算几十遍，总体算力账单反而可能超过直接调用大模型。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">最小单位</span>
+            <span class="card-title">重复采样与候选生成（同一道题多写几份不同草稿）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>利用语言模型生成文本时的可控随机性，针对同一个问题并行跑出多条不同的解题路径（例如同时生成 3 到 16 份候选方案），大幅提高“至少有一份写对”的概率。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>不是把同一段话机械复制粘贴好多遍，而是故意在关键分叉路口尝试不同思路，像多派几支侦察队同时探路。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于极大释放了小模型的潜在解题率；代价是光把正确草稿写出来还不够，如果后面没有靠谱的裁判把对的那份挑出来，多写也白写。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">最小单位</span>
+            <span class="card-title">过程奖励模型（分步盯梢的阅卷打分器，PRM）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>专门用来给解题的“每一个中间步骤”打分的辅助模型。一旦发现某份草稿在第二步就算错了公式，立刻给低分剪枝淘汰，把算力集中到前面步骤都对的候选路径上。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>传统阅卷只看最后得数对不对，而过程奖励模型像站在旁边盯梢的老师，每写完一行就判断这一步靠不靠谱。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于避免模型顺着错误的前提越走越远；代价是标注每一步对错的数据成本极高，且打分器本身在陌生题型上也会误判。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">最小单位</span>
+            <span class="card-title">预算强制控制（交卷前强行加时再查一遍，Budget Forcing）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>在 s1 论文中提出的一种极其简洁的控制手法：当模型刚想输出“思考结束”符号匆忙交卷时，系统强行拦住它，在末尾塞入一个“等等（Wait）”字样，逼迫它再检查一遍推导过程；反之如果思考字数超标，则强行截断催它交卷。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它并不是给模型装了新的逻辑大脑，而只是通过控制起止词，强行撬动模型在训练时已经学过的自我复查习惯。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于几乎零改造成本就能让准确率随思考时长稳定上升；代价是加时次数过多后，模型容易把原本算对的答案改错，或陷入无意义的反复自我怀疑。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：长思维链离线蒸馏 -->
+        <div class="anatomy-card lvl-2 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">基础机制</span>
+            <span class="card-title">长思维链离线蒸馏（把学霸完整解题草稿印进小脑，如 DeepSeek-R1 蒸馏 / LIMO）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>2025 年初引爆小模型推理能力的核武器：不再只给小模型看最终答案，而是把顶级推理大模型完整写出的长篇思考过程（包括试错、拆解、自我反驳与验算）整理成教材，直接灌输给 1.5B–32B 小模型。DeepSeek-R1 证实，对小模型直接蒸馏长思维链，效果远好于让小模型自己从头摸索强化学习。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>“蒸馏”不是化学里的加热提纯液体，而是让小模型模仿大模型的完整思考轨迹；它也不同于 2023 年那种只抄最终结论的浅层模仿，因为中间的检验逻辑也被一并传授了。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于用极低成本把千亿级大模型的推理习惯迁移到小模型身上（LIMO 甚至证明上千条精选模板就能激活强推理）；代价是纯离线背诵容易导致小模型在简单题上也啰嗦几千字（过度思考），且一旦脱离老师给的题型就容易卡壳。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">最小单位</span>
+            <span class="card-title">教师推理轨迹（完整保留试错与验算过程的思考草稿）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>强推理大模型在解出正确答案之前，在思考标签内写下的全套推演记录，包含拆解条件、发现矛盾、推翻重来和代入验证。必须保留“试错与纠错”段落，小模型才能学会遇到死胡同时怎么掉头。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不像教科书印的标准答案那样一步到位、干净完美，反而故意保留了“先试一条错路再改回来”的真实探索痕迹。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于把“怎么思考”显性化成了可读文本；代价是如果轨迹过长或混入老师瞎蒙碰巧做对的假推理，小模型会学坏。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-purple">
+          <div class="card-top">
+            <span class="level-tag tag-purple">最小单位</span>
+            <span class="card-title">监督微调逐词对齐（照着参考草稿逐字纠错，SFT）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>把问题和教师推理轨迹按顺序喂给小模型，每预测下一个词就拿标准草稿里的那个词做对比，预测偏了就立刻调参数拉回正轨。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它像小学生描红字帖，全程有人手把手按着笔尖写，因此训练过程里模型从未真正体验过“自己写歪了一步之后该怎么救场”。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于收敛极快、训练极其稳定，是最佳的冷启动手段；代价是存在“暴露偏差”——一旦上线独立运行写错了一个字，后续就可能步步皆错。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           子系统三：2025 下半年–2026 Q4（松石绿）
+           ============================================================ -->
+      <div class="anatomy-group">
+        <div class="anatomy-card lvl-1 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">核心子系统 · 2025 下半年–2026 Q4 生产闭环</span>
+            <span class="card-title">智能体在线策略蒸馏与框架耦合层（真实战场纠偏与工具联动系统）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>从 2025 年下半年 NVIDIA 提出“小模型是智能体的未来”到 2026 年 Q4，主战场彻底转向能调用工具、执行多步业务的智能体。这一层不再让小模型在温室里背静态草稿，而是放它到真实业务框架里自己跑，靠程序裁判和线上日志实时纠偏进化。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>传统模型只负责“张嘴说话”，而这一层的小模型是嵌在软件流水线里的操作员，必须严格遵守接口格式并对工具报错做出正确反应。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于彻底打通了“大模型快速试错定型 → 小模型吃生产日志接管上线”的商业闭环，在 26Q4 多个真实业务中实现反超；代价是高度依赖清晰的业务规则与可自动验真的软件环境，在纯开放式创意任务中派不上用场。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：在线策略蒸馏与强化学习混合训练 -->
+        <div class="anatomy-card lvl-2 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">基础机制</span>
+            <span class="card-title">在线策略蒸馏与强化学习混合训练（拿自己独立做的卷子现场批改并奖惩，如 AdvDistill / SOD）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>先用少量离线草稿做冷启动，随后让小模型自己独立去跑多步任务，在它自己真正走过的每一步上，由教师模型给出局部修正建议，并结合最终任务成败的奖惩信号来更新参数。之所以必须“在线”，是因为只有针对小模型自己常犯的错现场纠偏，才能根治离线背诵导致的死循环。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>离线蒸馏像看别人打球的录像，在线策略蒸馏则是亲自上场打球、每打歪一拍教练就当场喊停示范正确挥拍动作。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于精准消除了“训练看标准答案、上线自己跑偏”的分布错位；代价是训练期间需要同时运行环境模拟器和教师打分，工程搭建复杂度远高于普通微调。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">最小单位</span>
+            <span class="card-title">学生自主采样轨迹（不看提示自己独立跑出的操作记录）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>小模型在没有任何人工剧透的情况下，面对真实输入一步步自己思考、调用工具、接收报错并最终停下来的完整日志。只有收集它自己生成的真实轨迹，训练系统才能看清它到底容易在哪一步卡壳。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>这些记录里混杂了大量失败、绕远路甚至格式写错的脏数据，但恰恰是这些“真实错题”比完美范文更有纠偏价值。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于让训练数据 100% 贴合小模型当前的能力状态；代价是如果小模型初始能力太弱，自己跑一百遍全是错的，系统就很难挖出正样本。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">最小单位</span>
+            <span class="card-title">确定性程序验真器（不讲情面的代码编译与规则铁裁判）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>用写死的确定性软件代码（如接口格式校验器、代码编译器、数学方程验算脚本、财务防重复扣款规则）来客观判定小模型的输出是对是错。2026 Q4 的 Blind Spots 研究证明，小模型自己当裁判的能力远不如大模型，因此必须引入铁面无私的程序裁判。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是另一个靠猜概率的 AI 模型，而是 100% 确定的逻辑代码——字段少一个括号、金额对不上账，哪怕模型语气再诚恳也会被直接判零分。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于用极低成本彻底补齐了小模型“会做题但不会检查”的致命短板；代价是只能覆盖结果可被程序精确验证的领域，无法评判一首诗写得美不美。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：生产日志回放与执行框架耦合 -->
+        <div class="anatomy-card lvl-2 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">基础机制</span>
+            <span class="card-title">生产日志回放与执行框架耦合（按线上真错题复盘并读懂系统反馈，如 26Q4 Preply / Iterate on LLM Serve on SLM / HAD）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>2026 年 Q4 最具代表性的落地范式：企业先用前沿大模型跑通真实业务并攒下海量线上日志，随后把日志原样过滤回放来微调小模型，并让小模型学会与外部执行框架（Harness）分工配合——把业务规矩记在脑子里，把实时状态留给外部框架读取。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>不是拿着通用公开题库去刷排行榜分数，而是直接把自家公司线上每天发生的真实工单和系统报错反馈当成唯一考纲。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于让 0.8B–8B 小模型在真实线上指标（成本降 7–16 倍、一致率反超教师）上完胜提示词驱动的前沿大模型；代价是一旦公司业务接口改版，旧日志立刻过期，需要重新回放更新。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">最小单位</span>
+            <span class="card-title">字节级生产日志过滤（剔除违规记录的线上真实工单库）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>将大模型在线上真实服务时收到的原始请求、上下文、工具返回和最终决策一字不差地记录下来，再剔除其中违反业务规则或人工驳回的坏记录，构成最高纯度的专精训练集。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>必须做到“字节级精确还原”而不是人工事后改写摘要，因为线上真实请求的标点、脏字符和换行格式本身就是小模型上线后必须面对的环境。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于彻底消除了实验室测试与线上实战之间的落差；代价是必须严格做好用户隐私脱敏，防止小模型把敏感个人信息背进权重里。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-green">
+          <div class="card-top">
+            <span class="level-tag tag-green">最小单位</span>
+            <span class="card-title">外部执行框架状态反馈（实时汇报工具成败与环境状态的仪表台，Agent Harness）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>包裹在语言模型外层的调度软件，负责把模型输出的指令真正发给数据库或支付接口，并把接口返回的成功数据、错误码或剩余重试次数规范化地喂回给模型。HAD 论文证明，让小模型在训练时就感知这套反馈，能大幅降低死循环率。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是简单的聊天输入框，而是给模型装上的“手脚和仪表盘”，决定了模型能看到什么真实状态、能触发什么真实操作。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于把记忆实时状态的负担从有限的神经网络参数卸载给了确定性软件；代价是模型会与特定框架深度绑定，换一套框架就需要重新适配。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           子系统四：2024–2026 全周期（琥珀橙）
+           ============================================================ -->
+      <div class="anatomy-group">
+        <div class="anatomy-card lvl-1 theme-amber">
+          <div class="card-top">
+            <span class="level-tag tag-amber">核心子系统 · 2024–2026 Q4 边界护栏</span>
+            <span class="card-title">大小模型动态协同与盲区校准层（难度分诊与自知之明护栏）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>贯穿三年演进的清醒护栏。无论小模型在垂直赛道多强，只要用户请求跳出训练分布，小模型就会立刻失效。这一层负责在事前把超纲难题分流给云端前沿大模型，或在事中卡壳时花小钱向专家求助，确保系统整体不翻车。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是承认小模型失败的“退而求其次”，而是像医院把普通感冒留在社区诊所、把疑难杂症转诊三甲医院一样的科学资源调度。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于把 80% 高频简单流量留在低价小模型，20% 长尾难题交给旗舰大模型兜底，兼顾极致性价比与安全底线；代价是增加了前置判断延迟，且一旦分诊误判就会把难题漏给小模型酿成事故。</div>
+          </div>
+        </div>
+
+        <!-- 基础机制：动态路由与预算内主动提问 -->
+        <div class="anatomy-card lvl-2 theme-amber">
+          <div class="card-top">
+            <span class="level-tag tag-amber">基础机制</span>
+            <span class="card-title">动态路由与预算内主动提问（简单题自己办、卡壳时省钱问专家，如 RouteLLM / 26Q4 Learning to Ask）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>包含“事前分流”和“事中求助”两套动作：收到请求先评估难度，能独立搞定就走本地小模型；如果做到一半遇到局部知识盲区，小模型主动把卡壳点浓缩成一句短问题，在严格字数预算内请教云端大模型，拿到提示后再自己收尾。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>2024 年的路由还是非此即彼的“整单转交”，而 2026 Q4 的主动提问已经进化为“小模型当主笔、大模型只按字数收费做局部顾问”。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于进一步把云端大模型的调用成本压到极致；代价是跨模型接力会增加网络往返耗时，且若浓缩提问时丢掉了关键上下文，大模型也会答偏。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-amber">
+          <div class="card-top">
+            <span class="level-tag tag-amber">最小单位</span>
+            <span class="card-title">偏好预测路由器（按任务难度分派车道的分诊台）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>一个运行极快的轻量级打分模型，根据历史对战数据预测“这道题交给大模型比交给小模型强多少”。如果两者差距微乎其微，就放行给小模型；如果差距悬殊，立刻切去大模型车道。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是靠死板的关键词匹配来分流，而是通过学习大量真实难易样本，在几毫秒内预估任务复杂度。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于能在几乎不掉质量的前提下省掉 50% 以上算力账单；代价是遇到从未见过的新型刁钻问法时，路由器本身也可能看走眼。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-amber">
+          <div class="card-top">
+            <span class="level-tag tag-amber">最小单位</span>
+            <span class="card-title">事前置信度校准器（动手前评估自己胜算的自知之明仪，对应 26Q4 Blind Spots 盲区）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>用来测量模型在真正动手之前“对自己能做对这件事有多大把握”的校准模块。2026 Q4 的 Blind Spots 论文专门指出，未经校准的小模型常常盲目自信，明知超纲还要硬答，因此必须引入置信度校准器来兜底。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>模型输出文字时看起来语气很笃定，并不代表它内部概率真的有把握；校准器看的是经过统计修正的真实胜算概率，而非表面语气。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于赋予小模型“知道自己不知道”的防线；代价是校准阈值设得太保守会把大量简单题白白推给贵模型，设得太激进又会放跑幻觉。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-3 theme-amber">
+          <div class="card-top">
+            <span class="level-tag tag-amber">最小单位</span>
+            <span class="card-title">预算约束提问模块（限定字数与花销的精简求助单）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色：</span>当小模型在推理中途卡壳时，把当前缺失的关键事实打包成自包含的短问题，并附带严格的输出字数上限发给云端大模型，避免把几万字的历史对话全发过去白烧钱。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>不是直接把用户原话转发给大模型，而是像下属向老板请示时只提炼出“最关键的一个卡点”并限定老板两句话答复。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于把昂贵大模型的算力精准用在刀刃上；代价是提炼问题本身考验小模型的总结能力，一旦问错了方向就会拿到无用提示。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           通用底层现成标准件（黑盒封底区）
+           ============================================================ -->
+      <div class="anatomy-group">
+        <div class="anatomy-card lvl-1 theme-slate">
+          <div class="card-top">
+            <span class="level-tag tag-slate">现成标准件（黑盒封底）</span>
+            <span class="card-title">词元化器（文字切块数字编码器，Tokenizer）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色（黑盒封装）：</span>跨学科通用底层标准件，不再往下无限拆解。<strong>输入</strong>是人类可读的原始文本，<strong>输出</strong>是一串按词表切分好的整数编号序列（反向亦可把编号还原回文字），<strong>作用</strong>是充当人类语言与神经网络数字计算之间的翻译入口。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不是按字典里的完整词语或单个汉字机械切分，而是按出现频率把常见词块编成同一个数字，因此一个生僻字可能被拆成多个编号。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于用有限词表兼容全球多语言与代码符号；代价是切块方式固化后，模型对单个字符数数或拼写细节天生迟钝。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-1 theme-slate">
+          <div class="card-top">
+            <span class="level-tag tag-slate">现成标准件（黑盒封底）</span>
+            <span class="card-title">Transformer 神经网络底座（固定容量的关联计算骨架）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色（黑盒封装）：</span>跨学科通用底层标准件。<strong>输入</strong>是词元数字序列，<strong>输出</strong>是下一个词元出现在词表中每一项的概率分布，<strong>作用</strong>是通过多层注意力与矩阵运算捕捉上下文关联并生成续写内容。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不像人脑那样有独立存放事实的“记忆抽屉”，所有知识都混在一起以小数权重的形式压缩在矩阵参数里。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于高度并行化、极易在显卡上加速；代价是小参数底座的总记忆容量天然有物理上限，不可能像千亿大模型那样把全网冷门百科全背下来。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-1 theme-slate">
+          <div class="card-top">
+            <span class="level-tag tag-slate">现成标准件（黑盒封底）</span>
+            <span class="card-title">交叉熵损失与反向传播（误差测量与参数微调发动机）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色（黑盒封装）：</span>跨学科通用底层标准件。<strong>输入</strong>是模型预测的概率分布与标准答案的差距，<strong>输出</strong>是每个可训练参数应当增大还是减小的微调方向，<strong>作用</strong>是驱动神经网络在监督训练中不断逼近正确答案。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>它不像人类通过理解因果逻辑去改错，而是纯数学地沿着误差下降最快的坡度，把成千上万个小数参数各挪动一点点。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于自动化、可精确求导且收敛极稳；代价是它只认“逐字匹配误差”，如果不配合强化学习，模型容易死记硬背而缺乏灵活变通。</div>
+          </div>
+        </div>
+
+        <div class="anatomy-card lvl-1 theme-slate">
+          <div class="card-top">
+            <span class="level-tag tag-slate">现成标准件（黑盒封底）</span>
+            <span class="card-title">策略梯度优化器（按最终输赢奖惩调整行为概率的教练，RL Optimizer）</span>
+          </div>
+          <div class="tri-grid">
+            <div class="tri-item tri-def"><span class="tri-label">定义与角色（黑盒封装）：</span>跨学科通用底层标准件。<strong>输入</strong>是模型自己跑完一轮任务后的操作序列与外部裁判给出的总奖惩分，<strong>输出</strong>是参数更新量，<strong>作用</strong>是把赢了的那套操作概率调高、把输了的那套操作概率压低。</div>
+            <div class="tri-item tri-diff"><span class="tri-label">与现实概念的重要差别：</span>不需要事先提供逐字逐句的标准答案，只要能判定最后结果是成是败，它就能自己摸索出得分更高的走法。</div>
+            <div class="tri-item tri-eval"><span class="tri-label">简短评价：</span>巧思在于能让模型在真实交互环境中越跑越聪明，甚至发现超越教师的新解法；代价是训练方差大、极易钻评分漏洞（刷分作弊），必须配合严谨的裁判规则。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         第三部分：自下而上“组装”
+         ============================================================ -->
+    <section id="sec-3" class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">第三部分</span>
+        <h2>自下而上“组装”（真实逻辑关系与产物）</h2>
+      </div>
+
+      <!-- 阶段一：底层组装（7 条完整链） -->
+      <div class="assembly-stage">
+        <div class="stage-heading">一、底层组装：从通用标准件与最小单位，拼出七大基础机制</div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">词元化器（文字切块数字编码器）</span> +
+            <span class="term-pill">语料质量过滤分类器（互联网废话质检筛）</span> +
+            <span class="term-pill">大模型合成题库生成（老师批量编写规范例题）</span>
+            <span class="arrow-sym">→</span> 通过先由质检筛剔除低质杂乱网页、再由大模型批量补齐带推导过程的规范例题并统一编码为高密度数字语料
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result">合成教科书数据管线（高密度精编教材工厂）</span>（产生了“用极小参数量也能在预训练阶段吸收高纯度知识与逻辑骨架”的新能力）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">Transformer 神经网络底座（固定容量的关联计算骨架）</span> +
+            <span class="term-pill">冻结主干权重（锁死不改的原厂脑参数）</span> +
+            <span class="term-pill">低秩增量矩阵（只记录领域差值的薄笔记本）</span> +
+            <span class="term-pill">交叉熵损失与反向传播（误差测量与参数微调发动机）</span>
+            <span class="arrow-sym">→</span> 通过在锁死的主干矩阵旁并联两条瘦长低秩矩阵、前向计算时将两路结果相加、反向传播时梯度只流向低秩支路更新参数
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result">低秩自适应微调（外挂轻量化补丁本）</span>（产生了“低显存开销、不遗忘通用能力、单卡可热切换几十个专业模型”的新性质）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">重复采样与候选生成（同一道题多写几份不同草稿）</span> +
+            <span class="term-pill">预算强制控制（交卷前强行加时再查一遍）</span> +
+            <span class="term-pill">过程奖励模型（分步盯梢的阅卷打分器）</span>
+            <span class="arrow-sym">→</span> 通过在推理阶段横向扩展多条候选草稿、纵向拉长复查步数，并由分步阅卷打分器实时淘汰错误分支、择优保留高分路径
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-purple">测试时计算扩展（多花答题时间换更高正确率）</span>（产生了“不增加一个模型参数，仅靠多花推理算力就能击败更大模型”的新能力）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">教师推理轨迹（完整保留试错与验算过程的思考草稿）</span> +
+            <span class="term-pill">监督微调逐词对齐（照着参考草稿逐字纠错）</span> +
+            <span class="term-pill">交叉熵损失与反向传播（误差测量与参数微调发动机）</span>
+            <span class="arrow-sym">→</span> 通过将强推理大模型的长思考草稿作为目标序列，最小化小模型在每一个推理词元上的预测误差
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-purple">长思维链离线蒸馏（把学霸完整解题草稿印进小脑）</span>（产生了“让小模型在极短训练时间内直接继承复杂拆解与自我验算习惯”的新能力）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">学生自主采样轨迹（不看提示自己独立跑出的操作记录）</span> +
+            <span class="term-pill">确定性程序验真器（不讲情面的代码编译与规则铁裁判）</span> +
+            <span class="term-pill">策略梯度优化器（按最终输赢奖惩调整行为概率的教练）</span>
+            <span class="arrow-sym">→</span> 通过让小模型在自身真实分布上独立跑出操作记录、由铁裁判给出客观成败奖惩并结合教师局部纠偏驱动策略概率更新
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-green">在线策略蒸馏与强化学习混合训练（拿自己独立做的卷子现场批改并奖惩）</span>（产生了“根治离线背诵导致的跑偏与死循环、在交互任务中越跑越稳”的新能力）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">字节级生产日志过滤（剔除违规记录的线上真实工单库）</span> +
+            <span class="term-pill">外部执行框架状态反馈（实时汇报工具成败与环境状态的仪表台）</span>
+            <span class="arrow-sym">→</span> 通过按字节精准回放剔除坏单后的真实线上契约，并在训练中对比有无仪表台反馈下的动作偏好
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-green">生产日志回放与执行框架耦合（按线上真错题复盘并读懂系统反馈）</span>（产生了“让小模型直接贴合企业线上真实分布、无缝读懂报错并接管生产流量”的新能力）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>底层组装：</strong>
+            <span class="term-pill">偏好预测路由器（按任务难度分派车道的分诊台）</span> +
+            <span class="term-pill">事前置信度校准器（动手前评估自己胜算的自知之明仪）</span> +
+            <span class="term-pill">预算约束提问模块（限定字数与花销的精简求助单）</span>
+            <span class="arrow-sym">→</span> 通过事前同步评估任务难度与自身胜算触发分流，并在本地执行中途卡壳时自动打包精简求助单请教云端专家
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-amber">动态路由与预算内主动提问（简单题自己办、卡壳时省钱问专家）</span>（产生了“既把绝大部分常规流量留在低价小模型，又绝不让超纲难题静默翻车”的新性质）。
+          </div>
+        </div>
+      </div>
+
+      <!-- 阶段二：进级组装（4 条进级链） -->
+      <div class="assembly-stage">
+        <div class="stage-heading">二、进级组装：将七大基础机制相互配合约束，拼出四大核心子系统</div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>进级组装：</strong>
+            <span class="term-pill">合成教科书数据管线（高密度精编教材工厂）</span> +
+            <span class="term-pill">低秩自适应微调（外挂轻量化补丁本）</span>
+            <span class="arrow-sym">→</span> 先用精编教材锻造出通用底子扎实的小参数底座，再用轻量化补丁本在不破坏底座的前提下快速特化到各垂直业务
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result">数据提纯与低秩适配层（精编教材与轻量外挂系统）</span>（解决了“小模型底子太差且全量微调太贵”的入门死结）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>进级组装：</strong>
+            <span class="term-pill">长思维链离线蒸馏（把学霸完整解题草稿印进小脑）</span> +
+            <span class="term-pill">测试时计算扩展（多花答题时间换更高正确率）</span>
+            <span class="arrow-sym">→</span> 离线蒸馏先赋予小模型拆解与验算的基础解题苗头，测试时计算再在考场上放大这种能力、用搜索和复查把潜在解题率兑现为最终高分
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-purple">推理时计算与思维链蒸馏层（考场打草稿与学霸思路传承系统）</span>（解决了“小模型只能干浅层文本处理、碰上复杂逻辑推理就败下阵来”的能力瓶颈）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>进级组装：</strong>
+            <span class="term-pill">在线策略蒸馏与强化学习混合训练（拿自己独立做的卷子现场批改并奖惩）</span> +
+            <span class="term-pill">生产日志回放与执行框架耦合（按线上真错题复盘并读懂系统反馈）</span>
+            <span class="arrow-sym">→</span> 生产日志回放与框架耦合提供真实线上考纲和实时环境仪表盘，在线策略蒸馏与程序铁裁判则把每一次线上实战和报错转化为持续进化的参数更新
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-green">智能体在线策略蒸馏与框架耦合层（真实战场纠偏与工具联动系统）</span>（解决了“实验室刷分高、一进企业生产环境调工具就格式错乱和死循环”的落地断层）。
+          </div>
+        </div>
+
+        <div class="assembly-card">
+          <div class="assembly-formula">
+            <strong>进级组装：</strong>
+            <span class="term-pill">动态路由与预算内主动提问（简单题自己办、卡壳时省钱问专家）</span> +
+            <span class="term-pill">云端泛化前沿大模型（全科兜底专家）</span>
+            <span class="arrow-sym">→</span> 用难度分诊台、自知之明仪和精简求助单作为严格闸门，只在小模型置信度不足或局部卡壳时才按需放行云端算力
+            <span class="arrow-sym">→</span> 拼出
+            <span class="term-result result-amber">大小模型动态协同与盲区校准层（难度分诊与自知之明护栏）</span>（解决了“小模型离开训练分布就会静默胡说八道”的系统安全隐患）。
+          </div>
+        </div>
+      </div>
+
+      <!-- 阶段三：顶层总装 -->
+      <div class="assembly-stage">
+        <div class="stage-heading">三、顶层总装：四大核心子系统协同咬合，拼回完整演进体系</div>
+        <div class="assembly-card" style="border-left: 5px solid #1A1D21;">
+          <div class="assembly-formula">
+            <strong>顶层总装：</strong>
+            <span class="term-pill">数据提纯与低秩适配层（精编教材与轻量外挂系统）</span> +
+            <span class="term-pill">推理时计算与思维链蒸馏层（考场打草稿与学霸思路传承系统）</span> +
+            <span class="term-pill">智能体在线策略蒸馏与框架耦合层（真实战场纠偏与工具联动系统）</span> +
+            <span class="term-pill">大小模型动态协同与盲区校准层（难度分诊与自知之明护栏）</span>
+            <span class="arrow-sym">→</span> 按照“先造高纯度紧凑底座与轻量补丁 → 再激活长思维链与考场加时推理 → 再接管线上真实工单并靠程序铁裁判闭环进化 → 全程由难度分诊与自知之明护栏拦截超纲风险”的真实工程闭环紧密咬合
+            <span class="arrow-sym">→</span> 最终完整拼回
+            <span class="term-result result-root">小而专语言模型演进体系（专精特训与协同作战范式，2024–2026）</span>。
+            <br /><br />
+            <strong>为什么缺了任何一层都无法持续打败前沿大模型：</strong>缺了第一层，小模型连基本语言底子和低成本微调都做不到；缺了第二层，复杂业务推理一碰就碎；缺了第三层，模型脱离真实接口反馈和程序验真，在线上必现幻觉与死循环；缺了第四层，一旦遇到分布外长尾请求就会毫无察觉地酿成严重事故。四层缺一不可，共同构成了 2026 年底小模型在垂直生产赛道反超泛化大模型的完整护城河。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         第四部分：极简运行演示 + 抽零件测试
+         ============================================================ -->
+    <section id="sec-4" class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">第四部分</span>
+        <h2>极简运行演示（含具体数据变形追踪）+ 抽零件测试</h2>
+      </div>
+
+      <!-- 图二：交互式动态流转图（原生 SVG） -->
+      <div class="diagram-card">
+        <div class="diagram-title">图二：极简运行演示动态流转图（点击下方模式按钮可实时切换正常链路与 3 种破坏性实验故障断点）</div>
+        <div class="diagram-subtitle">点击图中的任意节点，可自动高亮下方对应的文字数据变形追踪步骤。</div>
+
+        <div class="mode-toolbar" role="group" aria-label="流转模式切换">
+          <button type="button" class="mode-btn active-normal" id="btn-normal" onclick="setFlowMode('normal')">正常全链路运行（2026 生产态）</button>
+          <button type="button" class="mode-btn" id="btn-exp1" onclick="setFlowMode('exp1')">破坏实验一：抽掉确定性程序验真器</button>
+          <button type="button" class="mode-btn" id="btn-exp2" onclick="setFlowMode('exp2')">破坏实验二：抽掉在线策略蒸馏与框架反馈</button>
+          <button type="button" class="mode-btn" id="btn-exp3" onclick="setFlowMode('exp3')">破坏实验三：抽掉置信度校准器与动态路由</button>
+        </div>
+
+        <div class="svg-scroll-wrap">
+          <svg id="flow-svg" viewBox="0 0 1060 360" width="1060" height="360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="极简运行演示动态流转图">
+            <defs>
+              <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+              <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+              </marker>
+            </defs>
+
+            <!-- 连线（正常态 / 故障态动态变色） -->
+            <line id="edge-1-2" x1="175" y1="88" x2="215" y2="88" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-ok)" />
+            <line id="edge-2-3" x1="395" y1="88" x2="435" y2="88" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-ok)" />
+            <line id="edge-3-4" x1="635" y1="88" x2="675" y2="88" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-ok)" />
+            <path id="edge-4-5" d="M 790 144 L 790 198" stroke="#475569" stroke-width="2.2" fill="none" marker-end="url(#arr-ok)" />
+            <line id="edge-5-6" x1="675" y1="254" x2="635" y2="254" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-ok)" />
+            <!-- 闭环回流虚线 -->
+            <path id="edge-6-3" d="M 535 202 L 535 148" stroke="#047857" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arr-ok)" />
+            <text x="546" y="179" fill="#047857" font-size="10.5" font-weight="700">夜间闭环更新补丁权重</text>
+
+            <!-- 节点 1 -->
+            <g class="svg-node" id="node-1" onclick="highlightStep(1)">
+              <rect class="node-box" x="18" y="34" width="157" height="108" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.8" />
+              <text x="96" y="56" text-anchor="middle" fill="#475569" font-size="11" font-weight="700">第 1 步 · 编码入口</text>
+              <text x="96" y="77" text-anchor="middle" fill="#1A1D21" font-size="12" font-weight="800">词元化器</text>
+              <text x="96" y="95" text-anchor="middle" fill="#4B5563" font-size="10.5">（文字切块编码器）</text>
+              <rect x="28" y="106" width="137" height="24" rx="4" fill="#FFFFFF" stroke="#CBD5E1" />
+              <text x="96" y="122" text-anchor="middle" fill="#334155" font-size="10">文本 → 整数 ID 序列</text>
+            </g>
+
+            <!-- 节点 2 -->
+            <g class="svg-node" id="node-2" onclick="highlightStep(2)">
+              <rect class="node-box" x="215" y="34" width="180" height="108" rx="10" fill="#FFFBEB" stroke="#B45309" stroke-width="1.8" />
+              <text x="305" y="56" text-anchor="middle" fill="#B45309" font-size="11" font-weight="700">第 2 步 · 难度分诊</text>
+              <text x="305" y="77" text-anchor="middle" fill="#1A1D21" font-size="12" font-weight="800">路由与置信度校准器</text>
+              <text x="305" y="95" text-anchor="middle" fill="#4B5563" font-size="10.5">（分诊台 + 自知之明仪）</text>
+              <rect x="225" y="106" width="160" height="24" rx="4" fill="#FFFFFF" stroke="#FDE68A" />
+              <text id="lbl-node-2" x="305" y="122" text-anchor="middle" fill="#92400E" font-size="10">胜算 0.93 → 放行本地 8B</text>
+            </g>
+
+            <!-- 节点 3 -->
+            <g class="svg-node" id="node-3" onclick="highlightStep(3)">
+              <rect class="node-box" x="435" y="34" width="200" height="108" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8" />
+              <text x="535" y="56" text-anchor="middle" fill="#1D4ED8" font-size="11" font-weight="700">第 3 步 · 专精推理采样</text>
+              <text x="535" y="77" text-anchor="middle" fill="#1A1D21" font-size="12" font-weight="800">8B 底座 + 低秩补丁 + 思维链</text>
+              <text x="535" y="95" text-anchor="middle" fill="#4B5563" font-size="10.5">（生成草稿与 3 份候选 JSON）</text>
+              <rect x="445" y="106" width="180" height="24" rx="4" fill="#FFFFFF" stroke="#BFDBFE" />
+              <text id="lbl-node-3" x="535" y="122" text-anchor="middle" fill="#1E40AF" font-size="10">候选 1/2 合法 · 候选 3 缺键</text>
+            </g>
+
+            <!-- 节点 4 -->
+            <g class="svg-node" id="node-4" onclick="highlightStep(4)">
+              <rect class="node-box" x="675" y="34" width="230" height="108" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="1.8" />
+              <text x="790" y="56" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">第 4 步 · 验真与框架执行</text>
+              <text x="790" y="77" text-anchor="middle" fill="#1A1D21" font-size="12" font-weight="800">程序验真器 + 执行框架反馈</text>
+              <text x="790" y="95" text-anchor="middle" fill="#4B5563" font-size="10.5">（规则铁裁判 + 仪表台）</text>
+              <rect x="685" y="106" width="210" height="24" rx="4" fill="#FFFFFF" stroke="#A7F3D0" />
+              <text id="lbl-node-4" x="790" y="122" text-anchor="middle" fill="#065F46" font-size="10">否决候选 3 → 退款 199 SUCCESS</text>
+            </g>
+
+            <!-- 节点 5 -->
+            <g class="svg-node" id="node-5" onclick="highlightStep(5)">
+              <rect class="node-box" x="675" y="200" width="230" height="108" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8" />
+              <text x="790" y="222" text-anchor="middle" fill="#6D28D9" font-size="11" font-weight="700">第 5 步 · 终态回复输出</text>
+              <text x="790" y="243" text-anchor="middle" fill="#1A1D21" font-size="12" font-weight="800">本地 8B 整合工单回复</text>
+              <text x="790" y="261" text-anchor="middle" fill="#4B5563" font-size="10.5">（延迟 1.8s · 成本为大模型 1/10）</text>
+              <rect x="685" y="272" width="210" height="24" rx="4" fill="#FFFFFF" stroke="#DDD6FE" />
+              <text id="lbl-node-5" x="790" y="288" text-anchor="middle" fill="#5B21B6" font-size="10">“已退回 199 元，流水号可查”</text>
+            </g>
+
+            <!-- 节点 6 -->
+            <g class="svg-node" id="node-6" onclick="highlightStep(6)">
+              <rect class="node-box" x="435" y="200" width="200" height="108" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="1.8" />
+              <text x="535" y="222" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">第 6 步 · 闭环进化</text>
+              <text x="535" y="243" text-anchor="middle" fill="#1A1D21" font-size="12" font-weight="800">日志过滤 + 在线策略蒸馏</text>
+              <text x="535" y="261" text-anchor="middle" fill="#4B5563" font-size="10.5">（正负样本回流纠偏）</text>
+              <rect x="445" y="272" width="180" height="24" rx="4" fill="#FFFFFF" stroke="#A7F3D0" />
+              <text id="lbl-node-6" x="535" y="288" text-anchor="middle" fill="#065F46" font-size="10">压低漏写幂等键的生成概率</text>
+            </g>
+
+            <!-- 右侧故障标注框（默认隐藏，切换破坏实验时显现） -->
+            <g id="fault-callout" style="display:none;">
+              <rect x="18" y="200" width="377" height="108" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" />
+              <text id="fault-title" x="34" y="226" fill="#991B1B" font-size="12.5" font-weight="800">故障断点警报</text>
+              <text id="fault-line1" x="34" y="250" fill="#7F1D1D" font-size="11"></text>
+              <text id="fault-line2" x="34" y="272" fill="#7F1D1D" font-size="11"></text>
+              <text id="fault-line3" x="34" y="294" fill="#DC2626" font-size="11" font-weight="700"></text>
+            </g>
+          </svg>
+        </div>
+
+        <div id="flow-status" class="status-banner">
+          <strong>当前模式：正常全链路运行</strong> —— 本地 8B 专用模型在程序验真器、外部框架反馈与前置分诊护栏的保护下，以 1.8 秒延迟与 1/10 成本精准完成重复扣款核实与单笔 199 元原路退款，并将正负样本回流闭环。
+        </div>
+      </div>
+
+      <!-- 真实场景与输入样本 -->
+      <div class="scenario-box">
+        <strong>真实运行场景：</strong>2026 年电商财务客服智能体生产环境（本地部署 8B 专精小模型 + 外部支付接口框架 + 云端前沿大模型兜底）。
+        <div class="sample-quote">
+          <strong>极简真实输入样本：</strong>"订单 #88412 在昨天扣款两次，帮我核实流水并把重复扣的那笔 199 元原路退回。"
+        </div>
+      </div>
+
+      <!-- 6 步数据变形追踪 -->
+      <div class="trace-step" id="step-card-1">
+        <div class="trace-step-header">第 1 步交接：经由 词元化器（文字切块数字编码器）</div>
+        <div class="state-grid">
+          <div class="state-box state-in"><strong>【输入态】</strong>原始中文字符串：<span class="mono">"订单 #88412 在昨天扣款两次，帮我核实流水并把重复扣的那笔 199 元原路退回。"</span></div>
+          <div class="state-box state-proc"><strong>【零件内部加工】</strong>按内置词表将常见词块、数字与符号切分为标准词元，并查表映射为整数编号。</div>
+          <div class="state-box state-out"><strong>【中间变形态】</strong>词元数组 <span class="mono">["订单", " #", "884", "12", " 在", "昨天", "扣款", "两次", ..., "199", " 元", "原路", "退回", "。"]</span> → 整数序列 <span class="mono">[41209, 1304, 22918, 1089, ..., 11420]</span>（共 26 个词元）。</div>
+        </div>
+      </div>
+
+      <div class="trace-step" id="step-card-2">
+        <div class="trace-step-header">第 2 步交接：经由 偏好预测路由器（按任务难度分派车道的分诊台） + 事前置信度校准器（动手前评估自己胜算的自知之明仪）</div>
+        <div class="state-grid">
+          <div class="state-box state-in"><strong>【输入态】</strong>26 个词元的语义特征向量。</div>
+          <div class="state-box state-proc"><strong>【零件内部加工】</strong>在 15 毫秒内计算任务复杂度，并对照历史工单分布校准本地 8B 模型的预期胜算。</div>
+          <div class="state-box state-out"><strong>【中间变形态】</strong>路由决策对象 <span class="mono">{route_difficulty: 0.28, calibrated_confidence: 0.93, target: "LOCAL_FINANCE_SLM_8B"}</span> —— 命中本地专精车道，直接跳过高价云端前沿大模型。</div>
+        </div>
+      </div>
+
+      <div class="trace-step" id="step-card-3">
+        <div class="trace-step-header">第 3 步交接：经由 冻结主干权重（锁死不改的原厂脑参数） + 低秩增量矩阵（只记录领域差值的薄笔记本） + 长思维链离线蒸馏（把学霸完整解题草稿印进小脑）</div>
+        <div class="state-grid">
+          <div class="state-box state-in"><strong>【输入态】</strong>整数序列 + 财务客服系统提示词 + 允许调用的查账/退款接口定义。</div>
+          <div class="state-box state-proc"><strong>【零件内部加工】</strong>主干权重保持只读并叠加财务低秩增量矩阵，按学霸草稿习惯先写思考步骤，同时并行采样 3 份候选工具调用 JSON。</div>
+          <div class="state-box state-out"><strong>【中间变形态】</strong>思考草稿 <span class="mono">"需先查 #88412 流水确认 2 笔 199 元记录，再带唯一幂等键退回第 2 笔"</span> + 3 份候选：<br />候选 1/2：<span class="mono">{"api":"refund","order":"88412","amt":199,"idempotency_key":"RF-88412-DUP"}</span>（合法）；<br />候选 3：<span class="mono">{"api":"refund","order":"88412","amt":199}</span>（漏掉防重复退款校验键）。</div>
+        </div>
+      </div>
+
+      <div class="trace-step" id="step-card-4">
+        <div class="trace-step-header">第 4 步交接：经由 测试时计算扩展（多花答题时间换更高正确率） + 确定性程序验真器（不讲情面的代码编译与规则铁裁判） + 外部执行框架状态反馈（实时汇报工具成败与环境状态的仪表台）</div>
+        <div class="state-grid">
+          <div class="state-box state-in"><strong>【输入态】</strong>第 3 步产出的 3 份候选工具调用 JSON。</div>
+          <div class="state-box state-proc"><strong>【零件内部加工】</strong>确定性程序验真器按接口强规则逐条检查，当场否决缺键的候选 3；外部执行框架按候选 1 依次调用查账与退款接口，收集银行网关真实返回值。</div>
+          <div class="state-box state-out"><strong>【中间变形态】</strong>框架返回的真实状态对象：<span class="mono">{"order_id":"88412", "paid_records":2, "refund_amount":199, "tx_status":"SUCCESS", "refund_no":"TX99201"}</span>。</div>
+        </div>
+      </div>
+
+      <div class="trace-step" id="step-card-5">
+        <div class="trace-step-header">第 5 步交接：本地 8B 专用模型整合终态回复输出</div>
+        <div class="state-grid">
+          <div class="state-box state-in"><strong>【输入态】</strong>外部执行框架返回的成功 JSON 状态对象。</div>
+          <div class="state-box state-proc"><strong>【零件内部加工】</strong>严格依据返回字段生成面向用户的清晰中文工单回复，不额外编造任何未返回的承诺。</div>
+          <div class="state-box state-out"><strong>【最终输出态】</strong><span class="mono">"已核实订单 #88412 昨日确有两笔 199 元扣款。重复扣款已原路发起退款（退款流水号 TX99201），预计 1–3 个工作日到账。"</span>（端到端耗时 1.8 秒，单次推理成本仅为前沿大模型的 1/10）。</div>
+        </div>
+      </div>
+
+      <div class="trace-step" id="step-card-6">
+        <div class="trace-step-header">第 6 步交接：经由 字节级生产日志过滤（剔除违规记录的线上真实工单库） + 在线策略蒸馏与强化学习混合训练（拿自己独立做的卷子现场批改并奖惩）</div>
+        <div class="state-grid">
+          <div class="state-box state-in"><strong>【输入态】</strong>本次完整工单日志（含候选 1 成功正样本与被验真器拦截的候选 3 负样本）。</div>
+          <div class="state-box state-proc"><strong>【零件内部加工】</strong>脱敏过滤后存入真实工单库；夜间离线/在线闭环中，策略梯度优化器调高带幂等键的生成概率、压低缺键负样本的概率，仅更新低秩增量矩阵。</div>
+          <div class="state-box state-out"><strong>【闭环更新态】</strong>新一代财务补丁权重 <span class="mono">finance_lora_v20261204.safetensors</span>，未来同类工单漏写幂等键的概率进一步趋近于零。</div>
+        </div>
+      </div>
+
+      <!-- 抽零件破坏性实验（全部默认详实展开） -->
+      <div class="stage-heading" style="margin-top: 2rem; color: #991B1B;">抽掉零件测试（破坏性实验 · 检验系统真实边界）</div>
+
+      <div class="fault-card">
+        <h4>破坏性实验一：抽掉 确定性程序验真器（不讲情面的代码编译与规则铁裁判）</h4>
+        <p><strong>对应真实机理：</strong>直击 2026 Q4 论文《Blind Spots》揭示的小模型致命短板——<strong>结果验证盲区</strong>。小模型虽然已经靠采样写出了正确的候选 1 和候选 2，但在没有外部铁裁判时，只能靠自身直觉从 3 份候选里“自己挑一份”。</p>
+        <p><strong>在哪一步卡死/跑偏：</strong>在第 4 步交接处直接失效。小模型误选了看起来更简洁、但漏掉幂等防重键的候选 3。</p>
+        <div class="fault-code">畸变后的请求体：{"api":"refund", "order":"88412", "amt":199}  // 缺失 idempotency_key！</div>
+        <p><strong>为什么整体立刻失效：</strong>一旦网络抖动触发支付网关自动重试，缺少幂等键的请求会被网关当成两笔独立退款执行，直接退回 2×199 = 398 元，造成真实资金损失。这证明小模型在生产环境中绝不能省略确定性程序验真。</p>
+      </div>
+
+      <div class="fault-card">
+        <h4>破坏性实验二：抽掉 在线策略蒸馏与强化学习混合训练（拿自己独立做的卷子现场批改并奖惩） 与 外部执行框架状态反馈（实时汇报工具成败与环境状态的仪表台）</h4>
+        <p><strong>对应真实机理：</strong>系统退回 2025 年初的“纯离线背诵静态草稿”状态，模型从未在真实运行中见过并处理过意外报错。</p>
+        <p><strong>在哪一步卡死/跑偏：</strong>假设真实支付网关在第 4 步意外返回了一条训练草稿里没见过的新状态码 <span class="mono">{"err":"BANK_SETTLE_PENDING"}</span>（银行清算挂起，需转人工挂单而非立即重试）。</p>
+        <div class="fault-code">畸变后的数据流：重复输出 {"api":"refund","order":"88412","amt":199,"idempotency_key":"RF-88412-DUP"} × 12 次 → 耗尽上下文窗口超时崩溃！</div>
+        <p><strong>为什么整体立刻失效：</strong>由于没有经历过自身错题的在线纠偏，也没有把框架状态反馈耦合进权重，小模型只记得静态范文里“查完账就必须调退款”，于是陷入机械死循环，直至打满上下文长度并触发接口限流。</p>
+      </div>
+
+      <div class="fault-card">
+        <h4>破坏性实验三：抽掉 事前置信度校准器（动手前评估自己胜算的自知之明仪） 与 动态路由与预算内主动提问（简单题自己办、卡壳时省钱问专家）</h4>
+        <p><strong>对应真实机理：</strong>验证小模型离开分布外护栏后的静默失效风险（对应 2026 Q4 空间推理边界研究与 Blind Spots 校准盲区）。</p>
+        <p><strong>更换超分布输入样本：</strong><span class="mono">"订单 #88412 涉及跨境保税仓退货，请按最新欧盟关税免责条款帮我核算退税并出具法律免责声明。"</span></p>
+        <p><strong>在哪一步卡死/跑偏：</strong>在第 2 步本应由分诊台与自知之明仪识别出“胜算仅 0.14 → 立即转交云端前沿大模型”，但护栏被抽掉后，请求被直接放行给了只学过国内常规退款的本地 8B 模型。</p>
+        <div class="fault-code">畸变后的输出态："根据《欧盟跨境电商免税法》第 42 条第 3 款，您可全额免除关税并由我司承担全部法律连带责任……"（语气极其专业，但法条与承诺 100% 凭空编造！）</div>
+        <p><strong>为什么整体立刻失效：</strong>没有自知之明仪拦截，小模型不会主动承认“我没学过欧盟税法”，而是顺着流畅的语言概率继续胡编乱造，最终引发严重的法律与合规事故。</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * 点击流程图节点，高亮并平滑滚动到对应的文字追踪步骤
+     */
+    function highlightStep(stepNum) {
+      for (var i = 1; i <= 6; i++) {
+        var el = document.getElementById('step-card-' + i);
+        if (el) {
+          el.classList.remove('highlighted');
+        }
+      }
+      var target = document.getElementById('step-card-' + stepNum);
+      if (target) {
+        target.classList.add('highlighted');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    /**
+     * 切换图二的运行模式：正常全链路 / 3 组破坏性实验
+     */
+    function setFlowMode(mode) {
+      var btns = ['normal', 'exp1', 'exp2', 'exp3'];
+      btns.forEach(function (b) {
+        var btnEl = document.getElementById('btn-' + b);
+        if (btnEl) {
+          btnEl.classList.remove('active-normal', 'active-fault');
+        }
+      });
+
+      var activeBtn = document.getElementById('btn-' + mode);
+      if (activeBtn) {
+        activeBtn.classList.add(mode === 'normal' ? 'active-normal' : 'active-fault');
+      }
+
+      // 重置所有节点边框与连线为正常态
+      var defaultStrokes = {
+        'node-1': '#475569',
+        'node-2': '#B45309',
+        'node-3': '#1D4ED8',
+        'node-4': '#047857',
+        'node-5': '#6D28D9',
+        'node-6': '#047857'
+      };
+
+      Object.keys(defaultStrokes).forEach(function (id) {
+        var rect = document.querySelector('#' + id + ' rect.node-box');
+        if (rect) {
+          rect.setAttribute('stroke', defaultStrokes[id]);
+          rect.setAttribute('stroke-width', '1.8');
+          rect.removeAttribute('stroke-dasharray');
+        }
+      });
+
+      ['edge-1-2', 'edge-2-3', 'edge-3-4', 'edge-4-5', 'edge-5-6'].forEach(function (eid) {
+        var edge = document.getElementById(eid);
+        if (edge) {
+          edge.setAttribute('stroke', '#475569');
+          edge.setAttribute('marker-end', 'url(#arr-ok)');
+          edge.removeAttribute('stroke-dasharray');
+        }
+      });
+
+      // 恢复默认标签
+      document.getElementById('lbl-node-2').textContent = '胜算 0.93 → 放行本地 8B';
+      document.getElementById('lbl-node-3').textContent = '候选 1/2 合法 · 候选 3 缺键';
+      document.getElementById('lbl-node-4').textContent = '否决候选 3 → 退款 199 SUCCESS';
+      document.getElementById('lbl-node-5').textContent = '“已退回 199 元，流水号可查”';
+
+      var callout = document.getElementById('fault-callout');
+      var status = document.getElementById('flow-status');
+
+      if (mode === 'normal') {
+        callout.style.display = 'none';
+        status.className = 'status-banner';
+        status.innerHTML = '<strong>当前模式：正常全链路运行</strong> —— 本地 8B 专用模型在程序验真器、外部框架反馈与前置分诊护栏的保护下，以 1.8 秒延迟与 1/10 成本精准完成重复扣款核实与单笔 199 元原路退款，并将正负样本回流闭环。';
+        return;
+      }
+
+      // 故障态通用设置
+      callout.style.display = 'block';
+      status.className = 'status-banner is-fault';
+
+      if (mode === 'exp1') {
+        markNodeFault('node-4');
+        markEdgeFault('edge-3-4');
+        markEdgeFault('edge-4-5');
+        document.getElementById('lbl-node-4').textContent = '验真器缺失！误选缺键候选 3';
+        document.getElementById('lbl-node-5').textContent = '重试触发双倍退款 398 元！';
+        document.getElementById('fault-title').textContent = '故障断点：第 4 步（确定性程序验真器缺失）';
+        document.getElementById('fault-line1').textContent = '数据畸变：发出缺失 idempotency_key 的退款请求';
+        document.getElementById('fault-line2').textContent = '直接后果：网络超时重试触发两次 199 元退款';
+        document.getElementById('fault-line3').textContent = '揭示规律：小模型存在结果验证盲区，必配程序铁裁判';
+        status.innerHTML = '<strong>破坏实验一已激活：</strong>抽掉确定性程序验真器后，第 4 步出现红色断路，小模型误选漏键候选 3 导致重复退款资损。';
+      } else if (mode === 'exp2') {
+        markNodeFault('node-4');
+        markNodeFault('node-6');
+        markEdgeFault('edge-3-4');
+        document.getElementById('lbl-node-4').textContent = '收到 BANK_SETTLE_PENDING';
+        document.getElementById('lbl-node-5').textContent = '陷入机械重试死循环崩溃！';
+        document.getElementById('fault-title').textContent = '故障断点：第 4 & 6 步（在线纠偏与框架反馈缺失）';
+        document.getElementById('fault-line1').textContent = '数据畸变：面对新报错反复吐出完全相同的重试 JSON';
+        document.getElementById('fault-line2').textContent = '直接后果：耗尽上下文窗口并触发支付接口限流';
+        document.getElementById('fault-line3').textContent = '揭示规律：纯离线背诵静态草稿无法应对真实线上异常';
+        status.innerHTML = '<strong>破坏实验二已激活：</strong>抽掉在线策略蒸馏与框架反馈后，模型在遇到未知状态码时陷入死循环直至崩溃。';
+      } else if (mode === 'exp3') {
+        markNodeFault('node-2');
+        markEdgeFault('edge-1-2');
+        markEdgeFault('edge-2-3');
+        document.getElementById('lbl-node-2').textContent = '护栏缺失！超纲税法单被放行';
+        document.getElementById('lbl-node-3').textContent = '分布外强答 → 编造欧盟法条';
+        document.getElementById('lbl-node-5').textContent = '输出语气流畅的虚假法律承诺！';
+        document.getElementById('fault-title').textContent = '故障断点：第 2 步（置信度校准与路由护栏缺失）';
+        document.getElementById('fault-line1').textContent = '数据畸变：跨国关税法律争议未被转交云端前沿大模型';
+        document.getElementById('fault-line2').textContent = '直接后果：本地 8B 编造《欧盟免税法》第 42 条';
+        document.getElementById('fault-line3').textContent = '揭示规律：离开分布外校准护栏，小模型会静默胡说';
+        status.innerHTML = '<strong>破坏实验三已激活：</strong>抽掉事前置信度校准器与动态路由后，超分布工单在第 2 步未被拦截，引发严重幻觉。';
+      }
+    }
+
+    function markNodeFault(nodeId) {
+      var rect = document.querySelector('#' + nodeId + ' rect.node-box');
+      if (rect) {
+        rect.setAttribute('stroke', '#DC2626');
+        rect.setAttribute('stroke-width', '3');
+        rect.setAttribute('stroke-dasharray', '6 3');
+      }
+    }
+
+    function markEdgeFault(edgeId) {
+      var edge = document.getElementById(edgeId);
+      if (edge) {
+        edge.setAttribute('stroke', '#DC2626');
+        edge.setAttribute('stroke-dasharray', '5 4');
+        edge.setAttribute('marker-end', 'url(#arr-red)');
+      }
+    }
+  </script>
+</body>
+</html>
