@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>字节火山引擎 Agent 开发一面精讲复盘</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Technical Interview Brief · Answer-first split hero · Market -> Roadmap -> Project -> Compression -> Tool/ReAct -> RAG -> Algo -> Sources · IBM Plex Sans + Noto Sans SC + IBM Plex Mono · Crisp white #FFFFFF + Cobalt #2563EB/#1E40AF + Teal #0D9488/#115E59 · 0px image radius · Single emphasis numeral (50分钟) · Span+ReFold+ACE architecture diagram · Inline SVG architecture & RAG funnel */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #E2E8F0;
+      --accent: #2563EB;
+      --accent-text: #1E40AF;
+      --accent-2: #0D9488;
+      --accent-2-text: #115E59;
+      --font-sans: 'IBM Plex Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.72;
+      padding: 64px clamp(24px, 9.5vw, 112px) 92px;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      width: 100%;
+    }
+
+    /* Typography */
+    h1 {
+      font-size: clamp(36px, 4.2vw, 48px);
+      line-height: 1.18;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 18px;
+      text-wrap: pretty;
+      color: var(--ink);
+    }
+
+    h2 {
+      font-size: clamp(24px, 2.4vw, 30px);
+      line-height: 1.28;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0 0 18px;
+      text-wrap: pretty;
+      color: var(--ink);
+    }
+
+    h3 {
+      font-size: 18px;
+      line-height: 1.4;
+      font-weight: 600;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+      font-size: 16px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent-text);
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Hero: Answer-first split */
+    .hero {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      align-items: end;
+      padding-bottom: 44px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .hero-main {
+      grid-column: 1 / 9;
+    }
+
+    .deck {
+      font-size: 17px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    .hero-metric {
+      grid-column: 9 / 13;
+      border-left: 1px solid var(--hair);
+      padding-left: 24px;
+    }
+
+    .emphasis-num {
+      font-family: var(--font-sans);
+      font-size: clamp(48px, 5vw, 68px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--accent-text);
+      white-space: nowrap;
+      margin-bottom: 8px;
+    }
+
+    .emphasis-caption {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    /* Sections */
+    .sec {
+      grid-column: 1 / -1;
+      margin-top: 64px;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .sec-rule {
+      border-top: 1px solid var(--hair);
+      padding-top: 40px;
+    }
+
+    .span-12 { grid-column: 1 / -1; }
+    .span-10 { grid-column: 1 / 11; }
+    .span-8  { grid-column: 1 / 9; }
+    .split-left  { grid-column: 1 / 5; }
+    .split-right { grid-column: 5 / 13; }
+
+    /* Open Multi-Column Strips (0 cards) */
+    .strip-3 {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 32px;
+      row-gap: 28px;
+      margin-top: 28px;
+    }
+
+    .strip-2 {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 36px;
+      row-gap: 28px;
+      margin-top: 24px;
+    }
+
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 18px;
+    }
+
+    .strip-item.accent-top {
+      border-top: 2px solid var(--accent);
+    }
+
+    .strip-item.teal-top {
+      border-top: 2px solid var(--accent-2);
+    }
+
+    /* Open Tables */
+    .table-wrap {
+      grid-column: 1 / -1;
+      margin-top: 20px;
+      overflow: visible;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 15px;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--mute);
+      padding: 12px 16px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 16px 16px 16px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+      line-height: 1.6;
+    }
+
+    tbody td:first-child {
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .tag-accent {
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .tag-teal {
+      color: var(--accent-2-text);
+      font-weight: 600;
+    }
+
+    /* Figures & Inline SVG */
+    figure {
+      grid-column: 1 / -1;
+      margin: 28px 0 12px;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 14px;
+      max-width: 62ch;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+      margin-top: 12px;
+    }
+
+    svg.diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    svg.diagram .node {
+      transition: opacity 0.15s ease;
+      cursor: default;
+    }
+
+    svg.diagram:hover .node {
+      opacity: 0.55;
+    }
+
+    svg.diagram .node:hover {
+      opacity: 1;
+    }
+
+    /* Semantic CSS Bar for SFT+DPO comparison */
+    .bar-group {
+      margin-top: 20px;
+      border-top: 1px solid var(--hair);
+      padding-top: 18px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 160px 1fr 64px;
+      align-items: center;
+      column-gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .bar-label {
+      font-size: 14px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: #F1F5F9;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+    }
+
+    .bar-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    /* Lists */
+    ul.clean-list, ol.clean-list {
+      margin: 0 0 16px;
+      padding: 0;
+      list-style: none;
+    }
+
+    ul.clean-list li, ol.clean-list li {
+      position: relative;
+      padding-left: 24px;
+      margin-bottom: 12px;
+      color: var(--ink2);
+      font-size: 16px;
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 7px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    ol.clean-list {
+      counter-reset: item;
+    }
+
+    ol.clean-list li {
+      counter-increment: item;
+      padding-left: 30px;
+    }
+
+    ol.clean-list li::before {
+      content: counter(item) ".";
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent-text);
+    }
+
+    /* Pull Quote */
+    blockquote.pull-quote {
+      grid-column: 1 / 11;
+      margin: 12px 0 0;
+      padding: 0 0 0 28px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(22px, 2.3vw, 28px);
+      line-height: 1.48;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    blockquote.pull-quote footer {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--mute);
+    }
+
+    /* Full-bleed band (max 1) */
+    .band {
+      grid-column: 1 / -1;
+      margin: 64px calc(-1 * clamp(24px, 9.5vw, 112px)) 0;
+      padding: 48px clamp(24px, 9.5vw, 112px);
+      background: #F4F6F8;
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .band-inner {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero-main, .hero-metric, .split-left, .split-right, .span-10, .span-8, blockquote.pull-quote {
+        grid-column: 1 / -1;
+      }
+      .hero-metric {
+        border-left: none;
+        border-top: 1px solid var(--hair);
+        padding-left: 0;
+        padding-top: 20px;
+        margin-top: 24px;
+      }
+      .split-right {
+        margin-top: 16px;
+      }
+      .strip-3, .strip-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 40px 20px 64px;
+      }
+      .band {
+        margin: 48px -20px 0;
+        padding: 36px 20px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      .bar-row {
+        grid-template-columns: 120px 1fr 56px;
+      }
+    }
+  
+    /* Appendix QA Styles (0 cards, open hairline layout) */
+    .qa-item {
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--hair);
+      padding-top: 28px;
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .qa-item:first-of-type {
+      margin-top: 16px;
+    }
+
+    .qa-q {
+      grid-column: 1 / 5;
+    }
+
+    .qa-a {
+      grid-column: 5 / 13;
+    }
+
+    .qa-id {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .qa-q h3 {
+      font-size: 18px;
+      line-height: 1.45;
+      margin: 0 0 10px;
+    }
+
+    .qa-followup {
+      font-size: 14px;
+      color: var(--mute);
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .ans-variant {
+      margin-bottom: 18px;
+    }
+
+    .ans-variant:last-child {
+      margin-bottom: 0;
+    }
+
+    .ans-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-text);
+      margin: 0 0 6px;
+    }
+
+    .ans-label.teal {
+      color: var(--accent-2-text);
+    }
+
+    .eq-block {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--ink);
+      border-left: 2px solid var(--accent);
+      padding: 6px 0 6px 16px;
+      margin: 12px 0 16px;
+    }
+
+    pre.code-block {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+      border-left: 2px solid var(--ink);
+      padding: 4px 0 4px 18px;
+      margin: 12px 0 16px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    @media (max-width: 900px) {
+      .qa-q, .qa-a {
+        grid-column: 1 / -1;
+      }
+      .qa-a {
+        margin-top: 14px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <main class="page">
+
+    <!-- Answer-first Hero -->
+    <header class="hero">
+      <div class="hero-main">
+        <h1>字节火山引擎 Agent 开发一面：紧扣应用架构与高频八股，轻偏题重闭环</h1>
+        <p class="deck">基于 2026 年 10 月字节跳动火山引擎社招一面实战复盘（UP 主“不转到大模型不改名”，发布于 2026 年 11 月 10 日）。整场面试高度聚焦 Agent 工程设计、长程上下文压缩与 RAG 核心链路，不深挖前后端细节，算法题仅作基础素养摸底。</p>
+      </div>
+      <div class="hero-metric">
+        <div class="emphasis-num">50 分钟</div>
+        <p class="emphasis-caption">一面全流程时长，覆盖简历项目深挖、上下文压缩、工具优化、ReAct、RAG 三连问及 1 道回文子串算法题。</p>
+      </div>
+    </header>
+
+    <!-- Section 1: 3-Company Comparison -->
+    <section class="sec">
+      <div class="span-10">
+        <h2>同一份简历投递三家大厂，大模型应用岗的考察完全错位</h2>
+        <p class="measure">用同一份简历、同一求职目标（大模型应用开发）连续面试字节跳动、英伟达与美的后，最直观的结论是“大模型应用开发”并无统一考纲。网络上流传的“必学前后端”“必啃后训练”“必背 Python 语法”各自对应不同公司的真实诉求，求职者不可能面面俱到，必须按目标岗位定向取舍模块与学习深度。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>目标公司</th>
+              <th>实际岗位倾向</th>
+              <th>核心考察模块</th>
+              <th>弱化或未考察项</th>
+              <th>简历与准备启示</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>字节跳动（火山引擎）</td>
+              <td>纯 Agent 应用开发</td>
+              <td>研发 Agent 项目闭环、长程上下文管理与压缩、工具调用、ReAct 与 RAG 高频八股、基础算法手撕</td>
+              <td>未专门考察前端与后端框架（仅需 MySQL 等基础后端常识）</td>
+              <td>深挖项目亮点与排障闭环，把 Agent/RAG 核心理论讲透即可稳过一面</td>
+            </tr>
+            <tr>
+              <td>英伟达（Nvidia）</td>
+              <td>偏向测试开发</td>
+              <td>测试相关知识，以及极细的传统 Python 语法（装饰器、参数传递、<code>@</code> 与 <code>*</code> 符号含义等）</td>
+              <td>较少停留在高层次 Agent 业务框架讨论</td>
+              <td>外企及偏测开岗位仍重视语言底座与传统笔试式细节</td>
+            </tr>
+            <tr>
+              <td>美的（Midea）</td>
+              <td>全栈 + Agent 复合岗</td>
+              <td>前端框架（如 Vue）与后端工程能力，叠加 Agent 应用落地能力</td>
+              <td>单一纯大模型应用简历难以直接满足岗位预期</td>
+              <td>传统制造业或业务型团队更看重端到端全栈交付能力</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: 7-Question Overview Table -->
+    <section class="sec sec-rule">
+      <div class="span-10">
+        <h2>字节火山引擎一面 7 大真题全景与得分要点</h2>
+        <p class="measure">整场面试由浅入深，前两题围绕简历中的研发 Coding Agent 展开，中段切入长程会话管理与工具调优，后段回归 ReAct 与 RAG 标准八股，最后以一道基础算法题收尾。全场唯一未答到位的题目是“RAG 多段召回后的同源后处理”。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>考察模块</th>
+              <th>面试官核心提问与追问</th>
+              <th>高分切入点与复盘状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">Q1</td>
+              <td>研发 Agent 架构</td>
+              <td>介绍 Coding Agent 项目如何设计？有哪些核心亮点？</td>
+              <td>讲清接入层到插件化架构，突出<span class="tag-accent">长程全自动 Bug 修复闭环</span>与端到端测试截图交付</td>
+            </tr>
+            <tr>
+              <td class="num">Q2</td>
+              <td>排障与本地模型</td>
+              <td>遇到哪些工程难点如何优化？本地模型部署在电脑还是服务器？</td>
+              <td>给出上线后<span class="tag-accent">人工介入率升高</span>的排查闭环；本地模型采用安装后列表按需勾选下载形态</td>
+            </tr>
+            <tr>
+              <td class="num">Q3</td>
+              <td>长程会话与压缩</td>
+              <td>长程 Agent 如何做会话隔离、重建、记忆组装与上下文压缩？</td>
+              <td>基础用 <code>session_id</code> + <code>JSONL</code>；复盘升级为 <span class="tag-teal">Span + ReFold + ACE</span> 三机制协同</td>
+            </tr>
+            <tr>
+              <td class="num">Q4</td>
+              <td>工具调用优化</td>
+              <td>如何提升工具调用准确率？如何设计描述与 Schema？（追问工程侧）</td>
+              <td>模型侧用 SFT + DPO 将准确率从 51% 提至 86%；工程侧结合评估集轨迹与 Prompt Flow 调优</td>
+            </tr>
+            <tr>
+              <td class="num">Q5</td>
+              <td>ReAct 架构</td>
+              <td>常见 ReAct 架构从发起到实现经历哪些步骤？</td>
+              <td>标准高频八股，按 Thought → Action → Observation 迭代闭环清晰拆解</td>
+            </tr>
+            <tr>
+              <td class="num">Q6</td>
+              <td>RAG 高频三连问</td>
+              <td>分块策略选型？混合检索如何融合？多段召回后处理（含同源文档）？</td>
+              <td>结构化+父子分块；BM25+向量经 RRF 与 Rerank；补齐<span class="tag-accent">去重与同源按序合并</span>短板</td>
+            </tr>
+            <tr>
+              <td class="num">Q7</td>
+              <td>算法手撕</td>
+              <td>实现回文子串（最长回文子串）</td>
+              <td>难度偏简，考察 Vibe Coding 时代的基础计算机编码功底</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Project Deep Dive (Asymmetric Split) -->
+    <section class="sec sec-rule">
+      <div class="split-left">
+        <h2>项目深挖：用“全自动闭环”与真实线上排障建立可信度</h2>
+        <p>前两题考察的是项目是否真正落地，以及是否思考过真实产品的交付形态。</p>
+      </div>
+      <div class="split-right">
+        <h3>研发 Coding Agent 的架构与四大亮点</h3>
+        <p>回答架构设计时，应沿着系统数据流展开：<strong>接入层 → 身份认证 → 本地模型 → 插件化核心层</strong>（复用 Pi-Agent 插件化能力）。亮点包装则应紧扣 2026 年企业级 Agent 向“长程自治”演进的趋势，避免只罗列功能点：</p>
+        <ul class="clean-list">
+          <li><strong>可插拔插件架构：</strong>将核心能力封装为可插拔模块，降低与宿主的耦合度。</li>
+          <li><strong>评审模式（Review Mode）：</strong>引入独立评审流，提升代码变更审查的可靠性。</li>
+          <li><strong>长程全自动 Bug 修复闭环：</strong>覆盖问题解析、代码编译、自动化测试、端到端测试与 UI Automation，最终自动提交 Review 并附带明确的测试截图作为验证凭据。</li>
+          <li><strong>演进视野：</strong>补充远端 VM 沙箱执行环境的规划思考，体现对行业趋势的跟踪。</li>
+        </ul>
+
+        <h3 style="margin-top: 28px;">工程排障与本地模型产品形态</h3>
+        <p>面对“遇到过哪些难点”，最能证明项目真实上线的方法是准备一个<strong>线上异常排查闭环</strong>：上线后通过监控发现真实数据中的<strong>人工介入率异常升高</strong>，顺着日志定位问题根因，最终落脚到本地模型层完成修复并验证指标回落。</p>
+        <p>针对面试官追问的“本地模型随安装包发布还是部署在服务器”，需体现产品思维：<strong>绝不能将大模型强制打入安装包</strong>（否则强迫所有用户下载大体积文件）。业界常规形态是客户端安装完成后，在设置中提供可选模型列表，明确标注各模型体积（多少 MB），由用户按需勾选下载。</p>
+      </div>
+    </section>
+
+    <!-- Section 4: Context Compression Upgrade (Centerpiece) -->
+    <section class="sec sec-rule">
+      <div class="span-10">
+        <h2>长程上下文压缩升级：从滑动窗口进阶到 Span + ReFold + ACE</h2>
+        <p class="measure">会话隔离与重建的工程底座相对标准——每个会话分配唯一 <code>session_id</code> 并将对话轨迹持久化为 <code>JSONL</code> 文件，页面刷新即可完整重建。但若只回答“滑动窗口 + 近期轮次摘要”，虽能过关却缺乏亮点。复盘中结合 2026 年 10 月三篇前沿论文，将长程 Coding Agent（经历复现、定位、修复、验证、提 PR）的上下文压缩模块升级为三大机制协同。</p>
+      </div>
+
+      <figure>
+        <div class="fig-title">Span 按任务完成状态交错折叠上下文，配合 ReFold 原文回溯与 ACE 经验注入打破时间轮次局限</div>
+        <svg class="diagram" viewBox="0 0 700 410" role="img" aria-label="压缩后的长程Agent上下文窗口组成与Span、ReFold、ACE三机制协同示意图">
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+            </marker>
+            <marker id="arrow-mute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B5563"/>
+            </marker>
+          </defs>
+
+          <!-- Left Column: Compressed Context Window -->
+          <text x="20" y="24" font-size="14" font-weight="600" fill="#111827">压缩后的上下文窗口（Context Window）</text>
+
+          <!-- Block 1: System Prompt & Tools -->
+          <g class="node">
+            <title>常驻层：系统提示词与工具定义，任何压缩周期均不可裁剪</title>
+            <rect x="20" y="38" width="380" height="46" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+            <text x="36" y="66" font-size="14" font-weight="600" fill="#111827">1. 系统提示词与工具定义（常驻保留）</text>
+          </g>
+
+          <!-- Block 2: Hard Rules -->
+          <g class="node">
+            <title>硬性约束层：任务总目标、步骤1/2/3进度状态及不可违反的规则</title>
+            <rect x="20" y="92" width="380" height="46" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+            <text x="36" y="120" font-size="14" font-weight="600" fill="#111827">2. 任务目标、当前步骤状态与 Hard Rules</text>
+          </g>
+
+          <!-- Block 3: Interleaved Span + ReFold -->
+          <g class="node">
+            <title>Span 展开块：第3轮与第5轮子任务尚未 close，保留完整原文（过大则做日志外置索引）</title>
+            <rect x="20" y="148" width="380" height="52" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+            <text x="36" y="170" font-size="14" font-weight="600" fill="#1E40AF">3a. 展开块（Span 未完成子任务）</text>
+            <text x="36" y="190" font-size="13" fill="#374151">保留原文细节（如第 3、5 轮）；超长日志转外置索引</text>
+          </g>
+
+          <g class="node">
+            <title>Span 折叠块 + ReFold 引用：第4轮与第6轮子任务已 close，替换为 memory 摘要并附带原文 ID</title>
+            <rect x="20" y="208" width="380" height="58" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+            <text x="36" y="230" font-size="14" font-weight="600" fill="#115E59">3b. 折叠块（Span 已完成 + ReFold 引用）</text>
+            <text x="36" y="252" font-size="13" fill="#374151">替换为预生成 memory 摘要 + 原文索引 ID（可回溯）</text>
+          </g>
+
+          <!-- Note on non-contiguous -->
+          <text x="20" y="286" font-size="13" fill="#4B5563">注：展开块与折叠块按任务状态交错分布，不按时间顺序一刀切</text>
+
+          <!-- Block 4: ACE Experience -->
+          <g class="node">
+            <title>ACE 召回层：从长期经验库中按当前任务检索注入的历史避坑经验</title>
+            <rect x="20" y="302" width="380" height="54" fill="#FFFFFF" stroke="#1E40AF" stroke-width="1.5" stroke-dasharray="5 3"/>
+            <text x="36" y="325" font-size="14" font-weight="600" fill="#1E40AF">4. ACE 长期复用经验（Generator 召回）</text>
+            <text x="36" y="346" font-size="13" fill="#374151">注入历史同类修复踩坑与规避规则</text>
+          </g>
+
+          <!-- Right Column: External Storage & ACE Loop -->
+          <text x="456" y="24" font-size="14" font-weight="600" fill="#111827">外部持久化与经验闭环</text>
+
+          <!-- External Raw Archive (ReFold) -->
+          <g class="node">
+            <title>ReFold 外部原文仓库：持久化保存折叠块 ID 与完整原始上下文</title>
+            <rect x="456" y="182" width="224" height="84" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+            <text x="472" y="208" font-size="14" font-weight="600" fill="#115E59">外部原文持久化库</text>
+            <text x="472" y="230" font-size="13" fill="#374151">映射：摘要 ID ↔ 完整原文</text>
+            <text x="472" y="250" font-size="13" fill="#4B5563">Agent 按需触发精准回溯</text>
+          </g>
+
+          <!-- Arrow between Folded block and External Raw Archive -->
+          <line x1="400" y1="228" x2="452" y2="228" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+          <line x1="452" y1="244" x2="404" y2="244" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+
+          <!-- ACE Roles Box -->
+          <g class="node">
+            <title>ACE 三角色闭环：Reflector 提炼失败经验，Curator 去重清洗后入库，Generator 按需召回</title>
+            <rect x="456" y="294" width="224" height="96" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+            <text x="472" y="318" font-size="14" font-weight="600" fill="#1E40AF">ACE 经验沉淀闭环</text>
+            <text x="472" y="340" font-size="13" fill="#374151">1. Reflector：执行失败后提炼</text>
+            <text x="472" y="360" font-size="13" fill="#374151">2. Curator：去重/淘汰/把关写入</text>
+            <text x="472" y="380" font-size="13" fill="#374151">3. Generator：组装时召回注入</text>
+          </g>
+
+          <!-- Arrow from ACE Loop to Block 4 -->
+          <line x1="456" y1="330" x2="404" y2="330" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+          <!-- Bottom Legend -->
+          <text x="20" y="392" font-size="13" fill="#4B5563">数据流向：左列为每次模型推理实际装配的上下文结构，右列为按需回溯存储与异步经验治理模块</text>
+        </svg>
+        <figcaption>图示基于视频 10:16–21:40 复盘设计整理，将传统按时间轮次截断升级为按任务状态折叠与经验沉淀。</figcaption>
+      </figure>
+
+      <div class="strip-3">
+        <div class="strip-item accent-top">
+          <h3>Span：按任务状态决定折叠</h3>
+          <p>通过提示词与工具在每轮输出中标记子任务的开始与结束（<code>close</code>），并在 <code>close</code> 时同步生成摘要（<code>memory</code>）。触发压缩时无需再额外调用大模型，代码直接将已完成块替换为 <code>memory</code>，未完成块即使在百轮之前也保留原文；若未完成块含海量日志，则先做结构化提取、去重或日志外置索引。</p>
+        </div>
+        <div class="strip-item teal-top">
+          <h3>ReFold：可回溯的折叠索引</h3>
+          <p>传统摘要一旦覆盖原文便不可逆。ReFold 在压缩落盘时将折叠块的摘要、唯一 ID 与完整原文持久化至外部存储，并在上下文的折叠摘要后附带该引用地址。当 Agent 推理发现需要某段历史细节时，可按 ID 精准召回原文，兼顾上下文长度与信息无损。</p>
+        </div>
+        <div class="strip-item accent-top">
+          <h3>ACE：三角色长期经验沉淀</h3>
+          <p><strong>Generator</strong> 在上下文组装阶段召回当前任务相关的避坑经验；<strong>Reflector</strong> 在执行报错或踩坑后反思提炼可复用教训；<strong>Curator</strong> 负责写入前的最终治理，比对已有经验库完成去重、淘汰过时条目并评估写入价值，确保长期记忆库干净且高信噪比。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Tool Calling & ReAct -->
+    <section class="sec sec-rule">
+      <div class="span-10">
+        <h2>工具调用优化与 ReAct 架构：切换工程视角化解追问</h2>
+        <p class="measure">当面试官询问“如何提升工具调用准确性、设计工具描述与 Schema”时，候选人先给出了真实落地的<strong>模型后训练方案</strong>（SFT + DPO），但应用开发岗面试官随即将问题拉回<strong>工程侧</strong>。即便缺乏专门的 Schema 调优案例，仍可借助评测集与 Prompt 平台给出有逻辑的工程闭环，避免直接回答“没做过”。</p>
+      </div>
+
+      <div class="strip-2">
+        <div class="strip-item">
+          <h3>模型侧优化：SFT + DPO 后训练提效</h3>
+          <p>针对小模型在复杂场景下工具选择不准的问题，通过监督微调（SFT）叠加直接偏好优化（DPO），显著拉升工具选择准确率。</p>
+          <div class="bar-group">
+            <div class="bar-row">
+              <span class="bar-label">优化前基线准确率</span>
+              <div class="bar-track"><div class="bar-fill" style="width: 51%; background: #94A3B8;"></div></div>
+              <span class="bar-val">51%</span>
+            </div>
+            <div class="bar-row" style="margin-bottom: 0;">
+              <span class="bar-label">SFT + DPO 优化后</span>
+              <div class="bar-track"><div class="bar-fill" style="width: 86%; background: #2563EB;"></div></div>
+              <span class="bar-val" style="color: var(--accent-text);">86%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="strip-item">
+          <h3>工程侧应对与 ReAct 标准八股</h3>
+          <p><strong>工程侧工具调优：</strong>构建专门的 Agent 评测集，定量评估工具调用轨迹与参数正确性；结合微软 <code>Prompt Flow</code> 等提示词调试平台迭代系统提示词与工具描述，以评测集指标达标为闭环验收标准。</p>
+          <p><strong>ReAct 核心执行链路：</strong>属于必考高频八股，按“接收用户请求 → Thought 推理规划 → Action 选择并执行工具 → Observation 获取工具返回结果 → 循环推理直至满足终止条件并输出最终回答”的完整流程图作答即可。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: RAG Three-Part Question -->
+    <section class="sec sec-rule">
+      <div class="span-10">
+        <h2>RAG 高频三连问：分块基线、双路融合与同源后处理</h2>
+        <p class="measure">RAG 环节连问三题，覆盖数据入库分块、混合检索重排与召回后处理。其中<strong>分块策略</strong>与<strong>双路融合（RRF + Rerank）</strong>属于高频标准八股，而第三问“召回多段文本后的处理（特别是来自同一文档时）”是本场唯一失分点，复盘后已补全标准思路。</p>
+      </div>
+
+      <figure>
+        <div class="fig-title">双路召回经 RRF 消除量纲差异与 Rerank 精排，再做去重与同源按序合并输出高质量上下文</div>
+        <svg class="diagram" viewBox="0 0 700 350" role="img" aria-label="RAG混合检索双路召回、RRF融合、Rerank精排与同源后处理流程图">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+            </marker>
+            <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+            </marker>
+          </defs>
+
+          <!-- Step 1: Query -->
+          <g class="node">
+            <title>用户输入查询，同时触发关键词与语义双路检索</title>
+            <rect x="16" y="128" width="96" height="64" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+            <text x="64" y="156" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">用户查询</text>
+            <text x="64" y="176" text-anchor="middle" font-size="13" fill="#4B5563">Query</text>
+          </g>
+
+          <!-- Arrows to Dual Recall -->
+          <path d="M 112 148 L 152 94" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr-b)"/>
+          <path d="M 112 172 L 152 226" fill="none" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arr-t)"/>
+
+          <!-- Step 2a: BM25 -->
+          <g class="node">
+            <title>关键词检索（BM25）：召回 Top 50 精确字面匹配块</title>
+            <rect x="158" y="54" width="142" height="74" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+            <text x="229" y="82" text-anchor="middle" font-size="14" font-weight="600" fill="#1E40AF">关键词检索</text>
+            <text x="229" y="102" text-anchor="middle" font-size="13" fill="#374151">BM25 · Top 50</text>
+          </g>
+
+          <!-- Step 2b: Vector -->
+          <g class="node">
+            <title>向量语义检索（Embedding）：召回 Top 50 语义相似块</title>
+            <rect x="158" y="192" width="142" height="74" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+            <text x="229" y="220" text-anchor="middle" font-size="14" font-weight="600" fill="#115E59">向量语义检索</text>
+            <text x="229" y="240" text-anchor="middle" font-size="13" fill="#374151">Embedding · Top 50</text>
+          </g>
+
+          <!-- Arrows to RRF -->
+          <path d="M 300 94 L 340 144" fill="none" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr-b)"/>
+          <path d="M 300 226 L 340 176" fill="none" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arr-t)"/>
+
+          <!-- Step 3: RRF Fusion -->
+          <g class="node">
+            <title>RRF 倒数排名融合：消除 BM25 与向量分数量纲和分布差异，截断取 Top 40</title>
+            <rect x="346" y="116" width="136" height="88" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+            <text x="414" y="144" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">RRF 融合排序</text>
+            <text x="414" y="166" text-anchor="middle" font-size="13" fill="#374151">消除量纲差异</text>
+            <text x="414" y="186" text-anchor="middle" font-size="13" font-weight="600" fill="#1E40AF">截断 Top 40</text>
+          </g>
+
+          <!-- Arrow to Rerank + Post -->
+          <line x1="482" y1="160" x2="522" y2="160" stroke="#2563EB" stroke-width="1.5" marker-end="url(#arr-b)"/>
+
+          <!-- Step 4: Rerank & Post-processing -->
+          <g class="node">
+            <title>Rerank 精排模型筛选 Top 5，并执行多路去重与同源文档按原文顺序合并</title>
+            <rect x="528" y="96" width="156" height="128" fill="#EFF6FF" stroke="#1E40AF" stroke-width="1.8"/>
+            <text x="606" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">Rerank 精排</text>
+            <text x="606" y="146" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">输出最终 Top 5</text>
+            <line x1="544" y1="160" x2="668" y2="160" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="606" y="182" text-anchor="middle" font-size="13" fill="#374151">+ 跨路重复 Chunk 去重</text>
+            <text x="606" y="204" text-anchor="middle" font-size="13" fill="#374151">+ 同源文档按序重组</text>
+          </g>
+
+          <!-- Bottom Annotations -->
+          <text x="16" y="316" font-size="13" fill="#4B5563">关键考点：RRF 解决双路打分不可直接相加的问题；同源文档多 Chunk 需还原原文段落顺序以保障语义连贯</text>
+        </svg>
+        <figcaption>整理自视频 30:40–34:18，涵盖混合检索漏斗数量级（Top 50 → Top 40 → Top 5）与召回后处理复盘。</figcaption>
+      </figure>
+
+      <div class="strip-3">
+        <div class="strip-item">
+          <h3>分块策略：结构化优先 + 父子块</h3>
+          <p>先按文档类型（Markdown 标题、Word 层级、PDF 版式）做结构化解析，再叠加递归分块。依任务粒度设 <code>chunk_size</code>（如 500 基线）与 <code>overlap</code> 并用评测集验证；若小块召回导致语义断裂，引入<strong>父子分块</strong>（小块召回、返回父块/大块），上线后按真实查询持续调参。</p>
+        </div>
+        <div class="strip-item">
+          <h3>混合检索：RRF 融合 + Rerank 精排</h3>
+          <p>关键词（BM25）与向量（Embedding）双路各取 Top 50 后，由于两路分数的<strong>量纲与分布不同</strong>无法直接加权，先用 RRF（倒数排名融合）统一排序并截断 Top 40，再送入 Rerank 精排模型筛选最终 Top 5 注入上下文。</p>
+        </div>
+        <div class="strip-item">
+          <h3>召回后处理：去重与同源按序合并</h3>
+          <p>面试中误答 Timely RAG 未切中要点。复盘明确两项核心后处理：一是<strong>去重</strong>，剔除多路召回命中的重复 Chunk；二是<strong>同源上下文重组</strong>，当多个 Chunk 来自同一篇文章时，按原文先后顺序重新拼接合并，避免语序打乱影响生成质量。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Full-Bleed Band — Algorithm & Prep Action Plan -->
+    <div class="band">
+      <div class="band-inner">
+        <div class="span-10">
+          <h2>Vibe Coding 时代的算法手撕与备考行动清单</h2>
+          <blockquote class="pull-quote">
+            “在 AI 辅助编程时代，我们仍然希望候选人保留基本的计算机功底，所以保留了算法题，但题目难度不会出得很偏或很难。”
+            <footer>—— 字节跳动火山引擎一面面试官反问环节反馈（本场手撕原题：回文子串）</footer>
+          </blockquote>
+        </div>
+
+        <div class="span-10" style="margin-top: 32px;">
+          <ol class="clean-list">
+            <li><strong>按目标公司裁剪学习路线：</strong>瞄准字节等纯 Agent 应用岗，把时间集中投向项目闭环、上下文工程与 RAG 八股；若瞄准全栈业务团队或外企测开岗，再针对性补齐前后端框架或 Python 语法细节。</li>
+            <li><strong>为每个核心项目准备“排障闭环”故事：</strong>围绕上线后真实指标波动（如人工介入率升高），讲清监控发现、根因定位、方案落地与指标恢复的全链路，远比空谈架构图更有说服力。</li>
+            <li><strong>高频八股务必开口演练：</strong>像 RRF 融合公式、RAG 召回后去重与同源重组、ReAct 流程这类高频考点，仅停留在“理解概念”容易现场组织混乱，需提前口述成结构化话术。</li>
+            <li><strong>算法题保持中等偏简手感：</strong>无需盲目刷偏难怪题，重点确保字符串、动态规划/双指针（如回文子串）等经典高频题能够一次写顺、边界无误。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    
+    <!-- Appendix: All Interview Questions & Standard Answers -->
+    <section class="sec sec-rule">
+      <div class="span-10">
+        <h2>附录：视频全部面试真题标准解答</h2>
+        <p class="measure">以下完整收录本次字节跳动火山引擎一面涉及的全部 7 大模块（含所有追问，共 10 个核心问答点）。针对高频区分度题目，同步提供“基础稳妥版”与“进阶高分版”或“模型侧 / 工程侧”多角度参考话术，可直接按自身项目经历替换套用。</p>
+      </div>
+
+      <!-- Q1 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q1 · 项目架构与亮点</span>
+          <h3>请简单介绍你简历里的研发 Agent（Coding Agent），它是如何设计的？有哪些核心亮点？</h3>
+          <p class="qa-followup">考察意图：验证项目真实性、系统分层抽象能力，以及对企业级长程 Agent 落地价值的思考。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">回答维度一：按数据流讲清整体架构</p>
+            <p>采用四层解耦设计：最外层是<strong>接入层</strong>（对接 IDE/命令行或内部研发平台）与<strong>身份认证层</strong>；往下引入<strong>本地轻量模型</strong>处理高频低延迟意图或隐私敏感任务；核心执行引擎采用<strong>插件化架构</strong>（复用 Pi-Agent 能力），将代码检索、编译、测试、提单等能力封装为独立可插拔组件，便于横向扩展与独立升级。</p>
+          </div>
+          <div class="ans-variant">
+            <p class="ans-label teal">回答维度二：突出三大差异化亮点</p>
+            <ul class="clean-list">
+              <li><strong>长程全自动 Bug 修复闭环：</strong>不止于代码补全，而是覆盖“问题解析 → 代码修改 → 本地编译 → 自动化/端到端测试 → UI Automation 验证 → 自动提交 Review 并附带明确测试截图”的完整交付闭环。</li>
+              <li><strong>评审模式（Review Mode）：</strong>单独设计评审流，在变更合入前通过结构化检查清单与验证证据提升人工 Review 效率。</li>
+              <li><strong>前瞻演进规划：</strong>针对本地环境差异问题，规划将执行层迁移至<strong>远端 VM 沙箱环境</strong>，实现安全隔离与高并发长程运行。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q2-1 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q2-1 · 工程难点与排障</span>
+          <h3>项目工程落地中遇到过哪些问题或难点？你是如何分析定位并优化的？</h3>
+          <p class="qa-followup">考察意图：区分“写过 Demo”与“真正上线维护过”的候选人，重点看数据归因与闭环能力。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">标准闭环答法（线上监控 → 归因 → 修复 → 验收）</p>
+            <ol class="clean-list">
+              <li><strong>问题暴露：</strong>项目上线后，通过埋点与人工反馈看板发现真实业务数据中的<strong>人工介入率异常升高</strong>，说明 Agent 自治修复闭环在部分场景下断链。</li>
+              <li><strong>链路排查：</strong>拉取高介入率会话的完整轨迹日志，逐段拆解“意图解析 → 工具执行 → 测试验证”耗时与失败分布，排除网络与工具脚本异常后，将根因锁定在<strong>本地模型输出不稳定/理解偏差</strong>环节。</li>
+              <li><strong>优化与验证：</strong>针对失效样本补充评测集，优化本地模型调用边界与路由策略（复杂分支兜底切换更强模型或修正提示词约束），灰度上线后持续观测人工介入率显著回落，形成完整排障闭环。</li>
+            </ol>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q2-2 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q2-2 · 追问：本地模型形态</span>
+          <h3>你的本地模型是以什么形式存在的？直接安装在用户电脑上，还是部署在服务器上？</h3>
+          <p class="qa-followup">考察意图：检验产品工程思维与资源/分发权衡，避免纸上谈兵。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">标准产品形态答法（按需下载列表）</p>
+            <p><strong>不随客户端安装包强制捆绑发布。</strong>如果把本地模型直接打进安装包，会导致包体过大并强制所有用户消耗磁盘与带宽。主流且合理的形态是：用户安装 Agent 客户端后，在设置中提供一个<strong>可选本地模型列表</strong>，清晰标注每个模型的功能定位与占用体积（例如多少 MB/GB），由用户根据本机算力与隐私需求自主勾选、按需下载启用。</p>
+          </div>
+          <div class="ans-variant">
+            <p class="ans-label teal">补充对比：何时放服务器端</p>
+            <p>若企业内部要求统一版本治理、用户终端硬件受限（如轻薄本无独立显卡/内存不足），或需要集中审计与高吞吐推理，则通过局域网/私有云统一部署模型服务，客户端仅保留轻量转发与鉴权逻辑。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q3 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q3 · 长程会话与上下文压缩</span>
+          <h3>长时间运行的 Agent 如何做会话管理？不同会话如何隔离与重建？上下文如何组装与压缩？</h3>
+          <p class="qa-followup">考察意图：Agent 核心深水区，检验工程底座（持久化）与算法/架构前沿视野（防上下文衰减）。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">标准工程版（稳妥过关）</p>
+            <p><strong>隔离与重建：</strong>为每次会话分配全局唯一 <code>session_id</code>，将每轮用户消息、模型推理、工具入参与返回结果按追加写方式持久化为独立的 <code>JSONL</code> 日志（或按 <code>session_id</code> 分区存库）；页面刷新或断线重连时，按 <code>session_id</code> 顺序读取 <code>JSONL</code> 即可无损重建上下文状态。</p>
+            <p><strong>基础压缩：</strong>采用“系统提示词常驻 + 近 N 轮滑动窗口保留原文 + 更早历史触发摘要压缩”的经典方案。</p>
+          </div>
+          <div class="ans-variant">
+            <p class="ans-label teal">高分进阶版（Span + ReFold + ACE 架构）</p>
+            <ul class="clean-list">
+              <li><strong>Span（按任务完成态折叠）：</strong>打破“按轮次一刀切”。通过提示词在任务边界输出开始与 <code>close</code> 标记，并在结束时同步产出 <code>memory</code> 摘要。压缩时代码直接将已完成子任务替换为 <code>memory</code>，未完成子任务即使在百轮前也保留原文（若日志过长则做结构化提取或外置索引）。</li>
+              <li><strong>ReFold（可回溯引用）：</strong>折叠后在摘要尾部附带外部持久化原文的索引 ID，Agent 需要细节时可随时按 ID 取回原文，避免有损压缩导致的信息丢失。</li>
+              <li><strong>ACE（长期经验沉淀）：</strong>通过 <code>Reflector</code> 反思踩坑、<code>Curator</code> 去重淘汰把关写入、<code>Generator</code> 在上下文组装时召回历史避坑经验。最终窗口由“系统提示词与工具定义 + 任务目标/Hard Rules + 交错的展开/折叠块 + ACE 经验”四层组成。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q4 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q4 · 工具调用优化</span>
+          <h3>有没有做过工具调用（Tool Calling）优化？比如提升准确率，以及工具描述和 Schema 怎么设计？</h3>
+          <p class="qa-followup">追问：如果不从模型训练角度，纯从工程应用侧怎么优化？</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">视角一：模型后训练优化（有算法/微调经历加分）</p>
+            <p>对于参数较小的模型，可收集真实工具调用正负样本，采用 <strong>SFT（监督微调）+ DPO（直接偏好优化）</strong>进行针对性后训练。在实测场景中，该方法将小模型的工具选择准确率从 <strong>51% 提升至 86%</strong>。</p>
+          </div>
+          <div class="ans-variant">
+            <p class="ans-label teal">视角二：工程应用侧优化（应用岗必答核心）</p>
+            <ol class="clean-list">
+              <li><strong>Schema 与描述精简规范：</strong>坚持工具单一职责，合并高度重叠的接口；描述中写清“适用场景 + 不适用边界 + 返回值含义”；参数尽量使用强类型、<code>enum</code> 枚举和明确示例，剔除模型无需关心的内部冗余字段，降低干扰。</li>
+              <li><strong>评测集驱动迭代：</strong>构建覆盖高频与边界场景的 Agent 评测集，专门评估工具选择正确率、参数完整度与调用轨迹；借助 <code>Prompt Flow</code> 等调试平台做 A/B 对比，用量化指标指导提示词与描述修改。</li>
+              <li><strong>动态工具路由与容错：</strong>当工具数量庞大时，先按意图检索 Top-K 候选工具再注入上下文；执行前做 JSON Schema 校验，参数报错时将结构化错误信息回传模型触发自修正重试。</li>
+            </ol>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q5 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q5 · ReAct 架构流程</span>
+          <h3>对于常见的 ReAct 架构，从发起请求到最终实现经历哪些步骤？</h3>
+          <p class="qa-followup">考察意图：Agent 基础八股，要求步骤完整、条理清晰，能顺带点出工程边界控制。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">标准执行闭环（Thought → Action → Observation）</p>
+            <ol class="clean-list">
+              <li><strong>初始化与组装：</strong>接收用户 Query，拼接系统提示词、可用工具列表（名称、描述、参数 Schema）与历史上下文，发送给大模型。</li>
+              <li><strong>Thought（思考推理）：</strong>模型分析当前任务状态，判断已有信息是否足以直接回答，或下一步需要调用哪个工具。</li>
+              <li><strong>Action（决策行动）：</strong>若需外部信息或执行操作，模型输出结构化的工具调用指令（Tool Name + JSON Arguments）。</li>
+              <li><strong>工具执行与 Observation（观察反馈）：</strong>宿主程序拦截并解析 Action，真实执行对应工具/API，将返回结果（或报错信息）封装为 <code>Observation</code> 追加回上下文。</li>
+              <li><strong>循环与终止：</strong>将更新后的上下文再次送入模型进入下一轮 Thought，直到模型判断信息完备输出 <strong>Final Answer</strong>，或触发工程侧设定的最大迭代步数/超时保护强制收敛。</li>
+            </ol>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q6-1 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q6-1 · RAG 分块策略</span>
+          <h3>在 RAG 项目中，如何选择不同的分块（Chunking）策略？</h3>
+          <p class="qa-followup">考察意图：RAG 最高频必考八股，忌空背名词，应体现“文档结构优先 + 评测集迭代”的工程方法论。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">四步工程选型法</p>
+            <ol class="clean-list">
+              <li><strong>按文档结构选主策略：</strong>先依据格式做结构化解析（Markdown 按标题层级、Word 按章节段落、PDF 结合版面分析区分正文与表格），尽量保证语义边界不被硬切，再对超长段落叠加递归字符分块。</li>
+              <li><strong>按任务粒度建基线：</strong>若问答依赖短句精确事实，<code>chunk_size</code> 设小；若依赖大段综合论述，则适当放大。通常先设基线（如 <code>chunk_size = 500</code> 配合 10%–20% <code>overlap</code>）跑通评测集。</li>
+              <li><strong>引入父子分块解耦检索与生成：</strong>若发现小块检索精准但上下文缺失导致回答不完整，采用<strong>父子分块（Small-to-Big）</strong>——用小块做向量索引与召回，命中后将对应的父级大块送给模型生成。</li>
+              <li><strong>线上数据闭环调优：</strong>上线后结合真实用户的 Bad Case 分布，动态微调分块大小与重叠率。</li>
+            </ol>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q6-2 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q6-2 · RAG 混合检索融合</span>
+          <h3>在混合检索（Hybrid Search）时，如何融合不同检索方法得到的结果？</h3>
+          <p class="qa-followup">考察意图：检验对双路召回量纲差异、RRF 原理及精排漏斗的理解。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">标准漏斗答法（双路召回 → RRF 融合 → Rerank 精排）</p>
+            <p><strong>1. 双路召回：</strong>同时发起关键词检索（BM25，保字面专有名词与精确匹配）和向量检索（Embedding，保语义泛化），例如两路各召回 Top 50。</p>
+            <p><strong>2. RRF 倒数排名融合：</strong>BM25 得分无固定上界，而向量余弦相似度分布在 [-1, 1]，两路<strong>量纲与分布不同</strong>，不能直接线性相加。工程上常用 RRF 仅依据各路排名计算融合分（通常取平滑常数 <code>k = 60</code>），消除量纲差异后截断取 Top 40：</p>
+            <div class="eq-block">RRF_Score(<var>d</var>) = ∑ 1 / (<var>k</var> + rank<sub>i</sub>(<var>d</var>))</div>
+            <p><strong>3. Rerank 精排：</strong>将 RRF 筛出的 Top 40 送入 Cross-Encoder Rerank 模型，对 Query 与每个 Chunk 做细粒度交互打分，最终取 Top 5 注入大模型上下文。</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q6-3 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q6-3 · RAG 召回后处理（本场易漏点）</span>
+          <h3>召回多段文本之后，还需要做哪些后处理？如果来自同一篇文章怎么处理？</h3>
+          <p class="qa-followup">考察意图：检验 RAG 真正上线调优的细节经验，属于拉开差距的进阶题。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">核心必答两点（视频复盘重点）</p>
+            <ul class="clean-list">
+              <li><strong>多路去重与近重复过滤：</strong>BM25 与向量召回（或多 Query 改写召回）极易命中相同或高度重叠的 Chunk，需按 <code>chunk_id</code> 精确去重，并对高重叠文本做相似度去重，避免浪费上下文窗口。</li>
+              <li><strong>同源文档按原文顺序合并重组：</strong>当召回的多个 Chunk 来自同一文档时，切忌直接按相关性打分乱序拼接。应依据元数据中的文档 ID 与段落位置索引（<code>doc_id</code> + <code>chunk_index</code>），将同源片段按<strong>原文先后顺序</strong>重新排列，并对相邻且含 <code>overlap</code> 的片段合并去重叠，恢复完整语义连贯性。</li>
+            </ul>
+          </div>
+          <div class="ans-variant">
+            <p class="ans-label teal">高分延伸点（上线工程常用后处理）</p>
+            <ul class="clean-list">
+              <li><strong>相关性阈值过滤：</strong>过滤掉低于最低置信度阈值的噪声片段，宁可拒答也不硬塞无关内容诱发幻觉。</li>
+              <li><strong>位置重排（缓解 Lost-in-the-Middle）：</strong>大模型对上下文首尾注意力更高，可将最高相关的片段置于上下文开头与结尾，次相关放中间。</li>
+              <li><strong>Token 预算截断与引用标注：</strong>按总 Token 上限动态截断，并为每段保留标题、来源链接等元数据，便于模型输出可溯源引用。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- Q7 -->
+      <article class="qa-item">
+        <div class="qa-q">
+          <span class="qa-id">Q7 · 算法手撕</span>
+          <h3>手撕代码：回文子串（最长回文子串 / 回文子串计数）</h3>
+          <p class="qa-followup">考察意图：在 Vibe Coding 时代验证基础编码功底、边界处理与复杂度分析能力。</p>
+        </div>
+        <div class="qa-a">
+          <div class="ans-variant">
+            <p class="ans-label">最优面试解法：中心扩展法（时间 O(n²)，空间 O(1)）</p>
+            <p>枚举每个字符作为回文中心（需同时考虑奇数长度单中心 <code>(i, i)</code> 与偶数长度双中心 <code>(i, i + 1)</code>），向左右同步扩展直到越界或字符不等。相比动态规划省去 O(n²) 额外空间，代码简洁不易写错。</p>
+<pre class="code-block">def longest_palindrome(s: str) -> str:
+    start, max_len = 0, 0
+
+    def expand(l: int, r: int) -> None:
+        nonlocal start, max_len
+        while l >= 0 and r < len(s) and s[l] == s[r]:
+            if r - l + 1 > max_len:
+                start, max_len = l, r - l + 1
+            l -= 1
+            r += 1
+
+    for i in range(len(s)):
+        expand(i, i)      # 奇数长度中心
+        expand(i, i + 1)  # 偶数长度中心
+    return s[start : start + max_len]</pre>
+          </div>
+          <div class="ans-variant">
+            <p class="ans-label teal">变体提示：若题目问“统计回文子串总数（LeetCode 647）”</p>
+            <p>复用同一套中心扩展框架，把 <code>expand</code> 内部的更新最大长度改为 <code>count += 1</code> 即可，每次左右字符匹配成功即对应一个新回文子串，时间复杂度仍为 O(n²)、空间复杂度 O(1)。</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Sources -->
+    <section class="sec">
+      <div class="span-10">
+        <h2>参考来源</h2>
+        <ol class="clean-list">
+          <li>UP 主“不转到大模型不改名”：<a href="https://www.bilibili.com/video/BV1ThWg6KEtj/" target="_blank" rel="noopener noreferrer">2611 字节火山引擎 Agent 开发一面精讲（Bilibili，2026-11-10）</a></li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

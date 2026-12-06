@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer 十年算法深拆：6 大核心模块计算框图与 PyTorch 代码演进对照</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Utilitarian · Technical Algorithm & Code Explainer · answer-first compact hero · 6-module algorithmic progression · Space Grotesk + Noto Sans SC + JetBrains Mono · Cool Architectural Grey #F4F6F8 + Deep Teal #0F766E/#115E59 + Cobalt #2563EB/#1E40AF + Legacy Rose #E11D48/#9F1239 · 0px radius · 6 inline SVG computation block diagrams + side-by-side PyTorch code diffs + 1 master complexity table */
+
+:root {
+  --paper: #F4F6F8;
+  --ink: #0B1220;
+  --ink2: #1E293B;
+  --mute: #334155;
+  --hair: #CBD5E1;
+  --accent: #0F766E;
+  --accent-text: #115E59;
+  --accent-2: #2563EB;
+  --accent-2-text: #1E40AF;
+  --legacy: #E11D48;
+  --legacy-text: #9F1239;
+  --code-bg: #FFFFFF;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Sans SC", "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 64px clamp(20px, 8vw, 104px) 92px;
+}
+
+.page {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.span-12 { grid-column: 1 / -1; }
+.span-10 { grid-column: 1 / span 10; }
+.span-9  { grid-column: 1 / span 9; }
+.span-8  { grid-column: 1 / span 8; }
+
+.measure {
+  max-width: 70ch;
+}
+
+/* Typography */
+h1 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(34px, 4vw, 50px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: pretty;
+  max-width: 26ch;
+}
+
+.deck {
+  margin-top: 18px;
+  font-size: 17.5px;
+  line-height: 1.65;
+  color: var(--ink2);
+  max-width: 66ch;
+  text-wrap: pretty;
+}
+
+.verdict {
+  margin-top: 22px;
+  padding-left: 18px;
+  border-left: 3px solid var(--accent);
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--ink);
+  max-width: 68ch;
+}
+
+h2 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(23px, 2.3vw, 30px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+h3 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+p {
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--ink2);
+}
+
+p + p {
+  margin-top: 14px;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: rgba(15, 23, 42, 0.06);
+  padding: 1px 5px;
+}
+
+/* Sections */
+.sec {
+  grid-column: 1 / -1;
+  margin-top: 64px;
+  padding-top: 26px;
+  border-top: 1px solid var(--hair);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 22px;
+}
+
+/* Hero Legend Strip (Open Hairline) */
+.legend-strip {
+  grid-column: 1 / -1;
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 2px solid var(--ink);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 16px;
+}
+
+.legend-val {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.legend-val.before { color: var(--legacy-text); }
+.legend-val.after  { color: var(--accent-text); }
+.legend-val.cobalt { color: var(--accent-2-text); }
+
+.legend-desc {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mute);
+}
+
+/* Math Formula Strip (Open, 0 Cards) */
+.math-compare {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  row-gap: 16px;
+}
+
+.math-col {
+  padding: 12px 0 12px 16px;
+  border-left: 3px solid var(--hair);
+}
+
+.math-col.before { border-left-color: var(--legacy); }
+.math-col.after  { border-left-color: var(--accent); }
+
+.math-label {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.math-col.before .math-label { color: var(--legacy-text); }
+.math-col.after .math-label  { color: var(--accent-text); }
+
+.eq {
+  font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-x: auto;
+}
+
+
+/* Native MathML (KaTeX-like static rendering, zero JS) */
+.mla-deep {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 18px;
+}
+
+.mla-step {
+  grid-column: 1 / -1;
+  padding: 14px 0 14px 18px;
+  border-left: 3px solid var(--accent);
+}
+
+.mla-step.warn {
+  border-left-color: var(--legacy);
+}
+
+.mla-step h3 {
+  font-size: 16.5px;
+  margin-bottom: 8px;
+}
+
+.mla-step.warn h3 {
+  color: var(--legacy-text);
+}
+
+.math-block {
+  margin: 10px 0;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border-left: 2px solid var(--hair);
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Sans SC", serif;
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+
+.mla-note {
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: var(--ink2);
+}
+
+/* Figures & SVGs */
+figure {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+}
+
+.fig-title {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
+  margin-bottom: 12px;
+  text-wrap: pretty;
+}
+
+figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--mute);
+}
+
+.viz-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.viz-svg .op-node {
+  transition: opacity 0.16s ease;
+  cursor: default;
+}
+
+.viz-svg:hover .op-node {
+  opacity: 0.45;
+}
+
+.viz-svg .op-node:hover {
+  opacity: 1;
+}
+
+/* Side-by-Side PyTorch Code Diff (Open, 0 Rounded Cards) */
+.code-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 20px;
+}
+
+.code-col {
+  min-width: 0;
+  border-top: 2px solid var(--hair);
+  padding-top: 10px;
+}
+
+.code-col.before { border-top-color: var(--legacy); }
+.code-col.after  { border-top-color: var(--accent); }
+
+.code-head {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.code-col.before .code-head { color: var(--legacy-text); }
+.code-col.after .code-head  { color: var(--accent-text); }
+
+.code-tag {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+pre {
+  background: var(--code-bg);
+  border-left: 2px solid var(--hair);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.kw { color: #1E40AF; font-weight: 600; }
+.cm { color: #475569; }
+.hi-del { color: #9F1239; font-weight: 600; }
+.hi-add { color: #115E59; font-weight: 600; }
+
+/* Diff Bullet Points (Open 3-col strip) */
+.diff-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 18px;
+}
+
+.diff-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.diff-item p {
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+/* Open Master Table */
+.table-wrap {
+  grid-column: 1 / -1;
+  overflow: visible;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+thead th {
+  font-family: "JetBrains Mono", "Noto Sans SC", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  padding: 10px 14px 10px 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+tbody td {
+  padding: 13px 14px 13px 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink2);
+  vertical-align: top;
+}
+
+tbody td:first-child {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.num {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.num.before { color: var(--legacy-text); }
+.num.after  { color: var(--accent-text); }
+
+/* Responsive */
+@media (max-width: 980px) {
+  .span-8, .span-9, .span-10 { grid-column: 1 / -1; }
+  .legend-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .math-compare, .code-grid, .diff-strip { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  body { padding: 36px 18px 60px; }
+  .sec { margin-top: 48px; }
+  .legend-strip { grid-template-columns: 1fr; }
+  .table-wrap { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <!-- HERO -->
+  <header class="span-12">
+    <h1>Transformer 十年算法深拆：6 大核心模块计算框图与 PyTorch 代码演进对照</h1>
+    <p class="deck">本文深入数学公式、计算图拓扑与 PyTorch 张量实现，逐一拆解 2017–2026 年间最具工程决定性的六次底层替换——直观呈现每一次改进前后在<strong>梯度流、显存带宽、时间复杂度与参数利用率</strong>上的本质变化。</p>
+    <p class="verdict"><strong>阅读导航：</strong>全篇按从单层算子到宏观记忆的顺序展开，每个模块均配备<strong>改进前（玫红）vs. 改进后（深青/钴蓝）</strong>的数学表达式、矢量 SVG 计算框图、可对照 PyTorch 代码以及三维度工程变化拆解。</p>
+  </header>
+
+  <div class="legend-strip" aria-label="核心模块概览">
+    <div>
+      <div class="legend-val before">改进前 · 2017</div>
+      <div class="legend-desc">Post-Norm、LayerNorm、ReLU、MHA、稠密 FFN、单车道残差</div>
+    </div>
+    <div>
+      <div class="legend-val after">改进后 · 2026</div>
+      <div class="legend-desc">Pre-Norm、RMSNorm、SwiGLU+RoPE、MLA、无损 MoE、Gated DeltaNet、mHC+Engram</div>
+    </div>
+    <div>
+      <div class="legend-val cobalt">6 张矢量框图</div>
+      <div class="legend-desc">悬停算子节点可高亮聚焦，清晰追踪张量维度与数据流向</div>
+    </div>
+    <div>
+      <div class="legend-val cobalt">12 段对照代码</div>
+      <div class="legend-desc">纯 PyTorch 最小可运行实现，逐行标注关键改动与复杂度差异</div>
+    </div>
+  </div>
+
+  <!-- MODULE 1: Post-Norm + LayerNorm -> Pre-Norm + RMSNorm -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>残差与归一化：Post-Norm + LayerNorm → Pre-Norm + RMSNorm</h2>
+    </div>
+
+    <div class="math-compare">
+      <div class="math-col before">
+        <div class="math-label">改进前（2017 原版）：Post-Norm + LayerNorm</div>
+        <div class="eq">
+          <i>y</i> = LayerNorm(<i>x</i> + <i>F</i>(<i>x</i>))<br>
+          LayerNorm(<i>z</i>) = ((<i>z</i> − <i>μ</i>) / √(<i>σ</i><sup>2</sup> + <i>ε</i>)) ⊙ <i>γ</i> + <i>β</i><br>
+          ∂<i>L</i>/∂<i>x</i><sub>0</sub> = (∂<i>L</i>/∂<i>x</i><sub><i>L</i></sub>) ∏<sub><i>l</i></sub> [ (∂LN<sub><i>l</i></sub>/∂<i>z</i><sub><i>l</i></sub>) · (<i>I</i> + ∂<i>F</i><sub><i>l</i></sub>/∂<i>x</i><sub><i>l</i></sub>) ]
+        </div>
+      </div>
+      <div class="math-col after">
+        <div class="math-label">改进后（现代标准）：Pre-Norm + RMSNorm</div>
+        <div class="eq">
+          <i>y</i> = <i>x</i> + <i>F</i>(RMSNorm(<i>x</i>))<br>
+          RMSNorm(<i>x</i>) = (<i>x</i> / √(mean(<i>x</i><sup>2</sup>) + <i>ε</i>)) ⊙ <i>γ</i><br>
+          ∂<i>L</i>/∂<i>x</i><sub>0</sub> = (∂<i>L</i>/∂<i>x</i><sub><i>L</i></sub>) · [ <b><i>I</i></b> + ∑<sub><i>l</i></sub> ∂<i>F</i><sub><i>l</i></sub>(RMS(<i>x</i><sub><i>l</i></sub>))/∂<i>x</i><sub>0</sub> ]
+        </div>
+      </div>
+    </div>
+
+    <figure>
+      <div class="fig-title">Pre-Norm 将归一化移入支路留出无阻挡恒等高速路，RMSNorm 省去均值规约</div>
+      <svg class="viz-svg" viewBox="0 0 720 380" width="100%" role="img" aria-label="Post-Norm LayerNorm 与 Pre-Norm RMSNorm 计算框图对比">
+        <defs>
+          <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E293B"/>
+          </marker>
+          <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+          </marker>
+          <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+          </marker>
+        </defs>
+
+        <!-- Divider -->
+        <line x1="360" y1="20" x2="360" y2="360" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+        <!-- LEFT: Post-Norm + LayerNorm -->
+        <text x="180" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#9F1239" text-anchor="middle">改进前：Post-Norm + LayerNorm</text>
+
+        <g class="op-node">
+          <title>输入张量 x [B, T, D]</title>
+          <rect x="115" y="316" width="130" height="34" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="180" y="338" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">x [B, T, D]</text>
+        </g>
+
+        <!-- Main + Sublayer branch -->
+        <line x1="180" y1="316" x2="180" y2="270" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+        <path d="M 180 296 L 68 296 L 68 188 L 160 188" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>子层计算 F(x)：注意力或前馈网络</title>
+          <rect x="115" y="230" width="130" height="38" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="180" y="254" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0B1220" text-anchor="middle">子层 F(x)</text>
+        </g>
+
+        <line x1="180" y1="230" x2="180" y2="206" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <!-- Add circle -->
+        <g class="op-node">
+          <title>残差相加：x + F(x)</title>
+          <circle cx="180" cy="188" r="15" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.6"/>
+          <text x="180" y="193" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#0B1220" text-anchor="middle">+</text>
+        </g>
+
+        <line x1="180" y1="173" x2="180" y2="146" stroke="#E11D48" stroke-width="2" marker-end="url(#arr-red)"/>
+
+        <!-- LayerNorm on main highway (bottleneck!) -->
+        <g class="op-node">
+          <title>LayerNorm 位于主干上：需计算均值 μ 与方差 σ²，且反向梯度每层都被迫乘以雅可比矩阵</title>
+          <rect x="92" y="96" width="176" height="46" fill="#FFF1F2" stroke="#E11D48" stroke-width="2"/>
+          <text x="180" y="116" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#9F1239" text-anchor="middle">LayerNorm (μ, σ²)</text>
+          <text x="180" y="134" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#9F1239" text-anchor="middle">阻断残差主干梯度</text>
+        </g>
+
+        <line x1="180" y1="96" x2="180" y2="62" stroke="#E11D48" stroke-width="2" marker-end="url(#arr-red)"/>
+        <text x="276" y="80" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#9F1239">百层梯度衰减/震荡</text>
+
+        <!-- RIGHT: Pre-Norm + RMSNorm -->
+        <text x="540" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">改进后：Pre-Norm + RMSNorm</text>
+
+        <g class="op-node">
+          <title>输入张量 x [B, T, D]</title>
+          <rect x="475" y="316" width="130" height="34" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="540" y="338" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">x [B, T, D]</text>
+        </g>
+
+        <!-- Unobstructed Residual Highway (Left straight line in right panel) -->
+        <path d="M 540 316 L 540 296 L 420 296 L 420 112 L 520 112" fill="none" stroke="#0F766E" stroke-width="3" marker-end="url(#arr-teal)"/>
+        <text x="412" y="210" font-family="Noto Sans SC, sans-serif" font-size="12.5" font-weight="700" fill="#115E59" text-anchor="end">恒等高速路</text>
+        <text x="412" y="228" font-family="JetBrains Mono, monospace" font-size="12" fill="#115E59" text-anchor="end">∂y/∂x 含 I</text>
+
+        <!-- Branch into RMSNorm -->
+        <line x1="540" y1="296" x2="540" y2="270" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>RMSNorm 位于支路内部：砍掉均值 μ 计算，仅做均方根缩放，算子更易融合</title>
+          <rect x="458" y="222" width="164" height="44" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="540" y="242" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#115E59" text-anchor="middle">RMSNorm (仅 √E[x²])</text>
+          <text x="540" y="259" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#115E59" text-anchor="middle">无均值 · 1次规约</text>
+        </g>
+
+        <line x1="540" y1="222" x2="540" y2="196" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>子层计算 F(RMSNorm(x))</title>
+          <rect x="475" y="156" width="130" height="36" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="540" y="179" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0B1220" text-anchor="middle">子层 F(·)</text>
+        </g>
+
+        <line x1="540" y1="156" x2="540" y2="131" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>残差相加：x + F(RMSNorm(x))，主干无归一化阻挡</title>
+          <circle cx="540" cy="112" r="15" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="540" y="117" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#115E59" text-anchor="middle">+</text>
+        </g>
+
+        <line x1="540" y1="97" x2="540" y2="62" stroke="#0F766E" stroke-width="3" marker-end="url(#arr-teal)"/>
+        <text x="560" y="80" font-family="Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#115E59">梯度直通底层，百层稳训</text>
+      </svg>
+      <figcaption>图 1：Post-Norm 将归一化置于主干路径导致每层反传都经雅可比缩放；Pre-Norm 保持纯恒等主干，RMSNorm 进一步省去减均值与偏置项 β。</figcaption>
+    </figure>
+
+    <div class="code-grid">
+      <div class="code-col before">
+        <div class="code-head"><span>改进前：Post-Norm + LayerNorm</span><span class="code-tag">2 次规约 · 梯度过 LN</span></div>
+<pre><code><span class="kw">class</span> PostNormLayerNorm(nn.Module):
+    <span class="kw">def</span> __init__(self, d, eps=1e-5):
+        <span class="kw">super</span>().__init__()
+        self.g = nn.Parameter(torch.ones(d))
+        self.b = nn.Parameter(torch.zeros(d))  <span class="cm"># 额外偏置参数</span>
+        self.eps = eps
+
+    <span class="kw">def</span> forward(self, x, sublayer):
+        z = x + sublayer(x)                    <span class="cm"># [B, T, D]</span>
+        <span class="hi-del">mean = z.mean(dim=-1, keepdim=True)</span>    <span class="cm"># 第 1 次规约：求均值</span>
+        <span class="hi-del">var  = ((z - mean) ** 2).mean(-1, True)</span><span class="cm"># 第 2 次规约：求方差</span>
+        <span class="hi-del">return (z - mean) * torch.rsqrt(var + self.eps) * self.g + self.b</span></code></pre>
+      </div>
+      <div class="code-col after">
+        <div class="code-head"><span>改进后：Pre-Norm + RMSNorm</span><span class="code-tag">1 次规约 · 梯度直通</span></div>
+<pre><code><span class="kw">class</span> PreNormRMSNorm(nn.Module):
+    <span class="kw">def</span> __init__(self, d, eps=1e-6):
+        <span class="kw">super</span>().__init__()
+        self.g = nn.Parameter(torch.ones(d))   <span class="cm"># 无偏置 β</span>
+        self.eps = eps
+
+    <span class="kw">def</span> rms_norm(self, x):
+        <span class="hi-add">rms = torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps)</span>
+        <span class="hi-add">return x * rms * self.g</span>                <span class="cm"># 仅 1 次均方规约，易算子融合</span>
+
+    <span class="kw">def</span> forward(self, x, sublayer):
+        <span class="hi-add">return x + sublayer(self.rms_norm(x))</span>  <span class="cm"># x 主干无阻挡直通输出</span></code></pre>
+      </div>
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-item">
+        <h3>梯度拓扑改变</h3>
+        <p>Post-Norm 反向梯度连乘 <i>L</i> 个 LayerNorm 雅可比矩阵，深层极易梯度消失或爆炸，强依赖精细 Warmup；Pre-Norm 使梯度自带恒等项 <i>I</i>，百层无需苛刻 Warmup 也能平稳收敛。</p>
+      </div>
+      <div class="diff-item">
+        <h3>算子融合与带宽</h3>
+        <p>RMSNorm 删去均值中心化 <code>z - mean</code> 与偏置 <code>β</code>，减少一半规约读写，在 GPU 上更容易与前后线性层或残差相加融合成单个 CUDA Kernel。</p>
+      </div>
+      <div class="diff-item">
+        <h3>精度权衡</h3>
+        <p>2019 年消融实验证明稳住训练的关键是幅度重缩放而非平移不变性，RMSNorm 在几乎零精度损失下稳定换取约 7%–15% 归一化算子提速。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 2: ReLU FFN + Sinusoidal PE -> SwiGLU + RoPE + QK-Norm -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>前馈与位置编码：ReLU + 绝对位置 → SwiGLU + RoPE + QK-Norm</h2>
+    </div>
+
+    <div class="math-compare">
+      <div class="math-col before">
+        <div class="math-label">改进前（2017）：ReLU FFN + 绝对正弦位置加法</div>
+        <div class="eq">
+          FFN(<i>x</i>) = max(0, <i>xW</i><sub>1</sub>)<i>W</i><sub>2</sub> &nbsp;(<i>d</i><sub>ff</sub> = 4<i>D</i>, 参数 8<i>D</i><sup>2</sup>)<br>
+          <i>x</i><sub>0</sub> = Embed(<i>t</i>) + PE<sub>sin/cos</sub>(<i>m</i>) &nbsp;(硬加在输入端)
+        </div>
+      </div>
+      <div class="math-col after">
+        <div class="math-label">改进后（2023 标准）：SwiGLU + RoPE 旋转 + QK-Norm</div>
+        <div class="eq">
+          SwiGLU(<i>x</i>) = (SiLU(<i>xW</i><sub>g</sub>) ⊙ (<i>xW</i><sub>u</sub>))<i>W</i><sub>d</sub> &nbsp;(<i>d</i><sub>ff</sub> = 8<i>D</i>/3, 同为 8<i>D</i><sup>2</sup>)<br>
+          ⟨<i>R</i><sub><i>m</i></sub>·RMS(<i>q</i>), <i>R</i><sub><i>n</i></sub>·RMS(<i>k</i>)⟩ = <i>q̂</i><sup>T</sup> <b><i>R</i><sub><i>n</i>−<i>m</i></sub></b> <i>k̂</i> &nbsp;(天然相对距离)
+        </div>
+      </div>
+    </div>
+
+    <figure>
+      <div class="fig-title">SwiGLU 用双支路动态门控替代静态 ReLU，RoPE 在点积空间将绝对角度相减为相对距离</div>
+      <svg class="viz-svg" viewBox="0 0 720 400" width="100%" role="img" aria-label="SwiGLU 与 RoPE QK-Norm 计算框图对比">
+        <line x1="360" y1="20" x2="360" y2="380" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+        <!-- LEFT: SwiGLU vs ReLU FFN -->
+        <text x="180" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#1E40AF" text-anchor="middle">FFN 演进：ReLU 单路 → SwiGLU 双支路门控</text>
+
+        <!-- ReLU mini block (top-left) -->
+        <g class="op-node">
+          <title>2017 ReLU FFN：D → 4D → D，单通道硬截断，负值梯度恒为 0</title>
+          <rect x="26" y="60" width="308" height="72" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.5"/>
+          <text x="40" y="84" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#9F1239">改进前：ReLU FFN (2 矩阵 · 4D 宽)</text>
+          <text x="40" y="112" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220">x[D] → W₁[4D] → ReLU → W₂[D]</text>
+        </g>
+
+        <!-- SwiGLU block (bottom-left) -->
+        <text x="180" y="164" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#115E59" text-anchor="middle">改进后：SwiGLU (3 矩阵 · 8/3 D 宽 · 等参数)</text>
+
+        <g class="op-node">
+          <title>输入 x [B, T, D] 分发给两条独立线性投影</title>
+          <rect x="125" y="340" width="110" height="30" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="180" y="360" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">x [D]</text>
+        </g>
+
+        <!-- Two branches -->
+        <path d="M 155 340 L 95 314" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+        <path d="M 205 340 L 265 314" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>门控支路：W_gate 投影至 8/3 D 后经过平滑 SiLU 激活，充当动态通道开关</title>
+          <rect x="34" y="272" width="122" height="38" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+          <text x="95" y="296" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#115E59" text-anchor="middle">W_gate → SiLU</text>
+        </g>
+
+        <g class="op-node">
+          <title>值支路：W_up 投影至 8/3 D，保留线性特征不经激活截断</title>
+          <rect x="204" y="272" width="122" height="38" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="265" y="296" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0B1220" text-anchor="middle">W_up (线性)</text>
+        </g>
+
+        <path d="M 95 272 L 164 244" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+        <path d="M 265 272 L 196 244" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>逐元素相乘（Hadamard Product）：由输入动态筛出关键通道</title>
+          <circle cx="180" cy="238" r="14" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="180" y="243" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">⊙</text>
+        </g>
+
+        <line x1="180" y1="224" x2="180" y2="206" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>W_down 将 8/3 D 维度投影回 D</title>
+          <rect x="112" y="176" width="136" height="28" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="180" y="195" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#115E59" text-anchor="middle">W_down [8/3D → D]</text>
+        </g>
+
+        <!-- RIGHT: RoPE + QK-Norm -->
+        <text x="540" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">位置编码：绝对相加 → QK-Norm + RoPE 旋转</text>
+
+        <g class="op-node">
+          <title>输入 Q 与 K 投影向量</title>
+          <rect x="405" y="336" width="100" height="32" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="455" y="357" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">Q [m]</text>
+          <rect x="575" y="336" width="100" height="32" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="625" y="357" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">K [n]</text>
+        </g>
+
+        <line x1="455" y1="336" x2="455" y2="306" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+        <line x1="625" y1="336" x2="625" y2="306" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <!-- QK-Norm -->
+        <g class="op-node">
+          <title>QK-Norm：点积前先对 Q、K 做 RMSNorm，抑制超大模型注意力分数爆炸</title>
+          <rect x="395" y="264" width="120" height="38" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+          <text x="455" y="288" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E40AF" text-anchor="middle">QK-Norm</text>
+          <rect x="565" y="264" width="120" height="38" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+          <text x="625" y="288" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#1E40AF" text-anchor="middle">QK-Norm</text>
+        </g>
+
+        <line x1="455" y1="264" x2="455" y2="232" stroke="#2563EB" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+        <line x1="625" y1="264" x2="625" y2="232" stroke="#2563EB" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+        <!-- RoPE Rotation -->
+        <g class="op-node">
+          <title>RoPE：按位置 m 与 n 对每对二维特征旋转角度 mθ 与 nθ</title>
+          <rect x="395" y="182" width="120" height="46" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="455" y="202" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">旋转 R(mθ)</text>
+          <text x="455" y="220" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#115E59" text-anchor="middle">2D 成对旋转</text>
+
+          <rect x="565" y="182" width="120" height="46" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="625" y="202" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">旋转 R(nθ)</text>
+          <text x="625" y="220" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#115E59" text-anchor="middle">2D 成对旋转</text>
+        </g>
+
+        <!-- Merge into dot product -->
+        <path d="M 455 182 L 515 138" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+        <path d="M 625 182 L 565 138" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>点积时旋转角天然相减，只依赖相对距离 (n - m)，配合 NTK/YaRN 可外推至百万上下文</title>
+          <rect x="424" y="76" width="232" height="58" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="540" y="100" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#115E59" text-anchor="middle">Q_m · K_nᵀ ⇒ 仅含 (n − m)θ</text>
+          <text x="540" y="122" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#115E59" text-anchor="middle">配合 NTK / YaRN 外推至百万级窗口</text>
+        </g>
+      </svg>
+      <figcaption>图 2：左侧对比 ReLU 与 SwiGLU 的双支路门控结构；右侧展示 QK-Norm 与 RoPE 如何作用于注意力点积空间而非词向量加法。</figcaption>
+    </figure>
+
+    <div class="code-grid">
+      <div class="code-col before">
+        <div class="code-head"><span>改进前：ReLU FFN + 绝对位置相加</span><span class="code-tag">静态截断 · 外推崩坏</span></div>
+<pre><code><span class="kw">class</span> LegacyFFN(nn.Module):
+    <span class="kw">def</span> __init__(self, d):
+        <span class="kw">super</span>().__init__()
+        self.w1 = nn.Linear(d, 4 * d)          <span class="cm"># 4x 隐藏宽度</span>
+        self.w2 = nn.Linear(4 * d, d)
+
+    <span class="kw">def</span> forward(self, x):
+        <span class="hi-del">return self.w2(F.relu(self.w1(x)))</span>     <span class="cm"># 单路激活，无门控</span>
+
+<span class="cm"># 绝对位置编码：硬加在输入 embedding 上</span>
+<span class="hi-del">x = token_embed(ids) + sinusoidal_pe[:T]</span>       <span class="cm"># 超出训练长度即失序</span></code></pre>
+      </div>
+      <div class="code-col after">
+        <div class="code-head"><span>改进后：SwiGLU + RoPE + QK-Norm</span><span class="code-tag">等参提效 · 相对距离</span></div>
+<pre><code><span class="kw">class</span> SwiGLUFFN(nn.Module):
+    <span class="kw">def</span> __init__(self, d):
+        <span class="kw">super</span>().__init__()
+        h = int(8 * d / 3)                     <span class="cm"># 缩宽至 8/3 抵消第 3 矩阵</span>
+        self.wg = nn.Linear(d, h, bias=False)
+        self.wu = nn.Linear(d, h, bias=False)
+        self.wd = nn.Linear(h, d, bias=False)
+
+    <span class="kw">def</span> forward(self, x):
+        <span class="hi-add">return self.wd(F.silu(self.wg(x)) * self.wu(x))</span>
+
+<span class="kw">def</span> apply_rope(x, cos, sin):                   <span class="cm"># x: [B, H, T, dh]</span>
+    x1, x2 = x[..., ::2], x[..., 1::2]
+    <span class="hi-add">return torch.stack([x1*cos - x2*sin, x1*sin + x2*cos], -1).flatten(-2)</span>
+<span class="cm"># 点积前先 QK-Norm 再旋转：q = apply_rope(rms_q(q), cos, sin)</span></code></pre>
+      </div>
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-item">
+        <h3>参数持平，表达力跃升</h3>
+        <p>SwiGLU 多出 1 个门控矩阵，但将隐藏层从 <code>4D</code> 缩至 <code>8D/3</code>，总参数量维持 <code>8D²</code> 不变；乘性交互让网络可根据当前上下文动态开关特征通道。</p>
+      </div>
+      <div class="diff-item">
+        <h3>位置外推能力</h3>
+        <p>RoPE 以乘性旋转把位置注入 Q/K 点积，避免词义与位置信息在输入端互相污染；只需按 NTK 或 YaRN 调整旋转基频 <code>θ</code>，即可无痛外推至数十万乃至百万词元。</p>
+      </div>
+      <div class="diff-item">
+        <h3>消除注意力分数爆炸</h3>
+        <p>超大模型训练中 Q/K 范数易无限增长导致 Softmax 饱和（熵坍塌），QK-Norm 在旋转点积前强制约束模长，成为千亿级训练的标准安全阀。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 3: Standard MHA -> FlashAttention + MLA -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>显存墙破局：标准 MHA → FlashAttention + MLA（矩阵吸收全推导）</h2>
+    </div>
+
+    <div class="span-10 measure">
+      <p><strong>一句话看懂 MLA 吸收了什么：</strong>吸收的是把压缩潜向量还原回完整 K 和 V 的两个上投影矩阵 <code>W_i^UK</code> 和 <code>W_i^UV</code>。利用矩阵乘法结合律，推理时把「解压 K」挪到当前查询 Q 这一侧，把「解压 V」挪到最后的输出投影 <code>W^O</code> 这一侧，从而<strong>全程只存、只算极窄的压缩向量 c_t^KV，永远不需要把历史 KV Cache 解压回完整维度</strong>。</p>
+    </div>
+
+    <div class="mla-deep">
+      <div class="mla-step">
+        <h3>背景：压缩潜向量与推理两难</h3>
+        <p class="mla-note">对于第 <i>t</i> 个历史词元的隐藏状态 <i>h</i><sub><i>t</i></sub> ∈ ℝ<sup><i>d</i></sup>，MLA 先将其联合压缩为极窄潜向量（如 DeepSeek-V2 中 <i>d</i><sub><i>c</i></sub> = 512，远小于 <i>n</i><sub><i>h</i></sub><i>d</i><sub><i>h</i></sub> = 128 × 128 = 16384）：</p>
+        <div class="math-block">
+          <math display="block">
+            <msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup>
+            <mo>=</mo>
+            <msub><mi>h</mi><mi>t</mi></msub><msup><mi>W</mi><mrow><mi>D</mi><mi>K</mi><mi>V</mi></mrow></msup>
+            <mo>∈</mo><msup><mi>ℝ</mi><msub><mi>d</mi><mi>c</mi></msub></msup>
+            <mo>,</mo><mspace width="1.4em"/>
+            <msubsup><mi>k</mi><mrow><mi>t</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup>
+            <mo>=</mo>
+            <msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>K</mi></mrow></msubsup>
+            <mo>,</mo><mspace width="1.2em"/>
+            <msubsup><mi>v</mi><mrow><mi>t</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup>
+            <mo>=</mo>
+            <msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>V</mi></mrow></msubsup>
+          </math>
+        </div>
+        <p class="mla-note">推理逐词生成第 <i>T</i> 个词时，若缓存解压后的 <i>k</i>, <i>v</i> 则显存与 MHA 一样大；若只存 <i>c</i><sub><i>t</i></sub><sup><i>KV</i></sup> 但每步都把过去 <i>T</i> 个词解压一遍，计算与带宽又会爆炸。下面两步乘法结合律彻底化解这一矛盾。</p>
+      </div>
+
+      <div class="mla-step">
+        <h3>吸收一：把 W_i^UK 吸收到查询 Q 这一侧</h3>
+        <p class="mla-note">当前词 <i>T</i> 的查询 <i>q</i><sub><i>T</i>,<i>i</i></sub><sup><i>C</i></sup> 与历史第 <i>t</i> 个词的键向量点积时，挪一下括号位置：</p>
+        <div class="math-block">
+          <math display="block">
+            <msubsup><mtext>score</mtext><mrow><mi>T</mi><mo>,</mo><mi>t</mi></mrow><mrow><mo>(</mo><mi>i</mi><mo>)</mo></mrow></msubsup>
+            <mo>=</mo>
+            <msubsup><mi>q</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup>
+            <msup><mrow><mo>(</mo><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>K</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup>
+            <mo>=</mo>
+            <munder>
+              <munder>
+                <mrow>
+                  <mo>(</mo>
+                  <msubsup><mi>q</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup>
+                  <msup><mrow><mo>(</mo><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>K</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup>
+                  <mo>)</mo>
+                </mrow>
+                <mo>⏟</mo>
+              </munder>
+              <mrow><msub><mover><mi>q</mi><mo>~</mo></mover><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>∈</mo><msup><mi>ℝ</mi><msub><mi>d</mi><mi>c</mi></msub></msup></mrow>
+            </munder>
+            <msup><mrow><mo>(</mo><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup>
+          </math>
+        </div>
+        <p class="mla-note"><strong>改变之处：</strong>吸收前要对历史 <i>T</i> 个 <i>c</i><sub><i>t</i></sub><sup><i>KV</i></sup> 逐一乘 <i>W</i><sub><i>i</i></sub><sup><i>UK</i></sup> 解压；吸收后仅对当前这 <strong>1 个</strong>查询乘以 (<i>W</i><sub><i>i</i></sub><sup><i>UK</i></sup>)<sup>⊤</sup>（甚至直接合并进 <i>W</i><sub><i>i</i></sub><sup><i>UQ</i></sup>(<i>W</i><sub><i>i</i></sub><sup><i>UK</i></sup>)<sup>⊤</sup>），即可直接与原始缓存 <i>c</i><sub><i>t</i></sub><sup><i>KV</i></sup> 点积。</p>
+      </div>
+
+      <div class="mla-step">
+        <h3>吸收二：把 W_i^UV 吸收到输出投影 W^O 这一侧</h3>
+        <p class="mla-note">算出注意力权重 <i>a</i><sub><i>T</i>,<i>t</i></sub><sup>(<i>i</i>)</sup> 后，因为 <i>W</i><sub><i>i</i></sub><sup><i>UV</i></sup> 与历史下标 <i>t</i> 无关，把它提到求和号外并与输出投影切片 <i>W</i><sub><i>i</i></sub><sup><i>O</i></sup> 合并：</p>
+        <div class="math-block">
+          <math display="block">
+            <msub><mi>u</mi><mi>T</mi></msub>
+            <mo>=</mo>
+            <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>h</mi></msub></munderover>
+            <mrow><mo>(</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><msubsup><mi>a</mi><mrow><mi>T</mi><mo>,</mo><mi>t</mi></mrow><mrow><mo>(</mo><mi>i</mi><mo>)</mo></mrow></msubsup><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>V</mi></mrow></msubsup><mo>)</mo></mrow><msubsup><mi>W</mi><mi>i</mi><mi>O</mi></msubsup>
+            <mo>=</mo>
+            <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>n</mi><mi>h</mi></msub></munderover>
+            <munder>
+              <munder>
+                <mrow><mo>(</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><msubsup><mi>a</mi><mrow><mi>T</mi><mo>,</mo><mi>t</mi></mrow><mrow><mo>(</mo><mi>i</mi><mo>)</mo></mrow></msubsup><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo>)</mo></mrow>
+                <mo>⏟</mo>
+              </munder>
+              <mrow><msub><mover><mi>o</mi><mo>~</mo></mover><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>∈</mo><msup><mi>ℝ</mi><msub><mi>d</mi><mi>c</mi></msub></msup></mrow>
+            </munder>
+            <munder>
+              <munder>
+                <mrow><mo>(</mo><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>V</mi></mrow></msubsup><msubsup><mi>W</mi><mi>i</mi><mi>O</mi></msubsup><mo>)</mo></mrow>
+                <mo>⏟</mo>
+              </munder>
+              <mrow><msubsup><mover><mi>W</mi><mo>~</mo></mover><mi>i</mi><mi>O</mi></msubsup><mo>∈</mo><msup><mi>ℝ</mi><mrow><msub><mi>d</mi><mi>c</mi></msub><mo>×</mo><mi>d</mi></mrow></msup></mrow>
+            </munder>
+          </math>
+        </div>
+        <p class="mla-note"><strong>工程等价直觉：</strong>两次吸收后，MLA 推理形态等价于一个「Query 维为 <i>d</i><sub><i>c</i></sub>、Key/Value 共用同一份 <i>c</i><sub><i>t</i></sub><sup><i>KV</i></sup> 的 MQA」——既拿到了 MQA 级的极小缓存，又保留了全量多头的独立投影表达力。</p>
+      </div>
+
+      <div class="mla-step warn">
+        <h3>为什么必须「解耦 RoPE」？</h3>
+        <p class="mla-note">若直接把随位置变化的旋转矩阵 <i>R</i><sub><i>t</i></sub> 乘在 <i>k</i><sub><i>t</i>,<i>i</i></sub><sup><i>C</i></sup> 上，点积会变成：</p>
+        <div class="math-block">
+          <math display="block">
+            <msubsup><mi>q</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup><msub><mi>R</mi><mi>T</mi></msub>
+            <msup><mrow><mo>(</mo><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>K</mi></mrow></msubsup><msub><mi>R</mi><mi>t</mi></msub><mo>)</mo></mrow><mo>⊤</mo></msup>
+            <mo>=</mo>
+            <msubsup><mi>q</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup>
+            <msub style="color:#9F1239;font-weight:700;"><mi>R</mi><mrow><mi>T</mi><mo>−</mo><mi>t</mi></mrow></msub>
+            <msup><mrow><mo>(</mo><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>K</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup>
+            <msup><mrow><mo>(</mo><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup>
+          </math>
+        </div>
+        <p class="mla-note"><i>R</i><sub><i>T</i>−<i>t</i></sub> 硬生生卡在 <i>q</i><sub><i>T</i>,<i>i</i></sub><sup><i>C</i></sup> 与 (<i>W</i><sub><i>i</i></sub><sup><i>UK</i></sup>)<sup>⊤</sup> 中间，且随每个历史位置 <i>t</i> 变化，导致无法提前合并。因此 MLA 将 Q/K 拆为两段：无 RoPE 的内容项走矩阵吸收，再额外缓存一个极窄（如 <i>d</i><sub><i>r</i></sub> = 64 且所有头共享）的解耦 RoPE 向量 <i>k</i><sub><i>t</i></sub><sup><i>R</i></sup>，单词元总缓存仅 512 + 64 = <strong>576 维</strong>（相比 MHA 的 32,768 维直降 <strong>98%+</strong>）：</p>
+        <div class="math-block">
+          <math display="block">
+            <msubsup><mtext>score</mtext><mrow><mi>T</mi><mo>,</mo><mi>t</mi></mrow><mrow><mo>(</mo><mi>i</mi><mo>)</mo></mrow></msubsup>
+            <mo>=</mo>
+            <munder>
+              <munder>
+                <mrow><mo>(</mo><msubsup><mi>q</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow><mi>C</mi></msubsup><msup><mrow><mo>(</mo><msubsup><mi>W</mi><mi>i</mi><mrow><mi>U</mi><mi>K</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup><mo>)</mo><msup><mrow><mo>(</mo><msubsup><mi>c</mi><mi>t</mi><mrow><mi>K</mi><mi>V</mi></mrow></msubsup><mo>)</mo></mrow><mo>⊤</mo></msup></mrow>
+                <mo>⏟</mo>
+              </munder>
+              <mtext>内容项：完全吸收 W_i^UK</mtext>
+            </munder>
+            <mo>+</mo>
+            <munder>
+              <munder>
+                <mrow><mo>(</mo><msubsup><mi>q</mi><mrow><mi>T</mi><mo>,</mo><mi>i</mi></mrow><mi>R</mi></msubsup><msub><mi>R</mi><mi>T</mi></msub><mo>)</mo><msup><mrow><mo>(</mo><msubsup><mi>k</mi><mi>t</mi><mi>R</mi></msubsup><msub><mi>R</mi><mi>t</mi></msub><mo>)</mo></mrow><mo>⊤</mo></msup></mrow>
+                <mo>⏟</mo>
+              </munder>
+              <mtext>位置项：极窄解耦 RoPE</mtext>
+            </munder>
+          </math>
+        </div>
+      </div>
+    </div>
+
+    <figure>
+      <div class="fig-title">MLA 将 K/V 联合压入极窄潜向量缓存，推理时靠矩阵吸收直接与 Q 交互而免于解压</div>
+      <svg class="viz-svg" viewBox="0 0 720 420" width="100%" role="img" aria-label="标准 MHA 与 DeepSeek MLA 矩阵吸收计算框图对比">
+        <line x1="330" y1="20" x2="330" y2="400" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+        <!-- LEFT: Standard MHA -->
+        <text x="165" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#9F1239" text-anchor="middle">改进前：标准 MHA（显存最重）</text>
+
+        <g class="op-node">
+          <title>隐藏状态 x [B, T, D]</title>
+          <rect x="110" y="356" width="110" height="32" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="165" y="377" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">x [D]</text>
+        </g>
+
+        <path d="M 135 356 L 75 316" fill="none" stroke="#1E293B" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+        <path d="M 165 356 L 165 316" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+        <path d="M 195 356 L 255 316" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+        <g class="op-node">
+          <title>独立投影 Q, K, V：每头各自占用完整维度</title>
+          <rect x="35" y="274" width="76" height="36" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="73" y="297" font-family="JetBrains Mono, monospace" font-size="12.5" fill="#0B1220" text-anchor="middle">Q [nh·dh]</text>
+
+          <rect x="124" y="274" width="82" height="36" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8"/>
+          <text x="165" y="297" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#9F1239" text-anchor="middle">K [nh·dh]</text>
+
+          <rect x="218" y="274" width="82" height="36" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8"/>
+          <text x="259" y="297" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#9F1239" text-anchor="middle">V [nh·dh]</text>
+        </g>
+
+        <!-- Giant KV Cache box -->
+        <g class="op-node">
+          <title>庞大的 HBM KV Cache：高并发长文本下占用数十上百 GB 显存</title>
+          <rect x="120" y="180" width="184" height="58" fill="#FFF1F2" stroke="#E11D48" stroke-width="2"/>
+          <text x="212" y="204" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#9F1239" text-anchor="middle">全量 KV Cache (HBM)</text>
+          <text x="212" y="224" font-family="JetBrains Mono, monospace" font-size="12" fill="#9F1239" text-anchor="middle">2 × n_h × d_h / token</text>
+        </g>
+        <line x1="165" y1="274" x2="165" y2="242" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+        <line x1="259" y1="274" x2="259" y2="242" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+        <!-- N x N attention in HBM -->
+        <g class="op-node">
+          <title>传统实现将 N×N 矩阵写回慢速 HBM，造成严重带宽瓶颈</title>
+          <rect x="44" y="76" width="242" height="62" fill="#FFFFFF" stroke="#E11D48" stroke-width="1.8"/>
+          <text x="165" y="102" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#9F1239" text-anchor="middle">Softmax(QKᵀ / √d) V</text>
+          <text x="165" y="124" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#9F1239" text-anchor="middle">N×N 矩阵往返 HBM，算力空转</text>
+        </g>
+        <path d="M 73 274 L 73 142" fill="none" stroke="#1E293B" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+        <line x1="212" y1="180" x2="212" y2="142" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+
+        <!-- RIGHT: MLA with Matrix Absorption + FlashAttention -->
+        <text x="525" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">改进后：MLA 低秩压缩 + 矩阵吸收 + SRAM 分块</text>
+
+        <g class="op-node">
+          <title>隐藏状态 x [B, T, D]</title>
+          <rect x="470" y="356" width="110" height="32" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="525" y="377" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">x [D]</text>
+        </g>
+
+        <path d="M 490 356 L 415 316" fill="none" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+        <path d="M 525 356 L 525 316" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+        <path d="M 560 356 L 642 316" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>查询侧吸收 W_UK：q_abs = q · W_UKᵀ，离线合并权重，推理时无需解压 K</title>
+          <rect x="352" y="258" width="128" height="54" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+          <text x="416" y="280" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#1E40AF" text-anchor="middle">Q · (W_UKᵀ)</text>
+          <text x="416" y="299" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#1E40AF" text-anchor="middle">矩阵吸收进查询</text>
+        </g>
+
+        <g class="op-node">
+          <title>联合低秩下投影 W_DKV：将 K 和 V 压缩为极窄潜向量 c_KV</title>
+          <rect x="492" y="266" width="90" height="44" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="537" y="286" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#115E59" text-anchor="middle">W_DKV</text>
+          <text x="537" y="303" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#115E59" text-anchor="middle">→ c_KV[dc]</text>
+        </g>
+
+        <g class="op-node">
+          <title>解耦 RoPE 支路：独立极窄向量 k_R 携带旋转位置信息，防止破坏矩阵吸收</title>
+          <rect x="596" y="266" width="102" height="44" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="647" y="286" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#115E59" text-anchor="middle">解耦 RoPE</text>
+          <text x="647" y="303" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#115E59" text-anchor="middle">k_R [dr]</text>
+        </g>
+
+        <!-- Slim Latent Cache -->
+        <g class="op-node">
+          <title>极窄缓存：只存 c_KV 与 k_R，相比 MHA 砍掉 90% 以上显存</title>
+          <rect x="502" y="182" width="186" height="50" fill="#F0FDFA" stroke="#0F766E" stroke-width="2.2"/>
+          <text x="595" y="203" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#115E59" text-anchor="middle">极窄潜向量 Cache</text>
+          <text x="595" y="222" font-family="JetBrains Mono, monospace" font-size="12" fill="#115E59" text-anchor="middle">仅 d_c + d_r（砍 98%+）</text>
+        </g>
+        <line x1="537" y1="266" x2="537" y2="236" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+        <line x1="647" y1="266" x2="647" y2="236" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+        <!-- FlashAttention SRAM Tiling -->
+        <g class="op-node">
+          <title>片上 SRAM 分块计算 + 在线 Softmax，最后再乘离线合并的 W_UV·W_O，大矩阵永不落盘 HBM</title>
+          <rect x="366" y="76" width="318" height="66" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="525" y="100" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">SRAM 分块 + 在线 Softmax(q_abs · c_KVᵀ)</text>
+          <text x="525" y="122" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#115E59" text-anchor="middle">输出侧直接乘合并矩阵 (W_UV · W_O)</text>
+        </g>
+        <path d="M 416 258 L 416 146" fill="none" stroke="#2563EB" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+        <line x1="595" y1="182" x2="595" y2="146" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+      </svg>
+      <figcaption>图 3：左侧标准 MHA 既要缓存全量 KV 又要在 HBM 读写 N×N 矩阵；右侧 MLA 将 W_UK 吸收进查询侧、W_UV 吸收进输出侧，仅缓存低秩潜向量 c_KV 与解耦 k_R。</figcaption>
+    </figure>
+
+    <div class="code-grid">
+      <div class="code-col before">
+        <div class="code-head"><span>吸收前：每步解压全部 T 个历史 token</span><span class="code-tag">算力与显存随 T 暴涨</span></div>
+<pre><code><span class="cm"># 缓存仅存 C_KV: [T, dc]，当前查询 q_c: [H, dh]</span>
+<span class="cm"># W_uk: [H, dc, dh], W_uv: [H, dc, dh], W_o: [H, dh, d]</span>
+
+<span class="hi-del">K = torch.einsum("td,hdn->htn", C_KV, W_uk)</span>    <span class="cm"># [H, T, dh] 解压 T 个!</span>
+<span class="hi-del">V = torch.einsum("td,hdn->htn", C_KV, W_uv)</span>    <span class="cm"># [H, T, dh] 解压 T 个!</span>
+scores = torch.einsum("hn,htn->ht", q_c, K)    <span class="cm"># [H, T]</span>
+attn = scores.softmax(dim=-1)
+out = torch.einsum("ht,htn,hnd->d", attn, V, W_o)</code></pre>
+      </div>
+      <div class="code-col after">
+        <div class="code-head"><span>吸收后：W_uk 吸进 q_c，W_uv 吸进 W_o</span><span class="code-tag">数学完全等价 · 零解压</span></div>
+<pre><code><span class="cm"># 不碰历史 C_KV，把两个上投影矩阵分别挪到两端</span>
+
+<span class="hi-add">q_abs = torch.einsum("hn,hdn->hd", q_c, W_uk)</span>      <span class="cm"># [H, dc] 只算 1 次!</span>
+scores = torch.einsum("hd,td->ht", q_abs, C_KV)    <span class="cm"># [H, T] 直乘 C_KV</span>
+attn = scores.softmax(dim=-1)
+<span class="hi-add">o_lat = torch.einsum("ht,td->hd", attn, C_KV)</span>      <span class="cm"># [H, dc] 直加 C_KV</span>
+<span class="hi-add">W_o_abs = torch.einsum("hdn,hnm->hdm", W_uv, W_o)</span>  <span class="cm"># 可离线预计算合并</span>
+out = torch.einsum("hd,hdm->m", o_lat, W_o_abs)</code></pre>
+      </div>
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-item">
+        <h3>FlashAttention 的数学等价性</h3>
+        <p>算子层通过维护分块局部最大值 <code>m_i</code> 与指数和 <code>l_i</code>，每读取新块就动态修正旧块权重 <code>exp(m_old - m_new)</code>，实现零近似误差的片上 SRAM 单趟计算。</p>
+      </div>
+      <div class="diff-item">
+        <h3>GQA 与 MLA 的本质区别</h3>
+        <p>GQA 是在「头数量」维度做硬共享；MLA 是在「特征潜空间」维度做联合低秩压缩，既保留多头表达自由度，又将 KV Cache 压缩至 GQA 的几分之一。</p>
+      </div>
+      <div class="diff-item">
+        <h3>零精度损失的纯代数变换</h3>
+        <p>上面左右两段 <code>einsum</code> 代码的输出在浮点误差内完全相等，区别只在于乘法结合顺序——把原本重复做 <i>T</i> 次的矩阵乘缩减为只做 1 次。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 4: Dense FFN -> Aux-Loss-Free Fine-Grained MoE -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>算力解耦：稠密 FFN → 细粒度共享 MoE + 无辅助损失动态偏置路由</h2>
+    </div>
+
+    <div class="math-compare">
+      <div class="math-col before">
+        <div class="math-label">改进前：稠密 FFN / 传统辅助损失 MoE</div>
+        <div class="eq">
+          稠密：FLOPs ∝ <i>N</i><sub>total</sub> &nbsp;(参数翻倍，算力必翻倍)<br>
+          旧 MoE：<i>L</i> = <i>L</i><sub>LM</sub> + <i>α</i>·<i>L</i><sub>aux</sub> &nbsp;(硬惩罚项与语言建模梯度冲突)
+        </div>
+      </div>
+      <div class="math-col after">
+        <div class="math-label">改进后（DeepSeek-V3）：细粒度 + 共享专家 + 动态偏置</div>
+        <div class="eq">
+          <i>y</i> = ∑<sub><i>j</i>=1..<i>N</i><sub>s</sub></sub> FFN<sub>shared,<i>j</i></sub>(<i>x</i>) + ∑<sub><i>i</i>∈TopK</sub> <i>g</i><sub><i>i</i></sub> · FFN<sub>routed,<i>i</i></sub>(<i>x</i>)<br>
+          TopK 选路：TopK(<i>s</i><sub><i>i</i></sub> + <b><i>b</i><sub><i>i</i></sub></b>) &nbsp;(<i>b</i><sub><i>i</i></sub> 仅调选路门槛，不改 <i>g</i><sub><i>i</i></sub>，零辅助 Loss)
+        </div>
+      </div>
+    </div>
+
+    <figure>
+      <div class="fig-title">常驻共享专家剥离通用知识，动态偏置 b_i 无损替代会伤害精度的辅助平衡损失</div>
+      <svg class="viz-svg" viewBox="0 0 720 380" width="100%" role="img" aria-label="稠密 FFN 与无辅助损失细粒度 MoE 计算框图对比">
+        <line x1="250" y1="20" x2="250" y2="360" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+        <!-- LEFT: Dense FFN -->
+        <text x="125" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#9F1239" text-anchor="middle">改进前：稠密 FFN</text>
+
+        <g class="op-node">
+          <title>输入词元 x</title>
+          <rect x="70" y="316" width="110" height="32" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="125" y="337" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">token x</text>
+        </g>
+
+        <line x1="125" y1="316" x2="125" y2="256" stroke="#E11D48" stroke-width="2" marker-end="url(#arr-red)"/>
+
+        <g class="op-node">
+          <title>巨型稠密 FFN：每个词元都必须激活 100% 权重</title>
+          <rect x="34" y="132" width="182" height="118" fill="#FFF1F2" stroke="#E11D48" stroke-width="2"/>
+          <text x="125" y="182" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#9F1239" text-anchor="middle">100% 全量激活</text>
+          <text x="125" y="206" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#9F1239" text-anchor="middle">容量与单步算力锁死</text>
+        </g>
+
+        <line x1="125" y1="132" x2="125" y2="76" stroke="#E11D48" stroke-width="2" marker-end="url(#arr-red)"/>
+
+        <!-- RIGHT: Aux-Loss-Free Fine-Grained MoE -->
+        <text x="485" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">改进后：细粒度 + 共享专家 + 动态偏置路由</text>
+
+        <g class="op-node">
+          <title>输入词元 x 同时进入常驻共享专家与细粒度路由器</title>
+          <rect x="430" y="324" width="110" height="32" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+          <text x="485" y="345" font-family="JetBrains Mono, monospace" font-size="13" fill="#0B1220" text-anchor="middle">token x</text>
+        </g>
+
+        <!-- Shared Expert Path -->
+        <path d="M 430 340 L 328 340 L 328 242" fill="none" stroke="#2563EB" stroke-width="2" marker-end="url(#arr-dark)"/>
+        <g class="op-node">
+          <title>常驻共享专家：每个词元必经，专门承接通用语法与常识，避免路由专家重复学习</title>
+          <rect x="274" y="168" width="108" height="68" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+          <text x="328" y="196" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#1E40AF" text-anchor="middle">常驻共享专家</text>
+          <text x="328" y="218" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#1E40AF" text-anchor="middle">承接通用知识</text>
+        </g>
+        <path d="M 328 168 L 328 96 L 466 96" fill="none" stroke="#2563EB" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+        <!-- Router with dynamic bias -->
+        <line x1="485" y1="324" x2="485" y2="294" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+        <g class="op-node">
+          <title>无辅助损失路由器：计算亲和度 s_i，仅在选 Top-K 时叠加动态偏置 b_i，过载减 γ、欠载加 γ</title>
+          <rect x="412" y="242" width="188" height="48" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="506" y="263" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#115E59" text-anchor="middle">TopK(Sigmoid(x·e) + b_i)</text>
+          <text x="506" y="281" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#115E59" text-anchor="middle">动态偏置 b_i 自动平衡负载</text>
+        </g>
+
+        <!-- Feedback arrow for b_i -->
+        <path d="M 600 266 L 672 266 L 672 214 L 642 214" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-dark)"/>
+        <text x="678" y="244" font-family="JetBrains Mono, monospace" font-size="12" fill="#334155">b_i ± γ</text>
+
+        <!-- Fine-grained experts -->
+        <line x1="460" y1="242" x2="442" y2="208" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+        <line x1="510" y1="242" x2="510" y2="208" stroke="#CBD5E1" stroke-width="1.4"/>
+        <line x1="560" y1="242" x2="578" y2="208" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>激活的细粒度专家 E1</title>
+          <rect x="414" y="160" width="56" height="44" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="442" y="187" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">E₁</text>
+        </g>
+        <g class="op-node">
+          <title>未激活专家（休眠，零计算）</title>
+          <rect x="482" y="160" width="56" height="44" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="510" y="187" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">E₂</text>
+        </g>
+        <g class="op-node">
+          <title>激活的细粒度专家 E_k</title>
+          <rect x="550" y="160" width="56" height="44" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="578" y="187" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">Eₖ</text>
+        </g>
+
+        <!-- Weighted Sum -->
+        <path d="M 442 160 L 478 112" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+        <path d="M 578 160 L 494 112" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>共享专家输出 + Top-K 细粒度专家加权求和（权重使用不含 b_i 的原始 s_i）</title>
+          <circle cx="485" cy="96" r="16" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="485" y="101" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#115E59" text-anchor="middle">+</text>
+        </g>
+        <line x1="485" y1="80" x2="485" y2="54" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+      </svg>
+      <figcaption>图 4：DeepSeek-V3 的无辅助损失 MoE 将通用能力交由常驻共享专家，路由门控仅在 Top-K 选择时加上动态偏置 b_i，加权融合仍使用原始亲和度 s_i。</figcaption>
+    </figure>
+
+    <div class="code-grid">
+      <div class="code-col before">
+        <div class="code-head"><span>改进前：传统辅助损失 MoE</span><span class="code-tag">梯度冲突 · 容易掉点</span></div>
+<pre><code><span class="kw">def</span> legacy_moe_forward(x, router, experts, k=2):
+    probs = F.softmax(router(x), dim=-1)       <span class="cm"># [N, E]</span>
+    w, idx = probs.topk(k, dim=-1)
+    <span class="cm"># 强制加入可微辅助损失，直接干扰语言建模梯度</span>
+    load = F.one_hot(idx, E).float().mean((0, 1))
+    <span class="hi-del">aux_loss = E * (probs.mean(0) * load).sum()</span>
+    out = dispatch_and_combine(x, experts, idx, w)
+    <span class="hi-del">return out, aux_loss</span>                       <span class="cm"># 需调权 α 折中质量</span></code></pre>
+      </div>
+      <div class="code-col after">
+        <div class="code-head"><span>改进后：无辅助损失 + 共享专家 MoE</span><span class="code-tag">零惩罚 · 动态偏置</span></div>
+<pre><code><span class="kw">def</span> aux_loss_free_moe(x, router, shared, experts, bias, k=8, gamma=1e-3):
+    s = torch.sigmoid(router(x))               <span class="cm"># 原始亲和度 [N, E]</span>
+    <span class="hi-add">_, idx = (s + bias).topk(k, dim=-1)</span>        <span class="cm"># 仅选路加动态偏置</span>
+    w = s.gather(-1, idx)                      <span class="cm"># 权重用原始 s，不污染输出</span>
+    w = w / (w.sum(-1, keepdim=True) + 1e-6)
+    <span class="kw">with</span> torch.no_grad():                      <span class="cm"># 无梯度更新负载偏置</span>
+        cnt = torch.bincount(idx.flatten(), minlength=len(experts))
+        <span class="hi-add">bias.add_(gamma * torch.sign(cnt.float().mean() - cnt))</span>
+    <span class="hi-add">return shared(x) + dispatch_and_combine(x, experts, idx, w)</span></code></pre>
+      </div>
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-item">
+        <h3>专家组合空间指数扩大</h3>
+        <p>将 16 个大专家切分为 256 个细粒度小专家并每次激活 8 个，单步激活参数量不变，但组合方式从 C(16,2)=120 暴增至 C(256,8) > 10<sup>14</sup>。</p>
+      </div>
+      <div class="diff-item">
+        <h3>消除路由与精度的拉锯</h3>
+        <p><code>bias</code> 在 <code>torch.no_grad()</code> 下按实际负载符号微调，不产生任何与交叉熵冲突的反向梯度，彻底摆脱辅助损失系数 <code>α</code> 的调参噩梦。</p>
+      </div>
+      <div class="diff-item">
+        <h3>MTP 协同推理加速</h3>
+        <p>训练期同步挂载的多词元预测（MTP）头一步预测后续多词，推理期直接充当投机解码草稿头，免去额外维护小模型的显存开销。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 5: Full Attention O(N²) -> 3:1 Hybrid Gated DeltaNet + Gated Attention -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>2025–2026 突破一 &amp; 二：3:1 混合线性注意力（Gated DeltaNet）与门控注意力</h2>
+    </div>
+
+    <div class="math-compare">
+      <div class="math-col before">
+        <div class="math-label">改进前：全层 Softmax 自注意力（O(N²) + Attention Sink）</div>
+        <div class="eq">
+          <i>Y</i> = Softmax(<i>QK</i><sup>T</sup>/√<i>d</i>)<i>V</i> &nbsp;(每层 <i>O</i>(<i>N</i><sup>2</sup>)，KV 随长度无限涨)<br>
+          ∑<sub><i>j</i></sub> <i>A</i><sub><i>ij</i></sub> = 1 强制和为 1 → 无关查询被迫把权重倾泻至首词元
+        </div>
+      </div>
+      <div class="math-col after">
+        <div class="math-label">改进后：3:1 Gated DeltaNet + 查询依赖 Sigmoid 门控</div>
+        <div class="eq">
+          线性层（3/4）：<i>S</i><sub><i>t</i></sub> = <i>α</i><sub><i>t</i></sub><i>S</i><sub><i>t</i>−1</sub> + <i>β</i><sub><i>t</i></sub>(<i>v</i><sub><i>t</i></sub> − <i>S</i><sub><i>t</i>−1</sub><i>k</i><sub><i>t</i></sub>)<i>k</i><sub><i>t</i></sub><sup>T</sup>，<i>o</i><sub><i>t</i></sub> = <i>S</i><sub><i>t</i></sub><i>q</i><sub><i>t</i></sub><br>
+          门控输出（NeurIPS 25）：<b><i>Y</i>' = <i>Y</i> ⊙ σ(<i>XW</i><sub>gate</sub>)</b> &nbsp;(稀疏滤除尖峰)
+        </div>
+      </div>
+    </div>
+
+    <figure>
+      <div class="fig-title">固定状态矩阵 S_t 将 3/4 层压至 O(N) 复杂度，输出端 Sigmoid 门控直接斩断激活尖峰</div>
+      <svg class="viz-svg" viewBox="0 0 720 400" width="100%" role="img" aria-label="Gated DeltaNet 3:1 混合线性注意力与 Gated Attention 计算框图">
+        <line x1="360" y1="20" x2="360" y2="380" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+        <!-- LEFT: 3:1 Hybrid Gated DeltaNet -->
+        <text x="180" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">突破一：3:1 混合线性注意力（Qwen3.5 范式）</text>
+
+        <g class="op-node">
+          <title>固定大小状态矩阵 S_t [d_k, d_v]，不随序列长度 N 增长，实现 O(1) 单步解码</title>
+          <rect x="44" y="64" width="272" height="58" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="180" y="88" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#115E59" text-anchor="middle">Layer 1–3 · Gated DeltaNet</text>
+          <text x="180" y="109" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#115E59" text-anchor="middle">历史压入固定矩阵 S_t · 复杂度 O(N)</text>
+        </g>
+
+        <!-- Delta Rule recurrence inside box -->
+        <line x1="180" y1="122" x2="180" y2="152" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>Delta 规则精确覆写旧记忆：先按 α_t 衰减，再按误差 (v_t - S k_t) 更新</title>
+          <rect x="44" y="156" width="272" height="72" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+          <text x="180" y="182" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#0B1220" text-anchor="middle">S_t = α_t·S_{t-1} + β_t(v_t − S_{t-1}k_t)k_tᵀ</text>
+          <text x="180" y="208" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155" text-anchor="middle">精准擦除旧值、写入新值（非盲目累加）</text>
+        </g>
+
+        <line x1="180" y1="228" x2="180" y2="262" stroke="#2563EB" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+        <g class="op-node">
+          <title>第 4 层插入完整全注意力，负责百万上下文里的精准大海捞针回查</title>
+          <rect x="44" y="266" width="272" height="58" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+          <text x="180" y="290" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E40AF" text-anchor="middle">Layer 4 · Full Attention</text>
+          <text x="180" y="311" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#1E40AF" text-anchor="middle">周期性精准回查 · 补齐精确检索能力</text>
+        </g>
+
+        <text x="180" y="356" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155" text-anchor="middle">同期 Kimi KDA 细化 α_t 至每通道 · DeepSeek-V3.2 走 DSA 动态稀疏</text>
+
+        <!-- RIGHT: Gated Attention (NeurIPS 2025) -->
+        <text x="540" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#1E40AF" text-anchor="middle">突破二：门控注意力（NeurIPS 2025 最佳论文）</text>
+
+        <g class="op-node">
+          <title>标准点积注意力输出 Y：由于 Softmax 必须和为 1，常携带 Attention Sink 与极端激活尖峰</title>
+          <rect x="446" y="70" width="188" height="48" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8"/>
+          <text x="540" y="91" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#9F1239" text-anchor="middle">SDPA 输出 Y</text>
+          <text x="540" y="109" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#9F1239" text-anchor="middle">存在 Attention Sink 尖峰</text>
+        </g>
+
+        <line x1="540" y1="118" x2="540" y2="176" stroke="#1E293B" stroke-width="1.8" marker-end="url(#arr-dark)"/>
+
+        <!-- Side query-dependent sigmoid gate -->
+        <g class="op-node">
+          <title>查询依赖的 Sigmoid 门控：由输入 X 投影经 σ 映射到 (0, 1)，动态关闭不需要注意力的通道</title>
+          <rect x="384" y="168" width="118" height="50" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="443" y="190" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#115E59" text-anchor="middle">σ(X · W_gate)</text>
+          <text x="443" y="208" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#115E59" text-anchor="middle">查询依赖门控</text>
+        </g>
+
+        <line x1="502" y1="193" x2="522" y2="193" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>逐元素门控相乘：稀疏非线性过滤</title>
+          <circle cx="540" cy="193" r="16" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="540" y="198" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#115E59" text-anchor="middle">⊙</text>
+        </g>
+
+        <line x1="540" y1="209" x2="540" y2="256" stroke="#0F766E" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+        <g class="op-node">
+          <title>门控后输出 Y'：无须依赖首词元吸收多余概率，激活分布平滑，低比特量化更友好</title>
+          <rect x="424" y="262" width="232" height="62" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <text x="540" y="287" font-family="JetBrains Mono, monospace" font-size="13.5" font-weight="700" fill="#115E59" text-anchor="middle">Y' = Y ⊙ σ(X · W_gate)</text>
+          <text x="540" y="310" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#115E59" text-anchor="middle">根治注意力汇聚与极端激活尖峰</text>
+        </g>
+
+        <text x="540" y="356" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155" text-anchor="middle">改动仅 2 行代码，却显著改善训练稳定与 FP8/FP4 量化误差</text>
+      </svg>
+      <figcaption>图 5：左为 3:1 混合线性注意力的状态递推与周期全注意力协同；右为 Gated Attention 在点积输出端注入查询依赖 Sigmoid 门控的极简机制。</figcaption>
+    </figure>
+
+    <div class="code-grid">
+      <div class="code-col before">
+        <div class="code-head"><span>改进前：纯全注意力（每步 O(N) 扫 KV）</span><span class="code-tag">无门控 · 易现尖峰</span></div>
+<pre><code><span class="kw">def</span> full_attn_step(x, K_hist, V_hist, Wq, Wk, Wv, Wo):
+    q, k, v = x @ Wq, x @ Wk, x @ Wv
+    <span class="hi-del">K = torch.cat([K_hist, k], dim=1)</span>          <span class="cm"># 缓存随 N 线性增长</span>
+    <span class="hi-del">V = torch.cat([V_hist, v], dim=1)</span>
+    <span class="cm"># Softmax 强制概率和=1，无信息可看时被迫聚焦首词元</span>
+    <span class="hi-del">y = F.scaled_dot_product_attention(q, K, V)</span>
+    <span class="kw">return</span> y @ Wo, K, V</code></pre>
+      </div>
+      <div class="code-col after">
+        <div class="code-head"><span>改进后：Gated DeltaNet 单步 + Gated Attention</span><span class="code-tag">O(1) 状态 · 门控去峰</span></div>
+<pre><code><span class="kw">def</span> gated_deltanet_step(x, S, Wq, Wk, Wv, W_a, W_b, W_gate, Wo):
+    q, k, v = F.normalize(x @ Wq, dim=-1), F.normalize(x @ Wk, dim=-1), x @ Wv
+    alpha = torch.sigmoid(x @ W_a)             <span class="cm"># 遗忘衰减门（KDA 细至每通道）</span>
+    beta  = torch.sigmoid(x @ W_b)             <span class="cm"># Delta 写入步长</span>
+    <span class="hi-add">pred = torch.einsum("bdv,bd->bv", S, k)</span>    <span class="cm"># 从状态矩阵 S 检索旧值</span>
+    <span class="hi-add">S = alpha * S + beta * torch.einsum("bv,bd->bdv", v - pred, k)</span>
+    y = torch.einsum("bdv,bd->bv", S, q)       <span class="cm"># O(1) 常数显存与算力！</span>
+    <span class="hi-add">y = y * torch.sigmoid(x @ W_gate)</span>          <span class="cm"># NeurIPS 2025 门控去尖峰</span>
+    <span class="kw">return</span> y @ Wo, S</code></pre>
+      </div>
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-item">
+        <h3>Delta 规则 vs. 普通线性注意力</h3>
+        <p>早期线性注意力只是把 <code>k_t v_tᵀ</code> 盲目相加，记忆很快混叠饱和；Gated DeltaNet 先用 <code>v_t - S k_t</code> 计算预测误差再定向覆写，极大提升长程记忆保真度。</p>
+      </div>
+      <div class="diff-item">
+        <h3>为何选择 3:1 混合而非全线性</h3>
+        <p>固定状态矩阵适合流式语义压缩，但面对精确复制或跨百万词元的针尖检索仍有损耗；每 4 层插 1 层全注意力，即可在 <i>O</i>(<i>N</i>) 主体成本下保留全量检索精度。</p>
+      </div>
+      <div class="diff-item">
+        <h3>门控根治 Attention Sink 的原理</h3>
+        <p>当某个注意力头在当前词元不需要聚合任何上下文时，<code>σ(XW_gate)</code> 可直接输出接近 0 的门控值“主动闭嘴”，不再需要拿第一个词元当垃圾桶吸收多余权重。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 6: Single-Lane Residual -> mHC + Engram -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>2025–2026 突破三：单车道残差 → mHC 流形约束超连接 + Engram 条件查表记忆</h2>
+    </div>
+
+    <div class="math-compare">
+      <div class="math-col before">
+        <div class="math-label">改进前：单车道残差 + 静态事实塞进 FFN 权重</div>
+        <div class="eq">
+          <i>x</i><sub><i>l</i>+1</sub> = <i>x</i><sub><i>l</i></sub> + <i>F</i>(<i>x</i><sub><i>l</i></sub>) &nbsp;(通道宽 = 1·<i>D</i>，信息瓶颈)<br>
+          人名/固定搭配被迫消耗深层 GPU 矩阵乘法记忆
+        </div>
+      </div>
+      <div class="math-col after">
+        <div class="math-label">改进后（DeepSeek 2025 底–2026 初）：mHC + Engram</div>
+        <div class="eq">
+          <i>X</i><sub><i>l</i>+1</sub> = <b><i>H</i><sub>DS</sub></b><i>X</i><sub><i>l</i></sub> + <i>B</i>·<i>F</i>(<i>A</i>·<i>X</i><sub><i>l</i></sub>) &nbsp;(<i>H</i><sub>DS</sub> ∈ 双随机流形：行/列和均 = 1)<br>
+          <i>h</i> ← <i>h</i> + Gate(<i>h</i>) ⊙ <b>EngramTable</b>[hash(<i>t</i><sub><i>i</i>−<i>k</i>:<i>i</i></sub>)] &nbsp;(<i>O</i>(1) 可卸载至 CPU 内存)
+        </div>
+      </div>
+    </div>
+
+    <figure>
+      <div class="fig-title">mHC 用双随机矩阵锁死多车道残差增益，Engram 将静态事实剥离至 O(1) 主机内存查表</div>
+      <svg class="viz-svg" viewBox="0 0 720 390" width="100%" role="img" aria-label="单车道残差与 mHC 多车道流形约束超连接及 Engram 条件记忆对比">
+        <line x1="230" y1="20" x2="230" y2="370" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+        <!-- LEFT: Single-Lane Residual -->
+        <text x="115" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#9F1239" text-anchor="middle">改进前：单车道残差</text>
+
+        <line x1="115" y1="340" x2="115" y2="72" stroke="#E11D48" stroke-width="3" marker-end="url(#arr-red)"/>
+        <g class="op-node">
+          <title>单一残差流：推理状态与静态事实全部挤在一条 D 维通道内</title>
+          <rect x="44" y="168" width="142" height="66" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.8"/>
+          <text x="115" y="196" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#9F1239" text-anchor="middle">1 条主干车道 [D]</text>
+          <text x="115" y="218" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#9F1239" text-anchor="middle">推理与死记硬背混杂</text>
+        </g>
+
+        <!-- RIGHT: mHC + Engram -->
+        <text x="475" y="34" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59" text-anchor="middle">改进后：mHC 多车道流形约束 + Engram 条件查表</text>
+
+        <!-- 4 parallel residual lanes -->
+        <line x1="300" y1="340" x2="300" y2="72" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-dark)"/>
+        <line x1="330" y1="340" x2="330" y2="72" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-dark)"/>
+        <line x1="360" y1="340" x2="360" y2="72" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-dark)"/>
+        <line x1="390" y1="340" x2="390" y2="72" stroke="#2563EB" stroke-width="2.4" marker-end="url(#arr-dark)"/>
+        <text x="345" y="362" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="600" fill="#1E40AF" text-anchor="middle">M 条并行残差车道 X [M, D]</text>
+
+        <!-- Sinkhorn Doubly Stochastic Mixing Matrix H -->
+        <g class="op-node">
+          <title>mHC 双随机矩阵 H_DS：经 Sinkhorn 投影保证每行和=1、每列和=1，最大奇异值 ≤ 1，彻底防止深层信号放大爆炸</title>
+          <rect x="274" y="176" width="142" height="72" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.2"/>
+          <text x="345" y="202" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#1E40AF" text-anchor="middle">双随机矩阵 H_DS</text>
+          <text x="345" y="222" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#1E40AF" text-anchor="middle">Sinkhorn 流形约束</text>
+          <text x="345" y="238" font-family="JetBrains Mono, monospace" font-size="11.5" fill="#1E40AF" text-anchor="middle">∑行=1, ∑列=1, ‖H‖₂≤1</text>
+        </g>
+
+        <!-- Engram O(1) Conditional Memory Side Bank -->
+        <g class="op-node">
+          <title>Engram 条件记忆表：按 N-gram 哈希 O(1) 查表，存储人名、事实与固定搭配，可卸载至大容量主机内存</title>
+          <rect x="494" y="150" width="194" height="122" fill="#F0FDFA" stroke="#0F766E" stroke-width="2.2"/>
+          <text x="591" y="176" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#115E59" text-anchor="middle">Engram O(1) 查表记忆</text>
+          <text x="591" y="198" font-family="JetBrains Mono, monospace" font-size="12" fill="#115E59" text-anchor="middle">hash(N-gram) → 查表向量</text>
+          <line x1="514" y1="212" x2="668" y2="212" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="591" y="233" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#115E59" text-anchor="middle">剥离人名 / 事实 / 固定搭配</text>
+          <text x="591" y="254" font-family="Noto Sans SC, sans-serif" font-size="12.5" font-weight="700" fill="#115E59" text-anchor="middle">可卸载至主机内存 (CPU RAM)</text>
+        </g>
+
+        <!-- Injection arrow from Engram into mHC lanes -->
+        <path d="M 494 128 L 404 128" fill="none" stroke="#0F766E" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+        <path d="M 591 150 L 591 128 L 494 128" fill="none" stroke="#0F766E" stroke-width="2.2"/>
+        <text x="494" y="116" font-family="Noto Sans SC, sans-serif" font-size="12.5" font-weight="600" fill="#115E59" text-anchor="middle">门控注入 · 释放 GPU 深层推理算力</text>
+      </svg>
+      <figcaption>图 6：mHC 通过 Sinkhorn 双随机矩阵约束让更宽的多车道残差高速路稳定训至万亿级；Engram 开辟 MoE 之外的第二条稀疏轴，将静态记忆外置查表。</figcaption>
+    </figure>
+
+    <div class="code-grid">
+      <div class="code-col before">
+        <div class="code-head"><span>改进前：单车道残差 + 无约束超连接</span><span class="code-tag">带宽受限 / 增益失控</span></div>
+<pre><code><span class="kw">def</span> single_lane_layer(x, sublayer):
+    <span class="cm"># 仅单车道 [B, T, D]，信息表示容量受限</span>
+    <span class="hi-del">return x + sublayer(x)</span>
+
+<span class="cm"># 若直接做无约束多车道混合：X = H_raw @ X + ...</span>
+<span class="cm"># 叠到百层后 H_raw 连乘导致信号增益指数级爆炸</span></code></pre>
+      </div>
+      <div class="code-col after">
+        <div class="code-head"><span>改进后：mHC 双随机投影 + Engram O(1) 记忆</span><span class="code-tag">谱范数≤1 · 外置查表</span></div>
+<pre><code><span class="kw">def</span> sinkhorn_doubly_stochastic(H_logits, iters=5):
+    <span class="hi-add">H = torch.exp(H_logits)</span>                    <span class="cm"># 保证非负 [M, M]</span>
+    <span class="kw">for</span> _ <span class="kw">in</span> range(iters):
+        H = H / H.sum(dim=-1, keepdim=True)    <span class="cm"># 行归一化（行和=1）</span>
+        H = H / H.sum(dim=-2, keepdim=True)    <span class="cm"># 列归一化（列和=1）</span>
+    <span class="hi-add">return H</span>                                   <span class="cm"># 锁死增益，万亿级稳训</span>
+
+<span class="kw">def</span> mhc_engram_step(X, H_logits, A, B, sublayer, ngram_ids, table, W_g):
+    H_ds = sinkhorn_doubly_stochastic(H_logits)
+    h_in = torch.einsum("m,btmd->btd", A, X)   <span class="cm"># 多车道聚合送入子层</span>
+    <span class="hi-add">mem  = table[ngram_ids]</span>                    <span class="cm"># O(1) 查表（可放主机内存）</span>
+    y = sublayer(h_in) + torch.sigmoid(h_in @ W_g) * mem
+    <span class="hi-add">return torch.einsum("mn,btnd->btmd", H_ds, X) + torch.einsum("m,btd->btmd", B, y)</span></code></pre>
+      </div>
+    </div>
+
+    <div class="diff-strip">
+      <div class="diff-item">
+        <h3>双随机流形的数学护栏</h3>
+        <p>任意双随机矩阵的谱范数恒 ≤ 1（Birkhoff 多面体），多层连乘仍是双随机矩阵；mHC 由此既获得了多通道信息交换的表达红利，又保留了恒等残差的信号守恒特性。</p>
+      </div>
+      <div class="diff-item">
+        <h3>MoE 之外的第二条稀疏轴</h3>
+        <p>MoE 解决的是「条件计算」稀疏，Engram 解决的是「条件记忆」稀疏：静态知识改走 <i>O</i>(1) 内存查表而非昂贵的 GPU 矩阵乘，硬件性价比大幅提升。</p>
+      </div>
+      <div class="diff-item">
+        <h3>记忆、检索与推理的三权分立</h3>
+        <p>站在 2026 年，静态事实交给 Engram、流式压缩交给线性状态矩阵、精准回查交给周期全注意力、复杂推理留给 MoE 与多车道残差——分工愈发清晰。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MASTER COMPARISON TABLE -->
+  <section class="sec">
+    <div class="span-12">
+      <h2>六大算法演进核心变化总览表</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>演进模块</th>
+            <th>改进前（2017 基线）</th>
+            <th>改进后（现代 / 2026 前沿）</th>
+            <th>核心复杂度 / 规模变化</th>
+            <th>最本质的工程改变</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>残差与归一化</td>
+            <td>Post-Norm + LayerNorm</td>
+            <td><strong>Pre-Norm + RMSNorm</strong></td>
+            <td>规约次数 <span class="num before">2</span> → <span class="num after">1</span></td>
+            <td>主干留出恒等梯度高速路，省去均值中心化与偏置 β。</td>
+          </tr>
+          <tr>
+            <td>FFN 与位置编码</td>
+            <td>ReLU (4D) + 正弦绝对 PE</td>
+            <td><strong>SwiGLU (8/3D) + RoPE + QK-Norm</strong></td>
+            <td>参数持平 <span class="num after">8D²</span> · 窗口 <span class="num after">1M+</span></td>
+            <td>乘性双支路动态筛通道；点积空间天然保留相对距离且防分数爆炸。</td>
+          </tr>
+          <tr>
+            <td>注意力与缓存</td>
+            <td>标准 MHA（HBM 物化 N×N）</td>
+            <td><strong>FlashAttention-3 + MLA</strong></td>
+            <td>KV Cache 降 <span class="num after">&gt;90%</span></td>
+            <td>SRAM 在线 Softmax 免落盘；低秩潜向量 + 矩阵吸收免解压。</td>
+          </tr>
+          <tr>
+            <td>前馈稀疏化</td>
+            <td>稠密 FFN / 辅助损失 MoE</td>
+            <td><strong>细粒度共享 MoE + 动态偏置</strong></td>
+            <td>激活算力与总参解耦</td>
+            <td>共享专家承接常识，无梯度偏置 b_i 替代伤害质量的辅助 Loss。</td>
+          </tr>
+          <tr>
+            <td>长文与输出滤波</td>
+            <td>全层 O(N²) + 无门控 SDPA</td>
+            <td><strong>3:1 Gated DeltaNet + 门控注意力</strong></td>
+            <td>主体 <span class="num before">O(N²)</span> → <span class="num after">O(N)</span></td>
+            <td>固定状态矩阵精准覆写记忆；输出端 Sigmoid 门控根治 Attention Sink。</td>
+          </tr>
+          <tr>
+            <td>残差流与记忆</td>
+            <td>单车道残差 + FFN 硬记事实</td>
+            <td><strong>mHC 多车道 + Engram 查表</strong></td>
+            <td>记忆检索降至 <span class="num after">O(1)</span></td>
+            <td>Sinkhorn 双随机矩阵稳住多通道增益；静态事实卸载至主机内存。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

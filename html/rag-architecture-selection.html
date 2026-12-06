@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG 选型逻辑：按业务痛点精准匹配，而非盲目追新</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /*
+      Utilitarian · AI Product Management & Technical Architecture Explainer
+      · Answer-first split hero (verdict + deck left, single emphasis numeral right)
+      · Section order: Hero → Naive RAG Bottlenecks + Pipeline Flow SVG → Advanced RAG Pre/Post Optimization → Modular & Graph RAG + Full-Bleed Reality-Check Band → Agentic RAG + 2x2 Tradeoff Quadrant SVG → Comparison Table + Closing Pull Quote → Sources
+      · Fonts: Space Grotesk & Noto Sans SC (display/body), JetBrains Mono (table headers, SVG axis ticks & numeric tokens)
+      · Palette/Theme: Crisp White (#FFFFFF) + Cool Technical Slate Band (#F3F6F8) + Deep Teal Accent (#0F766E / #0B5550 AAA) + Amber Caution Accent (#B45309 / #78350F AAA)
+      · Image radius: 0 (diagram-driven report)
+      · Emphasis moment: Hero single numeral ("5 类架构")
+      · Signature element: 2x2 RAG Architecture Tradeoff Quadrant SVG
+      · Chart types: Linear vs. Gated Pipeline Flow SVG, 2x2 Complexity-vs-Cost Quadrant SVG
+    */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F3F6F8;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #0F766E;
+      --accent-text: #0B5550;
+      --accent-2: #B45309;
+      --accent-2-text: #78350F;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Noto Sans SC', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.72;
+      letter-spacing: 0;
+    }
+
+    .page {
+      padding: 64px clamp(24px, 9.5vw, 112px) 92px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0 0 20px;
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: clamp(36px, 4.2vw, 52px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      text-wrap: pretty;
+      color: var(--ink);
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: clamp(24px, 2.4vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      text-wrap: pretty;
+      color: var(--ink);
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+    }
+
+    /* Hero */
+    .hero {
+      padding-bottom: 44px;
+      border-bottom: 2px solid var(--ink);
+      align-items: end;
+    }
+
+    .hero-main {
+      grid-column: 1 / 9;
+    }
+
+    .deck {
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 60ch;
+      margin-bottom: 24px;
+    }
+
+    .verdict {
+      padding-left: 18px;
+      border-left: 3px solid var(--accent);
+      font-size: 16px;
+      line-height: 1.68;
+      color: var(--ink);
+      max-width: 60ch;
+    }
+
+    .hero-stat {
+      grid-column: 10 / 13;
+      padding-left: 24px;
+      border-left: 1px solid var(--hair);
+    }
+
+    .big-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(56px, 5.5vw, 72px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--accent-text);
+      margin: 0 0 10px;
+    }
+
+    .big-num-caption {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    /* Sections */
+    .sec {
+      margin-top: 66px;
+    }
+
+    .sec-rule {
+      padding-top: 32px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .split-left {
+      grid-column: 1 / 5;
+    }
+
+    .split-right {
+      grid-column: 5 / 13;
+    }
+
+    .col-full {
+      grid-column: 1 / 13;
+    }
+
+    .col-indent {
+      grid-column: 2 / 12;
+    }
+
+    /* Open Multi-Column Strips (0 cards) */
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 36px;
+      margin-top: 28px;
+    }
+
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 28px;
+    }
+
+    .strip-item {
+      padding-top: 18px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .strip-item.accent-top {
+      border-top: 2px solid var(--accent);
+    }
+
+    .strip-item.warn-top {
+      border-top: 2px solid var(--accent-2);
+    }
+
+    /* Clean Lists */
+    ul.clean-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    ul.clean-list li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 12px;
+      color: var(--ink2);
+    }
+
+    ul.clean-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+    }
+
+    ul.clean-list.warn-bullets li::before {
+      background: var(--accent-2);
+    }
+
+    /* Full-bleed Band (max 1) */
+    .band {
+      margin: 66px calc(-1 * clamp(24px, 9.5vw, 112px)) 0;
+      padding: 52px clamp(24px, 9.5vw, 112px);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 36px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 16px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    svg.viz {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* Pure-CSS interactive hover delight on SVG marks */
+    svg.viz .hover-group {
+      transition: opacity 0.16s ease;
+      cursor: default;
+    }
+
+    svg.viz:hover .hover-group {
+      opacity: 0.42;
+    }
+
+    svg.viz .hover-group:hover {
+      opacity: 1;
+    }
+
+    svg.viz .hover-group:hover rect.node-box,
+    svg.viz .hover-group:hover circle.pt-dot {
+      stroke-width: 2.5;
+    }
+
+    /* Open Table (max 3, no zebra stripes) */
+    .table-wrap {
+      overflow: visible;
+      margin-top: 24px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      line-height: 1.58;
+    }
+
+    thead th {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      text-align: left;
+      color: var(--mute);
+      padding: 0 14px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 16px 16px 16px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    tbody td:first-child {
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td:last-child,
+    thead th:last-child {
+      padding-right: 0;
+    }
+
+    .tag-fit {
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .tag-caution {
+      color: var(--accent-2-text);
+      font-weight: 600;
+    }
+
+    /* Pull Quote */
+    blockquote.pull-quote {
+      margin: 64px 0 0;
+      padding: 28px 0 28px 28px;
+      border-left: 4px solid var(--accent);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: clamp(22px, 2.3vw, 28px);
+      font-weight: 600;
+      line-height: 1.48;
+      color: var(--ink);
+      max-width: 52ch;
+    }
+
+    blockquote.pull-quote footer {
+      margin-top: 14px;
+      font-family: 'Noto Sans SC', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--mute);
+    }
+
+    /* Sources */
+    ol.sources {
+      margin: 14px 0 0;
+      padding-left: 20px;
+      color: var(--ink2);
+      font-size: 14.5px;
+    }
+
+    ol.sources li {
+      margin-bottom: 8px;
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .hero-main,
+      .hero-stat,
+      .split-left,
+      .split-right,
+      .col-indent {
+        grid-column: 1 / 13;
+      }
+
+      .hero-stat {
+        padding-left: 0;
+        padding-top: 20px;
+        border-left: none;
+        border-top: 1px solid var(--hair);
+      }
+
+      .strip-2,
+      .strip-3 {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      table {
+        min-width: 680px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Hero: Answer-First Split -->
+    <header class="grid hero">
+      <div class="hero-main">
+        <h1>RAG 选型不是追新换代，而是按业务痛点精准匹配</h1>
+        <p class="deck">拆解自 B 站 UP 主「AI产品经理-笑川」（2026-11-29）的 RAG 架构选型解析。以电商售后客服为贯穿场景，厘清五类主流 RAG 的演进脉络、工程代价与落地边界。</p>
+        <p class="verdict"><strong>核心结论：</strong>行业内并不存在公认的「RAG 1.0 到 4.0」代际淘汰关系。常规售后与知识库问答只需把 <strong>Advanced RAG</strong> 的检索前后两端做扎实即可；<strong>Graph RAG</strong> 是高维护成本的垂直补充；<strong>Agentic RAG</strong> 虽能应对开放探索，但在客服等强实时场景中必须慎用。</p>
+      </div>
+      <div class="hero-stat">
+        <p class="big-num">5 类</p>
+        <p class="big-num-caption">主流 RAG 架构（Naive、Advanced、Modular、Graph、Agentic）分别对应不同的业务问题，而非简单的新旧替代。</p>
+      </div>
+    </header>
+
+    <!-- Section 1: Naive RAG & Bottlenecks -->
+    <section class="sec grid">
+      <div class="split-left">
+        <h2>Naive RAG 为什么在真实业务中很快失灵</h2>
+      </div>
+      <div class="split-right measure">
+        <p>最基础的 <strong>Naive RAG</strong> 是一条「先索引、再检索、再生成」的单向直线：把售后政策、商品说明和常见问答切块、向量化并存入数据库；用户提问「我的手机能参加以旧换新吗」时，系统将问题转为向量，捞出最相近的 5 段文本直接交给大模型回答。</p>
+        <p>这套方案上手门槛最低，但在真实电商客服场景中会迅速暴露出两大硬伤——<strong>模型拿到的是残缺或混淆的材料，底座能力再强也无从补全</strong>：</p>
+        <ul class="clean-list warn-bullets">
+          <li><strong>语义相似不等于业务精准：</strong>向量检索按语义距离召回，但「以旧换新」与「手机回收」在语义空间里非常接近，系统极易把回收政策错捞上来误导用户。</li>
+          <li><strong>跨文档信息严重残缺：</strong>一项以旧换新规则往往分散在三份文档——支持机型、折扣标准、操作流程。单次检索若只召回其中一份，大模型拼出的答案必然残缺，甚至前后矛盾。</li>
+        </ul>
+      </div>
+
+      <div class="col-full">
+        <figure>
+          <p class="fig-title">Advanced RAG 在检索前后加装四道过滤阀，直接堵住召回混淆与跨文档残缺</p>
+          <svg class="viz" viewBox="0 0 700 385" role="img" aria-label="Naive RAG 单向直线流程与 Advanced RAG 前后优化流程对比图">
+            <!-- Top Lane: Naive RAG -->
+            <text x="16" y="28" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#78350F">Naive RAG：单向直线走到底（易混淆、易残缺）</text>
+
+            <g class="hover-group">
+              <title>用户口语化提问直接转向量，未做意图补全</title>
+              <rect class="node-box" x="16" y="46" width="136" height="58" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+              <text x="84" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">用户原问题</text>
+              <text x="84" y="91" text-anchor="middle" font-size="13" fill="#4B5563">「能换吗？」</text>
+            </g>
+
+            <line x1="152" y1="75" x2="196" y2="75" stroke="#B45309" stroke-width="1.5"/>
+            <polygon points="196,70 206,75 196,80" fill="#B45309"/>
+
+            <g class="hover-group">
+              <title>纯向量语义检索，易把「换新」和「回收」混为一谈</title>
+              <rect class="node-box" x="208" y="46" width="192" height="58" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+              <text x="304" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">单路向量检索</text>
+              <text x="304" y="91" text-anchor="middle" font-size="13" fill="#78350F">仅按语义相近取 Top-5</text>
+            </g>
+
+            <line x1="400" y1="75" x2="444" y2="75" stroke="#B45309" stroke-width="1.5"/>
+            <polygon points="444,70 454,75 444,80" fill="#B45309"/>
+
+            <g class="hover-group">
+              <title>输入材料缺失或串台，大模型无法凭空补足</title>
+              <rect class="node-box" x="456" y="46" width="228" height="58" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+              <text x="570" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">大模型直接生成</text>
+              <text x="570" y="91" text-anchor="middle" font-size="13" fill="#78350F">答案残缺或前后矛盾</text>
+            </g>
+
+            <!-- Divider -->
+            <line x1="16" y1="138" x2="684" y2="138" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 4"/>
+
+            <!-- Bottom Lane: Advanced RAG -->
+            <text x="16" y="172" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0B5550">Advanced RAG：流程仍为单次查询，但检索前、索引侧与检索后全面加固</text>
+
+            <!-- Stage 1: Pre-Retrieval -->
+            <g class="hover-group">
+              <title>检索前优化：改写口语提问、多角度扩展，或先生成假设答案再检索</title>
+              <rect class="node-box" x="16" y="192" width="146" height="92" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="89" y="217" text-anchor="middle" font-size="14" font-weight="600" fill="#0B5550">① 检索前改写</text>
+              <text x="89" y="241" text-anchor="middle" font-size="13" fill="#374151">口语补全与扩写</text>
+              <text x="89" y="263" text-anchor="middle" font-size="13" fill="#374151">假设性答案检索</text>
+            </g>
+
+            <line x1="162" y1="238" x2="188" y2="238" stroke="#0F766E" stroke-width="1.5"/>
+            <polygon points="188,233 198,238 188,243" fill="#0F766E"/>
+
+            <!-- Stage 2: Hybrid Search + Metadata -->
+            <g class="hover-group">
+              <title>索引标签过滤 + 向量/关键词双路混合检索，精准区分型号专有名词</title>
+              <rect class="node-box" x="200" y="192" width="166" height="92" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="283" y="217" text-anchor="middle" font-size="14" font-weight="600" fill="#0B5550">② 混合检索 + 过滤</text>
+              <text x="283" y="241" text-anchor="middle" font-size="13" fill="#374151">向量(语义) + 词(字面)</text>
+              <text x="283" y="263" text-anchor="middle" font-size="13" fill="#374151">机型/生效时间标签</text>
+            </g>
+
+            <line x1="366" y1="238" x2="392" y2="238" stroke="#0F766E" stroke-width="1.5"/>
+            <polygon points="392,233 402,238 392,243" fill="#0F766E"/>
+
+            <!-- Stage 3: Rerank -->
+            <g class="hover-group">
+              <title>检索后用 Rerank 重排序模型逐条打分，从语义相似升级为业务强相关</title>
+              <rect class="node-box" x="404" y="192" width="136" height="92" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="472" y="217" text-anchor="middle" font-size="14" font-weight="600" fill="#0B5550">③ Rerank 重排</text>
+              <text x="472" y="241" text-anchor="middle" font-size="13" fill="#374151">逐条相关性打分</text>
+              <text x="472" y="263" text-anchor="middle" font-size="13" fill="#374151">精选高置信片段</text>
+            </g>
+
+            <line x1="540" y1="238" x2="564" y2="238" stroke="#0F766E" stroke-width="1.5"/>
+            <polygon points="564,233 574,238 564,243" fill="#0F766E"/>
+
+            <!-- Stage 4: Generation -->
+            <g class="hover-group">
+              <title>输入干净完整的上下文片段，稳定生成准确回答</title>
+              <rect class="node-box" x="576" y="192" width="108" height="92" rx="4" fill="#0F766E" stroke="#0F766E" stroke-width="1.8"/>
+              <text x="630" y="233" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">④ 精准生成</text>
+              <text x="630" y="255" text-anchor="middle" font-size="13" fill="#E6FFFA">低延迟交付</text>
+            </g>
+
+            <!-- Annotation below -->
+            <text x="16" y="330" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#4B5563">关键差异：Naive 依赖单一向量相似度；Advanced 通过「改写 + 标签 + 混合召回 + 重排」先清洗材料，再交模型生成。</text>
+            <text x="16" y="356" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#0B5550">适用基线：绝大多数企业知识库与电商售后问答的首选生产架构。</text>
+          </svg>
+          <figcaption>图 1 · 基于视频电商客服案例整理。悬停各节点可查看对应环节的核心作用。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 2: Advanced RAG Deep Dive -->
+    <section class="sec sec-rule">
+      <div class="measure">
+        <h2>Advanced RAG：把检索前、索引侧与检索后三处做到位</h2>
+        <p>Advanced RAG 并未改变「查一次再回答」的主干链路，而是把每个环节拆细打磨，精准消除 Naive RAG 的召回噪音。这也是视频中强调最适合常规业务落地的核心方案。</p>
+      </div>
+
+      <div class="strip-3">
+        <div class="strip-item accent-top">
+          <h3>检索前：改写问题与假设答案</h3>
+          <p>真实用户提问非常随意（如「能换吗」「支持吗」）。先让模型把口语补全为清晰问句，或从多角度改写以扩大覆盖面；更巧妙的做法是让模型<strong>先写一段假设性参考答案</strong>（例如「本平台支持以旧换新，符合条件的机型包括……」），再拿这段答案去检索——因为答案的表述天然比提问更接近政策原文。</p>
+        </div>
+
+        <div class="strip-item accent-top">
+          <h3>索引侧：合理切块与元数据标签</h3>
+          <p>优化文本切块策略的同时，为每个文档块打上结构化标签，例如<strong>适用机型、生效时间、操作流程</strong>。检索前先用时间与条件标签筛掉过期或无关文档，单这一步就能剔除大半无用噪音。</p>
+        </div>
+
+        <div class="strip-item accent-top">
+          <h3>检索后：混合召回与 Rerank 重排</h3>
+          <p>向量模型对型号等专有名词极不敏感：<code>iPhone 14 Pro</code> 与 <code>iPhone 14 Pro Max</code> 语义距离极近，容易报出错误价格。引入<strong>关键词检索 + 向量检索</strong>双路混合（一路管字面、一路管语义），再用 <strong>Rerank 重排序模型</strong>逐条评估相关性并精选最相关片段，才能保证价格与条款严丝合缝。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Modular RAG & Graph RAG (with Full-Bleed Reality-Check Band) -->
+    <section class="band">
+      <div class="grid">
+        <div class="split-left">
+          <h2>模块化编排与图谱补充：别把 Graph RAG 当成下一代升级</h2>
+        </div>
+        <div class="split-right measure">
+          <p>当单次检索无法覆盖多步规则或复杂实体网络时，衍生出两条不同方向的增强路径——但二者都不是对 Advanced RAG 的简单替代。</p>
+        </div>
+      </div>
+
+      <div class="strip-2">
+        <div class="strip-item accent-top">
+          <h3>Modular RAG（模块化 RAG）：按需路由与多轮组装</h3>
+          <p>把改写、检索、长上下文记忆、生成拆成独立可插拔的模块，按问题动态决定流转路径：先路由判断去哪个知识库查询，结合上下文记忆承接用户上一句提到的具体手机型号；查完一轮后检查信息是否完整，不够就继续查下一轮。比如把一次复杂咨询拆为三层，分别找回<strong>配送、退货、运费</strong>规则，全部收齐后再合并生成。</p>
+        </div>
+
+        <div class="strip-item warn-top">
+          <h3>Graph RAG（图谱 RAG）：高维护成本的分支补充</h3>
+          <p>微软提出的 Graph RAG 在建索引阶段就动用大模型抽取文档中的全部实体与关系，织成一张复杂关系网，再将紧密关联的节点分组写成摘要，查询时沿摘要逐层下钻。但<strong>建网工程量极大，一旦业务资料更新，整个图谱都必须同步维护</strong>。多数系统只在特定的跨实体关联分析中使用，日常检索完全不必引入。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Agentic RAG & 2x2 Quadrant -->
+    <section class="sec grid">
+      <div class="split-left">
+        <h2>Agentic RAG：把检索权交给智能体，但客服场景必须慎用</h2>
+      </div>
+      <div class="split-right measure">
+        <p>前面几类架构无论模块怎么编排、查几轮、何时停止，规则都是<strong>人提前写死的</strong>。一旦遇到无法穷举规则的开放式需求——例如用户问「我想给不太会用手机的奶奶选一台手机，顺便告诉我怎么教她使用」——就需要 <strong>Agentic RAG</strong>，由 Agent 自主安排检索流程。</p>
+        <p>如 2025 年相关综述所归纳，Agentic RAG 通常依托 <strong>ReAct 等智能体框架</strong>，融合<strong>反思（Reflection）、规划（Planning）、工具调用（Tool Use，例如决定是否联网 Web Search）与 Multi-Agent 协作</strong>四种模式：先查适合老人的机型，再查易上手教程，查完自行评估结果好坏，不满意则继续循环，直到信息充分。</p>
+        <p>但高度自主的背后是陡峭的生产代价：<strong>响应极慢、Token 与调用成本高、出错概率更高，且出错后极难定位排查</strong>。在客服场景中，用户最不愿意等待——让客户干等几分钟去换一份完美回复并不现实，因此视频明确警示：<strong>客服场景慎用 Agentic RAG</strong>。</p>
+      </div>
+
+      <div class="col-full">
+        <figure>
+          <p class="fig-title">任务越开放，延迟与工程代价越陡峭：五类 RAG 架构的选型权衡象限</p>
+          <svg class="viz" viewBox="0 0 700 420" role="img" aria-label="五类 RAG 架构在任务开放度与延迟成本维护开销两个维度上的分布图">
+            <!-- Plot area: x from 90 to 650 (width 560), y from 36 to 346 (height 310) -->
+            <!-- Subtle quadrant gridlines -->
+            <line x1="90" y1="191" x2="650" y2="191" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 4"/>
+            <line x1="370" y1="36" x2="370" y2="346" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 4"/>
+
+            <!-- Axes -->
+            <line x1="90" y1="346" x2="650" y2="346" stroke="#111827" stroke-width="1.5"/>
+            <line x1="90" y1="346" x2="90" y2="36" stroke="#111827" stroke-width="1.5"/>
+
+            <!-- Axis arrows -->
+            <polygon points="650,342 660,346 650,350" fill="#111827"/>
+            <polygon points="86,36 90,26 94,36" fill="#111827"/>
+
+            <!-- Quadrant corner hints -->
+            <text x="104" y="56" font-size="13" fill="#4B5563">高维护成本 / 特定垂直场景</text>
+            <text x="638" y="56" text-anchor="end" font-size="13" fill="#78350F">高自主性 / 高延迟与高成本</text>
+            <text x="104" y="332" font-size="13" fill="#0B5550">低门槛 / 常规生产主力区</text>
+            <text x="638" y="332" text-anchor="end" font-size="13" fill="#4B5563">规则可控的多步编排区</text>
+
+            <!-- Axis titles -->
+            <text x="370" y="392" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">业务需求开放度与检索编排复杂度 →</text>
+            <text x="26" y="191" text-anchor="middle" font-size="14" font-weight="600" fill="#111827" transform="rotate(-90 26 191)">延迟、成本与工程维护开销 →</text>
+
+            <!-- Axis tick labels -->
+            <text x="96" y="366" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#4B5563">单一标准问答</text>
+            <text x="646" y="366" text-anchor="end" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#4B5563">开放式多任务探索</text>
+
+            <text x="80" y="342" text-anchor="end" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#4B5563">低</text>
+            <text x="80" y="50" text-anchor="end" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#4B5563">高</text>
+
+            <!-- Data Points -->
+            <!-- 1. Naive RAG: low complexity, low cost -->
+            <g class="hover-group">
+              <title>Naive RAG：实现最快、延迟最低，但易出现语义混淆与跨文档残缺</title>
+              <circle class="pt-dot" cx="155" cy="296" r="8" fill="#4B5563" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="171" y="294" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#111827">Naive RAG</text>
+              <text x="171" y="313" font-size="13" fill="#4B5563">单向直线 · 仅作冷启动基线</text>
+            </g>
+
+            <!-- 2. Advanced RAG: moderate complexity, controlled cost (sweet spot) -->
+            <g class="hover-group">
+              <title>Advanced RAG：投入产出比最高，常规电商售后与知识库问答的首选</title>
+              <circle class="pt-dot" cx="275" cy="242" r="10" fill="#0F766E" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="293" y="239" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0B5550">Advanced RAG</text>
+              <text x="293" y="258" font-size="13" fill="#0B5550">性价比最高 · 常规客服主力</text>
+            </g>
+
+            <!-- 3. Modular RAG: higher complexity, moderate-high cost -->
+            <g class="hover-group">
+              <title>Modular RAG：路由 + 记忆 + 多轮规则编排，适合多库协同与复杂流程</title>
+              <circle class="pt-dot" cx="448" cy="212" r="9" fill="#0F766E" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="464" y="209" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#111827">Modular RAG</text>
+              <text x="464" y="228" font-size="13" fill="#4B5563">规则可枚举的多轮组装</text>
+            </g>
+
+            <!-- 4. Graph RAG: specialized vertical branch, high build/maintenance cost -->
+            <g class="hover-group">
+              <title>Graph RAG：建网与文档更新维护成本极高，仅作跨实体关联的分支补充</title>
+              <circle class="pt-dot" cx="348" cy="108" r="9" fill="#B45309" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="364" y="105" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#78350F">Graph RAG</text>
+              <text x="364" y="124" font-size="13" fill="#78350F">建网与更新维护代价极高</text>
+            </g>
+
+            <!-- 5. Agentic RAG: highest openness, highest latency/cost/debug difficulty -->
+            <g class="hover-group">
+              <title>Agentic RAG：自主规划与工具调用，慢、贵、难排查，客服场景慎用</title>
+              <circle class="pt-dot" cx="585" cy="84" r="10" fill="#B45309" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="568" y="81" text-anchor="end" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#78350F">Agentic RAG</text>
+              <text x="568" y="100" text-anchor="end" font-size="13" fill="#78350F">慢、贵、难排查 · 客服慎用</text>
+            </g>
+          </svg>
+          <figcaption>图 2 · 定性选型定位图，依据视频中对五类架构的工程量、响应速度与业务适配度对比绘制。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 5: Comparison Table & Closing Pull Quote -->
+    <section class="sec sec-rule">
+      <div class="measure">
+        <h2>五类 RAG 架构全景对照与产品选型清单</h2>
+        <p>选型时先锁定当前业务的核心痛点，再对照下表评估工程成本与响应时延，避免为不存在的复杂场景买单。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>架构类型</th>
+              <th>核心机制</th>
+              <th>解决的业务痛点</th>
+              <th>主要代价与短板</th>
+              <th>落地选型建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Naive RAG</td>
+              <td>切块 → 向量化 → 单路检索 Top-K → 生成</td>
+              <td>快速验证知识库问答可行性</td>
+              <td>语义相似易串台（换新 vs 回收）；跨文档召回残缺</td>
+              <td>仅用于原型验证，不建议直接上复杂生产</td>
+            </tr>
+            <tr>
+              <td>Advanced RAG</td>
+              <td>问题改写 / 假设答案 + 标签过滤 + 混合检索 + Rerank</td>
+              <td>口语化提问、专有名词混淆（如机型后缀）、过期文档干扰</td>
+              <td>单次检索链路固定，难以处理跨库多步依赖</td>
+              <td><span class="tag-fit">常规业务主力</span>：电商售后与客服问答把两端做扎实即可</td>
+            </tr>
+            <tr>
+              <td>Modular RAG</td>
+              <td>将改写、路由、长上下文记忆、检索、生成拆为可组装模块</td>
+              <td>多轮上下文承接、跨多知识库分步召回（配送/退货/运费）</td>
+              <td>路由与停止条件仍需人工提前定义</td>
+              <td><span class="tag-fit">流程升级优选</span>：规则清晰但需多轮多库拼装时引入</td>
+            </tr>
+            <tr>
+              <td>Graph RAG</td>
+              <td>索引期抽取实体关系建网 + 社区分组摘要 + 逐层下钻</td>
+              <td>高度依赖全局实体关系与跨文档脉络的复杂关联查询</td>
+              <td>建网工程量极大，资料一更新就需同步维护</td>
+              <td><span class="tag-caution">分支补充</span>：只用于特定关系分析，日常检索不必使用</td>
+            </tr>
+            <tr>
+              <td>Agentic RAG</td>
+              <td>Agent 自主编排（反思、规划、工具调用 / Web Search、多智能体）</td>
+              <td>规则无法穷举的开放式复杂任务（如选机 + 定制教学方案）</td>
+              <td>速度极慢、成本高、出错率上升且极难排查</td>
+              <td><span class="tag-caution">客服慎用</span>：仅用于容忍高延迟的开放研究或深度顾问场景</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <blockquote class="pull-quote">
+        「不需要把系统里原有的东西全盘推翻、盲目上最新技术；常规售后问答往往把检索前后两头做扎实，中间出现大的 Bad Case 再做一层定向修复，就已经够用了。」
+        <footer>—— AI产品经理-笑川，原视频结语整理</footer>
+      </blockquote>
+    </section>
+
+    <!-- Sources -->
+    <section class="sec sec-rule">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>
+          AI产品经理-笑川（2026-11-29），<a href="https://www.bilibili.com/video/BV16Q1CzxEXq/" target="_blank" rel="noopener noreferrer">【AI产品经理必看】一个视频看懂RAG选型逻辑（Bilibili）</a>。
+        </li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

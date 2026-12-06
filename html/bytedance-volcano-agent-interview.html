@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026年10月字节跳动火山引擎 Agent 开发一面精讲全复盘</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /*
+     * Utilitarian + Technical Interview Brief · answer-first compact hero ·
+     * section order: verdict & metrics -> 3-company comparison -> Q1-Q2 project & engineering ->
+     * Q3 context compression deep dive (signature visual) -> Q4-Q5 tool optimization & ReAct ->
+     * Q6 RAG 3-part breakdown (pipeline visual + RRF math) -> Q7 coding & full matrix -> sources ·
+     * fonts: Space Grotesk + Noto Sans SC + IBM Plex Mono ·
+     * palette: Crisp Gallery White (#FFFFFF) + Deep Slate (#0F172A) + Cobalt (#2563EB / #1E40AF) + Teal (#0D9488 / #115E59) ·
+     * image radius: 0px · emphasis moment: 51% -> 86% tool accuracy & 50-minute interview pace ·
+     * signature element: Span/ReFold/ACE context window & loop SVG architecture ·
+     * chart types: architecture block diagram SVG, RAG retrieval funnel SVG, open comparison tables
+     */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #2563EB;
+      --accent-text: #1E40AF;
+      --accent-2: #0D9488;
+      --accent-2-text: #115E59;
+      --band-bg: #F1F5F9;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.72;
+      letter-spacing: 0;
+    }
+
+    .page {
+      padding: 64px clamp(24px, 10.4vw, 112px) 92px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .span-12 { grid-column: 1 / -1; }
+    .span-10 { grid-column: 1 / span 10; }
+    .span-8 { grid-column: 1 / span 8; }
+    .span-4 { grid-column: 1 / span 4; }
+    .col-5-12 { grid-column: 5 / -1; }
+    .col-1-4 { grid-column: 1 / span 4; }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Typography */
+    h1 {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(36px, 4.2vw, 52px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0 0 20px;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .deck {
+      font-size: 18.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 66ch;
+      margin: 0 0 36px;
+    }
+
+    h2 {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(24px, 2.4vw, 30px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      margin: 0 0 18px;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.38;
+      margin: 28px 0 10px;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    code, .mono {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 14px;
+      color: var(--accent-text);
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    /* Sections */
+    .sec {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Answer-first Hero Strip */
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      padding: 24px 0 28px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      margin-bottom: 12px;
+    }
+
+    .metric-val {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      white-space: nowrap;
+      margin-bottom: 6px;
+    }
+
+    .metric-val.accent {
+      color: var(--accent-text);
+    }
+
+    .metric-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    /* Open Multi-Column Strips */
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 20px;
+    }
+
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 20px;
+    }
+
+    .col-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 16px;
+    }
+
+    .col-item h3 {
+      margin-top: 0;
+    }
+
+    /* Lists */
+    ul.clean-list, ol.clean-list {
+      margin: 12px 0 20px;
+      padding-left: 22px;
+      color: var(--ink2);
+    }
+
+    ul.clean-list li, ol.clean-list li {
+      margin-bottom: 10px;
+    }
+
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 16px 0 24px;
+      padding: 0;
+    }
+
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding: 12px 0 12px 42px;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+    }
+
+    ol.step-list li::before {
+      content: counter(step, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 14px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    /* Open Tables (max 3) */
+    .table-wrap {
+      overflow: visible;
+      margin: 24px 0 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    thead th {
+      font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      color: var(--ink);
+      padding: 12px 14px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 14px 14px 14px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    tbody td:first-child {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 14px;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .status-hit {
+      color: var(--accent-2-text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-miss {
+      color: #991B1B;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 32px 0 36px;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+
+    figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    figcaption {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--mute);
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Zero-JS SVG Hover Transitions */
+    .svg-node {
+      transition: opacity 0.15s ease;
+      cursor: default;
+    }
+
+    svg:hover .svg-node {
+      opacity: 0.72;
+    }
+
+    svg:hover .svg-node:hover {
+      opacity: 1;
+    }
+
+    /* Full-bleed Band (max 1) */
+    .full-band {
+      margin: 64px calc(-1 * clamp(24px, 10.4vw, 112px)) 0;
+      padding: 52px clamp(24px, 10.4vw, 112px);
+      background-color: var(--band-bg);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    /* Math Block */
+    .math-block {
+      margin: 20px 0 24px;
+      padding: 16px 0 16px 20px;
+      border-left: 3px solid var(--accent);
+      font-size: 17px;
+      color: var(--ink);
+    }
+
+    math {
+      font-size: 18px;
+      font-family: "IBM Plex Mono", Cambria Math, serif;
+    }
+
+    /* Pull Quote */
+    blockquote.pull-quote {
+      margin: 36px 0;
+      padding: 0 0 0 24px;
+      border-left: 3px solid var(--ink);
+      font-size: clamp(20px, 2vw, 24px);
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--ink);
+      max-width: 58ch;
+    }
+
+    blockquote.pull-quote footer {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--mute);
+    }
+
+    /* Sources */
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 20px;
+      font-size: 14.5px;
+      color: var(--mute);
+    }
+
+    ol.sources li {
+      margin-bottom: 8px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .span-10, .span-8, .span-4, .col-5-12, .col-1-4 {
+        grid-column: 1 / -1;
+      }
+      .hero-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cols-3, .cols-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .table-wrap {
+        overflow-x: auto;
+      }
+      .hero-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+
+    <!-- Answer-First Hero -->
+    <header class="grid">
+      <div class="span-12">
+        <h1>字节火山引擎 Agent 一面直击应用层：长程上下文压缩与 RAG 链路定胜负</h1>
+        <p class="deck">2026 年 10 月字节跳动火山引擎 Agent 开发社招一面（全程不到 50 分钟）完整复盘。面试官不考前端、不深挖后端，核心围绕 Coding Agent 项目实战、长程会话压缩、工具调用调优、ReAct 与 RAG 高频八股展开，并以一道中等偏易算法题收尾。</p>
+      </div>
+
+      <div class="span-12 hero-metrics">
+        <div>
+          <div class="metric-val">&lt; 50 min</div>
+          <p class="metric-desc">一面总时长，节奏紧凑、考察中规中矩，不偏不怪</p>
+        </div>
+        <div>
+          <div class="metric-val">7 大模块</div>
+          <p class="metric-desc">项目架构与排障、会话压缩、工具调优、ReAct、RAG 三连问及算法</p>
+        </div>
+        <div>
+          <div class="metric-val accent">51% → 86%</div>
+          <p class="metric-desc">实战亮点：通过 SFT + DPO 后训练显著提升小模型工具选择准确率</p>
+        </div>
+        <div>
+          <div class="metric-val">1 处失分</div>
+          <p class="metric-desc">RAG 召回多段文本的后处理（去重与同源上下文合并）现场未答到点</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: 3-Company Comparison -->
+    <section class="sec grid">
+      <div class="span-12">
+        <h2>同一份简历投递三家大厂，考察侧重点截然不同</h2>
+        <p class="measure">主讲人使用同一份简历、以相同的「大模型应用开发」为求职目标，近期连续面试了字节跳动、英伟达和美的三家公司。结果发现，市面上关于「必须学后端」「必须补前端」「要卷后训练」「要背 Python 语法」的各种经验贴其实都是真实的——区别只在于不同公司对同一岗位名称的能力画像完全不同。</p>
+      </div>
+
+      <div class="span-12 table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>目标公司</th>
+              <th>实际岗位画像</th>
+              <th>核心考察维度</th>
+              <th>未考察或弱化项</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>字节跳动（火山引擎）</td>
+              <td>纯 Agent 与 RAG 应用开发</td>
+              <td>Coding Agent 架构设计、长程上下文管理与压缩、工具调优、ReAct 与 RAG 八股、基础算法题</td>
+              <td>不考前端；后端仅需 MySQL 等开发常识，不专门深挖</td>
+            </tr>
+            <tr>
+              <td>英伟达（NVIDIA）</td>
+              <td>偏测试开发（挂名大模型应用）</td>
+              <td>测试开发相关知识 + 极细的 Python 传统语法（装饰器、<code>@</code>、<code>*</code>/<code>**</code> 参数传递等）</td>
+              <td>相对弱化纯业务级 Agent 编排，侧重语言基本功与测试素养</td>
+            </tr>
+            <tr>
+              <td>美的</td>
+              <td>全栈工程 + Agent 应用</td>
+              <td>前端框架（如 Vue）与后端工程完整落地能力，在此基础上叠加 Agent 开发</td>
+              <td>单纯具备 Agent 经历但缺前后端全栈履历容易被指出短板</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="span-12 cols-2">
+        <div class="col-item">
+          <h3>学习路线设计原则</h3>
+          <p>没有任何候选人能同时把前端、后端、后训练算法、Python 细碎语法与 Agent 应用全部学精。制定学习计划前必须锚定目标岗位类型，有针对性地分配各模块深度，清楚自己的路线匹配哪类公司、放弃哪类岗位。</p>
+        </div>
+        <div class="col-item">
+          <h3>反问字节面试官的两点信号</h3>
+          <p>第一，基础开发需了解 MySQL 等后端常识，但团队不会拿高并发后端去卡 Agent 候选人；第二，在 Vibe Coding 时代依然保留手写算法题，目的是检验基本计算机素养，但题目难度已明显下调。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Q1 & Q2 Project & Engineering -->
+    <section class="sec grid">
+      <div class="col-1-4">
+        <h2>问题 1 &amp; 2：研发 Agent 项目架构、工程排障与本地模型形态</h2>
+        <p>前两个问题紧扣简历里的 Coding Agent（研发 Agent）项目展开，考察候选人是否真正落地过系统，以及能否清晰讲出设计权衡与线上问题排查闭环。</p>
+      </div>
+
+      <div class="col-5-12">
+        <h3>项目架构与四大核心亮点（问题 1）</h3>
+        <p>介绍设计时建议严格按架构图自顶向下展开：<strong>接入层 → 身份认证 → 本地模型 → 核心插件化模块 → 复用开源框架（如 Pi-Agent）</strong>。在被追问“有哪些亮点”时，可重点突出以下四个工程维度：</p>
+        <ul class="clean-list">
+          <li><strong>插件化与可插拔架构</strong>：核心能力做成独立插件，便于在不同研发工作流中灵活解耦与扩展。</li>
+          <li><strong>评审模式（Review 模式）</strong>：内置专门的代码审查交互机制，让工程师能够高效审核 Agent 的改动。</li>
+          <li><strong>企业级长程任务（Long-horizon Task）全自动闭环</strong>：贴合 2026 年 8 月后 Agent 演进趋势，覆盖 Bug 解析、代码编译、单元测试、端到端测试、UI Automation，并在提交 Review 时自动附上明确的测试截图。</li>
+          <li><strong>架构演进思考</strong>：规划引入远端 VM 沙箱环境运行 Agent 任务，提升隔离性与企业级安全性。</li>
+        </ul>
+
+        <h3>工程难点排查与本地模型追问（问题 2）</h3>
+        <p>针对「工程中遇到哪些难点、如何优化」这一必考题，高分答法是构造一条完整的<strong>线上真实排查闭环</strong>：例如在 Forge Pilot 研发 Agent 上线后，通过真实数据监控发现<strong>人工介入率异常升高</strong>，随后沿排查链路逐步定位根因，最终落脚到<strong>本地模型能力或策略瓶颈</strong>并完成修复验证。这类回答既证明项目真实上线，又展示了工程归因能力。</p>
+        <p>面试官顺势追问：<strong>本地模型是安装在用户电脑还是服务器上？</strong>主讲人结合主流 Agent 产品形态作答——通常<strong>不会随安装包强制捆绑</strong>（避免强迫用户下载大体积权重文件），而是在安装 Agent 后于设置中提供可选模型列表，清晰标注每个模型的体积大小（MB/GB），由用户按需自主勾选下载。</p>
+      </div>
+    </section>
+
+    <!-- Section 3: Q3 Context Management & Compression (Full-Bleed Band + Signature Visual) -->
+    <section class="full-band">
+      <div class="grid">
+        <div class="span-12">
+          <h2>问题 3（核心重点）：长程 Agent 会话隔离与三层上下文压缩架构</h2>
+          <p class="measure">针对长时间运行的 Agent，面试官连环追问：不同会话如何隔离与重建？上下文如何压缩、记忆如何管理与组装？基础答法可以聊 <code>session_id</code> + JSONL 持久化重建（支持页面刷新恢复），以及 Claude Code / Pi-Agent 常见的滑动窗口压缩（保留近 20 轮，更早轮次全量摘要）。但要想在复试或高阶岗位拉开差距，主讲人结合 2026 年 10 月三篇前沿论文，重新设计了 <strong>Span（Spine）+ ReFold + ACE</strong> 三位一体的压缩架构。</p>
+        </div>
+
+        <div class="span-12">
+          <figure>
+            <p class="fig-title">Span 按任务状态动态折叠，ReFold 保障原文回溯，ACE 闭环沉淀长期经验</p>
+            <svg viewBox="0 0 720 420" width="100%" role="img" aria-label="长程Agent压缩后的上下文窗口组成与ACE长期经验闭环架构图">
+              <defs>
+                <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+                </marker>
+                <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+                </marker>
+                <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+                </marker>
+              </defs>
+
+              <!-- Left Column Title -->
+              <text x="16" y="24" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">压缩后上下文窗口组装（5 大核心区域）</text>
+
+              <!-- Block 1: System Prompt -->
+              <g class="svg-node">
+                <title>常驻区域：系统提示词与工具 Schema 定义，永不压缩</title>
+                <rect x="16" y="40" width="320" height="46" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+                <text x="30" y="61" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#0F172A">1. 系统提示词与工具定义</text>
+                <text x="30" y="78" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">System Prompt + Tool Schema（常驻保留）</text>
+              </g>
+
+              <!-- Block 2: Hard Rules -->
+              <g class="svg-node">
+                <title>常驻区域：任务目标、步骤进度（1已完成/2进行中）与硬性约束</title>
+                <rect x="16" y="96" width="320" height="46" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+                <text x="30" y="117" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#0F172A">2. 任务目标、进度与 Hard Rules</text>
+                <text x="30" y="134" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">步骤状态与硬性约束（不随压缩丢失）</text>
+              </g>
+
+              <!-- Block 3: Open Span -->
+              <g class="svg-node">
+                <title>Span 展开块：子任务尚未 Close，即使发生在早期轮次也保留原文</title>
+                <rect x="16" y="152" width="320" height="58" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+                <text x="30" y="175" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#1E40AF">3. 展开块 · Open Spans（未完成子任务）</text>
+                <text x="30" y="196" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">按状态非连续保留原文（超长日志外置+索引）</text>
+              </g>
+
+              <!-- Block 4: Folded Span + ReFold -->
+              <g class="svg-node">
+                <title>Span 折叠块 + ReFold 引用：已完成子任务替换为摘要，并附原文持久化 ID</title>
+                <rect x="16" y="220" width="320" height="68" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+                <text x="30" y="243" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#115E59">4. 折叠块 · Folded Spans + ReFold</text>
+                <text x="30" y="263" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">已完成任务替换为 Close 时生成的 Memory 摘要</text>
+                <text x="30" y="280" font-family="IBM Plex Mono, Noto Sans SC, monospace" font-size="12" fill="#115E59">附带索引引用：[ref_id: E12] → 可按需回溯原文</text>
+              </g>
+
+              <!-- Block 5: ACE Recall -->
+              <g class="svg-node">
+                <title>ACE 召回区域：注入与当前任务高度相关的历史避坑经验</title>
+                <rect x="16" y="298" width="320" height="58" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.8"/>
+                <text x="30" y="321" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#0F172A">5. 长期复用经验 · ACE 召回区</text>
+                <text x="30" y="342" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">按当前任务召回的历史踩坑记录与最佳实践</text>
+              </g>
+
+              <!-- Right Column Title -->
+              <text x="404" y="24" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">外部存储与双轨回溯/沉淀机制</text>
+
+              <!-- External Store: Raw Logs for ReFold -->
+              <g class="svg-node">
+                <title>ReFold 持久化原文库：保存每个折叠块对应的完整原始记录与 ID</title>
+                <rect x="404" y="40" width="298" height="86" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" stroke-dasharray="5 3"/>
+                <text x="420" y="65" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#115E59">ReFold 持久化原文库</text>
+                <text x="420" y="87" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">持久化存储：摘要 ↔ 索引 ID ↔ 完整原文</text>
+                <text x="420" y="107" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">摘要信息不足时，Agent 凭 ID 精准取回</text>
+              </g>
+
+              <!-- Arrow: Folded Block <-> ReFold Store -->
+              <path d="M 336 254 L 372 254 L 372 83 L 404 83" fill="none" stroke="#0D9488" stroke-width="1.6" marker-end="url(#arrow-teal)" marker-start="url(#arrow-teal)"/>
+              <text x="342" y="168" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#115E59" transform="rotate(-90 364 168)">按 ID 回溯原文</text>
+
+              <!-- ACE Loop Container Frame (open dashed guide) -->
+              <rect x="404" y="152" width="298" height="248" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 4"/>
+              <text x="420" y="176" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A">ACE 长期经验三角色闭环</text>
+
+              <!-- ACE Step 1: Generator -->
+              <g class="svg-node">
+                <title>Generator：在上下文组装阶段从经验库召回相关经验注入模型</title>
+                <rect x="422" y="192" width="262" height="52" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+                <text x="436" y="213" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#1E40AF">Generator（召回注入）</text>
+                <text x="436" y="233" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">匹配当前任务，召回经验写入上下文</text>
+              </g>
+
+              <!-- ACE Step 2: Reflector -->
+              <g class="svg-node">
+                <title>Reflector：任务执行或失败后反思根因，提炼可复用经验</title>
+                <rect x="422" y="262" width="262" height="52" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/>
+                <text x="436" y="283" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0F172A">Reflector（执行反思）</text>
+                <text x="436" y="303" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">分析失败根因（如误调 API），提炼草案</text>
+              </g>
+
+              <!-- ACE Step 3: Curator -->
+              <g class="svg-node">
+                <title>Curator：写入守门人，去重、淘汰过时条目、把控经验库质量</title>
+                <rect x="422" y="332" width="262" height="52" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+                <text x="436" y="353" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="13.5" font-weight="600" fill="#0F172A">Curator（审核入库）</text>
+                <text x="436" y="373" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">比对去重、清理过时经验，决定是否写入</text>
+              </g>
+
+              <!-- Arrows inside ACE -->
+              <line x1="553" y1="244" x2="553" y2="262" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+              <line x1="553" y1="314" x2="553" y2="332" stroke="#334155" stroke-width="1.5" marker-end="url(#arrow-ink)"/>
+
+              <!-- Arrow: Generator -> ACE Recall Block -->
+              <path d="M 422 218 L 386 218 L 386 327 L 336 327" fill="none" stroke="#2563EB" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+              <!-- Bottom Note inside SVG -->
+              <text x="16" y="392" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">注：展开块与折叠块按子任务完成状态交错分布（例如第 3、5 轮展开，第 4、6 轮折叠），不按时间顺序一刀切。</text>
+            </svg>
+            <figcaption>图 1：基于 2026 年 10 月三篇论文设计的长程 Coding Agent 上下文窗口与压缩机制（来源：视频 10:16–23:27 架构精讲）。</figcaption>
+          </figure>
+        </div>
+
+        <div class="span-12 cols-3">
+          <div class="col-item">
+            <h3>Span（Spine）落地细节</h3>
+            <p>不按“近 N 轮”一刀切，而是通过 Prompt 与工具要求模型在每轮输出中标记任务边界（开始 / <code>Close</code>），并在 <code>Close</code> 时顺带生成 <code>memory</code> 摘要。触发压缩时，代码直接扫描标识符用 <code>memory</code> 替换已结束块，<strong>无需二次调用大模型</strong>；若未完成任务日志过大，先做结构化提取、去重或日志外置+索引，仍超长再做语义压缩。</p>
+          </div>
+          <div class="col-item">
+            <h3>ReFold 原文回溯逻辑</h3>
+            <p>传统摘要压缩最大的问题是细节不可逆丢失。ReFold 在压缩持久化阶段将「摘要、唯一索引 ID、原始文本」绑定存入外部长期记忆；折叠后在上下文摘要末尾附带索引位置，当 Agent 后续推理需要细节时，可凭 ID 精准取回原文。</p>
+          </div>
+          <div class="col-item">
+            <h3>ACE 经验库治理分工</h3>
+            <p>将经验使用与写入彻底解耦：<strong>Generator</strong> 负责组装上下文时召回经验；<strong>Reflector</strong> 在执行受挫后提炼可复用教训；<strong>Curator</strong> 充当审核员，检查重复与过时条目后再执行真正写入，确保长期经验库干净、完整且无冗余。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Q4 & Q5 Tool Optimization & ReAct -->
+    <section class="sec grid">
+      <div class="span-12">
+        <h2>问题 4 &amp; 5：工具调用双轨优化与 ReAct 标准链路</h2>
+      </div>
+
+      <div class="span-12 cols-2">
+        <div class="col-item">
+          <h3>工具调用准确率优化（问题 4）</h3>
+          <p>面试官提问：是否做过工具调用（Tool Calling）准确率优化、Tool Description 撰写规范或 Schema 参数设计？实战中遇到未专门准备的细化方向，切忌直接回答“没经验”，主讲人示范了<strong>模型侧 + 工程侧</strong>双轨破局法：</p>
+          <ul class="clean-list">
+            <li><strong>模型侧切入（强量化亮点）</strong>：先抛真实落地成果——通过 <code>SFT + DPO</code> 后训练，将小模型的工具选择准确率从 <strong>51% 提升至 86%</strong>。</li>
+            <li><strong>工程侧兜底（顺应面试官追问）</strong>：当应用层面试官追问“不从模型训练角度，从工程侧怎么调”时，迅速切入 <strong>Agent 评测集 + 提示词调试平台</strong>（如微软 Prompt Flow），通过专门评估 Tool Call 轨迹正确率，结合评测指标迭代修改 Prompt 与工具描述，形成数据驱动的调优闭环。</li>
+          </ul>
+        </div>
+
+        <div class="col-item">
+          <h3>ReAct 架构完整执行步骤（问题 5）</h3>
+          <p>面试官提问：常见的 ReAct 架构从发起到实现经历哪些步骤？这是一道非常标准的高频核心八股，只要清晰讲出闭环流转即可稳拿满分：</p>
+          <ol class="step-list">
+            <li><strong>输入与任务解析</strong>：接收用户请求，连同系统提示词与可用工具 Schema 组装后送入大模型。</li>
+            <li><strong>Thought（推理思考）</strong>：模型拆解当前子目标，判断是否需要外部信息或执行操作。</li>
+            <li><strong>Action（决策与调用）</strong>：输出结构化工具名称与参数，由框架层解析并执行对应外部工具。</li>
+            <li><strong>Observation（结果观测）</strong>：将工具返回结果拼回上下文，供模型评估是否达成目标。</li>
+            <li><strong>循环与收敛</strong>：重复 Thought → Action → Observation 直到满足终止条件，生成最终回答（Final Answer）。</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Q6 RAG 3-Part Breakdown -->
+    <section class="sec grid">
+      <div class="span-12">
+        <h2>问题 6：RAG 高频三连问——分块选型、混合检索与召回后处理</h2>
+        <p class="measure">RAG 是本次一面考察最细的八股模块，连续追问了分块策略、混合检索融合以及召回后处理三个递进问题。其中前两题属于必须张口就来的标准工业方案，第三题则是全场唯一让主讲人现场答偏的失分点。</p>
+      </div>
+
+      <div class="span-12">
+        <h3>6.1 分块策略选型：结构化优先 + 评测集驱动 + 父子分块</h3>
+        <ol class="step-list">
+          <li><strong>按文档物理结构定主策略</strong>：针对企业知识库中的异构文档（Markdown 标题层级、Word 段落结构、PDF 版面），先做结构化解析，而非粗暴按固定字符数切分。</li>
+          <li><strong>递归分块与基线调优</strong>：叠加递归分块（Recursive Chunking），按业务检索粒度设定 <code>chunk_size</code> 与 <code>overlap</code> 基线（例如以 500 tokens 起步；单句精准问答设小，大段自然语言理解设大），通过评测集迭代微调。</li>
+          <li><strong>父子分块（Parent-Child Chunking）破局语义断裂</strong>：当小块检索精准但上下文信息不足时，采用“小块建索引召回 + 返回对应父级大块”的策略，兼顾检索精度与语义连贯性。</li>
+          <li><strong>线上数据闭环</strong>：所有分块参数最终必须通过线上真实查询数据集持续验证并动态调整。</li>
+        </ol>
+      </div>
+
+      <div class="span-12">
+        <h3>6.2 混合检索融合：双路召回 → RRF 倒数排名融合 → Rerank 精排</h3>
+        <p class="measure">在混合检索（Hybrid Search）中，关键词检索（BM25）与向量语义检索（Embedding）的打分<strong>量纲和分布完全不同</strong>，无法直接加权相加。标准做法是引入 <strong>RRF（Reciprocal Rank Fusion）</strong> 仅依据各路排名计算融合分，截断后再送入精排模型（Rerank）输出最终上下文。</p>
+
+        <div class="math-block">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+            <mrow>
+              <msub><mi>Score</mi><mi>RRF</mi></msub>
+              <mo>(</mo><mi>d</mi><mo>)</mo>
+              <mo>=</mo>
+              <munder>
+                <mo>&#x2211;</mo>
+                <mrow><mi>r</mi><mo>&#x2208;</mo><mi>R</mi></mrow>
+              </munder>
+              <mfrac>
+                <mn>1</mn>
+                <mrow><mi>k</mi><mo>+</mo><msub><mi>rank</mi><mi>r</mi></msub><mo>(</mo><mi>d</mi><mo>)</mo></mrow>
+              </mfrac>
+            </mrow>
+          </math>
+        </div>
+
+        <figure>
+          <p class="fig-title">双路 Top 50 经 RRF 消除量纲差异后缩至 Top 40，再经去重、合并与 Rerank 精排输出 Top 5</p>
+          <svg viewBox="0 0 720 270" width="100%" role="img" aria-label="RAG混合检索、RRF融合、去重合并与Rerank精排全链路流程图">
+            <defs>
+              <marker id="arr-rag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+              </marker>
+            </defs>
+
+            <!-- Node 1: Query -->
+            <g class="svg-node">
+              <title>用户原始查询输入</title>
+              <rect x="12" y="102" width="84" height="56" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+              <text x="54" y="126" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Query</text>
+              <text x="54" y="145" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">用户查询</text>
+            </g>
+
+            <!-- Split Arrows -->
+            <path d="M 96 122 L 122 122 L 122 64 L 142 64" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arr-rag)"/>
+            <path d="M 96 138 L 122 138 L 122 194 L 142 194" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arr-rag)"/>
+
+            <!-- Node 2A: BM25 -->
+            <g class="svg-node">
+              <title>关键词字面匹配通道，召回 Top 50 候选片段</title>
+              <rect x="142" y="34" width="136" height="60" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
+              <text x="210" y="59" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#1E40AF">BM25 检索</text>
+              <text x="210" y="80" text-anchor="middle" font-family="IBM Plex Mono, Noto Sans SC, monospace" font-size="12.5" fill="#334155">关键词 Top 50</text>
+            </g>
+
+            <!-- Node 2B: Embedding -->
+            <g class="svg-node">
+              <title>向量语义相似度通道，召回 Top 50 候选片段</title>
+              <rect x="142" y="164" width="136" height="60" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+              <text x="210" y="189" text-anchor="middle" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#115E59">Embedding 检索</text>
+              <text x="210" y="210" text-anchor="middle" font-family="IBM Plex Mono, Noto Sans SC, monospace" font-size="12.5" fill="#334155">向量语义 Top 50</text>
+            </g>
+
+            <!-- Merge Arrows -->
+            <path d="M 278 64 L 302 64 L 302 120 L 320 120" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arr-rag)"/>
+            <path d="M 278 194 L 302 194 L 302 140 L 320 140" fill="none" stroke="#334155" stroke-width="1.5" marker-end="url(#arr-rag)"/>
+
+            <!-- Node 3: RRF Fusion -->
+            <g class="svg-node">
+              <title>倒数排名融合，消除不同检索通道的分数尺度差异，截断取 Top 40</title>
+              <rect x="320" y="92" width="118" height="76" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+              <text x="379" y="118" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#0F172A">RRF 融合</text>
+              <text x="379" y="138" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">倒排融合排序</text>
+              <text x="379" y="156" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#1E40AF">截断 Top 40</text>
+            </g>
+
+            <line x1="438" y1="130" x2="462" y2="130" stroke="#334155" stroke-width="1.5" marker-end="url(#arr-rag)"/>
+
+            <!-- Node 4: Post-processing -->
+            <g class="svg-node">
+              <title>面试失分重点：多路去重与同源文档按原文顺序合并重组</title>
+              <rect x="462" y="84" width="122" height="92" fill="#FEF2F2" stroke="#991B1B" stroke-width="1.6"/>
+              <text x="523" y="109" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#991B1B">召回后处理</text>
+              <text x="523" y="131" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">1. 跨路去重</text>
+              <text x="523" y="150" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#334155">2. 同源顺序合并</text>
+              <text x="523" y="168" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#991B1B">（高频追问点）</text>
+            </g>
+
+            <line x1="584" y1="130" x2="608" y2="130" stroke="#334155" stroke-width="1.5" marker-end="url(#arr-rag)"/>
+
+            <!-- Node 5: Rerank -->
+            <g class="svg-node">
+              <title>精排模型重打分，取最终 Top 5 注入大模型上下文</title>
+              <rect x="608" y="92" width="100" height="76" fill="#0F172A" stroke="#0F172A" stroke-width="1.5"/>
+              <text x="658" y="118" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="14.5" font-weight="700" fill="#FFFFFF">Rerank</text>
+              <text x="658" y="138" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#E2E8F0">模型精排</text>
+              <text x="658" y="156" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#93C5FD">输出 Top 5</text>
+            </g>
+
+            <!-- Legend / Caption inside SVG -->
+            <text x="12" y="252" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">提示：实际工程中，跨路去重通常发生在 RRF 融合前/中，同源片段顺序合并可在 Rerank 后送入 LLM 前完成。</text>
+          </svg>
+          <figcaption>图 2：RAG 混合检索、RRF 融合、后处理与精排标准流水线（来源：视频 30:40–34:18 复盘整理）。</figcaption>
+        </figure>
+      </div>
+
+      <div class="span-12">
+        <h3>6.3 召回多段文本后的后处理（全场唯一失分点复盘）</h3>
+        <p class="measure">面试官问：“召回多段文本之后，还需要做哪些处理？”主讲人现场误答了 Timely RAG，偏离了核心考点，因此面试官紧接着提示追问：“如果多段文本来自同一篇文章或同一个来源，怎么处理？还有没有其他要做的事？”复盘后梳理出两大核心工程动作：</p>
+        <div class="cols-2">
+          <div class="col-item">
+            <h3>跨路去重（Deduplication）</h3>
+            <p>在多路召回（如 BM25 与向量检索）场景下，同一个 Chunk 极易被多条通道重复命中。必须先对召回片段执行 ID 或内容去重，避免重复文本挤占宝贵的精排配额与上下文窗口。</p>
+          </div>
+          <div class="col-item">
+            <h3>同源上下文合并与重排（Source Merging）</h3>
+            <p>当召回的多个 Chunk 来自同一篇文章时，片段间往往存在前后因果与逻辑顺序。若按检索分数打散拼接，会导致语义割裂；正确做法是<strong>按原文顺序合并重组为连续大段</strong>，帮助大模型更准确地理解上下文脉络。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Q7 Coding & Full Recap Matrix -->
+    <section class="sec grid">
+      <div class="span-12">
+        <h2>问题 7 与一面全景复盘矩阵</h2>
+        <p class="measure">最后一道手撕算法题为经典题<strong>「回文子串」</strong>，整体难度中等偏易（中心扩展法或动态规划均可快速写出），印证了字节面试官“Vibe Coding 时代仅考察基本编码素养，不考偏难怪题”的表态。下表汇总一面全部 7 大问题的考点与复盘状态，便于考前快速自查。</p>
+      </div>
+
+      <div class="span-12 table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>序号与模块</th>
+              <th>面试原题 / 追问焦点</th>
+              <th>高分回答核心抓手</th>
+              <th>实战复盘</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Q1 · 项目架构</td>
+              <td>介绍研发 Agent 如何设计，有哪些亮点？</td>
+              <td>按架构图分层阐述；突出插件化、Review 模式、长程全自动修 Bug 闭环与测试截图、远端 VM 演进</td>
+              <td><span class="status-hit">准备充分</span></td>
+            </tr>
+            <tr>
+              <td>Q2 · 工程排障</td>
+              <td>工程难点如何优化？本地模型装本机还是服务器？</td>
+              <td>讲“上线后人工介入率升高 → 排查定位 → 修复闭环”；本地模型采用安装后列表按需勾选下载</td>
+              <td><span class="status-hit">命中预期</span></td>
+            </tr>
+            <tr>
+              <td>Q3 · 会话压缩</td>
+              <td>长程 Agent 会话隔离、重建、上下文压缩与组装</td>
+              <td>基础：<code>session_id</code> + JSONL、滑动窗口；进阶：<strong>Span + ReFold + ACE</strong> 五区组装架构</td>
+              <td><span class="status-hit">复盘升级</span></td>
+            </tr>
+            <tr>
+              <td>Q4 · 工具调优</td>
+              <td>工具调用准确率、描述与 Schema 设计经验</td>
+              <td>模型侧 SFT+DPO（51% → 86%）；工程侧用 Agent 评估集 + Prompt Flow 迭代调优轨迹</td>
+              <td><span class="status-hit">灵活兜底</span></td>
+            </tr>
+            <tr>
+              <td>Q5 · Agent 范式</td>
+              <td>ReAct 架构从发起到实现经历哪些步骤？</td>
+              <td>标准闭环：输入组装 → Thought → Action → Observation 循环直至 Final Answer</td>
+              <td><span class="status-hit">高频八股</span></td>
+            </tr>
+            <tr>
+              <td>Q6 · RAG 三连问</td>
+              <td>分块选型、混合检索融合、多段文本召回后处理</td>
+              <td>结构化+父子分块；BM25+向量 → RRF → Rerank；<strong>后处理补齐去重与同源按原文合并</strong></td>
+              <td><span class="status-miss">第 3 问失分</span></td>
+            </tr>
+            <tr>
+              <td>Q7 · 手撕算法</td>
+              <td>实现「回文子串」</td>
+              <td>中心扩展法 / 动态规划，写出清晰无 Bug 代码即可，重在基础编码素养</td>
+              <td><span class="status-hit">难度适中</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="span-12">
+        <blockquote class="pull-quote">
+          “即使某道题在项目里没专门做过，也不要直接说没经验；把已有的评测集、工具链或理论框架迁移过来讲，往往就能把被动问答拉回自己的主场。”
+          <footer>— 视频主讲人（不转到大模型不改名）关于工程侧追问的面试策略复盘</footer>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section class="sec grid">
+      <div class="span-12">
+        <h2>参考来源</h2>
+        <ol class="sources">
+          <li>
+            不转到大模型不改名，《2611字节火山引擎Agent开发一面精讲》（2026-11-10 发布，Bilibili 视频字幕全文整理）：
+            <a href="https://www.bilibili.com/video/BV1ThWg6KEtj/" target="_blank" rel="noopener noreferrer">https://www.bilibili.com/video/BV1ThWg6KEtj/</a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

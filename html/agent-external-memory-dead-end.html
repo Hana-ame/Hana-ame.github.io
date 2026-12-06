@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>给 Agent 造记忆系统，是一条死路吗？——三篇论文与五大一线工程拆解</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Engineering & Developer Tools · answer-first compact hero + hairline KPI strip · thesis -> 3 papers & benchmark chart -> 3 structural flaws -> 5 frontline harnesses band & table -> architecture flow & pull quote -> source · IBM Plex Sans + Noto Sans SC + IBM Plex Mono · crisp white (#FFFFFF) + cool technical band (#F3F5F8) + cobalt (#1D4ED8 / #1E3A8A) & crimson (#B91C1C / #991B1B) · 0px radius · 3-metric hairline strip · inline SVG bar/range chart & 2-track architecture flow */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F3F5F8;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #B91C1C;
+      --accent-2-text: #991B1B;
+      --font-sans: 'IBM Plex Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .page {
+      padding: 64px clamp(24px, 10.4vw, 112px) 88px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-full { grid-column: 1 / -1; }
+    .col-main { grid-column: 1 / 10; }
+    .col-left { grid-column: 1 / 5; }
+    .col-right { grid-column: 5 / -1; }
+    .col-indent { grid-column: 2 / 12; }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: clamp(36px, 4.2vw, 52px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .deck {
+      margin: 0 0 36px;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 64ch;
+    }
+
+    p.verdict {
+      margin: 0 0 36px;
+      padding-left: 20px;
+      border-left: 3px solid var(--accent);
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--ink);
+      max-width: 66ch;
+    }
+
+    .verdict strong {
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    /* Emphasis moment: 3-column hairline KPI strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px 32px;
+      padding: 28px 0 32px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .kpi-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: clamp(38px, 4.4vw, 58px);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .kpi-num.neg {
+      color: var(--accent-2-text);
+    }
+
+    .kpi-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--ink2);
+    }
+
+    /* Sections */
+    .sec {
+      margin-top: 68px;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 32px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 16.5px;
+      line-height: 1.75;
+      color: var(--ink2);
+    }
+
+    p:last-child:not(.verdict) {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .mono-val {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* Open 3-column strip (0 cards) */
+    .open-cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px 32px;
+      margin-top: 28px;
+    }
+
+    .open-col {
+      padding-top: 18px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .open-col p {
+      font-size: 15.5px;
+      line-height: 1.7;
+    }
+
+    /* Figures & SVG charts */
+    figure {
+      margin: 36px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      margin: 0 0 16px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    figcaption {
+      margin-top: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    /* Pure-CSS SVG hover delight */
+    .chart-group {
+      transition: opacity 0.16s ease;
+    }
+
+    svg.interactive-bars:hover .chart-row {
+      opacity: 0.42;
+      transition: opacity 0.16s ease;
+    }
+
+    svg.interactive-bars .chart-row:hover {
+      opacity: 1;
+    }
+
+    svg.interactive-bars .chart-row {
+      cursor: default;
+    }
+
+    /* Full-bleed band (max 1) */
+    .full-band {
+      margin: 68px calc(-1 * clamp(24px, 10.4vw, 112px)) 0;
+      padding: 56px clamp(24px, 10.4vw, 112px) 60px;
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    /* Open table */
+    .table-wrap {
+      margin-top: 28px;
+      overflow: visible;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      padding: 0 16px 14px 0;
+      border-bottom: 2px solid var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mute);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 18px 16px 18px 0;
+      border-bottom: 1px solid var(--hair);
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    tbody td:first-child {
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      width: 16%;
+    }
+
+    tbody td:nth-child(2) {
+      color: var(--accent-2-text);
+      font-weight: 500;
+      width: 24%;
+    }
+
+    tbody td:nth-child(3) {
+      color: var(--ink);
+      width: 34%;
+    }
+
+    tbody td:nth-child(4) {
+      color: var(--ink2);
+      width: 26%;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 1px solid var(--ink);
+    }
+
+    /* Cost contrast inline row */
+    .cost-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 40px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .cost-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cost-val {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .cost-val.fast { color: var(--accent-text); }
+    .cost-val.slow { color: var(--accent-2-text); }
+
+    .cost-label {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--ink2);
+    }
+
+    /* Pull quote */
+    .pull-quote {
+      margin: 56px 0 0;
+      padding: 28px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .pull-quote blockquote {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 2.8vw, 34px);
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      max-width: 36ch;
+    }
+
+    .pull-quote cite {
+      font-style: normal;
+      font-size: 14px;
+      color: var(--mute);
+    }
+
+    /* Sources */
+    .sources {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .sources h2 {
+      font-size: 20px;
+      margin-bottom: 14px;
+    }
+
+    .sources ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .sources li {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+    }
+
+    .sources a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .sources a:hover {
+      color: var(--ink);
+    }
+
+
+    /* Review / Annotation section (open canvas, 0 cards) */
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 32px;
+      row-gap: 28px;
+      margin-top: 24px;
+      padding-top: 28px;
+      border-top: 2px solid var(--ink);
+    }
+
+    .review-user {
+      grid-column: 1 / 6;
+      padding-left: 18px;
+      border-left: 3px solid var(--mute);
+    }
+
+    .review-gemini {
+      grid-column: 6 / -1;
+      padding-left: 20px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .review-role {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .review-gemini .review-role {
+      color: var(--accent-text);
+    }
+
+    .review-user p,
+    .review-gemini p {
+      font-size: 15.5px;
+      line-height: 1.72;
+      margin: 0 0 14px;
+    }
+
+    .review-user p:last-child,
+    .review-gemini p:last-child {
+      margin-bottom: 0;
+    }
+
+    .review-list {
+      margin: 0 0 14px;
+      padding-left: 18px;
+    }
+
+    .review-list li {
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--ink2);
+      margin-bottom: 8px;
+    }
+
+    .review-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .col-main, .col-left, .col-right, .col-indent {
+        grid-column: 1 / -1;
+      }
+      .review-user, .review-gemini {
+        grid-column: 1 / -1;
+      }
+      .kpi-strip, .open-cols-3, .cost-compare {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        padding: 40px 20px 64px;
+      }
+      .full-band {
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 40px 20px 44px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        min-width: 620px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Hero: Answer-first opening -->
+    <header class="grid">
+      <div class="col-main">
+        <h1>完整对话账本就是唯一记忆，给 Agent 另造外部记忆系统已成死路</h1>
+        <p class="deck">
+          近两年大量 Agent 团队投入抽取事实、构建知识图谱与遗忘曲线等重型外部记忆架构。老周AgentBuilder（2026 年 11 月 30 日）结合三篇前沿评测论文与五大一线 Harness 的工程演进指出：在模型体外与原始账本之外另造一套记忆，不仅算力暴涨、准确率倒退，在工程上也已被主流产品全面放弃。
+        </p>
+        <p class="verdict">
+          <strong>核心结论：</strong>完整的原始对话记录与工具日志（账本）本身就是 Agent 唯一的真值。记忆难题兜了一圈，本质上只是一个<strong>毫秒到秒级的原文搜索与排序速度问题</strong>——索引只负责加速，删了随时可从账本重建，绝不触碰真值冲突与版本管理。
+        </p>
+      </div>
+
+      <!-- Single emphasis moment: 3-column hairline KPI strip -->
+      <div class="col-full kpi-strip" aria-label="核心实证数据">
+        <div class="kpi-item">
+          <div class="kpi-num">6 / 7 组</div>
+          <p class="kpi-desc">10 月评测中，直接查原始聊天记录在 7 组测试里赢下 6 组，击败 Mem0、MemOS 等 12 家主流记忆系统。</p>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-num neg">10%–17%</div>
+          <p class="kpi-desc">UIUC 与清华“记忆税”论文测得：原本翻原文能答对的题，经记忆系统加工后反而答错，白交一成以上错误税。</p>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-num">58.2%</div>
+          <p class="kpi-desc">8 月实验彻底放弃向量库，仅按轮次建词法索引并让 Agent 多轮换词搜原文，在近 2,800 题上拿下全场最高分。</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Three Papers & Quantitative Chart -->
+    <section class="sec grid">
+      <div class="col-main measure">
+        <h2>三篇论文的实证结果：复杂外部记忆全面败给“直接翻原文”</h2>
+        <p>
+          学术界的三组独立评测从准确率、净增益和索引范式三个维度，把重型外部记忆的收益证伪。10 月的一篇综合评测将 <strong>Mem0、MemOS</strong> 等 12 家主流记忆系统拉出来与“直接查询原始聊天记录”正面对打，结果 7 组测试中查原文赢了 6 组。算力开销的差距更加悬殊：向系统灌入 <span class="mono-val">100 万 token</span> 对话，直接入库只需 <span class="mono-val">20 分钟</span>，而复杂记忆系统最慢跑了近 <span class="mono-val">27 小时</span>——多烧几十倍算力，准度反而落后。
+        </p>
+        <p>
+          三天后，<strong>UIUC 与清华大学</strong>联合发布“记忆税”论文，横评 11 个记忆系统并与直接搜原文计算净增益，结果大量系统净值为负。原本直接翻原文能答对的题目，经过记忆系统加工后反而答错，白白交出 <span class="mono-val">10%–17%</span> 的“记忆税”；一旦把原文检索通道接回来，错误率立刻减少一半。
+        </p>
+        <p>
+          8 月的另一项实验则更加激进：连向量数据库都彻底弃用，聊天记录一字不动，仅按对话轮次建立<strong>词法索引</strong>，让 Agent 像人类翻聊天软件一样多轮换词去搜。这套极简方案在近 <span class="mono-val">2,800</span> 道题上拿下了 <span class="mono-val">58.2%</span> 的全场最高分，反超了 <strong>HippoRAG 2</strong> 这类基于知识图谱的记忆系统。
+        </p>
+
+        <div class="cost-compare">
+          <div class="cost-item">
+            <span class="cost-val fast">20 分钟</span>
+            <span class="cost-label">灌入 100 万 token 原始对话直接入库的耗时</span>
+          </div>
+          <div class="cost-item">
+            <span class="cost-val slow">近 27 小时</span>
+            <span class="cost-label">复杂外部记忆系统处理同规模对话的最慢耗时（约 81 倍开销）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-full">
+        <figure>
+          <div class="fig-title">原文检索在动态推理保留率上领先外部记忆超 35 个百分点，且免除了 10%–17% 的加工损耗</div>
+          <svg class="interactive-bars" viewBox="0 0 680 390" width="100%" role="img" aria-label="三篇论文核心百分比指标对比图">
+            <!-- Axes & Gridlines: chart area x=230 to x=610 (width=380 => 0% to 80%, 1% = 4.75px) -->
+            <line x1="230" y1="36" x2="230" y2="332" stroke="#0F172A" stroke-width="1.5"/>
+            <line x1="325" y1="36" x2="325" y2="332" stroke="#CBD5E1" stroke-width="1"/>
+            <line x1="420" y1="36" x2="420" y2="332" stroke="#CBD5E1" stroke-width="1"/>
+            <line x1="515" y1="36" x2="515" y2="332" stroke="#CBD5E1" stroke-width="1"/>
+            <line x1="610" y1="36" x2="610" y2="332" stroke="#CBD5E1" stroke-width="1"/>
+
+            <!-- X-axis tick labels -->
+            <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">
+              <text x="230" y="354">0%</text>
+              <text x="325" y="354">20%</text>
+              <text x="420" y="354">40%</text>
+              <text x="515" y="354">60%</text>
+              <text x="610" y="354">80%</text>
+            </g>
+            <text x="420" y="380" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#475569" text-anchor="middle">评测得分、推导路径保留率或错误损耗比例（%）</text>
+
+            <!-- Row 1: 翻原文动态状态追踪推导路径保留率 (>60%) -->
+            <g class="chart-row">
+              <title>动态状态追踪（翻原文）：保留完整推导路径的比例超过 60%（六成多）</title>
+              <text x="218" y="74" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A" text-anchor="end">翻原文 · 保留完整推导路径</text>
+              <text x="218" y="93" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="end">动态状态追踪题</text>
+              <rect x="230" y="60" width="295" height="32" fill="#1D4ED8"/>
+              <text x="535" y="81" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="600" fill="#1E3A8A">&gt;60%</text>
+            </g>
+
+            <!-- Row 2: 零向量词法索引 + 多轮搜原文 (58.2%) -->
+            <g class="chart-row">
+              <title>8 月实验（纯词法索引 + 多轮换词搜原文）：在近 2,800 题上获得 58.2% 全场最高分，反超 HippoRAG 2</title>
+              <text x="218" y="148" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A" text-anchor="end">词法索引 · 多轮搜原文得分</text>
+              <text x="218" y="167" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="end">近 2,800 题全场最高分</text>
+              <rect x="230" y="134" width="276.45" height="32" fill="#1D4ED8"/>
+              <text x="516.5" y="155" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="600" fill="#1E3A8A">58.2%</text>
+            </g>
+
+            <!-- Row 3: 外部记忆系统动态状态追踪推导路径保留率 (<25%) -->
+            <g class="chart-row">
+              <title>动态状态追踪（外部记忆系统）：即便捞回答案，保留完整推导路径的比例也不到 25%（两成半）</title>
+              <text x="218" y="222" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A" text-anchor="end">记忆系统 · 保留完整推导路径</text>
+              <text x="218" y="241" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="end">动态状态追踪题（即便答对）</text>
+              <rect x="230" y="208" width="114" height="32" fill="#94A3B8"/>
+              <text x="354" y="229" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="600" fill="#334155">&lt;25%</text>
+            </g>
+
+            <!-- Row 4: UIUC & 清华记忆税 (10% - 17% range bar) -->
+            <g class="chart-row">
+              <title>UIUC 与清华“记忆税”：原本翻原文能答对的题，经记忆系统加工后反而答错 10% 至 17%</title>
+              <text x="218" y="296" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14.5" font-weight="600" fill="#991B1B" text-anchor="end">记忆系统加工导致的“记忆税”</text>
+              <text x="218" y="315" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="end">原本能答对却加工致错（区间）</text>
+              <!-- Base faint guide from 0 to 10% -->
+              <line x1="230" y1="298" x2="277.5" y2="298" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="4 3"/>
+              <!-- Range bar 10% (277.5) to 17% (310.75) -->
+              <rect x="277.5" y="282" width="33.25" height="32" fill="#B91C1C"/>
+              <text x="321" y="303" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="600" fill="#991B1B">10%–17% 额外错误</text>
+            </g>
+          </svg>
+          <figcaption>单位：百分比（%）。数据来源于老周AgentBuilder（2026-11-30）对三篇论文的复盘；“&gt;60%”与“&lt;25%”对应原文中“六成多”与“不到两成半”的表述。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 2: Three Structural Flaws -->
+    <section class="sec grid">
+      <div class="col-left">
+        <h2>外部记忆系统的三个结构性死穴</h2>
+      </div>
+      <div class="col-right measure">
+        <p>
+          重型记忆系统之所以投入越高、效果越差，并非某家算法没调好，而是“在原始对话之外另存一份提炼版记忆”这一范式本身存在无法修补的结构缺陷。
+        </p>
+      </div>
+
+      <div class="col-full open-cols-3">
+        <div class="open-col">
+          <h3>一提炼就丢上下文与推导链</h3>
+          <p>
+            只要对对话做摘要或抽取事实，当时的前提条件、时间先后与完整推导过程就会被剥离。在动态状态追踪题中，记忆系统即便侥幸捞回最终答案，能保住完整推导路径的也不到两成半（<span class="mono-val">&lt;25%</span>），而直接翻原文能保住六成多（<span class="mono-val">&gt;60%</span>）。
+          </p>
+        </div>
+        <div class="open-col">
+          <h3>多出一份记忆，就多出一份真值</h3>
+          <p>
+            账本之外一旦另存一份记忆，就会出现双份真值。周一拍板用方案 A，周三踩坑改口换方案 B，旧记忆与新原文立刻打架——到底听谁的、哪条旧事实该作废、如何做级联失效？版本管理复杂度一上来根本无法维护。
+          </p>
+        </div>
+        <div class="open-col">
+          <h3>模型半年换代，体外攒满二手废料</h3>
+          <p>
+            底层大模型大约每半年就完成一次换代，但体外记忆库里沉淀的全是旧模型写下的二手摘要。新一代模型原本直接读原始对话就能精准理解，结果却被迫依赖旧模型写漏、写偏的二手记录。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Full-bleed band — Five Frontline Engineering Harnesses -->
+    <section class="full-band">
+      <div class="grid">
+        <div class="col-main measure">
+          <h2>RAG 也没赢：五大一线工程 Harness 的真实做法</h2>
+          <p>
+            看完论文容易产生一个误判——以为传统的切片、向量化加 Rerank（重排序）RAG 赢了。实际上，一线主流 Agent Harness 的工程选择比论文更干脆：<strong>连向量库和重排序一起砍掉</strong>，全部退回“原文落盘 + 轻量按需检索”。
+          </p>
+        </div>
+
+        <div class="col-full table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>一线产品</th>
+                <th>放弃或避开的重型方案</th>
+                <th>实际采用的工程做法</th>
+                <th>核心工程考量</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Claude Code</td>
+                <td>弃用早期尝试的本地向量库</td>
+                <td>直接用 <span class="mono-val">grep</span> 让模型多轮搜索原文</td>
+                <td>代码一改就要重建索引，未提交改动与分支切换极难维护</td>
+              </tr>
+              <tr>
+                <td>Codex CLI</td>
+                <td>全仓不用 FTS5，不用向量库</td>
+                <td>靠轻量元数据排序，直接实时扫描 <span class="mono-val">JSONL</span> 账本和工作区文件</td>
+                <td>零外部索引维护负担，始终读取最新账本状态</td>
+              </tr>
+              <tr>
+                <td>Amp</td>
+                <td>不建知识图谱</td>
+                <td>让 Agent 直接搜历史线程，支持按文件名反查改过该文件的历史会话</td>
+                <td>围绕代码变更与会话原文建立直接关联，避免图谱失真</td>
+              </tr>
+              <tr>
+                <td>Claude 网页版</td>
+                <td>默认不预载外部记忆</td>
+                <td>需要回忆时，按需实时搜索历史对话</td>
+                <td>避免无关旧记忆污染当前上下文窗口</td>
+              </tr>
+              <tr>
+                <td>Cursor</td>
+                <td>不搞重型记忆抽取</td>
+                <td>长对话历史与工具日志全部落盘为文件，再用 <span class="mono-val">grep</span> 检索</td>
+                <td>把一切上下文统一成可检索的原始文件账本</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Architecture Paradigm Shift & Pull Quote -->
+    <section class="sec grid">
+      <div class="col-main measure">
+        <h2>终局重构：记忆难题本质上是毫秒级原文搜索问题</h2>
+        <p>
+          兜了一大圈回到原点，当对话记录、工具日志和项目文件积累到几个月甚至几年时，Agent 真正面临的不再是“怎么模仿人脑建遗忘曲线”，而是<strong>如何在毫秒到秒级内把相关原文精准搜出来并排在前面</strong>。
+        </p>
+        <p>
+          在这个架构里，索引的职责被严格收敛：<strong>只负责排序和加速</strong>。哪怕索引全部删掉，也随时能对着原始账本从头重建，绝不产生第二份真值。当模型需要回想上个月定下的某个方案，直接对着原始对话多轮搜索，把那几段聊天原样翻出来看就足够了。
+        </p>
+      </div>
+
+      <div class="col-full">
+        <figure>
+          <div class="fig-title">一线架构用“账本唯一真值 + 可丢弃加速索引”取代双份真值的外部记忆管道</div>
+          <svg viewBox="0 0 680 310" width="100%" role="img" aria-label="外部记忆架构与账本唯一真值架构对比流程图">
+            <defs>
+              <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+              </marker>
+            </defs>
+
+            <!-- Track 1: External Memory (Dead End) -->
+            <text x="0" y="24" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14.5" font-weight="700" fill="#991B1B">重型外部记忆路线（已证伪）</text>
+
+            <g>
+              <title>原始对话、工具日志与项目文件</title>
+              <rect x="0" y="40" width="136" height="72" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+              <text x="68" y="72" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">原始对话账本</text>
+              <text x="68" y="94" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="middle">完整上下文</text>
+            </g>
+
+            <line x1="136" y1="76" x2="170" y2="76" stroke="#B91C1C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+
+            <g>
+              <title>旧模型离线抽取事实、写摘要、建图谱与遗忘曲线</title>
+              <rect x="174" y="40" width="152" height="72" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+              <text x="250" y="72" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#991B1B" text-anchor="middle">抽事实 / 图谱 / 摘要</text>
+              <text x="250" y="94" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#991B1B" text-anchor="middle">丢失前提与推导链</text>
+            </g>
+
+            <line x1="326" y1="76" x2="360" y2="76" stroke="#B91C1C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+
+            <g>
+              <title>第二份真值与原文冲突，旧模型二手记录难以维护</title>
+              <rect x="364" y="40" width="146" height="72" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+              <text x="437" y="72" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#991B1B" text-anchor="middle">双份真值冲突</text>
+              <text x="437" y="94" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#991B1B" text-anchor="middle">版本作废失控</text>
+            </g>
+
+            <line x1="510" y1="76" x2="544" y2="76" stroke="#B91C1C" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+
+            <g>
+              <title>多烧几十倍算力，反而多交 10%–17% 记忆税</title>
+              <rect x="548" y="40" width="132" height="72" fill="#991B1B" stroke="#991B1B" stroke-width="1.5"/>
+              <text x="614" y="72" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">10%–17% 税</text>
+              <text x="614" y="94" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#FEE2E2" text-anchor="middle">高成本低准度</text>
+            </g>
+
+            <!-- Divider -->
+            <line x1="0" y1="146" x2="680" y2="146" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="5 5"/>
+
+            <!-- Track 2: Ledger-First Architecture (Mainstream) -->
+            <text x="0" y="180" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14.5" font-weight="700" fill="#1E3A8A">一线账本唯一真值路线（主流工程共识）</text>
+
+            <g>
+              <title>对话记录、工具日志、项目文件全量落盘，作为唯一真值</title>
+              <rect x="0" y="196" width="144" height="76" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+              <text x="72" y="230" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A" text-anchor="middle">原始账本全落盘</text>
+              <text x="72" y="252" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#1E3A8A" text-anchor="middle">对话 · 日志 · 文件</text>
+            </g>
+
+            <line x1="144" y1="234" x2="178" y2="234" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+            <g>
+              <title>词法索引或轻量元数据排序，只负责加速，删了随时重建</title>
+              <rect x="182" y="196" width="148" height="76" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+              <text x="256" y="230" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">轻量可重建索引</text>
+              <text x="256" y="252" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="middle">仅加速与排序</text>
+            </g>
+
+            <line x1="330" y1="234" x2="364" y2="234" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+            <g>
+              <title>Agent 像人翻聊天软件一样多轮换词、grep 或实时扫描</title>
+              <rect x="368" y="196" width="144" height="76" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+              <text x="440" y="230" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">按需多轮检索</text>
+              <text x="440" y="252" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569" text-anchor="middle">grep / 换词 / 扫描</text>
+            </g>
+
+            <line x1="512" y1="234" x2="546" y2="234" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+            <g>
+              <title>原样翻出历史对话片段，保留完整前提与推导路径，自动受益于新模型能力</title>
+              <rect x="550" y="196" width="130" height="76" fill="#1E3A8A" stroke="#1E3A8A" stroke-width="1.5"/>
+              <text x="615" y="230" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">原样翻出原文</text>
+              <text x="615" y="252" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12.5" fill="#DBEAFE" text-anchor="middle">零真值冲突</text>
+            </g>
+
+            <text x="340" y="300" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#475569" text-anchor="middle">索引可随时清空并从原始账本重新生成，天然适配模型换代与代码分支切换</text>
+          </svg>
+          <figcaption>架构对比依据视频中对外部记忆系统弊端与五大一线 Harness 工程实践的拆解整理。</figcaption>
+        </figure>
+      </div>
+
+      <div class="col-indent pull-quote">
+        <blockquote>“索引只负责排序和加速，删了随时能对着账本从头重建，不碰真值冲突，也不碰版本管理。”</blockquote>
+        <cite>—— 老周AgentBuilder，2026-11-30</cite>
+      </div>
+    </section>
+
+
+    <!-- Section 5: Reader & Gemini Annotations -->
+    <section class="sec grid">
+      <div class="col-main">
+        <h2>批阅与延伸讨论</h2>
+      </div>
+
+      <div class="col-full review-grid">
+        <div class="review-user">
+          <div class="review-role">读者批阅</div>
+          <p>
+            抽取事实这个动作对于非顶级 LLM 来说相当困难，会给出不正确的结果。知识图谱也有不爱查看的问题，除非 harness 写死很多规则自动查。
+          </p>
+          <p>
+            这个方案我好像试过，因为上述两个问题所以不太好用。但是搜到知识点的话确实会比较省心。和 super agent 比较是什么感觉？
+          </p>
+        </div>
+
+        <div class="review-gemini">
+          <div class="review-role">Gemini 批阅（对全文与读者观点的综合审视）</div>
+          <p>
+            <strong>先说最赞同的部分：</strong>全文把“原始账本作为唯一真值”和“索引只做加速、删了随时重建”立为工程底线，打得非常准。尤其是“模型半年换代导致旧模型摘要沦为二手废料”与“双份真值必然冲突”两点，直接点破了 Mem0、HippoRAG 这类重型记忆管道在生产环境里越维护越重的根因。
+          </p>
+          <p>
+            <strong>但全文也有三个值得警惕的过度外推：</strong>
+          </p>
+          <ul class="review-list">
+            <li><strong>研发场景不能直接等同于全部 Agent 场景：</strong>文中举的 Claude Code、Codex CLI、Amp、Cursor 几乎清一色是编程 Harness，天然带有文件名、函数名、报错栈等强词法锚点，用 <span class="mono-val">grep</span> 极准；一旦换到跨月个人助理或模糊语义回忆（如“上次聊过那个让人别扭的方案”），缺乏字面锚点时纯词法检索很容易漏召回，轻量语义索引仍有存在价值。</li>
+            <li><strong>忽略了“主动遵守”与“被动检索”的体验鸿沟：</strong>按需搜历史的前提是模型先“意识到”自己该去搜。对于长期忌讳或固定偏好（如汇报风格、禁用的危险命令），不可能指望 Agent 每次动手前都去翻几个月的账本——一线工具其实并没有消灭外部记忆，只是把它收敛成了极薄、显式、人类可读的常驻规则（如项目说明文件）。</li>
+            <li><strong>论文测的是“翻旧账”，不是“长经验”：</strong>三篇论文集中在长历史问答与状态追踪，这类题翻原文当然稳赢；但 Agent 跨任务复用高频排障结论或 SOP 时，每次都从零翻原始日志重新推导既慢又费 token——这也印证了读者说的“真搜到知识点时确实省心”。</li>
+          </ul>
+          <p>
+            <strong>呼应读者踩坑与 Super Agent 对比：</strong>读者指出的“非顶级 LLM 抽事实易失真”和“知识图谱不写死规则就不爱查（工具惰性）”，正好补上了论文之外读写两端的真实痛点。与 <strong>Super Agent + 原始账本</strong>相比，重型外部记忆像在给记性不好的助手提前维护死板的卡片盒（抄得慢、易抄错、还不爱翻）；而 Super Agent 像自带高速检索工具的资深工程师，不提前赌哪句话有用，遇到问题自主多轮检索、动态拼装上下文。
+          </p>
+          <p>
+            <strong>综合判断：</strong>死掉的不是“记忆”本身，而是<strong>黑盒、重型、篡改真值的自动记忆管道</strong>。更稳妥的终局架构是三层分离：<strong>原始账本做唯一真值</strong> + <strong>可丢弃的混合加速索引</strong> + <strong>极薄一层带原文溯源的高频知识点/偏好笔记</strong>。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <footer class="sources">
+      <h2>参考来源</h2>
+      <ol>
+        <li>
+          老周AgentBuilder（2026-11-30）：<a href="https://www.bilibili.com/video/BV1GZ1UzoEVh/?-Arouter=story&amp;buvid=XX73FB177BC8E8C4C3F9B252B50F47AAD990C&amp;from_spmid=tm.recommend.0.0&amp;is_story_h5=false&amp;mid=t2qNHh0R%2ByBAml8hi%2BiW9w%3D%3D&amp;plat_id=163&amp;share_from=ugc&amp;share_medium=android&amp;share_plat=android&amp;share_session_id=bab65c90-a6a6-44fd-85c0-887ffb7f2794&amp;share_source=COPY&amp;share_tag=s_i&amp;spmid=main.ugc-video-detail-vertical.0.0&amp;timestamp=1796489065&amp;unique_k=RqXF6EI&amp;up_id=496916636&amp;vd_source=24bb70c2b6dd1ed56ce52cee12837b54" target="_blank" rel="noopener noreferrer">给 Agent 造记忆系统，是一条死路吗？三篇论文 + 五大一线工程拆解（Bilibili）</a>
+        </li>
+      </ol>
+    </footer>
+  </main>
+</body>
+</html>

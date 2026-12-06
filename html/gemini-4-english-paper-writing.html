@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>一个月用 Gemini 4 写英文论文：去 AI 味避坑与高频改稿心得</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Academic writing & AI workflow · Answer-first hero + 3-col hairline verdict strip · Verdict → Gemini 4 vs GPT Table + Spectrum Chart → 5 Pitfalls Matrix → 4-Step Workflow + SVG Diagram → Full-bleed Pull Quote → Chapter Timeline → Source · Noto Sans SC / Noto Serif SC / JetBrains Mono · Crisp Gallery White (#FFFFFF) + Cobalt (#2563EB / #1E3A8A) + Amber (#D97706 / #92400E) · 0px image radius · Headline emphasis · Horizontal dumbbell comparison chart & 4-step workflow SVG */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F4F6F8;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #2563EB;
+      --accent-text: #1E3A8A;
+      --accent-2: #D97706;
+      --accent-2-text: #92400E;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 16px;
+      line-height: 1.75;
+    }
+
+    .page {
+      padding: 64px clamp(24px, 9.5vw, 112px) 92px;
+      max-width: 100%;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-full { grid-column: 1 / -1; }
+    .col-wide { grid-column: 1 / span 10; }
+    .col-main { grid-column: 1 / span 8; }
+    .col-left { grid-column: 1 / span 4; }
+    .col-right { grid-column: 5 / -1; }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0 0 20px;
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: clamp(36px, 4.2vw, 52px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .deck {
+      margin: 0 0 28px;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 66ch;
+    }
+
+    .meta-inline {
+      margin: 0 0 36px;
+      font-size: 14px;
+      color: var(--mute);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      align-items: baseline;
+    }
+
+    .meta-inline a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .meta-inline a:hover {
+      color: var(--accent);
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: clamp(24px, 2.4vw, 30px);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    /* Sections (Utilitarian density: 64-68px) */
+    .sec {
+      margin-top: 66px;
+    }
+
+    .sec-rule {
+      border-top: 1px solid var(--hair);
+      padding-top: 28px;
+    }
+
+    /* Answer-first 3-column open verdict strip (0 cards) */
+    .verdict-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      padding: 24px 0 26px;
+    }
+
+    .verdict-item h3 {
+      font-size: 15px;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .verdict-item .verdict-lead {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .verdict-item p {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink2);
+    }
+
+    /* Open Tables (max 3, no zebra stripes, no cards) */
+    .table-wrap {
+      overflow: visible;
+      margin-top: 24px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: "JetBrains Mono", "Noto Sans SC", sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--mute);
+      padding: 0 16px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    thead th:last-child {
+      padding-right: 0;
+    }
+
+    tbody td {
+      padding: 16px 16px 16px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    tbody td:last-child {
+      padding-right: 0;
+    }
+
+    tbody td.col-key {
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .tag-g4 {
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .tag-gpt {
+      color: var(--accent-2-text);
+      font-weight: 700;
+    }
+
+    .ts {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      color: var(--mute);
+      white-space: nowrap;
+    }
+
+    /* Figures & Inline SVG Charts */
+    figure {
+      margin: 36px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    svg.chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* Pure-CSS hover delight on SVG marks */
+    svg.chart .row-item {
+      transition: opacity 0.16s ease;
+    }
+
+    svg.chart:hover .row-item {
+      opacity: 0.45;
+    }
+
+    svg.chart .row-item:hover {
+      opacity: 1;
+    }
+
+    svg.chart .step-node {
+      transition: opacity 0.16s ease;
+    }
+
+    svg.chart:hover .step-node {
+      opacity: 0.55;
+    }
+
+    svg.chart .step-node:hover {
+      opacity: 1;
+    }
+
+    /* Ranked Action List (no grid inside li) */
+    .method-list {
+      list-style: none;
+      margin: 24px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 36px;
+    }
+
+    .method-list li {
+      position: relative;
+      padding-top: 16px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .method-num {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .method-list h3 {
+      margin-bottom: 8px;
+    }
+
+    .method-list p {
+      font-size: 15px;
+      line-height: 1.68;
+    }
+
+    /* Full-bleed Pull Quote Band (max 1) */
+    .full-band {
+      margin-top: 66px;
+      margin-left: calc(-1 * clamp(24px, 9.5vw, 112px));
+      margin-right: calc(-1 * clamp(24px, 9.5vw, 112px));
+      padding: 48px clamp(24px, 9.5vw, 112px);
+      background-color: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .pull-quote {
+      margin: 0;
+      max-width: 44ch;
+      font-family: "Noto Serif SC", Georgia, serif;
+      font-size: clamp(24px, 2.7vw, 34px);
+      font-weight: 500;
+      line-height: 1.48;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .pull-attr {
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--mute);
+    }
+
+    /* 2-Column Chronological Chapter Index */
+    .chapter-grid {
+      list-style: none;
+      margin: 20px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 36px;
+    }
+
+    .chapter-grid li {
+      padding-top: 14px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .chapter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .chapter-head strong {
+      font-size: 16px;
+    }
+
+    .chapter-grid p {
+      font-size: 14.5px;
+      line-height: 1.62;
+    }
+
+    /* Sources */
+    .sources-list {
+      margin: 14px 0 0;
+      padding-left: 20px;
+      font-size: 14.5px;
+      color: var(--ink2);
+    }
+
+    .sources-list li {
+      margin-bottom: 8px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .col-left, .col-right, .col-wide, .col-main {
+        grid-column: 1 / -1;
+      }
+      .col-left {
+        margin-bottom: 16px;
+      }
+      .verdict-strip {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .method-list,
+      .chapter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        padding: 40px 20px 64px;
+      }
+      .full-band {
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 36px 20px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        min-width: 600px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Hero: Answer-First Opening -->
+    <header class="grid">
+      <div class="col-wide">
+        <h1>Gemini 4 写英文论文实测：初稿易“糊”，但改稿顺手度完胜 GPT</h1>
+        <p class="deck">UP主“阿杜与猫”连续一个月使用 Gemini 4 撰写英文 SCI 论文后的复盘心得：无约束直出初稿容易堆砌浮夸词、长破折号与机械排比，但凭借极佳的可沟通性与举一反三的修正能力，配合目标期刊范文锚定与项目级禁词规范，高频改稿体验显著优于 GPT。</p>
+        <div class="meta-inline">
+          <span>作者：<strong>阿杜与猫</strong></span>
+          <span>发布日期：<span class="mono">2026-11-29</span></span>
+          <span>视频时长：<span class="mono">06:50</span></span>
+          <span>原视频：<a href="https://www.bilibili.com/video/BV1zd1CzXEn3/" target="_blank" rel="noopener noreferrer">Bilibili BV1zd1CzXEn3</a></span>
+        </div>
+      </div>
+
+      <!-- 3-Column Open Verdict Strip -->
+      <div class="col-full verdict-strip">
+        <div class="verdict-item">
+          <h3>核心体感结论</h3>
+          <div class="verdict-lead">初稿偏糊，迭代极顺</div>
+          <p>不加约束时初稿比 GPT 更浮夸、长句偏多；但进入多轮修改后能真正听懂反馈，产出“一代比一代好”，综合写作体验更推荐 Gemini 4。</p>
+        </div>
+        <div class="verdict-item">
+          <h3>最致命的 AI 味雷区</h3>
+          <div class="verdict-lead">文学怪比喻 + 跨段八股文</div>
+          <p>高频出现“有启发性的张力”“暴涨崩塌”“锚定到”等违和翻译腔，以及跨章节反复套用“第一、第二、第三”和长破折号、正文塞公式符号。</p>
+        </div>
+        <div class="verdict-item">
+          <h3>最管用的破局解法</h3>
+          <div class="verdict-lead">期刊范文锚定 + 项目禁词</div>
+          <p>导入多篇目标期刊论文对齐文风与体例，再将禁词、标点与段落因果写进项目规范；只需点出 1–3 处问题，模型即可全文统一自查纠偏。</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Gemini 4 vs GPT Comparison -->
+    <section class="sec sec-rule grid">
+      <div class="col-left">
+        <h2>初稿风格与人机协作：为什么“初稿糊”反而更推荐 Gemini 4？</h2>
+      </div>
+      <div class="col-right measure">
+        <p>单看零约束下的第一版初稿，GPT 的表现往往显得更“稳”。这是因为 GPT 具有明显的<strong>防御性写作</strong>倾向——为了避免出错，它会把行文压得更简明扼要、信息更浓缩；而 Gemini 4 在没有约束词时，则容易放飞自我，偏好浮夸的情绪词和冗长复句，导致初稿读起来发“糊”。</p>
+        <p>但论文写作的核心从来不是一次成型，而是<strong>高频迭代改稿</strong>。作者指出，GPT 当前最大的硬伤在于<strong>可沟通性极差</strong>：若用户没有很强的工程化提示词思维，日常用“人话”提修改意见时，GPT 往往听不懂。一旦在对话中走偏，用户常常被迫<strong>新开对话窗口</strong>，否则模型要么沿着错误方向“钻死理”扳不回来，要么因过度防御而“矫枉过正”——你只指出一处毛病，它却把整段大面积推倒重写。</p>
+        <p>更棘手的是局部反馈的泛化能力：当你向 GPT 指出某处错误、希望它顺带检查全文同类问题时，它往往只机械修改那一个点；而 Gemini 4 只要被点出 1–3 处问题，就能自动识别当前文风中的共性毛病并统一修正，真正形成“越改越顺”的正向协作循环。</p>
+      </div>
+
+      <!-- Open Table 1: Gemini 4 vs GPT -->
+      <div class="col-full table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>Gemini 4（实测表现）</th>
+              <th>GPT（实测表现）</th>
+              <th>对应片段</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key">无约束初稿风格</td>
+              <td><span class="tag-g4">易写“糊”</span>：偏好浮夸情绪词、文学化怪比喻与长难句，信息密度偏散。</td>
+              <td><span class="tag-gpt">更简洁浓缩</span>：行文简明扼要，为求不出错而偏保守。</td>
+              <td class="ts">00:18–00:47</td>
+            </tr>
+            <tr>
+              <td class="col-key">防御性写作倾向</td>
+              <td>也会出现过度防御，但通过 Skill/规则约束并点明后即统一修正，不易复发。</td>
+              <td>防御性极强且顽固，越反复强调反而越容易继续防御或死磕原路。</td>
+              <td class="ts">00:36–00:46<br>03:55–04:11</td>
+            </tr>
+            <tr>
+              <td class="col-key">自然语言可沟通性</td>
+              <td><span class="tag-g4">显著占优</span>：能直接听懂“人话”反馈，无需高度工程化的拆解指令。</td>
+              <td><span class="tag-gpt">体验较差</span>：缺乏工程化思维时沟通费劲，需要一步步细致纠偏。</td>
+              <td class="ts">00:48–01:13<br>05:21–06:04</td>
+            </tr>
+            <tr>
+              <td class="col-key">出错后的修正成本</td>
+              <td>原窗口内即可平滑纠偏，上下文不会“锁死”，改稿过程顺手。</td>
+              <td>一旦写偏常需<strong>新开窗口</strong>；否则要么扳不回来，要么大批量矫枉过正重改。</td>
+              <td class="ts">05:38–05:59</td>
+            </tr>
+            <tr>
+              <td class="col-key">举一反三泛化修正</td>
+              <td>指出文中 1–3 个违和词或问题，能自主发现同类文风毛病并全文统一替换为专业术语。</td>
+              <td>难以领会“多处共性问题”的意图，很可能只修改被点名的那一处。</td>
+              <td class="ts">04:19–04:38<br>06:04–06:24</td>
+            </tr>
+            <tr>
+              <td class="col-key">排比与长破折号癖好</td>
+              <td>比 GPT 更偏爱“第一/第二/第三”排比结构及长破折号，需靠禁词显式约束。</td>
+              <td>较少滥用长破折号，排比结构化冲动相对略弱于 Gemini 4。</td>
+              <td class="ts">01:45–01:55<br>02:48–03:06</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Visual 1: Inline SVG Qualitative Comparison Dumbbell Chart -->
+      <div class="col-full">
+        <figure>
+          <div class="fig-title">在高频改稿的四个核心协作维度上，Gemini 4 的实测体感全面领先 GPT</div>
+          <svg class="chart" viewBox="0 0 720 390" role="img" aria-label="Gemini 4 与 GPT 五维度实测体感对比图">
+            <!-- Legend -->
+            <g transform="translate(210, 22)">
+              <circle cx="0" cy="0" r="6" fill="#2563EB"></circle>
+              <text x="14" y="5" font-size="14" font-weight="700" fill="#1E3A8A">Gemini 4</text>
+              <circle cx="118" cy="0" r="6" fill="#D97706"></circle>
+              <text x="132" y="5" font-size="14" font-weight="700" fill="#92400E">GPT</text>
+              <text x="200" y="5" font-size="13" fill="#4B5563">（圆点越靠右表示视频评价越优）</text>
+            </g>
+
+            <!-- Vertical Gridlines (Low / Mid / High qualitative scale) -->
+            <line x1="210" y1="54" x2="210" y2="332" stroke="#D1D5DB" stroke-width="1"></line>
+            <line x1="435" y1="54" x2="435" y2="332" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="4 4"></line>
+            <line x1="660" y1="54" x2="660" y2="332" stroke="#D1D5DB" stroke-width="1"></line>
+
+            <!-- Axis Labels -->
+            <text x="210" y="358" text-anchor="middle" font-size="13" fill="#4B5563">体感偏弱</text>
+            <text x="435" y="358" text-anchor="middle" font-size="13" fill="#4B5563">中等表现</text>
+            <text x="660" y="358" text-anchor="middle" font-size="13" fill="#4B5563">体感显著占优</text>
+
+            <!-- Row 1: 初稿简洁凝练度 (GPT higher, Gemini lower) -->
+            <g class="row-item">
+              <title>无约束初稿简洁度：GPT 偏简洁浓缩，Gemini 4 容易写“糊”偏浮夸</title>
+              <text x="192" y="88" text-anchor="end" font-size="14.5" font-weight="700" fill="#111827">无约束初稿简洁度</text>
+              <line x1="285" y1="83" x2="575" y2="83" stroke="#9CA3AF" stroke-width="2.5"></line>
+              <circle cx="285" cy="83" r="7.5" fill="#2563EB"></circle>
+              <text x="285" y="67" text-anchor="middle" font-size="13" font-weight="500" fill="#1E3A8A">易浮夸/写糊</text>
+              <circle cx="575" cy="83" r="7.5" fill="#D97706"></circle>
+              <text x="575" y="67" text-anchor="middle" font-size="13" font-weight="500" fill="#92400E">更简明浓缩</text>
+            </g>
+
+            <!-- Row 2: 自然语言可沟通性 -->
+            <g class="row-item">
+              <title>自然语言可沟通性：Gemini 4 能直接听懂“人话”指令；GPT 需工程化思维拆解</title>
+              <text x="192" y="144" text-anchor="end" font-size="14.5" font-weight="700" fill="#111827">自然语言可沟通性</text>
+              <line x1="255" y1="139" x2="625" y2="139" stroke="#9CA3AF" stroke-width="2.5"></line>
+              <circle cx="255" cy="139" r="7.5" fill="#D97706"></circle>
+              <text x="255" y="123" text-anchor="middle" font-size="13" font-weight="500" fill="#92400E">难懂人话</text>
+              <circle cx="625" cy="139" r="7.5" fill="#2563EB"></circle>
+              <text x="625" y="123" text-anchor="middle" font-size="13" font-weight="500" fill="#1E3A8A">显著更顺畅</text>
+            </g>
+
+            <!-- Row 3: 防御性写作可修正度 -->
+            <g class="row-item">
+              <title>防御性写作可修正度：Gemini 4 点明后统一修正不复发；GPT 越强调越防御</title>
+              <text x="192" y="200" text-anchor="end" font-size="14.5" font-weight="700" fill="#111827">防御性可修正度</text>
+              <line x1="265" y1="195" x2="600" y2="195" stroke="#9CA3AF" stroke-width="2.5"></line>
+              <circle cx="265" cy="195" r="7.5" fill="#D97706"></circle>
+              <text x="265" y="179" text-anchor="middle" font-size="13" font-weight="500" fill="#92400E">顽固/易复发</text>
+              <circle cx="600" cy="195" r="7.5" fill="#2563EB"></circle>
+              <text x="600" y="179" text-anchor="middle" font-size="13" font-weight="500" fill="#1E3A8A">约束后即改</text>
+            </g>
+
+            <!-- Row 4: 举一反三全局纠偏 -->
+            <g class="row-item">
+              <title>举一反三全局纠偏：Gemini 4 指出 1-3 处即可自查全文；GPT 往往只改单处</title>
+              <text x="192" y="256" text-anchor="end" font-size="14.5" font-weight="700" fill="#111827">举一反三全局纠偏</text>
+              <line x1="275" y1="251" x2="630" y2="251" stroke="#9CA3AF" stroke-width="2.5"></line>
+              <circle cx="275" cy="251" r="7.5" fill="#D97706"></circle>
+              <text x="275" y="235" text-anchor="middle" font-size="13" font-weight="500" fill="#92400E">常只改单点</text>
+              <circle cx="630" cy="251" r="7.5" fill="#2563EB"></circle>
+              <text x="630" y="235" text-anchor="middle" font-size="13" font-weight="500" fill="#1E3A8A">全文统一修正</text>
+            </g>
+
+            <!-- Row 5: 多轮迭代稳定性 -->
+            <g class="row-item">
+              <title>多轮迭代稳定性：Gemini 4 越改越顺、一代代变好；GPT 出错后常需新开窗口</title>
+              <text x="192" y="312" text-anchor="end" font-size="14.5" font-weight="700" fill="#111827">多轮迭代稳定性</text>
+              <line x1="250" y1="307" x2="620" y2="307" stroke="#9CA3AF" stroke-width="2.5"></line>
+              <circle cx="250" cy="307" r="7.5" fill="#D97706"></circle>
+              <text x="250" y="291" text-anchor="middle" font-size="13" font-weight="500" fill="#92400E">常需重开窗口</text>
+              <circle cx="620" cy="307" r="7.5" fill="#2563EB"></circle>
+              <text x="620" y="291" text-anchor="middle" font-size="13" font-weight="500" fill="#1E3A8A">一代代变好</text>
+            </g>
+          </svg>
+          <figcaption>注：图示为基于 UP 主“阿杜与猫”一个月论文写作实测口述评价整理的定性相对位置（非量化跑分），用于直观呈现两款模型在“初稿 vs. 改稿”上的核心权衡。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 2: 5 Major AI-ness Pitfalls -->
+    <section class="sec sec-rule grid">
+      <div class="col-wide">
+        <h2>五大高频“AI 味”雷区：从浮夸比喻到跨段八股文</h2>
+        <p class="measure">作者在视频中系统拆解了使用 Gemini 4 撰写 SCI 英文论文时最容易暴露 AI 痕迹的五类问题。这些问题单看局部未必显眼，但一旦跨段落、跨章节累积，或者回译为中文审视，违和感就会非常强烈。</p>
+      </div>
+
+      <!-- Open Table 2: 5 Pitfalls Matrix -->
+      <div class="col-full table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>雷区类型</th>
+              <th>典型症状与视频原例</th>
+              <th>底层成因与危害</th>
+              <th>直接应对方案</th>
+              <th>时间点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key">1. 浮夸情绪词与怪比喻</td>
+              <td>无约束时频繁使用文学化比喻、夸张情绪词与生造词，例如<strong>“有启发性的张力”</strong>、<strong>“暴涨 / 崩塌”</strong>、<strong>“把……锚定到……”</strong>，回译成中文充满怪异翻译腔。</td>
+              <td>正常英文学术论文极少使用文学修辞，过度戏剧化的用词会直接拉低学术严谨度。</td>
+              <td>列入项目<strong>禁词清单</strong>；发现 1–3 个违和词即向模型点明，触发其全文替换为本专业规范术语。</td>
+              <td class="ts">01:14–01:44</td>
+            </tr>
+            <tr>
+              <td class="col-key">2. 过度排比与机械结构化</td>
+              <td>高频使用<strong>“第一、第二、第三”</strong>式分点论述，以及反复套用<strong>“与……相一致”</strong>（与某论文现象一致）的句式模板。</td>
+              <td>AI 为追求输出安全与稳定，牺牲了文章主旨。单段不易暴露，但<strong>每个章节、每个讨论段</strong>都如此展开会瞬间穿帮——SCI 论文讲究流畅地“讲故事”，而非机械的八股论证文。</td>
+              <td>人工提前指定每段之间的<strong>因果关系与叙事主线</strong>，不让 AI 自行发挥 1/2/3 结构。</td>
+              <td class="ts">01:44–02:45</td>
+            </tr>
+            <tr>
+              <td class="col-key">3. 滥用长难句与长破折号</td>
+              <td>热衷堆砌复杂长难句，尤其极度偏爱使用<strong>长破折号</strong>将句子越拉越长（GPT 反而较少这么用）。</td>
+              <td>把本应清晰易懂的 SCI 论文写得晦涩复杂，也是审稿人与读者一眼识别 AI 文本的经典特征。</td>
+              <td>直接对长破折号与过度长难句下<strong>硬性禁令</strong>，写入项目写作规范。</td>
+              <td class="ts">02:48–03:13</td>
+            </tr>
+            <tr>
+              <td class="col-key">4. 正文强塞公式与抽象符号</td>
+              <td>在结果（Results）等叙述性章节中，动辄把等式（“某项等于某项”）、抽象符号或代码式表达直接写进自然语言段落。</td>
+              <td>即使该处根本不需要公式推导，模型仍执着于带入抽象符号，导致行文突兀、阅读极其费神。</td>
+              <td>在指令中明确区分“公式推导区”与“自然语言结果叙述区”，约束正文减少无必要符号化表达。</td>
+              <td class="ts">03:14–03:38</td>
+            </tr>
+            <tr>
+              <td class="col-key">5. 格式、体例与排版偏差</td>
+              <td>模型自带的排版习惯与特定期刊的格式要求、引用体例存在出入。</td>
+              <td>属于相对容易发现的表层问题，但 AI 无法自动知晓目标期刊的细微体例偏好。</td>
+              <td>作者自行把关检查，并<strong>多导入几篇目标期刊已发表范文</strong>供模型对照学习。</td>
+              <td class="ts">03:39–03:54</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Actionable Workflow & Constraints -->
+    <section class="sec sec-rule grid">
+      <div class="col-wide">
+        <h2>高频改稿与去 AI 味实操：用“对标锚定”替代零散纠错</h2>
+        <p class="measure">针对上述雷区，作者结合一个月的高频改稿经验，总结出四项可直接落地的工程化写作约束方法。核心思路不是在写完后逐句手工修补，而是<strong>先立规矩、再定逻辑、最后以点带面触发模型自查</strong>。</p>
+      </div>
+
+      <div class="col-full">
+        <ol class="method-list">
+          <li>
+            <span class="method-num">01 / 最管用的终极方法</span>
+            <h3>导入目标期刊范文，锚定对标文风</h3>
+            <p>多找几篇目标期刊的同领域论文作为对标样本，直接喂给 Gemini 4 进行<strong>文风与体例锚定</strong>。作者强调，先给模型立好具体的“标杆样本”，效果远比事后口头反复指导它“这里怎么改、那里怎么调”管用得多。</p>
+          </li>
+          <li>
+            <span class="method-num">02 / 沉淀前置规则</span>
+            <h3>将禁词、标点与去防御写入项目规范（Skill）</h3>
+            <p>不要每次开新段都口头提醒，而是把浮夸情绪词黑名单、长破折号禁令、标点习惯以及抑制过度防御性写作的要求，统一沉淀到项目的写作规范或 Skill 中，让 Gemini 4 从初稿起步就持续变好。</p>
+          </li>
+          <li>
+            <span class="method-num">03 / 把控叙事骨架</span>
+            <h3>人工定义段落因果与引文逻辑</h3>
+            <p>在动笔写某一章节前，先明确告诉模型各个段落之间的<strong>因果推进关系</strong>以及引文如何服务于故事线，剥夺 AI 偷懒套用“第一、第二、第三”或“与某现象一致”安全模板的空间。</p>
+          </li>
+          <li>
+            <span class="method-num">04 / 善用泛化纠偏</span>
+            <h3>抽查 1–3 个违和词，触发全文专业术语统一</h3>
+            <p>审稿时可借助“回译成中文读一遍”快速揪出怪异翻译腔。只要在文稿中圈出 1–3 个典型奇怪用词反馈给 Gemini 4，它就能举一反三识别出同类问题，并自动统一替换为所属学科的地道专业术语。</p>
+          </li>
+        </ol>
+      </div>
+
+      <!-- Visual 2: Inline SVG 4-Step Workflow Diagram -->
+      <div class="col-full">
+        <figure>
+          <div class="fig-title">四步闭环协作流程：前置范文锚定与项目禁词，后置以点带面触发全文纠偏</div>
+          <svg class="chart" viewBox="0 0 720 260" role="img" aria-label="Gemini 4 英文论文去 AI 味四步闭环工作流程图">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"></path>
+              </marker>
+              <marker id="arrow-mute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B5563"></path>
+              </marker>
+            </defs>
+
+            <!-- Step 1 -->
+            <g class="step-node">
+              <title>步骤 1：导入多篇目标期刊论文，锚定目标文风与格式体例</title>
+              <rect x="10" y="34" width="152" height="128" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2"></rect>
+              <text x="24" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">STEP 01</text>
+              <text x="24" y="86" font-size="15.5" font-weight="700" fill="#111827">期刊范文锚定</text>
+              <text x="24" y="112" font-size="13" fill="#374151">导入多篇目标期刊</text>
+              <text x="24" y="132" font-size="13" fill="#374151">对齐文风与体例</text>
+            </g>
+
+            <!-- Arrow 1 -> 2 -->
+            <line x1="162" y1="98" x2="190" y2="98" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow)"></line>
+
+            <!-- Step 2 -->
+            <g class="step-node">
+              <title>步骤 2：将禁词表、禁用长破折号与去防御要求写入项目规范或 Skill</title>
+              <rect x="194" y="34" width="152" height="128" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2"></rect>
+              <text x="208" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">STEP 02</text>
+              <text x="208" y="86" font-size="15.5" font-weight="700" fill="#111827">写入项目约束</text>
+              <text x="208" y="112" font-size="13" fill="#374151">禁词清单 + 标点</text>
+              <text x="208" y="132" font-size="13" fill="#374151">Skill 抑制防御腔</text>
+            </g>
+
+            <!-- Arrow 2 -> 3 -->
+            <line x1="346" y1="98" x2="374" y2="98" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow)"></line>
+
+            <!-- Step 3 -->
+            <g class="step-node">
+              <title>步骤 3：由作者指定各段因果故事线与引文逻辑，避免 1/2/3 机械排比</title>
+              <rect x="378" y="34" width="152" height="128" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2"></rect>
+              <text x="392" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">STEP 03</text>
+              <text x="392" y="86" font-size="15.5" font-weight="700" fill="#111827">指定因果骨架</text>
+              <text x="392" y="112" font-size="13" fill="#374151">明确段落因果逻辑</text>
+              <text x="392" y="132" font-size="13" fill="#374151">替代 1/2/3 八股文</text>
+            </g>
+
+            <!-- Arrow 3 -> 4 -->
+            <line x1="530" y1="98" x2="558" y2="98" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow)"></line>
+
+            <!-- Step 4 -->
+            <g class="step-node">
+              <title>步骤 4：抽查指出 1-3 处违和词或问题，触发 Gemini 4 全文统一替换为专业术语</title>
+              <rect x="562" y="34" width="148" height="128" fill="#FFFFFF" stroke="#2563EB" stroke-width="2.5"></rect>
+              <text x="576" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">STEP 04</text>
+              <text x="576" y="86" font-size="15.5" font-weight="700" fill="#111827">以点带面精修</text>
+              <text x="576" y="112" font-size="13" fill="#374151">点出 1–3 处问题</text>
+              <text x="576" y="132" font-size="13" fill="#374151">触发全文统一纠偏</text>
+            </g>
+
+            <!-- Feedback loop arrow from Step 4 back to Step 2 -->
+            <path d="M 636 162 L 636 206 L 270 206 L 270 168" fill="none" stroke="#4B5563" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-mute)"></path>
+            <text x="453" y="228" text-anchor="middle" font-size="13" fill="#4B5563">多轮迭代反馈沉淀回项目规范 → 产出“一代一代变好”</text>
+          </svg>
+          <figcaption>工作流整理自视频“防御与约束修改”（03:55–05:19）与“可沟通性与总结”（05:21–06:50）两节。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Full-Bleed Band: Pull Quote (max 1) -->
+    <aside class="full-band" aria-label="核心观点摘录">
+      <blockquote class="pull-quote">“去找好一个对标的文风，包括它的一些规范，跟它去进行一个锚定，会比跟它说要怎么怎么改管用得多。”</blockquote>
+      <div class="pull-attr">—— 阿杜与猫，视频 05:10–05:19</div>
+    </aside>
+
+    <!-- Section 4: Chronological Chapter Index -->
+    <section class="sec grid">
+      <div class="col-wide">
+        <h2>原视频完整时间轴索引</h2>
+        <p class="measure">按原视频五个章节梳理的完整脉络，便于对照回看具体论述片段。</p>
+      </div>
+
+      <div class="col-full">
+        <ul class="chapter-grid">
+          <li>
+            <div class="chapter-head">
+              <strong>1. 初稿糊改稿顺</strong>
+              <span class="ts">00:00 – 00:17</span>
+            </div>
+            <p>开篇定调：分享一个月用 Gemini 4 写英文论文的总体结论——初稿容易写得很糊，但改稿过程非常顺手。</p>
+          </li>
+          <li>
+            <div class="chapter-head">
+              <strong>2. 初稿风格与沟通</strong>
+              <span class="ts">00:18 – 01:13</span>
+            </div>
+            <p>对比 Gemini 4 与 GPT：GPT 因防御性使初稿更简洁浓缩，但可沟通性差、依赖工程化思维；Gemini 4 初稿偏浮夸长句，但沟通顺畅、越改越好，现阶段更推荐。</p>
+          </li>
+          <li>
+            <div class="chapter-head">
+              <strong>3. 浮夸词与排比</strong>
+              <span class="ts">01:14 – 02:47</span>
+            </div>
+            <p>拆解前两大 AI 味雷区：夸张情绪词与怪比喻（张力、暴涨崩塌、锚定到），以及跨章节反复出现的“第一/第二/第三”和“与……相一致”模板，破坏 SCI 讲故事的流畅感。</p>
+          </li>
+          <li>
+            <div class="chapter-head">
+              <strong>4. 长句公式与排版</strong>
+              <span class="ts">02:48 – 03:54</span>
+            </div>
+            <p>拆解后三大雷区：滥用长破折号与长难句（需列为禁词）、结果段强塞抽象公式/符号代码导致阅读费神，以及格式体例需靠导入目标期刊范文人工把关。</p>
+          </li>
+          <li>
+            <div class="chapter-head">
+              <strong>5. 防御与约束修改</strong>
+              <span class="ts">03:55 – 05:20</span>
+            </div>
+            <p>给出核心改稿方案：用 Skill 约束防御性写作、建禁词表并以 1–3 个词触发全文专业术语自查、人工明确段落因果、将规则写入项目规范，并重点推荐用目标期刊范文锚定文风。</p>
+          </li>
+          <li>
+            <div class="chapter-head">
+              <strong>6. 可沟通性与总结</strong>
+              <span class="ts">05:21 – 06:50</span>
+            </div>
+            <p>深化对比人机协作体验：指出 GPT 出错后常需新开窗口、易钻死理或矫枉过正且难以举一反三；肯定 Gemini 4 倾听反馈与全局识别能力，总结“约束写作 + 持续迭代”的核心建议。</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <footer class="sec sec-rule grid">
+      <div class="col-wide">
+        <h2>信息来源</h2>
+        <ol class="sources-list">
+          <li>阿杜与猫，《<a href="https://www.bilibili.com/video/BV1zd1CzXEn3/" target="_blank" rel="noopener noreferrer">【经验分享】一个月用 Gemini 4 写英文论文：去 AI 味避坑与高频改稿心得</a>》，Bilibili，2026-11-29（基于用户提供的 vCaptions 字幕稿整理，已修正语音识别同音错字）。</li>
+        </ol>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

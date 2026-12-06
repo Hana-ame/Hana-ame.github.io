@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLA 矩阵吸收前后深度对比可视化</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+    }
+
+    .step-card {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      border-width: 1.5px;
+    }
+    .step-card.active-before {
+      border-color: #e11d48;
+      background-color: #fff1f2;
+      box-shadow: 0 4px 14px -2px rgba(225, 29, 72, 0.18);
+      transform: translateY(-1px);
+    }
+    .step-card.active-after {
+      border-color: #059669;
+      background-color: #ecfdf5;
+      box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .code-line {
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      border-left: 3px solid transparent;
+    }
+    .code-line.hl-before {
+      background-color: rgba(244, 63, 94, 0.16);
+      border-left-color: #f43f5e;
+    }
+    .code-line.hl-after {
+      background-color: rgba(16, 185, 129, 0.18);
+      border-left-color: #10b981;
+    }
+
+    .tensor-bar {
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .idx-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .idx-t { background: #fee2e2; color: #b91c1c; }
+    .idx-h { background: #e0e7ff; color: #3730a3; }
+    .idx-dc { background: #d1fae5; color: #065f46; }
+    .idx-dh { background: #fef3c7; color: #92400e; }
+    .idx-m { background: #f3e8ff; color: #6b21a8; }
+
+    input[type="range"] {
+      accent-color: #0f172a;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+      margin: 0.35rem 0 !important;
+    }
+    .katex {
+      font-size: 1.02em;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            MLA 矩阵吸收深度可视化
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            吸收前（每步解压 <span class="tex-inline" data-tex="T"><i>T</i></span> 个历史 Token） vs 吸收后（数学完全等价 · 零解压）
+          </p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full" aria-label="视图切换">
+        <button data-tab="pipeline" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+          <span>计算图与逐步对比</span>
+        </button>
+        <button data-tab="simulator" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          <span>算力与显存模拟器</span>
+        </button>
+        <button data-tab="math" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="sigma" class="w-3.5 h-3.5"></i>
+          <span>数学等价与实数验证</span>
+        </button>
+        <button data-tab="engineering" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          <span>工程权衡与细节</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Compact Global Parameter Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-indigo-50 text-indigo-600">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          </span>
+          <span class="text-sm font-semibold text-slate-800">全局超参数配置（实时驱动所有计算图、图表与显存统计）</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- One-click Symbolic vs Numeric Dimension Toggle -->
+          <div class="inline-flex items-center bg-indigo-50 border border-indigo-200 p-0.5 rounded-lg mr-1">
+            <button id="btn-dim-symbol" data-dim-mode="symbol" class="dim-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white shadow-sm transition">
+              字母维度 (T,H,dc)
+            </button>
+            <button id="btn-dim-number" data-dim-mode="number" class="dim-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold text-indigo-700 hover:text-indigo-950 transition">
+              代入数字 (DS实例)
+            </button>
+          </div>
+          <button data-preset="dsv3" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 transition">
+            DeepSeek-V3 (d=7168)
+          </button>
+          <button data-preset="dsv2" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            DeepSeek-V2 (d=5120)
+          </button>
+          <button data-preset="longctx" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            DS-V3 · 128K
+          </button>
+          <select id="precision-select" aria-label="数值精度" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-400">
+            <option value="2" selected>BF16 / FP16 (2 Bytes)</option>
+            <option value="4">FP32 (4 Bytes)</option>
+            <option value="1">FP8 (1 Byte)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <!-- T -->
+        <div class="bg-rose-50/60 border border-rose-200/70 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-rose-800">历史长度 <code class="idx-pill idx-t">T</code></span>
+            <span id="val-T" class="font-mono font-bold text-rose-700">32,768</span>
+          </div>
+          <input id="slider-T" type="range" min="7" max="17" step="1" value="15" class="w-full h-1.5 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
+            <span>128</span><span>4K</span><span>32K</span><span>128K</span>
+          </div>
+        </div>
+
+        <!-- H -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-700">头数 <code class="idx-pill idx-h">H</code></span>
+            <span id="val-H" class="font-mono font-bold text-slate-900">128</span>
+          </div>
+          <input id="slider-H" type="range" min="8" max="128" step="8" value="128" class="w-full h-1.5 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
+            <span>8</span><span>64</span><span>128</span>
+          </div>
+        </div>
+
+        <!-- dc -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-700">潜维 <code class="idx-pill idx-dc">dc</code></span>
+            <span id="val-dc" class="font-mono font-bold text-slate-900">512</span>
+          </div>
+          <input id="slider-dc" type="range" min="128" max="1024" step="64" value="512" class="w-full h-1.5 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
+            <span>128</span><span>512</span><span>1024</span>
+          </div>
+        </div>
+
+        <!-- dh -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-700">单头维 <code class="idx-pill idx-dh">dh</code></span>
+            <span id="val-dh" class="font-mono font-bold text-slate-900">128</span>
+          </div>
+          <input id="slider-dh" type="range" min="32" max="256" step="32" value="128" class="w-full h-1.5 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
+            <span>32</span><span>128</span><span>256</span>
+          </div>
+        </div>
+
+        <!-- d_model -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 col-span-2 sm:col-span-1">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-700">模型维 <code class="idx-pill idx-m">d</code></span>
+            <span id="val-d" class="font-mono font-bold text-slate-900">7168</span>
+          </div>
+          <input id="slider-d" type="range" min="1024" max="8192" step="512" value="7168" class="w-full h-1.5 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
+            <span>1024</span><span>5120</span><span>8192</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Summary Ribbon -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-slate-100">
+        <div class="flex flex-col">
+          <span class="text-[11px] font-medium text-slate-500">单层单步总算力 (FLOPs)</span>
+          <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
+            <span id="kpi-flops-before" class="text-sm font-mono font-bold text-rose-600">--</span>
+            <span class="text-xs text-slate-400">→</span>
+            <span id="kpi-flops-after" class="text-sm font-mono font-bold text-emerald-600">--</span>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-[11px] font-medium text-slate-500">算力节省倍数 (吸收后优势)</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="kpi-flops-speedup" class="text-lg font-mono font-extrabold text-emerald-600">--</span>
+            <span id="kpi-flops-note" class="text-[11px] text-slate-500">倍计算量下降</span>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-[11px] font-medium text-slate-500">峰值中间激活显存 (不含权重)</span>
+          <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
+            <span id="kpi-mem-before" class="text-sm font-mono font-bold text-rose-600">--</span>
+            <span class="text-xs text-slate-400">→</span>
+            <span id="kpi-mem-after" class="text-sm font-mono font-bold text-emerald-600">--</span>
+          </div>
+        </div>
+        <div class="flex flex-col">
+          <span class="text-[11px] font-medium text-slate-500">中间显存节省 / 收益拐点 T*</span>
+          <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
+            <span id="kpi-mem-ratio" class="text-lg font-mono font-extrabold text-indigo-600">--</span>
+            <span id="kpi-crossover" class="text-[11px] text-slate-500 font-mono">T* ≈ --</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: PIPELINE & STEP-BY-STEP VISUAL COMPARISON          -->
+    <!-- ========================================================= -->
+    <section id="tab-pipeline" class="tab-panel space-y-5">
+
+      <!-- Core Intuition Banner -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-300 text-xs font-semibold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              核心直觉：把「乘以 T 次」变成「只乘 1 次」
+            </div>
+            <h2 class="text-base sm:text-lg font-bold">
+              为什么吸收前会随 <span class="text-rose-400 font-mono">T</span> 暴涨，而吸收后几乎零额外开销？
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+              KV 缓存中只存了压缩后的潜向量 <code class="text-emerald-300">C_KV [T, dc]</code>。
+              <strong class="text-rose-300">吸收前</strong>在每生成一个新 token 时，都把全部 <code class="text-rose-300">T</code> 个历史向量解压回 <code class="text-rose-300">[H, T, dh]</code> 的巨大 K、V 张量；
+              <strong class="text-emerald-300">吸收后</strong>利用矩阵乘法结合律，把 <code class="text-amber-300">W_uk</code> 合并到当前仅 1 个 token 的 <code class="text-sky-300">q_c</code> 上，把 <code class="text-amber-300">W_uv</code> 离线合并到 <code class="text-purple-300">W_o</code> 上，全程直接操作紧凑的 <code class="text-emerald-300">C_KV</code>！
+            </p>
+          </div>
+          <!-- Stepper Controls -->
+          <div class="flex items-center gap-2 shrink-0 bg-white/10 p-2 rounded-xl border border-white/10 self-start md:self-center">
+            <button id="btn-prev-step" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" title="上一步">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-play-step" class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="play" class="w-3.5 h-3.5" id="play-icon"></i>
+              <span id="play-label">自动演示</span>
+            </button>
+            <button id="btn-next-step" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" title="下一步">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step Selector Pills -->
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 mt-4">
+          <button data-step="0" class="step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white text-slate-900 font-semibold transition">
+            <div class="text-[10px] opacity-70">阶段 1</div>
+            <div class="truncate">准备 K / 变换 Q</div>
+          </button>
+          <button data-step="1" class="step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white/10 text-slate-200 hover:bg-white/20 transition">
+            <div class="text-[10px] opacity-70">阶段 2</div>
+            <div class="truncate">计算注意力分数</div>
+          </button>
+          <button data-step="2" class="step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white/10 text-slate-200 hover:bg-white/20 transition">
+            <div class="text-[10px] opacity-70">阶段 3</div>
+            <div class="truncate">Softmax 归一化</div>
+          </button>
+          <button data-step="3" class="step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white/10 text-slate-200 hover:bg-white/20 transition">
+            <div class="text-[10px] opacity-70">阶段 4</div>
+            <div class="truncate">准备 V 与加权求和</div>
+          </button>
+          <button data-step="4" class="step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white/10 text-slate-200 hover:bg-white/20 transition">
+            <div class="text-[10px] opacity-70">阶段 5</div>
+            <div class="truncate">输出投影 out</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Explanation Box for Current Step -->
+      <div id="step-narrative-box" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="step-badge" class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold font-mono">阶段 1 / 5</span>
+            <h3 id="step-title" class="text-sm sm:text-base font-bold text-slate-900">--</h3>
+          </div>
+          <p id="step-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed">--</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+          <div class="text-right">
+            <div class="text-[10px] text-slate-500">本阶段吸收前算力</div>
+            <div id="step-flops-before" class="text-sm font-mono font-bold text-rose-600">--</div>
+          </div>
+          <div class="h-7 w-px bg-slate-200"></div>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-500">本阶段吸收后算力</div>
+            <div id="step-flops-after" class="text-sm font-mono font-bold text-emerald-600">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Comparison Columns -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- LEFT: BEFORE ABSORPTION -->
+        <div class="bg-white rounded-2xl border border-rose-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-rose-50 border-b border-rose-200 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <h3 class="font-bold text-rose-950 text-sm sm:text-base">吸收前：每步解压全部 T 个历史 Token</h3>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-semibold tex-inline" data-tex="\mathcal{O}(H T d_c d_h)">O(H·T·d<sub>c</sub>·d<sub>h</sub>)</span>
+          </div>
+
+          <!-- PyTorch Code Block -->
+          <div id="code-block-before" class="bg-slate-950 text-slate-200 p-3.5 text-xs font-mono overflow-x-auto leading-relaxed"></div>
+
+          <!-- Interactive Pipeline Nodes -->
+          <div id="pipeline-before-nodes" class="p-4 space-y-2.5 flex-1 bg-slate-50/40"></div>
+        </div>
+
+        <!-- RIGHT: AFTER ABSORPTION -->
+        <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-emerald-50 border-b border-emerald-200 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h3 class="font-bold text-emerald-950 text-sm sm:text-base">吸收后：W_uk 吸进 q_c，W_uv 吸进 W_o</h3>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold"><span class="tex-inline" data-tex="\mathcal{O}(H T d_c)">O(H·T·d<sub>c</sub>)</span> · 零解压</span>
+          </div>
+
+          <!-- PyTorch Code Block -->
+          <div id="code-block-after" class="bg-slate-950 text-slate-200 p-3.5 text-xs font-mono overflow-x-auto leading-relaxed"></div>
+
+          <!-- Interactive Pipeline Nodes -->
+          <div id="pipeline-after-nodes" class="p-4 space-y-2.5 flex-1 bg-slate-50/40"></div>
+        </div>
+      </div>
+
+      <!-- Tensor Memory Footprint Visual Scale Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="hard-drive" class="w-4 h-4 text-indigo-600"></i>
+            中间张量显存直观比例（当前配置下的真实字节数对比）
+          </h3>
+          <span class="text-xs text-slate-500">不含模型权重，仅对比单层推理时必须生成的临时张量与 KV 缓存</span>
+        </div>
+        <div id="tensor-bars-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: FLOPS & MEMORY SCALING SIMULATOR                   -->
+    <!-- ========================================================= -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-5">
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- FLOPs Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">算力 (FLOPs) 随序列长度 T 的增长</h3>
+              <p class="text-xs text-slate-500">吸收前斜率 <span class="tex-inline" data-tex="4 H d_c d_h">4·H·d<sub>c</sub>·d<sub>h</sub></span>，吸收后斜率 <span class="tex-inline" data-tex="4 H d_c">4·H·d<sub>c</sub></span>（相差 <span class="tex-inline" data-tex="d_h">d<sub>h</sub></span> 倍）</p>
+            </div>
+            <button id="toggle-log-flops" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              对数坐标: 关
+            </button>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="flopsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Memory Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">峰值中间激活显存随 T 的增长</h3>
+              <p class="text-xs text-slate-500">吸收前需生成 K, V [H, T, dh]，吸收后仅存 scores [H, T]</p>
+            </div>
+            <button id="toggle-log-mem" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              对数坐标: 关
+            </button>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="memChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Per-Op Breakdown Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">逐行算子 FLOPs 与显存明细表</h3>
+          <span class="text-xs text-slate-500">按 1 次乘加 (MAC) = 2 FLOPs 统计，随顶部滑块实时更新</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-4 font-semibold">方案</th>
+                <th class="py-2.5 px-4 font-semibold">操作 (einsum)</th>
+                <th class="py-2.5 px-4 font-semibold">输出形状</th>
+                <th class="py-2.5 px-4 font-semibold">FLOPs 公式</th>
+                <th class="py-2.5 px-4 font-semibold text-right">当前 FLOPs</th>
+                <th class="py-2.5 px-4 font-semibold text-right">输出张量显存</th>
+                <th class="py-2.5 px-4 font-semibold text-center">随 T 增长?</th>
+              </tr>
+            </thead>
+            <tbody id="breakdown-tbody" class="divide-y divide-slate-100 font-mono text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: MATHEMATICAL PROOF & LIVE NUMERICAL VERIFIER       -->
+    <!-- ========================================================= -->
+    <section id="tab-math" class="tab-panel hidden space-y-5">
+
+      <!-- Index Legend & Display Mode Toggle -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-bold text-slate-800">张量维度图例：</span>
+          <span class="flex items-center gap-1"><code class="idx-pill idx-t">t</code> 历史长度 <span class="tex-inline" data-tex="T"><i>T</i></span></span>
+          <span class="flex items-center gap-1"><code class="idx-pill idx-h">h</code> 注意力头数 <span class="tex-inline" data-tex="H"><i>H</i></span></span>
+          <span class="flex items-center gap-1"><code class="idx-pill idx-dc">c</code> 压缩潜维 <span class="tex-inline" data-tex="d_c"><i>d</i><sub>c</sub></span></span>
+          <span class="flex items-center gap-1"><code class="idx-pill idx-dh">n</code> 单头维 <span class="tex-inline" data-tex="d_h"><i>d</i><sub>h</sub></span></span>
+          <span class="flex items-center gap-1"><code class="idx-pill idx-m">m</code> 模型维 <span class="tex-inline" data-tex="d"><i>d</i></span></span>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+          <button data-math-mode="both" class="math-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white transition">LaTeX + Python</button>
+          <button data-math-mode="latex" class="math-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">仅 LaTeX 公式</button>
+          <button data-math-mode="python" class="math-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition">仅 Python 代码</button>
+        </div>
+      </div>
+
+      <!-- Two Absorption Proofs (Dynamically Rendered for Symbolic / Numeric Mode) -->
+      <div id="math-proofs-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+
+      <!-- Live Numerical Equivalence Sandbox -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="flask-conical" class="w-4 h-4 text-emerald-600"></i>
+              浏览器实时实数验证器（双路径真算对比）
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              在浏览器中生成随机浮点张量，严格按照你提供的两段 einsum 逻辑分别计算，验证输出误差是否达到双精度浮点极限 (~1e-15)。
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="sim-dim-select" aria-label="验证张量尺寸" class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 border border-slate-200 text-slate-800">
+              <option value="4,2,3,4,4">迷你: T=4, H=2, dc=3, dh=4, d=4</option>
+              <option value="16,4,6,8,6" selected>标准: T=16, H=4, dc=6, dh=8, d=6</option>
+              <option value="64,8,12,16,8">较大: T=64, H=8, dc=12, dh=16, d=8</option>
+            </select>
+            <button id="btn-run-verify" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              随机张量并重新验证
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">Attention Scores 最大绝对误差</div>
+            <div id="verify-scores-err" class="text-lg font-mono font-bold text-emerald-600 mt-1">--</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">max |scores_before - scores_after|</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-500">最终输出 out 最大绝对误差</div>
+            <div id="verify-out-err" class="text-lg font-mono font-bold text-emerald-600 mt-1">--</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">max |out_before - out_after|</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-800 font-semibold">验证结论</div>
+            <div id="verify-status" class="text-base font-bold text-emerald-700 mt-1">数学完全等价 ✓</div>
+            <div id="verify-meta" class="text-[11px] text-emerald-600 mt-0.5 font-mono">--</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950 rounded-xl p-3.5 text-xs font-mono text-slate-200 overflow-x-auto">
+            <div class="text-rose-400 font-semibold mb-1.5">吸收前输出 out_before (前 8 维):</div>
+            <div id="verify-out-before" class="text-slate-300 break-all">--</div>
+          </div>
+          <div class="bg-slate-950 rounded-xl p-3.5 text-xs font-mono text-slate-200 overflow-x-auto">
+            <div class="text-emerald-400 font-semibold mb-1.5">吸收后输出 out_after (前 8 维):</div>
+            <div id="verify-out-after" class="text-slate-300 break-all">--</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ENGINEERING TRADE-OFFS & DEEP DIVE                 -->
+    <!-- ========================================================= -->
+    <section id="tab-engineering" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- Card 1: Decode vs Prefill -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+            </span>
+            <h3 class="text-base font-bold text-slate-900">什么时候用「吸收后」，什么时候用「吸收前」？</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            矩阵吸收并不是在所有阶段都绝对占优，工业界（如 DeepSeek-V2/V3、vLLM、SGLang）会根据阶段动态切换：
+          </p>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="font-bold text-emerald-900">1. Decode（自回归解码阶段）→ 必用「吸收后」</div>
+              <p class="text-emerald-800/90 mt-1 leading-relaxed">
+                每次只生成 1 个新 token（Query 长度 <span class="tex-inline" data-tex="L_q = 1"><i>L</i><sub>q</sub> = 1</span>），历史长度 <span class="tex-inline" data-tex="T"><i>T</i></span> 很大。吸收后无需解压 <span class="tex-inline" data-tex="T"><i>T</i></span> 个 K/V，既省去 <span class="tex-inline" data-tex="d_h\times"><i>d</i><sub>h</sub>×</span> 计算量，又让显存带宽瓶颈只读取紧凑的 <code class="font-mono">C_KV [T, dc]</code>（相当于把 MQA 的极低带宽带进了多头注意力！）。
+              </p>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="font-bold text-rose-900">2. Prefill / 训练阶段 → 通常用「吸收前」</div>
+              <p class="text-rose-800/90 mt-1 leading-relaxed">
+                此时 Query 长度 <span class="tex-inline" data-tex="L_q = T"><i>L</i><sub>q</sub> = <i>T</i></span>（不是 1！）。若强行吸收，<code>scores = q_abs @ C_KV.T</code> 的复杂度是 <span class="tex-inline" data-tex="\mathcal{O}(H T^2 d_c)">O(H·T<sup>2</sup>·d<sub>c</sub>)</span>，而吸收前标准 FlashAttention 是 <span class="tex-inline" data-tex="\mathcal{O}(H T^2 d_h)">O(H·T<sup>2</sup>·d<sub>h</sub>)</span>。因为 <span class="tex-inline" data-tex="d_c"><i>d</i><sub>c</sub></span>（512）往往大于 <span class="tex-inline" data-tex="d_h"><i>d</i><sub>h</sub></span>（128），长序列 Prefill 时吸收后反而在 <span class="tex-inline" data-tex="T^2"><i>T</i><sup>2</sup></span> 项上慢 <span class="tex-inline" data-tex="d_c / d_h = 4\times"><i>d</i><sub>c</sub> / <i>d</i><sub>h</sub> = 4×</span>！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: W_o_abs Weight Memory Tradeoff -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="database" class="w-4 h-4"></i>
+            </span>
+            <h3 class="text-base font-bold text-slate-900">W_o_abs 离线合并 vs 在线两步乘的权衡</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            注意你代码里的这一行：<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">W_o_abs = einsum("hdn,hnm-&gt;hdm", W_uv, W_o)</code>。
+          </p>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900">方案 A：离线合并成 W_o_abs [H, dc, d]</div>
+              <p class="text-slate-600 mt-1 leading-relaxed">
+                优点：推理只需 1 次矩阵乘。缺点：权重显存从 <span id="eng-w-sep" class="font-mono font-bold text-slate-800">--</span> 膨胀到 <span id="eng-w-merged" class="font-mono font-bold text-rose-600">--</span>（当 <span class="tex-inline" data-tex="d_c > d_h"><i>d</i><sub>c</sub> &gt; <i>d</i><sub>h</sub></span> 时权重体积增大约 <span class="tex-inline" data-tex="d_c / d_h"><i>d</i><sub>c</sub> / <i>d</i><sub>h</sub></span> 倍！）。
+              </p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900">方案 B：不显式合并，推理时分两步乘（vLLM / FlashMLA 常用）</div>
+              <p class="text-slate-600 mt-1 leading-relaxed">
+                先算 <code class="font-mono text-xs">o_h = einsum("hd,hdn-&gt;hn", o_lat, W_uv)</code>，再算 <code class="font-mono text-xs">out = einsum("hn,hnd-&gt;d", o_h, W_o)</code>。同样完全不依赖 <span class="tex-inline" data-tex="T"><i>T</i></span>（只对单个输出做），既保持零解压，又完全不增加任何权重显存！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Notation Warning -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="code-2" class="w-4 h-4"></i>
+            </span>
+            <h3 class="text-base font-bold text-slate-900">代码里的小细节：RoPE 与 einsum 字母复用</h3>
+          </div>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-600 list-disc pl-4 leading-relaxed">
+            <li>
+              <strong>为什么查询叫 <code class="font-mono text-slate-800">q_c</code>？</strong>
+              在真实 DeepSeek MLA 中，RoPE 旋转位置编码与位置 <span class="tex-inline" data-tex="t"><i>t</i></span> 强相关，会破坏 <span class="tex-inline" data-tex="W_{uk}"><i>W</i><sub>uk</sub></span> 的结合律。因此 MLA 把 Query/Key 拆成「内容部分 (NoPE, <code class="font-mono">q_c</code>)」和「解耦位置部分 (RoPE, <code class="font-mono">q_r, k_r</code>)」，矩阵吸收只作用于 <code class="font-mono">q_c</code> 与 <code class="font-mono">C_KV</code>。
+            </li>
+            <li>
+              <strong>einsum 字母说明：</strong>
+              吸收前最后一行 <code class="font-mono">"ht,htn,hnd-&gt;d"</code> 中的 <code class="font-mono">d</code> 指的是模型维度 <span class="tex-inline" data-tex="d_{\text{model}}"><i>d</i><sub>model</sub></span>；而吸收后为了在同一式子区分 <span class="tex-inline" data-tex="d_c"><i>d</i><sub>c</sub></span> 和 <span class="tex-inline" data-tex="d_{\text{model}}"><i>d</i><sub>model</sub></span>，改用 <code class="font-mono">d</code> 表示 <span class="tex-inline" data-tex="d_c"><i>d</i><sub>c</sub></span>、<code class="font-mono">m</code> 表示 <span class="tex-inline" data-tex="d_{\text{model}}"><i>d</i><sub>model</sub></span>。两者含义完全一致。
+            </li>
+          </ul>
+        </div>
+
+        <!-- Card 4: Hardware Roofline / Memory Bandwidth -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="gauge" class="w-4 h-4"></i>
+            </span>
+            <h3 class="text-base font-bold text-slate-900">GPU 访存带宽视角：为什么真机提速更惊人？</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            LLM Decode 阶段是典型的 <strong>Memory-Bound（访存受限）</strong>任务，真正决定延迟的不仅是 FLOPs，还有 HBM 读写量：
+          </p>
+          <div class="p-3 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-rose-400">吸收前 HBM 读写 K, V:</span>
+              <span id="eng-hbm-before" class="font-bold">--</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-emerald-400">吸收后 HBM 只读 C_KV:</span>
+              <span id="eng-hbm-after" class="font-bold">--</span>
+            </div>
+            <div class="pt-1.5 border-t border-slate-700 flex justify-between text-sky-300">
+              <span>每个 Head 共享同一份 C_KV:</span>
+              <span id="eng-hbm-ratio" class="font-bold">--</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            因为所有 <span class="tex-inline" data-tex="H"><i>H</i></span> 个头共享同一份低秩向量 <code class="font-mono">C_KV [T, dc]</code>，吸收后只需把 <code class="font-mono">C_KV</code> 从 HBM 读入片上 SRAM，就能同时服务全部 <span class="tex-inline" data-tex="H"><i>H</i></span> 个头计算 <code class="font-mono">scores</code> 和 <code class="font-mono">o_lat</code>，极大幅度提升了算术强度 (Arithmetic Intensity)。
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // STATE & FORMATTING HELPERS
+    // =========================================================
+    const state = {
+      T: 32768,
+      H: 128,
+      dc: 512,
+      dh: 128,
+      d: 7168, // DeepSeek-V3 default
+      bytes: 2, // BF16 default
+      dimMode: 'symbol', // 'symbol' | 'number'
+      mathDisplayMode: 'both', // 'both' | 'latex' | 'python'
+      activeTab: 'pipeline',
+      activeStep: 0,
+      isPlaying: false,
+      playTimer: null,
+      logFlops: false,
+      logMem: false
+    };
+
+    let flopsChartInstance = null;
+    let memChartInstance = null;
+
+    function fmtNum(n) {
+      return Math.round(n).toLocaleString('en-US');
+    }
+
+    function fmtFlops(f) {
+      if (f >= 1e12) return (f / 1e12).toFixed(2) + ' TFLOPs';
+      if (f >= 1e9) return (f / 1e9).toFixed(2) + ' GFLOPs';
+      if (f >= 1e6) return (f / 1e6).toFixed(2) + ' MFLOPs';
+      if (f >= 1e3) return (f / 1e3).toFixed(1) + ' KFLOPs';
+      return Math.round(f) + ' FLOPs';
+    }
+
+    function fmtBytes(b) {
+      if (b >= 1024 ** 3) return (b / (1024 ** 3)).toFixed(2) + ' GB';
+      if (b >= 1024 ** 2) return (b / (1024 ** 2)).toFixed(2) + ' MB';
+      if (b >= 1024) return (b / 1024).toFixed(1) + ' KB';
+      return Math.round(b) + ' B';
+    }
+
+    function dimLabel(key) {
+      if (state.dimMode === 'number') {
+        if (key === 'T') return fmtNum(state.T);
+        if (key === 'H') return String(state.H);
+        if (key === 'dc') return String(state.dc);
+        if (key === 'dh') return String(state.dh);
+        if (key === 'd') return String(state.d);
+      }
+      return key;
+    }
+
+    function dimTex(key) {
+      if (state.dimMode === 'number') {
+        if (key === 'T') return String(state.T);
+        if (key === 'H') return String(state.H);
+        if (key === 'dc') return String(state.dc);
+        if (key === 'dh') return String(state.dh);
+        if (key === 'd') return String(state.d);
+      }
+      if (key === 'dc') return 'd_c';
+      if (key === 'dh') return 'd_h';
+      return key;
+    }
+
+    function shapeStr(keys) {
+      return '[' + keys.map((k) => dimLabel(k)).join(', ') + ']';
+    }
+
+    function renderCodeBlocks() {
+      const ckv = shapeStr(['T', 'dc']);
+      const qc = shapeStr(['H', 'dh']);
+      const kv = shapeStr(['H', 'T', 'dh']);
+      const ht = shapeStr(['H', 'T']);
+      const hd = shapeStr(['H', 'dc']);
+      const wuk = shapeStr(['H', 'dc', 'dh']);
+      const wo = shapeStr(['H', 'dh', 'd']);
+      const woAbs = shapeStr(['H', 'dc', 'd']);
+      const outS = shapeStr(['d']);
+      const tTxt = dimLabel('T');
+
+      document.getElementById('code-block-before').innerHTML = `
+        <div class="text-slate-500 mb-1"># C_KV: ${ckv}, q_c: ${qc}, W_uk/W_uv: ${wuk}, W_o: ${wo}</div>
+        <div data-code-before="0" class="code-line px-2 py-0.5 rounded">K = torch.einsum(<span class="text-amber-300">"td,hdn-&gt;htn"</span>, C_KV, W_uk) <span class="text-rose-400"># ${kv} 解压 ${tTxt} 个!</span></div>
+        <div data-code-before="3" class="code-line px-2 py-0.5 rounded">V = torch.einsum(<span class="text-amber-300">"td,hdn-&gt;htn"</span>, C_KV, W_uv) <span class="text-rose-400"># ${kv} 解压 ${tTxt} 个!</span></div>
+        <div data-code-before="1" class="code-line px-2 py-0.5 rounded">scores = torch.einsum(<span class="text-amber-300">"hn,htn-&gt;ht"</span>, q_c, K) <span class="text-slate-400"># ${ht}</span></div>
+        <div data-code-before="2" class="code-line px-2 py-0.5 rounded">attn = scores.softmax(dim=-1) <span class="text-slate-400"># ${ht}</span></div>
+        <div data-code-before="4" class="code-line px-2 py-0.5 rounded">out = torch.einsum(<span class="text-amber-300">"ht,htn,hnd-&gt;d"</span>, attn, V, W_o) <span class="text-slate-400"># ${outS}</span></div>
+      `;
+
+      document.getElementById('code-block-after').innerHTML = `
+        <div class="text-slate-500 mb-1"># 不碰历史 C_KV: ${ckv}，把 W_uk ${wuk} 与 W_uv 分别挪到两端</div>
+        <div data-code-after="0" class="code-line px-2 py-0.5 rounded">q_abs = torch.einsum(<span class="text-amber-300">"hn,hdn-&gt;hd"</span>, q_c, W_uk) <span class="text-emerald-400"># ${hd} 只算 1 次!</span></div>
+        <div data-code-after="1" class="code-line px-2 py-0.5 rounded">scores = torch.einsum(<span class="text-amber-300">"hd,td-&gt;ht"</span>, q_abs, C_KV) <span class="text-emerald-400"># ${ht} 直乘 C_KV</span></div>
+        <div data-code-after="2" class="code-line px-2 py-0.5 rounded">attn = scores.softmax(dim=-1) <span class="text-slate-400"># ${ht}</span></div>
+        <div data-code-after="3" class="code-line px-2 py-0.5 rounded">o_lat = torch.einsum(<span class="text-amber-300">"ht,td-&gt;hd"</span>, attn, C_KV) <span class="text-emerald-400"># ${hd} 直加 C_KV</span></div>
+        <div data-code-after="4" class="code-line px-2 py-0.5 rounded">W_o_abs = torch.einsum(<span class="text-amber-300">"hdn,hnm-&gt;hdm"</span>, W_uv, W_o) <span class="text-sky-400"># ${woAbs} 离线预合并</span></div>
+        <div data-code-after="4" class="code-line px-2 py-0.5 rounded">out = torch.einsum(<span class="text-amber-300">"hd,hdm-&gt;m"</span>, o_lat, W_o_abs) <span class="text-slate-400"># ${outS}</span></div>
+      `;
+    }
+
+    function renderMathProofs() {
+      const T = dimTex('T'), H = dimTex('H'), dc = dimTex('dc'), dh = dimTex('dh'), d = dimTex('d');
+      const kvS = shapeStr(['H', 'T', 'dh']);
+      const htS = shapeStr(['H', 'T']);
+      const hdS = shapeStr(['H', 'dc']);
+      const woAbsS = shapeStr(['H', 'dc', 'd']);
+      const outS = shapeStr(['d']);
+      const tLbl = dimLabel('T');
+      const modeBadge = state.dimMode === 'number'
+        ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[11px] font-mono">已代入数值: H=${state.H}, T=${fmtNum(state.T)}, dc=${state.dc}, dh=${state.dh}, d=${state.d}</span>`
+        : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-mono">字母符号模式</span>`;
+
+      const hideLatex = state.mathDisplayMode === 'python' ? 'hidden' : '';
+      const hidePy = state.mathDisplayMode === 'latex' ? 'hidden' : '';
+
+      const grid = document.getElementById('math-proofs-grid');
+      grid.innerHTML = `
+        <!-- Left Proof: W_uk into q_c -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">左端吸收 · Q-K 侧</span>
+            ${modeBadge}
+          </div>
+          <h3 class="text-base font-bold text-slate-900">
+            为什么 <span class="tex-inline" data-tex="q_c (C_{KV} W_{uk})^\\top = (q_c W_{uk}^\\top) C_{KV}^\\top"><i>q</i><sub>c</sub>(<i>C</i><sub>KV</sub><i>W</i><sub>uk</sub>)<sup>T</sup> = (<i>q</i><sub>c</sub><i>W</i><sub>uk</sub><sup>T</sup>)<i>C</i><sub>KV</sub><sup>T</sup></span>？
+          </h3>
+
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-2">
+              <div class="font-semibold text-rose-800 text-xs">吸收前（先沿 <span class="tex-inline" data-tex="${dc}">${dimLabel('dc')}</span> 求和解压出 K，再沿 <span class="tex-inline" data-tex="${dh}">${dimLabel('dh')}</span> 点积）：</div>
+              <div class="math-latex-block ${hideLatex} tex-display text-slate-900 overflow-x-auto py-1" data-tex="\\text{scores}_{h,t} = \\sum_{n=1}^{${dh}} q_{h,n} \\underbrace{\\left(\\sum_{c=1}^{${dc}} C_{t,c}\\, (W_{uk})_{h,c,n}\\right)}_{K_{h,t,n} \\;\\in\\; \\mathbb{R}^{${H} \\times ${T} \\times ${dh}}}">
+                <math display="block"><msub><mtext>scores</mtext><mrow><mi>h</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo><munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('dh')}</mi></munderover><msub><mi>q</mi><mrow><mi>h</mi><mo>,</mo><mi>n</mi></mrow></msub><munder><munder><mrow><mo>(</mo><munderover><mo>&#x2211;</mo><mrow><mi>c</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('dc')}</mi></munderover><msub><mi>C</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>&#x22C5;</mo><msub><mrow><mo>(</mo><msub><mi>W</mi><mrow><mi>u</mi><mi>k</mi></mrow></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>)</mo></mrow><mo>&#x23DF;</mo></munder><mrow><msub><mi>K</mi><mrow><mi>h</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>&#x2208;</mo><msup><mi>&#x211D;</mi><mrow><mi>${dimLabel('H')}</mi><mo>&#xD7;</mo><mi>${dimLabel('T')}</mi><mo>&#xD7;</mo><mi>${dimLabel('dh')}</mi></mrow></msup></mrow></munder></math>
+              </div>
+              <pre class="math-python-block ${hidePy} bg-slate-950 text-slate-200 p-2.5 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed"><code>K = torch.einsum("tc,hcn-&gt;htn", C_KV, W_uk)   # ${kvS} 对 ${tLbl} 个全解压
+scores = torch.einsum("hn,htn-&gt;ht", q_c, K)   # ${htS}</code></pre>
+              <div class="text-[11px] text-rose-700">括号内生成了庞大的中间张量 <code class="font-mono font-semibold">K: ${kvS}</code>，每个历史 token 都要乘一次 <span class="tex-inline" data-tex="W_{uk}"><i>W</i><sub>uk</sub></span>。</div>
+            </div>
+
+            <div class="flex items-center justify-center text-slate-500 gap-2 text-xs font-semibold">
+              <i data-lucide="arrow-down" class="w-4 h-4"></i>
+              <span>矩阵乘法结合律：交换有限求和顺序 <span class="tex-inline" data-tex="\\sum_{n=1}^{${dh}} \\sum_{c=1}^{${dc}} = \\sum_{c=1}^{${dc}} \\sum_{n=1}^{${dh}}">∑<sub>n</sub>∑<sub>c</sub> = ∑<sub>c</sub>∑<sub>n</sub></span></span>
+              <i data-lucide="arrow-down" class="w-4 h-4"></i>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+              <div class="font-semibold text-emerald-800 text-xs">吸收后（先沿 <span class="tex-inline" data-tex="${dh}">${dimLabel('dh')}</span> 收缩得到 q_abs，再沿 <span class="tex-inline" data-tex="${dc}">${dimLabel('dc')}</span> 直乘 C_KV）：</div>
+              <div class="math-latex-block ${hideLatex} tex-display text-slate-900 overflow-x-auto py-1" data-tex="\\text{scores}_{h,t} = \\sum_{c=1}^{${dc}} \\underbrace{\\left(\\sum_{n=1}^{${dh}} q_{h,n}\\, (W_{uk})_{h,c,n}\\right)}_{(q_{\\text{abs}})_{h,c} \\;\\in\\; \\mathbb{R}^{${H} \\times ${dc}}} C_{t,c}">
+                <math display="block"><msub><mtext>scores</mtext><mrow><mi>h</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo><munderover><mo>&#x2211;</mo><mrow><mi>c</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('dc')}</mi></munderover><munder><munder><mrow><mo>(</mo><munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('dh')}</mi></munderover><msub><mi>q</mi><mrow><mi>h</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>&#x22C5;</mo><msub><mrow><mo>(</mo><msub><mi>W</mi><mrow><mi>u</mi><mi>k</mi></mrow></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>)</mo></mrow><mo>&#x23DF;</mo></munder><mrow><msub><mrow><mo>(</mo><msub><mi>q</mi><mtext>abs</mtext></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>&#x2208;</mo><msup><mi>&#x211D;</mi><mrow><mi>${dimLabel('H')}</mi><mo>&#xD7;</mo><mi>${dimLabel('dc')}</mi></mrow></msup></mrow></munder><msub><mi>C</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub></math>
+              </div>
+              <pre class="math-python-block ${hidePy} bg-slate-950 text-slate-200 p-2.5 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed"><code>q_abs = torch.einsum("hn,hcn-&gt;hc", q_c, W_uk)    # ${hdS} 只算 1 次!
+scores = torch.einsum("hc,tc-&gt;ht", q_abs, C_KV)  # ${htS} 直乘 C_KV</code></pre>
+              <div class="text-[11px] text-emerald-700">括号内即 <code class="font-mono font-semibold">q_abs: ${hdS}</code>，与历史长度 <span class="tex-inline" data-tex="${T}">${tLbl}</span> 完全无关，只算 1 次即可！</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Proof: W_uv into W_o -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-xs font-bold">右端吸收 · V-O 侧</span>
+            ${modeBadge}
+          </div>
+          <h3 class="text-base font-bold text-slate-900">
+            为什么 <span class="tex-inline" data-tex="\\text{attn}\\,(C_{KV} W_{uv})\\,W_o = (\\text{attn}\\,C_{KV})(W_{uv} W_o)">attn·(<i>C</i><sub>KV</sub><i>W</i><sub>uv</sub>)·<i>W</i><sub>o</sub> = (attn·<i>C</i><sub>KV</sub>)(<i>W</i><sub>uv</sub><i>W</i><sub>o</sub>)</span>？
+          </h3>
+
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 space-y-2">
+              <div class="font-semibold text-rose-800 text-xs">吸收前（先解压全部 <span class="tex-inline" data-tex="${T}">${tLbl}</span> 个 V，加权求和后再乘 W_o）：</div>
+              <div class="math-latex-block ${hideLatex} tex-display text-slate-900 overflow-x-auto py-1" data-tex="\\text{out}_m = \\sum_{h=1}^{${H}} \\sum_{t=1}^{${T}} \\sum_{n=1}^{${dh}} a_{h,t} \\underbrace{\\left(\\sum_{c=1}^{${dc}} C_{t,c}\\, (W_{uv})_{h,c,n}\\right)}_{V_{h,t,n} \\;\\in\\; \\mathbb{R}^{${H} \\times ${T} \\times ${dh}}} (W_o)_{h,n,m}">
+                <math display="block"><msub><mtext>out</mtext><mi>m</mi></msub><mo>=</mo><munder><mo>&#x2211;</mo><mrow><mi>h</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>n</mi></mrow></munder><msub><mi>a</mi><mrow><mi>h</mi><mo>,</mo><mi>t</mi></mrow></msub><munder><munder><mrow><mo>(</mo><munderover><mo>&#x2211;</mo><mrow><mi>c</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('dc')}</mi></munderover><msub><mi>C</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>&#x22C5;</mo><msub><mrow><mo>(</mo><msub><mi>W</mi><mrow><mi>u</mi><mi>v</mi></mrow></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>)</mo></mrow><mo>&#x23DF;</mo></munder><mrow><msub><mi>V</mi><mrow><mi>h</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>&#x2208;</mo><msup><mi>&#x211D;</mi><mrow><mi>${dimLabel('H')}</mi><mo>&#xD7;</mo><mi>${dimLabel('T')}</mi><mo>&#xD7;</mo><mi>${dimLabel('dh')}</mi></mrow></msup></mrow></munder><msub><mrow><mo>(</mo><msub><mi>W</mi><mi>o</mi></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>n</mi><mo>,</mo><mi>m</mi></mrow></msub></math>
+              </div>
+              <pre class="math-python-block ${hidePy} bg-slate-950 text-slate-200 p-2.5 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed"><code>V = torch.einsum("tc,hcn-&gt;htn", C_KV, W_uv)          # ${kvS} 解压 ${tLbl} 个!
+out = torch.einsum("ht,htn,hnm-&gt;m", attn, V, W_o)    # ${outS}</code></pre>
+              <div class="text-[11px] text-rose-700">为了算加权和，被迫先解压出 <code class="font-mono font-semibold">V: ${kvS}</code>，紧接着又沿 <span class="tex-inline" data-tex="${T}">${tLbl}</span> 把它压扁成 <code class="font-mono">${shapeStr(['H', 'dh'])}</code>。</div>
+            </div>
+
+            <div class="flex items-center justify-center text-slate-500 gap-2 text-xs font-semibold">
+              <i data-lucide="arrow-down" class="w-4 h-4"></i>
+              <span>把含 <span class="tex-inline" data-tex="t"><i>t</i></span> 的动态项与含 <span class="tex-inline" data-tex="n"><i>n</i></span> 的静态权重项拆开结合</span>
+              <i data-lucide="arrow-down" class="w-4 h-4"></i>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+              <div class="font-semibold text-emerald-800 text-xs">吸收后（直接在潜空间加权得 o_lat，乘以预合并权重 W_o_abs）：</div>
+              <div class="math-latex-block ${hideLatex} tex-display text-slate-900 overflow-x-auto py-1" data-tex="\\text{out}_m = \\sum_{h=1}^{${H}} \\sum_{c=1}^{${dc}} \\underbrace{\\left(\\sum_{t=1}^{${T}} a_{h,t}\\, C_{t,c}\\right)}_{(o_{\\text{lat}})_{h,c} \\;\\in\\; \\mathbb{R}^{${H} \\times ${dc}}} \\underbrace{\\left(\\sum_{n=1}^{${dh}} (W_{uv})_{h,c,n}\\, (W_o)_{h,n,m}\\right)}_{(W_{o,\\text{abs}})_{h,c,m} \\;\\in\\; \\mathbb{R}^{${H} \\times ${dc} \\times ${d}}}">
+                <math display="block"><msub><mtext>out</mtext><mi>m</mi></msub><mo>=</mo><munder><mo>&#x2211;</mo><mrow><mi>h</mi><mo>,</mo><mi>c</mi></mrow></munder><munder><munder><mrow><mo>(</mo><munderover><mo>&#x2211;</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('T')}</mi></munderover><msub><mi>a</mi><mrow><mi>h</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>&#x22C5;</mo><msub><mi>C</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>)</mo></mrow><mo>&#x23DF;</mo></munder><mrow><msub><mrow><mo>(</mo><msub><mi>o</mi><mtext>lat</mtext></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi></mrow></msub><mo>&#x2208;</mo><msup><mi>&#x211D;</mi><mrow><mi>${dimLabel('H')}</mi><mo>&#xD7;</mo><mi>${dimLabel('dc')}</mi></mrow></msup></mrow></munder><munder><munder><mrow><mo>(</mo><munderover><mo>&#x2211;</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>${dimLabel('dh')}</mi></munderover><msub><mrow><mo>(</mo><msub><mi>W</mi><mrow><mi>u</mi><mi>v</mi></mrow></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>n</mi></mrow></msub><mo>&#x22C5;</mo><msub><mrow><mo>(</mo><msub><mi>W</mi><mi>o</mi></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>n</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>)</mo></mrow><mo>&#x23DF;</mo></munder><mrow><msub><mrow><mo>(</mo><msub><mi>W</mi><mrow><mi>o</mi><mo>,</mo><mtext>abs</mtext></mrow></msub><mo>)</mo></mrow><mrow><mi>h</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>&#x2208;</mo><msup><mi>&#x211D;</mi><mrow><mi>${dimLabel('H')}</mi><mo>&#xD7;</mo><mi>${dimLabel('dc')}</mi><mo>&#xD7;</mo><mi>${dimLabel('d')}</mi></mrow></msup></mrow></munder></math>
+              </div>
+              <pre class="math-python-block ${hidePy} bg-slate-950 text-slate-200 p-2.5 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed"><code>o_lat = torch.einsum("ht,tc-&gt;hc", attn, C_KV)          # ${hdS} 直加 C_KV
+W_o_abs = torch.einsum("hcn,hnm-&gt;hcm", W_uv, W_o)     # ${woAbsS} 离线预合并
+out = torch.einsum("hc,hcm-&gt;m", o_lat, W_o_abs)        # ${outS}</code></pre>
+              <div class="text-[11px] text-emerald-700">前括号是潜空间输出 <code class="font-mono font-semibold">o_lat: ${hdS}</code>；后括号 <code class="font-mono font-semibold">W_o_abs: ${woAbsS}</code> 仅含静态权重，离线合并一次即可！</div>
+            </div>
+          </div>
+        </div>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+      renderLatex(grid);
+    }
+
+    // =========================================================
+    // METRICS COMPUTATION
+    // =========================================================
+    function computeMetrics(T, H, dc, dh, d, bytes) {
+      // BEFORE ABSORPTION (Standard Decompression)
+      const b_K_flops = 2 * H * T * dc * dh;
+      const b_V_flops = 2 * H * T * dc * dh;
+      const b_scores_flops = 2 * H * T * dh;
+      const b_softmax_flops = 5 * H * T;
+      const b_av_flops = 2 * H * T * dh;
+      const b_out_flops = 2 * H * dh * d;
+      const beforeTotalFlops = b_K_flops + b_V_flops + b_scores_flops + b_softmax_flops + b_av_flops + b_out_flops;
+
+      // Peak intermediate activations (K, V, scores)
+      const b_K_mem = H * T * dh * bytes;
+      const b_V_mem = H * T * dh * bytes;
+      const b_scores_mem = H * T * bytes;
+      const b_oh_mem = H * dh * bytes;
+      const beforePeakMem = b_K_mem + b_V_mem + b_scores_mem;
+
+      // AFTER ABSORPTION (Matrix Absorption)
+      const a_qabs_flops = 2 * H * dc * dh;
+      const a_scores_flops = 2 * H * T * dc;
+      const a_softmax_flops = 5 * H * T;
+      const a_olat_flops = 2 * H * T * dc;
+      const a_out_flops = 2 * H * dc * d; // Using offline-merged W_o_abs
+      const afterTotalFlops = a_qabs_flops + a_scores_flops + a_softmax_flops + a_olat_flops + a_out_flops;
+
+      // Peak intermediate activations (q_abs, scores, o_lat)
+      const a_qabs_mem = H * dc * bytes;
+      const a_scores_mem = H * T * bytes;
+      const a_olat_mem = H * dc * bytes;
+      const afterPeakMem = a_qabs_mem + a_scores_mem + a_olat_mem;
+
+      const ckvMem = T * dc * bytes;
+
+      // Crossover T* where beforeTotalFlops == afterTotalFlops
+      // 4*H*T*(dc*dh + dh - dc) = 2*H*(dc*dh + dc*d - dh*d)
+      const denom = 4 * H * (dc * dh + dh - dc);
+      const numer = 2 * H * (dc * dh + dc * d - dh * d);
+      const crossoverT = denom > 0 ? Math.max(1, Math.ceil(numer / denom)) : 1;
+
+      return {
+        before: {
+          K: { flops: b_K_flops, mem: b_K_mem },
+          V: { flops: b_V_flops, mem: b_V_mem },
+          scores: { flops: b_scores_flops, mem: b_scores_mem },
+          softmax: { flops: b_softmax_flops, mem: b_scores_mem },
+          av: { flops: b_av_flops, mem: b_oh_mem },
+          out: { flops: b_out_flops, mem: d * bytes },
+          totalFlops: beforeTotalFlops,
+          peakMem: beforePeakMem
+        },
+        after: {
+          q_abs: { flops: a_qabs_flops, mem: a_qabs_mem },
+          scores: { flops: a_scores_flops, mem: a_scores_mem },
+          softmax: { flops: a_softmax_flops, mem: a_scores_mem },
+          o_lat: { flops: a_olat_flops, mem: a_olat_mem },
+          out: { flops: a_out_flops, mem: d * bytes },
+          totalFlops: afterTotalFlops,
+          peakMem: afterPeakMem
+        },
+        ckvMem,
+        crossoverT
+      };
+    }
+
+    // =========================================================
+    // STEPPER NARRATIVES & PIPELINE RENDERING
+    // =========================================================
+    function getStepDefinitions(m) {
+      const { T, H, dc, dh, d } = state;
+      return [
+        {
+          title: '阶段 1：准备 Key（吸收前） vs 吸收投影到 Query（吸收后）',
+          desc: `吸收前必须把全部 ${fmtNum(T)} 个历史潜向量 C_KV 乘以 W_uk，解压出巨大的 K [${H}, ${fmtNum(T)}, ${dh}]；吸收后则直接把 W_uk 乘到当前 1 个 token 的 q_c 上，得到 q_abs [${H}, ${dc}]，计算量完全不随 T 增长！`,
+          bFlops: m.before.K.flops,
+          aFlops: m.after.q_abs.flops
+        },
+        {
+          title: '阶段 2：计算注意力分数 scores [H, T]',
+          desc: `吸收前在 dh=${dh} 维空间用 q_c 与刚解压的 K 做点积；吸收后直接在潜空间 dc=${dc} 用 q_abs 与原始缓存 C_KV 做点积。虽然单次点积维度从 dh 变成 dc，但彻底省去了上一步恐怖的 K 解压开销！`,
+          bFlops: m.before.scores.flops,
+          aFlops: m.after.scores.flops
+        },
+        {
+          title: '阶段 3：Softmax 归一化 attn [H, T]',
+          desc: `由于两套方案算出的 scores [${H}, ${fmtNum(T)}] 在数学上逐元素完全相等，因此 Softmax 产生的注意力权重矩阵 attn 也一模一样。`,
+          bFlops: m.before.softmax.flops,
+          aFlops: m.after.softmax.flops
+        },
+        {
+          title: '阶段 4：解压 V 并加权（吸收前） vs 潜空间直接加权（吸收后）',
+          desc: `吸收前再次把全部 ${fmtNum(T)} 个历史 C_KV 解压成巨大的 V [${H}, ${fmtNum(T)}, ${dh}]，再用 attn 加权；吸收后根本不解压 V，直接用 attn 对紧凑的 C_KV 加权求和，得到单个潜输出 o_lat [${H}, ${dc}]！`,
+          bFlops: m.before.V.flops + m.before.av.flops,
+          aFlops: m.after.o_lat.flops
+        },
+        {
+          title: '阶段 5：输出投影得到最终向量 out [d]',
+          desc: `吸收前把多头输出 [${H}, ${dh}] 乘以 W_o；吸收后把离线预合并好的 W_o_abs = W_uv @ W_o [${H}, ${dc}, ${d}] 直接乘以 o_lat [${H}, ${dc}]，同样只对 1 个向量做投影，与历史长度 T 无关。`,
+          bFlops: m.before.out.flops,
+          aFlops: m.after.out.flops
+        }
+      ];
+    }
+
+    function renderPipeline(m) {
+      const { T, H, dc, dh, d } = state;
+      const steps = getStepDefinitions(m);
+      const cur = steps[state.activeStep];
+
+      document.getElementById('step-badge').textContent = `阶段 ${state.activeStep + 1} / 5`;
+      document.getElementById('step-title').textContent = cur.title;
+      document.getElementById('step-desc').textContent = cur.desc;
+      document.getElementById('step-flops-before').textContent = fmtFlops(cur.bFlops);
+      document.getElementById('step-flops-after').textContent = fmtFlops(cur.aFlops);
+
+      // Update step pills
+      document.querySelectorAll('.step-pill').forEach((btn) => {
+        const idx = Number(btn.dataset.step);
+        if (idx === state.activeStep) {
+          btn.className = 'step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white text-slate-900 font-semibold shadow-sm transition';
+        } else {
+          btn.className = 'step-pill text-left px-2.5 py-2 rounded-xl text-xs bg-white/10 text-slate-200 hover:bg-white/20 transition';
+        }
+      });
+
+      renderCodeBlocks();
+
+      // Highlight code lines
+      document.querySelectorAll('[data-code-before]').forEach((el) => {
+        el.classList.toggle('hl-before', Number(el.dataset.codeBefore) === state.activeStep);
+      });
+      document.querySelectorAll('[data-code-after]').forEach((el) => {
+        el.classList.toggle('hl-after', Number(el.dataset.codeAfter) === state.activeStep);
+      });
+
+      // Render Before Nodes
+      const beforeNodes = [
+        {
+          step: 0,
+          name: '1. 解压全部 K = einsum("td,hdn->htn", C_KV, W_uk)',
+          shape: shapeStr(['H', 'T', 'dh']),
+          flops: fmtFlops(m.before.K.flops),
+          mem: fmtBytes(m.before.K.mem),
+          tag: '随 T 暴涨 ⚠',
+          tagCls: 'bg-rose-100 text-rose-700'
+        },
+        {
+          step: 1,
+          name: '2. 计算分数 scores = einsum("hn,htn->ht", q_c, K)',
+          shape: shapeStr(['H', 'T']),
+          flops: fmtFlops(m.before.scores.flops),
+          mem: fmtBytes(m.before.scores.mem),
+          tag: '线性于 T',
+          tagCls: 'bg-slate-100 text-slate-600'
+        },
+        {
+          step: 2,
+          name: '3. 归一化 attn = scores.softmax(dim=-1)',
+          shape: shapeStr(['H', 'T']),
+          flops: fmtFlops(m.before.softmax.flops),
+          mem: fmtBytes(m.before.softmax.mem),
+          tag: '等价节点',
+          tagCls: 'bg-slate-100 text-slate-600'
+        },
+        {
+          step: 3,
+          name: '4. 解压全部 V + 加权求和 (C_KV·W_uv 再乘 attn)',
+          shape: `V: ${shapeStr(['H', 'T', 'dh'])} → ${shapeStr(['H', 'dh'])}`,
+          flops: fmtFlops(m.before.V.flops + m.before.av.flops),
+          mem: fmtBytes(m.before.V.mem),
+          tag: '再次随 T 暴涨 ⚠',
+          tagCls: 'bg-rose-100 text-rose-700'
+        },
+        {
+          step: 4,
+          name: '5. 输出投影 out = einsum("hn,hnd->d", o_h, W_o)',
+          shape: shapeStr(['d']),
+          flops: fmtFlops(m.before.out.flops),
+          mem: fmtBytes(m.before.out.mem),
+          tag: '与 T 无关',
+          tagCls: 'bg-slate-100 text-slate-600'
+        }
+      ];
+
+      const beforeHtml = beforeNodes.map((n) => {
+        const isAct = n.step === state.activeStep;
+        return `
+          <div data-select-step="${n.step}" class="step-card cursor-pointer rounded-xl p-3 bg-white border-slate-200 ${isAct ? 'active-before' : 'hover:border-rose-300'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">${n.name}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${n.tagCls}">${n.tag}</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
+              <span>形状: <strong class="text-slate-900">${n.shape}</strong></span>
+              <div class="flex items-center gap-3">
+                <span>算力: <strong class="text-rose-600">${n.flops}</strong></span>
+                <span>显存: <strong class="text-slate-800">${n.mem}</strong></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('pipeline-before-nodes').innerHTML = beforeHtml;
+
+      // Render After Nodes
+      const afterNodes = [
+        {
+          step: 0,
+          name: '1. 吸收 W_uk: q_abs = einsum("hn,hdn->hd", q_c, W_uk)',
+          shape: shapeStr(['H', 'dc']),
+          flops: fmtFlops(m.after.q_abs.flops),
+          mem: fmtBytes(m.after.q_abs.mem),
+          tag: '只算 1 次 ✓',
+          tagCls: 'bg-emerald-100 text-emerald-700'
+        },
+        {
+          step: 1,
+          name: '2. 直乘缓存 scores = einsum("hd,td->ht", q_abs, C_KV)',
+          shape: shapeStr(['H', 'T']),
+          flops: fmtFlops(m.after.scores.flops),
+          mem: fmtBytes(m.after.scores.mem),
+          tag: '零解压直乘',
+          tagCls: 'bg-emerald-100 text-emerald-700'
+        },
+        {
+          step: 2,
+          name: '3. 归一化 attn = scores.softmax(dim=-1)',
+          shape: shapeStr(['H', 'T']),
+          flops: fmtFlops(m.after.softmax.flops),
+          mem: fmtBytes(m.after.softmax.mem),
+          tag: '等价节点',
+          tagCls: 'bg-slate-100 text-slate-600'
+        },
+        {
+          step: 3,
+          name: '4. 直加缓存 o_lat = einsum("ht,td->hd", attn, C_KV)',
+          shape: shapeStr(['H', 'dc']),
+          flops: fmtFlops(m.after.o_lat.flops),
+          mem: fmtBytes(m.after.o_lat.mem),
+          tag: '零解压直加 ✓',
+          tagCls: 'bg-emerald-100 text-emerald-700'
+        },
+        {
+          step: 4,
+          name: '5. 乘预合并权重 out = einsum("hd,hdm->m", o_lat, W_o_abs)',
+          shape: shapeStr(['d']),
+          flops: fmtFlops(m.after.out.flops),
+          mem: fmtBytes(m.after.out.mem),
+          tag: 'W_o_abs 离线合并',
+          tagCls: 'bg-sky-100 text-sky-700'
+        }
+      ];
+
+      const afterHtml = afterNodes.map((n) => {
+        const isAct = n.step === state.activeStep;
+        return `
+          <div data-select-step="${n.step}" class="step-card cursor-pointer rounded-xl p-3 bg-white border-slate-200 ${isAct ? 'active-after' : 'hover:border-emerald-300'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">${n.name}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${n.tagCls}">${n.tag}</span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600">
+              <span>形状: <strong class="text-slate-900">${n.shape}</strong></span>
+              <div class="flex items-center gap-3">
+                <span>算力: <strong class="text-emerald-600">${n.flops}</strong></span>
+                <span>显存: <strong class="text-slate-800">${n.mem}</strong></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('pipeline-after-nodes').innerHTML = afterHtml;
+
+      // Render Tensor Footprint Bars
+      const maxMem = Math.max(m.before.peakMem, m.ckvMem, 1);
+      const bars = [
+        {
+          label: '吸收前：解压产生的 K + V + scores',
+          sub: `2 × ${shapeStr(['H', 'T', 'dh'])} + ${shapeStr(['H', 'T'])}`,
+          val: m.before.peakMem,
+          color: 'bg-rose-500'
+        },
+        {
+          label: '共享潜缓存 C_KV（两者共用，显存常驻）',
+          sub: shapeStr(['T', 'dc']),
+          val: m.ckvMem,
+          color: 'bg-indigo-500'
+        },
+        {
+          label: '吸收后：中间激活 q_abs + o_lat + scores',
+          sub: `2 × ${shapeStr(['H', 'dc'])} + ${shapeStr(['H', 'T'])}`,
+          val: m.after.peakMem,
+          color: 'bg-emerald-500'
+        }
+      ];
+
+      document.getElementById('tensor-bars-container').innerHTML = bars.map((b) => {
+        const pct = Math.max(1.2, (b.val / maxMem) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex flex-wrap justify-between items-baseline text-xs gap-1">
+              <div>
+                <span class="font-semibold text-slate-800">${b.label}</span>
+                <span class="text-slate-400 font-mono text-[11px] ml-1.5">${b.sub}</span>
+              </div>
+              <span class="font-mono font-bold text-slate-900">${fmtBytes(b.val)}</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="tensor-bar h-full rounded-full ${b.color}" style="width: ${pct.toFixed(2)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // CHARTS & BREAKDOWN TABLE (TAB 2)
+    // =========================================================
+    function renderSimulator(m) {
+      const { T, H, dc, dh, d, bytes } = state;
+
+      // Build series over T values from 128 to 131072
+      const tPoints = [128, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+      const labels = tPoints.map((v) => v >= 1024 ? (v / 1024) + 'K' : String(v));
+
+      const beforeFlopsG = [];
+      const afterFlopsG = [];
+      const beforeMemMB = [];
+      const afterMemMB = [];
+
+      tPoints.forEach((tv) => {
+        const res = computeMetrics(tv, H, dc, dh, d, bytes);
+        beforeFlopsG.push(Number((res.before.totalFlops / 1e9).toFixed(4)));
+        afterFlopsG.push(Number((res.after.totalFlops / 1e9).toFixed(4)));
+        beforeMemMB.push(Number((res.before.peakMem / (1024 ** 2)).toFixed(3)));
+        afterMemMB.push(Number((res.after.peakMem / (1024 ** 2)).toFixed(3)));
+      });
+
+      // Update or Create FLOPs Chart
+      const flopsCtx = document.getElementById('flopsChart').getContext('2d');
+      if (flopsChartInstance) flopsChartInstance.destroy();
+      flopsChartInstance = new Chart(flopsCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '吸收前 (GFLOPs)',
+              data: beforeFlopsG,
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.1)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3
+            },
+            {
+              label: '吸收后 (GFLOPs)',
+              data: afterFlopsG,
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} GFLOPs`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: '历史序列长度 T', font: { size: 11 } } },
+            y: {
+              type: state.logFlops ? 'logarithmic' : 'linear',
+              title: { display: true, text: 'GFLOPs (单层单步)', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // Update or Create Memory Chart
+      const memCtx = document.getElementById('memChart').getContext('2d');
+      if (memChartInstance) memChartInstance.destroy();
+      memChartInstance = new Chart(memCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '吸收前峰值中间显存 (MB)',
+              data: beforeMemMB,
+              borderColor: '#e11d48',
+              backgroundColor: 'rgba(225, 29, 72, 0.1)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3
+            },
+            {
+              label: '吸收后峰值中间显存 (MB)',
+              data: afterMemMB,
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.25,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} MB`
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: '历史序列长度 T', font: { size: 11 } } },
+            y: {
+              type: state.logMem ? 'logarithmic' : 'linear',
+              title: { display: true, text: '显存占用 (MB)', font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // Populate Table
+      const isNum = state.dimMode === 'number';
+      const fTex = (sym, num) => isNum
+        ? `<span class="tex-inline" data-tex="${num}">${num.replace(/\\times/g, '×')}</span>`
+        : `<span class="tex-inline" data-tex="${sym}">${sym}</span>`;
+      const rows = [
+        { side: '吸收前', cls: 'text-rose-700 bg-rose-50/50', op: 'K = einsum("td,hdn->htn", C_KV, W_uk)', shape: shapeStr(['H', 'T', 'dh']), formula: fTex('2 H T d_c d_h', `2 \\times ${H} \\times ${T} \\times ${dc} \\times ${dh}`), flops: m.before.K.flops, mem: m.before.K.mem, scales: '暴涨 (×T)' },
+        { side: '吸收前', cls: 'text-rose-700 bg-rose-50/50', op: 'V = einsum("td,hdn->htn", C_KV, W_uv)', shape: shapeStr(['H', 'T', 'dh']), formula: fTex('2 H T d_c d_h', `2 \\times ${H} \\times ${T} \\times ${dc} \\times ${dh}`), flops: m.before.V.flops, mem: m.before.V.mem, scales: '暴涨 (×T)' },
+        { side: '吸收前', cls: 'text-rose-700 bg-rose-50/50', op: 'scores = einsum("hn,htn->ht", q_c, K)', shape: shapeStr(['H', 'T']), formula: fTex('2 H T d_h', `2 \\times ${H} \\times ${T} \\times ${dh}`), flops: m.before.scores.flops, mem: m.before.scores.mem, scales: '线性 (×T)' },
+        { side: '吸收前', cls: 'text-rose-700 bg-rose-50/50', op: 'out = einsum("ht,htn,hnd->d", attn, V, W_o)', shape: shapeStr(['d']), formula: fTex('2 H T d_h + 2 H d_h d', `2 \\times ${H} \\times ${T} \\times ${dh} + 2 \\times ${H} \\times ${dh} \\times ${d}`), flops: m.before.av.flops + m.before.out.flops, mem: m.before.out.mem, scales: '线性 (×T)' },
+        { side: '吸收后', cls: 'text-emerald-700 bg-emerald-50/50', op: 'q_abs = einsum("hn,hdn->hd", q_c, W_uk)', shape: shapeStr(['H', 'dc']), formula: fTex('2 H d_c d_h', `2 \\times ${H} \\times ${dc} \\times ${dh}`), flops: m.after.q_abs.flops, mem: m.after.q_abs.mem, scales: '常量 O(1)' },
+        { side: '吸收后', cls: 'text-emerald-700 bg-emerald-50/50', op: 'scores = einsum("hd,td->ht", q_abs, C_KV)', shape: shapeStr(['H', 'T']), formula: fTex('2 H T d_c', `2 \\times ${H} \\times ${T} \\times ${dc}`), flops: m.after.scores.flops, mem: m.after.scores.mem, scales: '线性 (×T)' },
+        { side: '吸收后', cls: 'text-emerald-700 bg-emerald-50/50', op: 'o_lat = einsum("ht,td->hd", attn, C_KV)', shape: shapeStr(['H', 'dc']), formula: fTex('2 H T d_c', `2 \\times ${H} \\times ${T} \\times ${dc}`), flops: m.after.o_lat.flops, mem: m.after.o_lat.mem, scales: '线性 (×T)' },
+        { side: '吸收后', cls: 'text-emerald-700 bg-emerald-50/50', op: 'out = einsum("hd,hdm->m", o_lat, W_o_abs)', shape: shapeStr(['d']), formula: fTex('2 H d_c d', `2 \\times ${H} \\times ${dc} \\times ${d}`) + ' (离线合并)', flops: m.after.out.flops, mem: m.after.out.mem, scales: '常量 O(1)' }
+      ];
+
+      document.getElementById('breakdown-tbody').innerHTML = rows.map((r) => `
+        <tr class="${r.cls} hover:brightness-95 transition">
+          <td class="py-2.5 px-4 font-sans font-bold">${r.side}</td>
+          <td class="py-2.5 px-4 text-slate-800">${r.op}</td>
+          <td class="py-2.5 px-4 text-slate-600">${r.shape}</td>
+          <td class="py-2.5 px-4 text-slate-600">${r.formula}</td>
+          <td class="py-2.5 px-4 text-right font-bold">${fmtFlops(r.flops)}</td>
+          <td class="py-2.5 px-4 text-right">${fmtBytes(r.mem)}</td>
+          <td class="py-2.5 px-4 text-center font-sans font-semibold">${r.scales}</td>
+        </tr>
+      `).join('');
+      renderLatex(document.getElementById('breakdown-tbody'));
+    }
+
+    // =========================================================
+    // LIVE NUMERICAL EQUIVALENCE VERIFIER (TAB 3)
+    // =========================================================
+    function runNumericalVerification() {
+      const dims = document.getElementById('sim-dim-select').value.split(',').map(Number);
+      const [T, H, dc, dh, M] = dims;
+
+      const rand = () => (Math.random() - 0.5) * 1.2;
+
+      // Generate random tensors
+      // C_KV: [T][dc]
+      const C_KV = Array.from({ length: T }, () => Array.from({ length: dc }, rand));
+      // q_c: [H][dh]
+      const q_c = Array.from({ length: H }, () => Array.from({ length: dh }, rand));
+      // W_uk, W_uv: [H][dc][dh]
+      const W_uk = Array.from({ length: H }, () => Array.from({ length: dc }, () => Array.from({ length: dh }, rand)));
+      const W_uv = Array.from({ length: H }, () => Array.from({ length: dc }, () => Array.from({ length: dh }, rand)));
+      // W_o: [H][dh][M]
+      const W_o = Array.from({ length: H }, () => Array.from({ length: dh }, () => Array.from({ length: M }, rand)));
+
+      // Softmax helper along T
+      function softmax2D(mat) {
+        return mat.map((row) => {
+          const maxVal = Math.max(...row);
+          const exps = row.map((v) => Math.exp(v - maxVal));
+          const sum = exps.reduce((a, b) => a + b, 0);
+          return exps.map((v) => v / sum);
+        });
+      }
+
+      // ---- PATH 1: BEFORE ABSORPTION ----
+      // K[h][t][n] = sum_c C_KV[t][c] * W_uk[h][c][n]
+      const K = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: T }, (_, t) =>
+          Array.from({ length: dh }, (_, n) => {
+            let s = 0;
+            for (let c = 0; c < dc; c++) s += C_KV[t][c] * W_uk[h][c][n];
+            return s;
+          })
+        )
+      );
+      const V = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: T }, (_, t) =>
+          Array.from({ length: dh }, (_, n) => {
+            let s = 0;
+            for (let c = 0; c < dc; c++) s += C_KV[t][c] * W_uv[h][c][n];
+            return s;
+          })
+        )
+      );
+      // scores_before[h][t] = sum_n q_c[h][n] * K[h][t][n]
+      const scores_before = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: T }, (_, t) => {
+          let s = 0;
+          for (let n = 0; n < dh; n++) s += q_c[h][n] * K[h][t][n];
+          return s;
+        })
+      );
+      const attn_before = softmax2D(scores_before);
+      // out_before[m] = sum_{h,t,n} attn[h][t] * V[h][t][n] * W_o[h][n][m]
+      const out_before = Array.from({ length: M }, () => 0);
+      for (let h = 0; h < H; h++) {
+        for (let n = 0; n < dh; n++) {
+          let oh = 0;
+          for (let t = 0; t < T; t++) oh += attn_before[h][t] * V[h][t][n];
+          for (let m = 0; m < M; m++) out_before[m] += oh * W_o[h][n][m];
+        }
+      }
+
+      // ---- PATH 2: AFTER ABSORPTION ----
+      // q_abs[h][c] = sum_n q_c[h][n] * W_uk[h][c][n]
+      const q_abs = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: dc }, (_, c) => {
+          let s = 0;
+          for (let n = 0; n < dh; n++) s += q_c[h][n] * W_uk[h][c][n];
+          return s;
+        })
+      );
+      // scores_after[h][t] = sum_c q_abs[h][c] * C_KV[t][c]
+      const scores_after = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: T }, (_, t) => {
+          let s = 0;
+          for (let c = 0; c < dc; c++) s += q_abs[h][c] * C_KV[t][c];
+          return s;
+        })
+      );
+      const attn_after = softmax2D(scores_after);
+      // o_lat[h][c] = sum_t attn[h][t] * C_KV[t][c]
+      const o_lat = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: dc }, (_, c) => {
+          let s = 0;
+          for (let t = 0; t < T; t++) s += attn_after[h][t] * C_KV[t][c];
+          return s;
+        })
+      );
+      // W_o_abs[h][c][m] = sum_n W_uv[h][c][n] * W_o[h][n][m]
+      const W_o_abs = Array.from({ length: H }, (_, h) =>
+        Array.from({ length: dc }, (_, c) =>
+          Array.from({ length: M }, (_, m) => {
+            let s = 0;
+            for (let n = 0; n < dh; n++) s += W_uv[h][c][n] * W_o[h][n][m];
+            return s;
+          })
+        )
+      );
+      // out_after[m] = sum_{h,c} o_lat[h][c] * W_o_abs[h][c][m]
+      const out_after = Array.from({ length: M }, () => 0);
+      for (let h = 0; h < H; h++) {
+        for (let c = 0; c < dc; c++) {
+          for (let m = 0; m < M; m++) out_after[m] += o_lat[h][c] * W_o_abs[h][c][m];
+        }
+      }
+
+      // Compute Max Abs Errors
+      let maxScoreErr = 0;
+      for (let h = 0; h < H; h++) {
+        for (let t = 0; t < T; t++) {
+          maxScoreErr = Math.max(maxScoreErr, Math.abs(scores_before[h][t] - scores_after[h][t]));
+        }
+      }
+      let maxOutErr = 0;
+      for (let m = 0; m < M; m++) {
+        maxOutErr = Math.max(maxOutErr, Math.abs(out_before[m] - out_after[m]));
+      }
+
+      document.getElementById('verify-scores-err').textContent = maxScoreErr.toExponential(2);
+      document.getElementById('verify-out-err').textContent = maxOutErr.toExponential(2);
+      document.getElementById('verify-meta').textContent = `形状 T=${T}, H=${H}, dc=${dc}, dh=${dh}, d=${M} · Float64 实测`;
+      document.getElementById('verify-out-before').textContent = '[' + out_before.slice(0, 8).map((v) => v.toFixed(6)).join(', ') + ']';
+      document.getElementById('verify-out-after').textContent = '[' + out_after.slice(0, 8).map((v) => v.toFixed(6)).join(', ') + ']';
+    }
+
+    // =========================================================
+    // ENGINEERING TAB DYNAMIC NUMBERS (TAB 4)
+    // =========================================================
+    function renderEngineering(m) {
+      const { T, H, dc, dh, d, bytes } = state;
+      const wSep = (H * dc * dh + H * dh * d) * bytes;
+      const wMerged = (H * dc * d) * bytes;
+
+      document.getElementById('eng-w-sep').textContent = fmtBytes(wSep);
+      document.getElementById('eng-w-merged').textContent = fmtBytes(wMerged);
+
+      const hbmBefore = 2 * H * T * dh * bytes; // Writing + reading K and V
+      const hbmAfter = T * dc * bytes;          // Reading compact C_KV
+      const ratio = hbmBefore / Math.max(1, hbmAfter);
+
+      document.getElementById('eng-hbm-before').textContent = fmtBytes(hbmBefore);
+      document.getElementById('eng-hbm-after').textContent = fmtBytes(hbmAfter);
+      document.getElementById('eng-hbm-ratio').textContent = `访存量减少 ${ratio.toFixed(1)}×`;
+    }
+
+    // =========================================================
+    // MASTER UPDATE FUNCTION
+    // =========================================================
+    function updateAll() {
+      const { T, H, dc, dh, d, bytes } = state;
+      document.getElementById('val-T').textContent = fmtNum(T);
+      document.getElementById('val-H').textContent = String(H);
+      document.getElementById('val-dc').textContent = String(dc);
+      document.getElementById('val-dh').textContent = String(dh);
+      document.getElementById('val-d').textContent = String(d);
+
+      const m = computeMetrics(T, H, dc, dh, d, bytes);
+
+      // Update KPI Ribbon
+      document.getElementById('kpi-flops-before').textContent = fmtFlops(m.before.totalFlops);
+      document.getElementById('kpi-flops-after').textContent = fmtFlops(m.after.totalFlops);
+
+      const speedup = m.before.totalFlops / Math.max(1, m.after.totalFlops);
+      const speedupEl = document.getElementById('kpi-flops-speedup');
+      const noteEl = document.getElementById('kpi-flops-note');
+      if (speedup >= 1) {
+        speedupEl.textContent = speedup.toFixed(1) + '×';
+        speedupEl.className = 'text-lg font-mono font-extrabold text-emerald-600';
+        noteEl.textContent = '倍计算量下降';
+      } else {
+        speedupEl.textContent = (1 / speedup).toFixed(2) + '×';
+        speedupEl.className = 'text-lg font-mono font-extrabold text-amber-600';
+        noteEl.textContent = '吸收前略省 (T 极短)';
+      }
+
+      document.getElementById('kpi-mem-before').textContent = fmtBytes(m.before.peakMem);
+      document.getElementById('kpi-mem-after').textContent = fmtBytes(m.after.peakMem);
+      const memRatio = m.before.peakMem / Math.max(1, m.after.peakMem);
+      document.getElementById('kpi-mem-ratio').textContent = memRatio.toFixed(1) + '×';
+      document.getElementById('kpi-crossover').textContent = `收益拐点 T* ≈ ${fmtNum(m.crossoverT)}`;
+
+      renderPipeline(m);
+      renderEngineering(m);
+      renderMathProofs();
+
+      // Only rebuild charts if simulator tab is visible (or always keep synced cleanly)
+      if (state.activeTab === 'simulator') {
+        renderSimulator(m);
+      }
+    }
+
+    function renderLatex(rootEl) {
+      if (typeof window.katex === 'undefined' || typeof window.katex.render !== 'function') return;
+      const scope = rootEl || document;
+      scope.querySelectorAll('.tex-inline').forEach((el) => {
+        if (el.dataset.tex) {
+          window.katex.render(el.dataset.tex, el, { displayMode: false, throwOnError: false });
+        }
+      });
+      scope.querySelectorAll('.tex-display').forEach((el) => {
+        if (el.dataset.tex) {
+          window.katex.render(el.dataset.tex, el, { displayMode: true, throwOnError: false });
+        }
+      });
+    }
+    window.addEventListener('load', () => renderLatex(document));
+
+    // =========================================================
+    // EVENT LISTENERS
+    // =========================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const isAct = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isAct);
+        btn.classList.toggle('text-slate-600', !isAct);
+      });
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+      if (tabName === 'simulator') {
+        const m = computeMetrics(state.T, state.H, state.dc, state.dh, state.d, state.bytes);
+        renderSimulator(m);
+      }
+    }
+
+    function stopAutoPlay() {
+      state.isPlaying = false;
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      document.getElementById('play-label').textContent = '自动演示';
+    }
+
+    function toggleAutoPlay() {
+      if (state.isPlaying) {
+        stopAutoPlay();
+      } else {
+        state.isPlaying = true;
+        document.getElementById('play-label').textContent = '暂停演示';
+        state.playTimer = setInterval(() => {
+          state.activeStep = (state.activeStep + 1) % 5;
+          updateAll();
+        }, 2600);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) window.lucide.createIcons();
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Sliders
+      document.getElementById('slider-T').addEventListener('input', (e) => {
+        state.T = Math.pow(2, Number(e.target.value));
+        updateAll();
+      });
+      document.getElementById('slider-H').addEventListener('input', (e) => {
+        state.H = Number(e.target.value);
+        updateAll();
+      });
+      document.getElementById('slider-dc').addEventListener('input', (e) => {
+        state.dc = Number(e.target.value);
+        updateAll();
+      });
+      document.getElementById('slider-dh').addEventListener('input', (e) => {
+        state.dh = Number(e.target.value);
+        updateAll();
+      });
+      document.getElementById('slider-d').addEventListener('input', (e) => {
+        state.d = Number(e.target.value);
+        updateAll();
+      });
+      document.getElementById('precision-select').addEventListener('change', (e) => {
+        state.bytes = Number(e.target.value);
+        updateAll();
+      });
+
+      // Presets (Official DeepSeek-V3 & DeepSeek-V2 MLA configs)
+      const presets = {
+        dsv3:    { Tpow: 15, H: 128, dc: 512, dh: 128, d: 7168 },
+        dsv2:    { Tpow: 15, H: 128, dc: 512, dh: 128, d: 5120 },
+        longctx: { Tpow: 17, H: 128, dc: 512, dh: 128, d: 7168 }
+      };
+
+      // Symbolic vs Numeric Dimension Mode Toggle
+      document.querySelectorAll('.dim-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.dimMode = btn.dataset.dimMode;
+          document.querySelectorAll('.dim-mode-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'dim-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white shadow-sm transition'
+              : 'dim-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold text-indigo-700 hover:text-indigo-950 transition';
+          });
+          updateAll();
+        });
+      });
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = presets[btn.dataset.preset];
+          if (!p) return;
+          document.getElementById('slider-T').value = p.Tpow;
+          document.getElementById('slider-H').value = p.H;
+          document.getElementById('slider-dc').value = p.dc;
+          document.getElementById('slider-dh').value = p.dh;
+          document.getElementById('slider-d').value = p.d;
+          state.T = Math.pow(2, p.Tpow);
+          state.H = p.H;
+          state.dc = p.dc;
+          state.dh = p.dh;
+          state.d = p.d;
+
+          document.querySelectorAll('.preset-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 transition'
+              : 'preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+          });
+          updateAll();
+        });
+      });
+
+      // Stepper Controls
+      document.getElementById('btn-prev-step').addEventListener('click', () => {
+        stopAutoPlay();
+        state.activeStep = (state.activeStep + 4) % 5;
+        updateAll();
+      });
+      document.getElementById('btn-next-step').addEventListener('click', () => {
+        stopAutoPlay();
+        state.activeStep = (state.activeStep + 1) % 5;
+        updateAll();
+      });
+      document.getElementById('btn-play-step').addEventListener('click', toggleAutoPlay);
+
+      document.querySelectorAll('.step-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          state.activeStep = Number(btn.dataset.step);
+          updateAll();
+        });
+      });
+
+      // Event delegation for pipeline cards
+      document.getElementById('tab-pipeline').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-select-step]');
+        if (card) {
+          stopAutoPlay();
+          state.activeStep = Number(card.dataset.selectStep);
+          updateAll();
+        }
+      });
+
+      // Log scale toggles
+      document.getElementById('toggle-log-flops').addEventListener('click', (e) => {
+        state.logFlops = !state.logFlops;
+        e.target.textContent = `对数坐标: ${state.logFlops ? '开' : '关'}`;
+        updateAll();
+      });
+      document.getElementById('toggle-log-mem').addEventListener('click', (e) => {
+        state.logMem = !state.logMem;
+        e.target.textContent = `对数坐标: ${state.logMem ? '开' : '关'}`;
+        updateAll();
+      });
+
+      // Numerical Verifier
+      document.getElementById('btn-run-verify').addEventListener('click', runNumericalVerification);
+      document.getElementById('sim-dim-select').addEventListener('change', runNumericalVerification);
+
+      // Math display mode toggle (LaTeX / Python / Both)
+      document.querySelectorAll('.math-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mathDisplayMode = btn.dataset.mathMode;
+          document.querySelectorAll('.math-mode-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'math-mode-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white transition'
+              : 'math-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+          });
+          renderMathProofs();
+        });
+      });
+
+      // Initial render
+      updateAll();
+      runNumericalVerification();
+      renderLatex(document.body);
+    });
+  </script>
+</body>
+</html>

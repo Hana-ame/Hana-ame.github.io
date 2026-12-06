@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini 4 必装的两个官方 Skill：deep-research 与 gemini-frontend-design 深度总结</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+  Utilitarian · Developer Tools & AI Agent Workflow Brief
+  hero: answer-first headline + deck + open 3-column metric strip
+  section order: hero -> benchmark bar chart -> deep-research 5-step flow -> frontend-design rules & 3-way test -> full-bleed installation & pitfall band -> side-by-side reference table -> pull quote -> sources
+  fonts: Plus Jakarta Sans + Noto Sans SC (headline/body/callout), JetBrains Mono (data ticks, table headers, CLI/code)
+  palette: Crisp White (#FFFFFF) + Cool Slate Band (#F4F6F8), Ink (#0F1419), Cobalt Accent (#1D4ED8 / #1E3A8A), Teal Secondary (#0F766E / #115E59)
+  image radius: 0px (SVG diagrams & charts only)
+  emphasis moment: 3-column hero benchmark numerals (>90% / 75% / 21行+245行)
+  signature element: 5-step parallel agent orchestration SVG pipeline
+  chart types: horizontal comparative win-rate bar chart + geometric multi-agent workflow diagram
+*/
+
+:root {
+  --paper: #FFFFFF;
+  --band: #F4F6F8;
+  --ink: #0F1419;
+  --ink2: #2C3540;
+  --mute: #4B5563;
+  --hair: #D5DCE4;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --accent-2: #0F766E;
+  --accent-2-text: #115E59;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+main {
+  padding: 64px clamp(24px, 9.5vw, 112px) 92px;
+}
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.span-12 { grid-column: 1 / -1; }
+.span-10 { grid-column: 1 / span 10; }
+.span-8  { grid-column: 1 / span 8; }
+.span-4  { grid-column: 1 / span 4; }
+.col-5-12 { grid-column: 5 / -1; }
+
+.measure {
+  max-width: 68ch;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+}
+
+h1 {
+  font-size: clamp(34px, 4.2vw, 52px);
+  line-height: 1.18;
+  margin-bottom: 20px;
+}
+
+.deck {
+  font-size: 18px;
+  line-height: 1.68;
+  color: var(--ink2);
+  max-width: 64ch;
+  margin: 0 0 36px;
+}
+
+h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  line-height: 1.28;
+  margin-bottom: 18px;
+}
+
+h3 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.38;
+  margin-bottom: 10px;
+}
+
+p {
+  margin: 0 0 16px;
+  color: var(--ink2);
+  font-size: 16px;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--accent-text);
+  background: transparent;
+  padding: 0 2px;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+/* Section rhythm (Utilitarian density: 64-68px) */
+.sec {
+  margin-top: 68px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Hero Metric Strip (Open multi-column strip, zero cards) */
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 32px;
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
+}
+
+.metric-item {
+  padding-right: 12px;
+}
+
+.metric-num {
+  font-family: var(--font-sans);
+  font-size: clamp(44px, 5vw, 64px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--accent-text);
+  white-space: nowrap;
+  margin-bottom: 8px;
+}
+
+.metric-num.teal {
+  color: var(--accent-2-text);
+}
+
+.metric-num.ink {
+  color: var(--ink);
+}
+
+.metric-desc {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--mute);
+  margin: 0;
+}
+
+/* Figures & Inline SVG Charts */
+figure {
+  margin: 32px 0 0;
+  padding: 0;
+}
+
+.fig-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  margin: 0 0 16px;
+  text-wrap: pretty;
+}
+
+figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--mute);
+}
+
+/* Pure CSS hover delight on SVG chart groups */
+.chart-row {
+  transition: opacity 0.16s ease;
+  cursor: default;
+}
+
+svg:hover .chart-row {
+  opacity: 0.55;
+}
+
+svg .chart-row:hover {
+  opacity: 1;
+}
+
+.flow-step {
+  transition: opacity 0.16s ease;
+}
+
+svg:hover .flow-step {
+  opacity: 0.65;
+}
+
+svg .flow-step:hover {
+  opacity: 1;
+}
+
+/* Numbered Lists without grid-li pitfalls */
+ol.steps {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  counter-reset: step-counter;
+}
+
+ol.steps li {
+  position: relative;
+  padding-left: 44px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink2);
+}
+
+ol.steps li:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+ol.steps li::before {
+  counter-increment: step-counter;
+  content: counter(step-counter, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* Open Tables (max 3, zero zebra stripes, nowrap numbers) */
+.table-wrap {
+  margin-top: 24px;
+  overflow: visible;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+thead th {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  padding: 12px 16px 12px 0;
+  border-bottom: 2px solid var(--ink);
+  vertical-align: bottom;
+}
+
+tbody td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink2);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: 1px solid var(--ink);
+}
+
+.num-cell {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Open 3-Column Strip for 3-Way Comparison */
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 28px;
+  row-gap: 24px;
+  margin-top: 28px;
+}
+
+.col-item {
+  border-top: 1px solid var(--hair);
+  padding-top: 16px;
+}
+
+.col-item.highlight {
+  border-top: 3px solid var(--accent-2);
+}
+
+.col-label {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.col-item.highlight .col-label {
+  color: var(--accent-2-text);
+}
+
+/* Full-Bleed Band (At most 1 per report) */
+.full-bleed {
+  margin-top: 68px;
+  margin-left: calc(clamp(24px, 9.5vw, 112px) * -1);
+  margin-right: calc(clamp(24px, 9.5vw, 112px) * -1);
+  padding: 56px clamp(24px, 9.5vw, 112px);
+  background: var(--band);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.cli-block {
+  margin: 18px 0 0;
+  padding: 14px 0 14px 18px;
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.warn-line {
+  border-left: 3px solid #991B1B;
+  padding-left: 16px;
+  margin: 18px 0 24px;
+}
+
+.warn-line strong {
+  color: #7F1D1D;
+}
+
+/* Pull Quote */
+.pull-quote {
+  margin: 68px 0 0;
+  padding: 8px 0 8px 28px;
+  border-left: 4px solid var(--accent);
+  max-width: 58ch;
+}
+
+.pull-quote p {
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 700;
+  line-height: 1.48;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+  margin: 0 0 12px;
+}
+
+.pull-quote footer {
+  font-size: 14px;
+  color: var(--mute);
+}
+
+/* Sources */
+ol.sources {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+ol.sources li {
+  margin-bottom: 8px;
+}
+
+/* Responsive */
+@media (max-width: 860px) {
+  .span-10, .span-8, .span-4, .col-5-12 {
+    grid-column: 1 / -1;
+  }
+  .metric-strip,
+  .cols-3 {
+    grid-template-columns: 1fr;
+    row-gap: 24px;
+  }
+  .col-5-12 {
+    margin-top: 20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .table-wrap {
+    overflow-x: auto;
+  }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- Hero: Answer-First Utilitarian Opening -->
+  <header class="grid-12">
+    <div class="span-10">
+      <h1>Gemini 4 必装的两个官方 Skill：21 行引爆调研胜率，245 行根治前端“AI味”</h1>
+      <p class="deck">围绕近期走红的 Gemini 4 Neon，Google 官方在开源仓库 <code>google-gemini/demolab</code> 中放出了 <code>deep-research</code> 与 <code>gemini-frontend-design</code> 两套高信号 Skill。本文完整梳理 B 站 UP 主 stormzhangV（2026-12-02）的规则拆解、官方盲评数据、同需求三版实测对比，以及在 Antigravity（AGY）中避免全局污染的安装策略。</p>
+    </div>
+
+    <div class="span-12 metric-strip" aria-label="核心评测数据一览">
+      <div class="metric-item">
+        <div class="metric-num">&gt;90%</div>
+        <p class="metric-desc"><strong>deep-research</strong> 仅靠 21 行硬规则，在数百次 Gemini 4 深度调研盲评中胜率突破 90%。</p>
+      </div>
+      <div class="metric-item">
+        <div class="metric-num teal">75%</div>
+        <p class="metric-desc"><strong>gemini-frontend-design</strong> 对战热门第三方前端 Skill 的用户偏好率（对无 Skill 裸跑为 67%）。</p>
+      </div>
+      <div class="metric-item">
+        <div class="metric-num ink">21 + 245</div>
+        <p class="metric-desc">两套官方 Skill 合计仅 266 行纯文本指令，全部托管于 <code>google-gemini/demolab</code>。</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Section 1: Benchmark & Anti-Third-Party Insight -->
+  <section class="sec grid-12">
+    <div class="span-4">
+      <h2>官方评测揭示的反直觉结论：乱装第三方前端 Skill 反而不如裸跑</h2>
+    </div>
+    <div class="col-5-12 measure">
+      <p>随着 Gemini 4 Neon 爆火、大批开发者转向 Gemini 阵营，很多人习惯沿用社区里流行的第三方前端设计 Skill。但 Google 官方在 Gemini 4 上跑完对照盲评后给出了相当“打脸”的结果：同样用 Gemini 4 出设计稿，加载官方 <code>gemini-frontend-design</code> 对比什么都不装（裸跑），有 <strong>67%</strong> 的评测者更偏好官方版；而拿它去和市面上热门的第三方前端设计 Skill 对比时，选择 Google 官方版的比例反而进一步上涨到了 <strong>75%</strong>。</p>
+      <p>换句话说，给 Gemini 4 叠加热门第三方前端 Skill 后，实际成稿质量比完全不装 Skill 的裸跑输得还多。每个大模型都有各自独特的审美惯性与输出毛病，强行套用面向其他模型或泛化场景编写的第三方规则，往往会压制模型原本的结构能力。</p>
+    </div>
+
+    <div class="span-12">
+      <figure>
+        <p class="fig-title">Google 官方 Skill 在两项盲评中均大幅领先，第三方前端 Skill 反而拉低裸跑表现</p>
+        <svg viewBox="0 0 700 360" width="100%" role="img" aria-label="Gemini 4 官方 Skill 盲评胜率横向对比条形图">
+          <defs>
+            <style>
+              .ax-lbl { font-family: "JetBrains Mono", monospace; font-size: 13px; fill: #4B5563; }
+              .cat-lbl { font-family: "Plus Jakarta Sans", "Noto Sans SC", sans-serif; font-size: 14.5px; font-weight: 700; fill: #0F1419; }
+              .sub-lbl { font-family: "Plus Jakarta Sans", "Noto Sans SC", sans-serif; font-size: 13px; fill: #4B5563; }
+              .val-lbl { font-family: "JetBrains Mono", monospace; font-size: 14.5px; font-weight: 600; }
+            </style>
+          </defs>
+
+          <!-- Vertical Gridlines (plot area: x=220 to x=610, width=390 -> 100% = 390px) -->
+          <line x1="220" y1="24" x2="220" y2="296" stroke="#0F1419" stroke-width="1.5"/>
+          <line x1="317.5" y1="24" x2="317.5" y2="296" stroke="#D5DCE4" stroke-width="1"/>
+          <line x1="415" y1="24" x2="415" y2="296" stroke="#D5DCE4" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="512.5" y1="24" x2="512.5" y2="296" stroke="#D5DCE4" stroke-width="1"/>
+          <line x1="610" y1="24" x2="610" y2="296" stroke="#D5DCE4" stroke-width="1"/>
+
+          <!-- 50% Reference Label -->
+          <text x="415" y="16" text-anchor="middle" class="ax-lbl">50% 均势线</text>
+
+          <!-- Row 1: deep-research vs 无 Skill -->
+          <g class="chart-row">
+            <title>deep-research 对比无 Skill：盲评胜率超过 90%</title>
+            <text x="206" y="70" text-anchor="end" class="cat-lbl">deep-research</text>
+            <text x="206" y="90" text-anchor="end" class="sub-lbl">对比无 Skill 深度调研</text>
+            <rect x="220" y="54" width="390" height="36" fill="#EEF2F6"/>
+            <rect x="220" y="54" width="355" height="36" fill="#1D4ED8"/>
+            <text x="585" y="77" class="val-lbl" fill="#1E3A8A">&gt;90%</text>
+          </g>
+
+          <!-- Row 2: gemini-frontend-design vs 热门第三方 Skill -->
+          <g class="chart-row">
+            <title>gemini-frontend-design 对比热门第三方前端 Skill：官方版偏好率 75%</title>
+            <text x="206" y="162" text-anchor="end" class="cat-lbl">frontend-design</text>
+            <text x="206" y="182" text-anchor="end" class="sub-lbl">对比热门第三方前端 Skill</text>
+            <rect x="220" y="146" width="390" height="36" fill="#EEF2F6"/>
+            <rect x="220" y="146" width="292.5" height="36" fill="#0F766E"/>
+            <text x="524" y="169" class="val-lbl" fill="#115E59">75%</text>
+          </g>
+
+          <!-- Row 3: gemini-frontend-design vs 裸跑 -->
+          <g class="chart-row">
+            <title>gemini-frontend-design 对比裸跑（无 Skill）：官方版偏好率 67%</title>
+            <text x="206" y="254" text-anchor="end" class="cat-lbl">frontend-design</text>
+            <text x="206" y="274" text-anchor="end" class="sub-lbl">对比无 Skill 裸跑出稿</text>
+            <rect x="220" y="238" width="390" height="36" fill="#EEF2F6"/>
+            <rect x="220" y="238" width="261.3" height="36" fill="#0F766E" opacity="0.78"/>
+            <text x="493" y="261" class="val-lbl" fill="#115E59">67%</text>
+          </g>
+
+          <!-- X-axis ticks -->
+          <text x="220" y="320" text-anchor="middle" class="ax-lbl">0%</text>
+          <text x="317.5" y="320" text-anchor="middle" class="ax-lbl">25%</text>
+          <text x="415" y="320" text-anchor="middle" class="ax-lbl">50%</text>
+          <text x="512.5" y="320" text-anchor="middle" class="ax-lbl">75%</text>
+          <text x="610" y="320" text-anchor="middle" class="ax-lbl">100%</text>
+          <text x="415" y="346" text-anchor="middle" class="sub-lbl">盲评胜率 / 用户偏好比例（%）</text>
+        </svg>
+        <figcaption>数据来源：stormzhangV 视频解读及 Google 官方 <a href="https://github.com/google-gemini/demolab" target="_blank" rel="noopener noreferrer">google-gemini/demolab</a> 仓库评测说明（Gemini 4 模型数百次盲评结果）。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Section 2: deep-research 21-line breakdown -->
+  <section class="sec grid-12">
+    <div class="span-10 measure">
+      <h2>deep-research：仅用 21 行定死多 Agent 并行调研五步规矩</h2>
+      <p>第一套官方 Skill <code>deep-research</code> 全文只有短短 21 行，没有任何废话，专门用来教导多 Agent 如何并行执行深度调研。它没有堆砌复杂脚本，而是直接给 AI 立下五条不可逾越的执行纪律，从任务拆解、搜索预算到防卡死机制全链路封死漏洞。</p>
+    </div>
+
+    <div class="span-12">
+      <figure>
+        <p class="fig-title">五步硬约束将多 Agent 调研从“盲目漫游”收敛为可控的并行流水线</p>
+        <svg viewBox="0 0 700 380" width="100%" role="img" aria-label="deep-research 五步多 Agent 并行调研流程图">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B5563"/>
+            </marker>
+            <style>
+              .st-num { font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600; fill: #1E3A8A; }
+              .st-title { font-family: "Plus Jakarta Sans", "Noto Sans SC", sans-serif; font-size: 15px; font-weight: 700; fill: #0F1419; }
+              .st-body { font-family: "Plus Jakarta Sans", "Noto Sans SC", sans-serif; font-size: 13px; fill: #2C3540; }
+              .st-tag { font-family: "JetBrains Mono", monospace; font-size: 12.5px; font-weight: 600; fill: #115E59; }
+            </style>
+          </defs>
+
+          <!-- Top Row: Step 1 -> Step 2 -> Step 3 -->
+          <!-- Step 1 -->
+          <g class="flow-step">
+            <title>第一步：快速摸底，拆解为 3~5 个不重叠子问题</title>
+            <rect x="10" y="20" width="196" height="128" fill="#FFFFFF" stroke="#0F1419" stroke-width="1.5"/>
+            <text x="26" y="46" class="st-num">STEP 01</text>
+            <text x="26" y="72" class="st-title">快速摸底拆解</text>
+            <text x="26" y="98" class="st-body">将复杂主题拆分为</text>
+            <text x="26" y="118" class="st-body">3~5 个不重叠子问题</text>
+          </g>
+
+          <line x1="206" y1="84" x2="246" y2="84" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 2 -->
+          <g class="flow-step">
+            <title>第二步：同时派出 Research 与 Browser 子 Agent 分头查，每路限 8~12 次搜索预算</title>
+            <rect x="252" y="20" width="196" height="128" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="268" y="46" class="st-num">STEP 02</text>
+            <text x="268" y="72" class="st-title">双路并行与限额</text>
+            <text x="268" y="98" class="st-body">Research + Browser</text>
+            <text x="268" y="118" class="st-body">每路限 8~12 次预算</text>
+          </g>
+
+          <line x1="448" y1="84" x2="488" y2="84" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 3 -->
+          <g class="flow-step">
+            <title>第三步：强制核对一手信源，原样保留原始数字与引文</title>
+            <rect x="494" y="20" width="196" height="128" fill="#FFFFFF" stroke="#0F1419" stroke-width="1.5"/>
+            <text x="510" y="46" class="st-num">STEP 03</text>
+            <text x="510" y="72" class="st-title">核对一手信源</text>
+            <text x="510" y="98" class="st-body">强制校验权威原始源</text>
+            <text x="510" y="118" class="st-body">原样保留数字与引文</text>
+          </g>
+
+          <!-- Connector from Step 3 down to Step 4 -->
+          <path d="M 592 148 L 592 184 L 222 184 L 222 214" fill="none" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Bottom Row: Step 4 -> Step 5 -->
+          <!-- Step 4 -->
+          <g class="flow-step">
+            <title>第四步：防拖尾卡死，大多数跑完后直接砍掉卡住的 Worker</title>
+            <rect x="110" y="220" width="224" height="132" fill="#F4F6F8" stroke="#0F766E" stroke-width="2"/>
+            <text x="128" y="246" class="st-tag">STEP 04 · 关键防线</text>
+            <text x="128" y="272" class="st-title">防拖尾卡死机制</text>
+            <text x="128" y="298" class="st-body">大多数子任务完成后，直</text>
+            <text x="128" y="318" class="st-body">接砍掉卡住的 Worker</text>
+          </g>
+
+          <line x1="334" y1="286" x2="380" y2="286" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+          <!-- Step 5 -->
+          <g class="flow-step">
+            <title>第五步：交付带行内引用且明明白白标出未决事项的完整报告</title>
+            <rect x="386" y="220" width="224" height="132" fill="#FFFFFF" stroke="#0F1419" stroke-width="1.5"/>
+            <text x="404" y="246" class="st-num">STEP 05</text>
+            <text x="404" y="272" class="st-title">结构化报告交付</text>
+            <text x="404" y="298" class="st-body">附带完整行内引用，并明</text>
+            <text x="404" y="318" class="st-body">确标注所有未决事项</text>
+          </g>
+        </svg>
+        <figcaption>流程拆解依据：stormzhangV 视频（00:49–01:45）对 <code>deep-research</code> 21 行规则的逐条解析。</figcaption>
+      </figure>
+    </div>
+
+    <div class="span-10 measure">
+      <ol class="steps">
+        <li><strong>快速摸底与任务拆解：</strong>先对问题做快速摸底，将其拆解为 <strong>3 至 5 个互不重叠的子问题</strong>，避免多个子 Agent 重复劳动或漏掉关键维度。</li>
+        <li><strong>双路并行与搜索预算封顶：</strong>同时派出 <strong>Research</strong> 和 <strong>Browser</strong> 两类子 Agent 分头检索，并严格限定每一路只有 <strong>8 至 12 次搜索预算</strong>，杜绝 Agent 在网上无休止瞎逛。</li>
+        <li><strong>强制核对一手信源：</strong>要求查证原始一手信源，并将<strong>原始数字和引文原样保留</strong>下来，防止二次转述导致的失真与幻觉。</li>
+        <li><strong>防拖尾卡死（最核心亮点）：</strong>只要大多数并行分支已经跑完，直接果断砍掉卡住或慢吞吞的 Worker，不让单一滞后节点拖垮整体调研进度。</li>
+        <li><strong>透明化交付报告：</strong>最终输出一份附带<strong>行内引用</strong>、且明明白白列出<strong>未决事项</strong>的调研报告，清楚区分已核实结论与尚存空白。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Section 3: gemini-frontend-design 245-line breakdown + 3-way test -->
+  <section class="sec grid-12">
+    <div class="span-10 measure">
+      <h2>gemini-frontend-design：专治 Gemini 4 审美毛病的 245 行反“AI味”规范</h2>
+      <p>第二套官方 Skill <code>gemini-frontend-design</code> 共 245 行，是 Google 盯着 Gemini 4 自身常见的审美缺陷量身定制的“反 AI 味”前端设计规范。它把约束拆成五大模块，条条直击大模型做网页时最容易犯的套路化毛病。</p>
+    </div>
+
+    <div class="span-12 table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">管控模块</th>
+            <th style="width: 38%;">针对的常见“AI味”通病</th>
+            <th style="width: 40%;">245 行官方规范的核心纠偏规则</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>视觉方向</strong></td>
+            <td>模型无脑复用“米色 + 陶土红”或“深灰 + 霓虹紫”等固定配色套路。</td>
+            <td>直接纠偏配色惯性，要求根据具体主题建立克制、契合业务的视觉方向。</td>
+          </tr>
+          <tr>
+            <td><strong>排版与层级</strong></td>
+            <td>字体混用、字号层级混乱、页面显得花里胡哨。</td>
+            <td>正文严格卡死<strong>最多 2 种字体、3 档字号</strong>，收紧视觉秩序与留白节奏。</td>
+          </tr>
+          <tr>
+            <td><strong>首屏形态</strong></td>
+            <td>不论页面类型强行塞入全屏 Hero，或套用千篇一律的 50:50 左文右图模板。</td>
+            <td>新闻、工具、仪表盘等页面<strong>禁止硬塞全屏 Hero</strong>，彻底砍掉 50:50 左文右图模板，让核心内容直推眼前。</td>
+          </tr>
+          <tr>
+            <td><strong>配图、动效与反模式清单</strong></td>
+            <td>堆砌无意义装饰动效、廉价模板组件与冗长套话。</td>
+            <td>明确列出配图标准、克制动效准则以及“禁止使用”的反模式清单。</td>
+          </tr>
+          <tr>
+            <td><strong>交付前视觉质检</strong></td>
+            <td>生成代码后直接交付，忽略首屏占比失衡或排版溢出问题。</td>
+            <td>要求在最终交付前执行完整的视觉质量自检，确保成稿可直接落地。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="span-12">
+      <h3 style="margin-top: 40px;">同一需求下的 Gemini 4 三版实测对比</h3>
+      <p class="measure">为了直观验证数据背后的差距，UP 主用同一个前端需求让 Gemini 4 分别输出了三版设计稿，结果一眼分出高下：</p>
+      <div class="cols-3">
+        <div class="col-item">
+          <div class="col-label">版本一：裸跑（无 Skill）</div>
+          <p>页面整体结构还算干净整齐，但视觉气质依然带着一眼可辨的熟悉“AI 模板味”，缺乏针对性的版面取舍。</p>
+        </div>
+        <div class="col-item">
+          <div class="col-label">版本二：热门第三方 Skill</div>
+          <p>死板沿用左文右图老模板，真正有效的视觉画面仅占首屏 <strong>1/4</strong>，信息密度与首屏冲击力反而不如裸跑版本。</p>
+        </div>
+        <div class="col-item highlight">
+          <div class="col-label">版本三：Google 官方 Skill</div>
+          <p>配色、字号与留白迅速收住，不再浪费首屏空间，打开页面就直接把核心内容推到用户眼前，观感提升最明显。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Full-Bleed Band — Installation Pitfalls & Workflow Pairing -->
+  <section class="full-bleed">
+    <div class="grid-12">
+      <div class="span-10 measure">
+        <h2>避坑安装指南与主力工作流搭配</h2>
+        <p>两套 Skill 安装本身非常简单，但有一个极易踩中的架构坑：<strong>切勿把前端 Skill 装进所有 Agent 通用的全局目录。</strong></p>
+
+        <div class="warn-line">
+          <p><strong>核心避坑原则：</strong>由于 <code>gemini-frontend-design</code> 是 Google 专门针对 Gemini 审美毛病定制的纠偏规范，如果一股脑塞进跨模型通用的全局 Skill 目录，反而会干扰其他模型表现。正确做法是<strong>仅安装到 Google Antigravity（简称 AGY）的专属全局目录</strong>中。</p>
+        </div>
+
+        <ol class="steps">
+          <li><strong>有 AGY CLI 时优先走插件命令：</strong>无需自己手敲复杂配置，直接让 AI 检测环境，如果已安装 <code>AGY CLI</code>，优先通过插件命令自动安装。</li>
+          <li><strong>无 CLI 时落入 AGY 专属全局目录：</strong>如果本地没有 AGY CLI，则明确指示 AI 将其写入 Antigravity（AGY）专属的全局 Skill 目录。</li>
+          <li><strong>安装后顺手核对生效状态：</strong>装完让 AI 校验 Skill 是否已被正确识别加载。视频作者已在 B 站评论区置顶了一句完整的安装提示词，复制扔给 AI 即可全自动装好。</li>
+        </ol>
+
+        <p style="margin-top: 24px;">若希望直接通过官方开源仓库的 CLI 命令行单独拉取（参考 <code>google-gemini/demolab</code> 官方说明）：</p>
+        <div class="cli-block">npx skills add google-gemini/demolab --skill deep-research
+npx skills add google-gemini/demolab --skill gemini-frontend-design</div>
+      </div>
+
+      <div class="span-12 cols-3" style="margin-top: 36px;">
+        <div class="col-item">
+          <div class="col-label">deep-research 实测评价</div>
+          <p>UP 主给出高度肯定：实测下来属于“真好用”级别，规则极简且收益稳定，建议所有重度调研用户必装。</p>
+        </div>
+        <div class="col-item">
+          <div class="col-label">frontend-design 实测评价</div>
+          <p>有效克制 AI 模板味，但设计类输出涉及主观审美，最终是否合胃口见仁见智，建议按需在 AGY 内启用。</p>
+        </div>
+        <div class="col-item highlight">
+          <div class="col-label">主力黄金搭配建议</div>
+          <p>只要主力在用 <strong>Gemini 4 Neon</strong>，强烈建议搭配 <strong>Antigravity（AGY）</strong> 使用，且<strong>优先选择 CLI 版本</strong>，两套官方 Skill 配合起来最顺手。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Side-by-Side Reference Table -->
+  <section class="sec grid-12">
+    <div class="span-12">
+      <h2>两款官方 Skill 核心参数速查</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 18%;">对比维度</th>
+              <th style="width: 41%;">deep-research</th>
+              <th style="width: 41%;">gemini-frontend-design</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>官方仓库</strong></td>
+              <td><code>google-gemini/demolab</code></td>
+              <td><code>google-gemini/demolab</code></td>
+            </tr>
+            <tr>
+              <td><strong>指令体量</strong></td>
+              <td class="num-cell">21 行</td>
+              <td class="num-cell">245 行</td>
+            </tr>
+            <tr>
+              <td><strong>核心定位</strong></td>
+              <td>多 Agent 并行深度调研流程编排</td>
+              <td>专治 Gemini 4 审美缺陷的反“AI味”前端规范</td>
+            </tr>
+            <tr>
+              <td><strong>关键约束</strong></td>
+              <td>3~5 子问题拆解、双路限 8~12 次预算、一手信源核对、防拖尾砍 Worker、行内引用 + 未决事项</td>
+              <td>纠偏配色惯性、限 2 字体 3 字号、禁硬塞全屏 Hero、砍 50:50 左文右图、交付前视觉质检</td>
+            </tr>
+            <tr>
+              <td><strong>官方盲评表现</strong></td>
+              <td class="num-cell">&gt;90% 胜率（对比无 Skill）</td>
+              <td class="num-cell">67%（对比裸跑）/ 75%（对比热门第三方）</td>
+            </tr>
+            <tr>
+              <td><strong>安装建议</strong></td>
+              <td>优先装入 Antigravity（AGY），实测必装</td>
+              <td>仅装入 AGY 专属全局目录，切忌污染其他 Agent</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pull Quote -->
+  <blockquote class="pull-quote">
+    <p>“好用的东西从来不看代码有多长、结构有多复杂，这 21 行写的是真优雅；而乱装第三方 Skill，很多时候真不如不装。”</p>
+    <footer>—— stormzhangV，《Gemini 必装 2 个Skill》（2026-12-02）</footer>
+  </blockquote>
+
+  <!-- Sources -->
+  <section class="sec grid-12">
+    <div class="span-10">
+      <h2>参考来源</h2>
+      <ol class="sources">
+        <li>stormzhangV，Bilibili 视频：<a href="https://www.bilibili.com/video/BV1uo1kzPEWr/" target="_blank" rel="noopener noreferrer">《Gemini 必装 2 个Skill》</a>（发布于 2026-12-02，本文核心内容依据所提供字幕稿整理并修正语音识别错字）。</li>
+        <li>Google Gemini 官方开源仓库：<a href="https://github.com/google-gemini/demolab" target="_blank" rel="noopener noreferrer">GitHub - google-gemini/demolab</a>（核对仓库路径、Skill 准确命名及官方 CLI 安装命令）。</li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

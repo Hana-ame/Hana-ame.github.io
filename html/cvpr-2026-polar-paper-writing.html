@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>顶会论文如何讲故事？CVPR 2026 POLAR 论文写作拆解</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 48px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      line-height: 1.35;
+      color: #0f172a;
+    }
+
+    .meta {
+      font-size: 14px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .meta a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .meta a:hover {
+      text-decoration: underline;
+    }
+
+    h2 {
+      margin-top: 36px;
+      margin-bottom: 16px;
+      font-size: 20px;
+      color: #0f172a;
+      padding-left: 12px;
+      border-left: 4px solid var(--primary);
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 10px;
+      font-size: 16px;
+      color: #1e293b;
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--text);
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    .callout {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+      padding: 16px 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+
+    .callout.accent {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+
+    .callout.warn {
+      background: var(--warn-soft);
+      border-left-color: var(--warn);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #0f172a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    tr:nth-child(even) td {
+      background: #fcfdff;
+    }
+
+    .flow-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+    }
+
+    .flow-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .flow-step {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .flow-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 15px;
+    }
+
+    .flow-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .checklist li {
+      position: relative;
+      padding-left: 28px;
+      margin-bottom: 10px;
+    }
+
+    .checklist li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 24px 20px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">顶会论文写作拆解 · CVPR 2026 POLAR</span>
+      <h1>顶会论文如何讲故事？拆解动机、贡献与实验证据</h1>
+      <div class="meta">
+        <span><strong>UP主：</strong>AVCLab</span>
+        <span><strong>发布时间：</strong>2026-11-18</span>
+        <span><strong>原视频：</strong><a href="https://www.bilibili.com/video/BV1DGsy6uE9k/" target="_blank" rel="noopener noreferrer">Bilibili BV1DGsy6uE9k</a></span>
+      </div>
+    </header>
+
+    <section>
+      <h2>一、核心理念：一篇顶会论文是一条严密的“因果链”</h2>
+      <p>
+        顶会论文不是实验结果的简单堆砌，而是一条环环相扣的<strong>因果逻辑链</strong>。论文中的每一个章节都承担着明确的任务，必须精准回答审稿人和读者最关心的一个核心问题：
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 22%;">论文章节</th>
+            <th style="width: 33%;">核心回答的问题</th>
+            <th style="width: 45%;">写作目标</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Abstract（摘要）</strong></td>
+            <td>这篇文章值不值得继续读？</td>
+            <td>浓缩全文：抛出问题 → 指出缺口 → 提出方法/贡献 → 升华闭环。</td>
+          </tr>
+          <tr>
+            <td><strong>Introduction（引言）</strong></td>
+            <td>为什么做这件事（动机）？</td>
+            <td>从大背景逐步收窄至具体痛点，交代现状与转折，给出解法并提炼贡献。</td>
+          </tr>
+          <tr>
+            <td><strong>Related Work（相关工作）</strong></td>
+            <td>和别人的方法有什么不同？</td>
+            <td>先总结前人工作与局限，再自然引出本文数据集/方法的独特优势。</td>
+          </tr>
+          <tr>
+            <td><strong>Method（方法 / 数据集）</strong></td>
+            <td>具体怎么做的？为什么有效？</td>
+            <td>讲清核心设计与细节；数据集类论文需重点介绍采集、模态、标注与对比。</td>
+          </tr>
+          <tr>
+            <td><strong>Experiments（实验）</strong></td>
+            <td>有什么证据证明你的主张？</td>
+            <td>与前文贡献一一对应，通过对比实验、消融实验和可视化图表提供硬证据。</td>
+          </tr>
+          <tr>
+            <td><strong>Conclusion（总结）</strong></td>
+            <td>全文的收束与延伸是什么？</td>
+            <td>与摘要首尾呼应，客观说明局限性，并展望未来工作方向。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>二、案例拆解：POLAR 如何把两个贡献升华成“闭环故事”？</h2>
+      <p>
+        CVPR 2026 论文 <strong>POLAR</strong> 的核心出发点非常直接：领域内<strong>缺少高质量数据集</strong>，因此作者先构建了一个数据集，并基于此训练了一个生成模型。
+      </p>
+      <p>
+        但如果只平铺直叙地写“我们造了一个数据集 + 训了一个模型”，故事会显得割裂。POLAR 的高明之处在于将这两个贡献升华成了一个<strong>“鸡生蛋、蛋生鸡”（数据与模型互相促进）的闭环</strong>：
+      </p>
+
+      <div class="flow-box">
+        <div class="flow-card">
+          <div class="flow-step">Step 1 · 破局</div>
+          <strong>公开 POLAR 数据集</strong>
+          <p>针对现有光照数据稀缺的痛点，采集并公开高质量真实数据集。</p>
+        </div>
+        <div class="flow-card">
+          <div class="flow-step">Step 2 · 赋能</div>
+          <strong>训练光照生成模型</strong>
+          <p>在 POLAR 数据集上训练能够生成 OLAT（光照）数据的生成模型。</p>
+        </div>
+        <div class="flow-card">
+          <div class="flow-step">Step 3 · 闭环</div>
+          <strong>统一光照学习框架</strong>
+          <p>将真实数据与模型合成数据结合，反哺下游训练，形成数据与模型互相促进的统一框架。</p>
+        </div>
+      </div>
+
+      <div class="callout accent">
+        <div class="callout-title">写作启示：如何升华多个贡献？</div>
+        不要把多个贡献写成孤立的“1 + 1”，而要寻找它们之间的<strong>因果或循环关系</strong>（如：数据驱动模型，模型反哺数据），让整篇论文的叙事逻辑形成自洽的闭环。
+      </div>
+    </section>
+
+    <section>
+      <h2>三、逐章写作心法拆解</h2>
+
+      <h3>1. 首图（Figure 1）与摘要（Abstract）</h3>
+      <ul>
+        <li><strong>Figure 1（Teaser 图）：</strong>必须高度凝练，让读者只看首图就能一眼看懂整篇论文的完整故事脉络。</li>
+        <li><strong>Abstract 四步法：</strong>
+          <ol>
+            <li><strong>抛问题：</strong>点出该领域的核心任务或挑战；</li>
+            <li><strong>指缺口：</strong>指出当前现有方案/数据的不足；</li>
+            <li><strong>提贡献：</strong>亮出本文提出的数据集与方法；</li>
+            <li><strong>做升华：</strong>将两条贡献线合拢成一个互相促进的闭环。</li>
+          </ol>
+        </li>
+      </ul>
+
+      <h3>2. 引言（Introduction）：倒三角收窄结构</h3>
+      <ul>
+        <li><strong>从大到小逐步聚焦：</strong>先交代宏大背景，再切入研究现状，随后通过“转折”引出现有方法的瓶颈，最终自然落脚到本文的解法。</li>
+        <li><strong>结尾提炼贡献：</strong>在 Introduction 结尾明确列出贡献点，并将数据集与模型两个贡献串联成“鸡生蛋、蛋生鸡”的完整故事，强化记忆点。</li>
+      </ul>
+
+      <h3>3. 相关工作（Related Work）：为自己铺路</h3>
+      <p>
+        POLAR 因为同时包含“数据集”和“方法”两条主线，因此相关工作也对应分为两大块来写。每一块都遵循统一的黄金句式：
+      </p>
+      <div class="callout">
+        <strong>经典三段论：</strong>前人做了什么 → 现有工作有什么局限性 → <strong>因此，我们做了什么（引出本文特点）</strong>。
+      </div>
+
+      <h3>4. 方法与数据集（Method）：因题制宜，突出对比</h3>
+      <ul>
+        <li><strong>数据集论文的特殊写法：</strong>与常规算法论文不同，以数据集为核心贡献的论文在第三章应重点展开数据集的构建细节，包括<strong>采集设置、数据模态、标注方式、处理流程</strong>。</li>
+        <li><strong>降维打击式对比：</strong>在与其他数据集对比时，明确指出竞品数据集的缺陷，并<strong>制作对比表格</strong>，通过直观的勾选/参数对比，让审稿人一眼看出本文数据集的显著优势。</li>
+        <li><strong>衔接方法框架：</strong>在讲完数据集后，顺理成章地引出基于该数据集训练出来的统一学习框架。</li>
+      </ul>
+
+      <h3>5. 实验（Experiments）：主张与证据一一对应</h3>
+      <ul>
+        <li><strong>前后呼应：</strong>实验设计必须紧扣前文提出的贡献。例如 POLAR 先验证生成数据与真实采集数据的对比效果，再与同类方法进行横向对比，突出自身特点。</li>
+        <li><strong>消融实验（Ablation Study）：</strong>用严谨的消融实验证明本文提出的各个模块/设计都是<strong>必要且有效</strong>的。</li>
+        <li><strong>先声明主张，再选指标：</strong>先明确每一组实验想证明什么论点，再选择最能突出本文特点的评估指标。</li>
+        <li><strong>视觉与排版加分项：</strong>
+          <ul>
+            <li><strong>精选可视化图：</strong>挑选最能体现自身方法优势与特点的样例图展示。</li>
+            <li><strong>表格高亮处理：</strong>将表格中领先（最优）的指标进行<strong>加粗处理</strong>，大幅提升审稿人快速扫描时的直观性与可读性。</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>6. 总结（Conclusion）：首尾呼应与客观收尾</h3>
+      <ul>
+        <li><strong>呼应摘要：</strong>重新凝练核心工作与价值，与 Abstract 形成首尾闭环。</li>
+        <li><strong>坦诚局限性与展望：</strong>客观指出当前工作的局限性（Limitations），并顺势提出合理的未来工作方向（Future Work），展现严谨的学术态度。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>四、顶会论文写作实操 Checklist</h2>
+      <ul class="checklist">
+        <li><strong>首图自检：</strong>不看正文，只看 Figure 1 能否讲清楚整篇论文的故事？</li>
+        <li><strong>贡献升华：</strong>如果论文有 2 个及以上贡献，是否找到了它们互相促进的逻辑闭环？</li>
+        <li><strong>Related Work 自检：</strong>每一小节结尾是否都指出了前人局限，并自然过渡到本文？</li>
+        <li><strong>数据集对比：</strong>是否用对比表格清晰暴露了现有数据集的短板、放大了自身优势？</li>
+        <li><strong>实验对应：</strong>Introduction 里立下的每一个 Claim，在 Experiments 里是否都有对应的实验和消融证据？</li>
+        <li><strong>图表细节：</strong>表格中的最优指标是否已加粗？放出的效果图是否最能代表自身亮点？</li>
+        <li><strong>收尾完整：</strong>Conclusion 是否呼应了 Abstract，并包含了 Limitations 与 Future Work？</li>
+      </ul>
+    </section>
+
+    <footer>
+      内容整理自 Bilibili 视频《【论文写作】顶会论文如何讲故事？以 CVPR 2026论文POLAR 拆解动机、贡献与实验证据》（UP主：AVCLab）
+    </footer>
+  </div>
+</body>
+</html>
