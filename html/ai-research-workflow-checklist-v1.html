@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 科研实战工作流 · 互动 Checklist 与提示词库</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .prompt-pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    }
+    .check-transition {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #475569;
+    }
+    .tab-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto max-w-5xl px-4 py-3 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <i data-lucide="flask-conical" class="h-5 w-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              AI 科研实战工作流
+            </h1>
+            <p class="truncate text-xs text-slate-500">
+              整理自《2年发表7篇论文 || 我如何用AI做科研》（怒族曹博士）
+            </p>
+          </div>
+        </div>
+
+        <!-- Overall Progress Pill -->
+        <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+          <div class="flex flex-col">
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-600">
+              <span>总进度</span>
+              <span id="header-progress-text" class="font-semibold text-indigo-600">0/0 (0%)</span>
+            </div>
+            <div class="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-slate-200 sm:w-36">
+              <div id="header-progress-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5" aria-label="主导航">
+        <button type="button" data-nav-tab="checklist" class="nav-tab-btn tab-active flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          <i data-lucide="check-square" class="h-4 w-4"></i>
+          <span>互动 Checklist</span>
+        </button>
+        <button type="button" data-nav-tab="prompts" class="nav-tab-btn tab-inactive flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          <i data-lucide="sparkles" class="h-4 w-4"></i>
+          <span>提示词 &amp; Skill 库</span>
+          <span class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[11px] font-bold text-indigo-700" id="prompt-count-badge">9</span>
+        </button>
+        <button type="button" data-nav-tab="tools" class="nav-tab-btn tab-inactive flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold transition sm:text-sm">
+          <i data-lucide="wrench" class="h-4 w-4"></i>
+          <span>命名规范 &amp; Obsidian</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+
+    <!-- ==================== TAB 1: CHECKLIST ==================== -->
+    <section id="view-checklist" class="space-y-5">
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-status-filter="all" class="status-filter-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition">
+            全部任务
+          </button>
+          <button type="button" data-status-filter="todo" class="status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200">
+            待完成
+          </button>
+          <button type="button" data-status-filter="done" class="status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-200">
+            已完成
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-export-md" class="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            <span>复制 Markdown 进度</span>
+          </button>
+          <button type="button" id="btn-open-reset" class="flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100">
+            <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+            <span>重置进度</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage Summary Pills -->
+      <div id="stage-overview-grid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-5"></div>
+
+      <!-- Checklist Groups Container -->
+      <div id="checklist-container" class="space-y-4"></div>
+
+      <!-- Add Custom Task Card -->
+      <div class="rounded-2xl border border-dashed border-slate-300 bg-white/80 p-4">
+        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <i data-lucide="plus-circle" class="h-4 w-4 text-indigo-600"></i>
+          <span>添加自定义科研任务</span>
+        </h3>
+        <form id="custom-task-form" class="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+          <select id="custom-task-stage" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none sm:col-span-3">
+            <option value="lit">1. 本地文献库</option>
+            <option value="idea">2. Idea 生成与筛选</option>
+            <option value="exp">3. 实验与数据优化</option>
+            <option value="skill">4. 科研 Skill 固化</option>
+            <option value="mindset">5. 核心把关与复盘</option>
+          </select>
+          <input id="custom-task-title" type="text" placeholder="输入任务内容，例如：整理 30 篇热稳定性文献到本地目录..." class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none sm:col-span-7" required />
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 sm:col-span-2">
+            添加任务
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PROMPTS & SKILLS ==================== -->
+    <section id="view-prompts" class="hidden space-y-5">
+      <!-- Dynamic Variable Filler -->
+      <div class="rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 to-white p-4 shadow-sm">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="h-4 w-4 text-indigo-600"></i>
+            <h2 class="text-sm font-bold text-slate-900">一键替换课题变量（实时同步下方所有提示词）</h2>
+          </div>
+          <button type="button" id="btn-clear-vars" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">
+            清空变量
+          </button>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label for="var-topic" class="mb-1 block text-xs font-medium text-slate-600">研究方向 / 课题</label>
+            <input id="var-topic" type="text" placeholder="例：钙钛矿太阳电池热稳定性" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="var-process" class="mb-1 block text-xs font-medium text-slate-600">核心工艺 / 材料</label>
+            <input id="var-process" type="text" placeholder="例：真空加热退火工艺" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="var-journal" class="mb-1 block text-xs font-medium text-slate-600">目标期刊</label>
+            <input id="var-journal" type="text" placeholder="例：Advanced Materials" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Prompt Category Filters & Search -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="prompt-category-bar" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="relative w-full sm:w-56">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"></i>
+          <input id="prompt-search" type="text" placeholder="搜索提示词或 Skill..." class="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Prompt Cards Grid -->
+      <div id="prompts-container" class="grid grid-cols-1 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: NAMING & OBSIDIAN TOOLS ==================== -->
+    <section id="view-tools" class="hidden space-y-5">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+
+        <!-- Naming Convention Generator -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-4 flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+              <i data-lucide="tag" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">实验批次与器件命名生成器</h2>
+              <p class="text-xs text-slate-500">提前定好命名规则，AI 读取数据时可自动识别批次与前后对比</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="name-date" class="mb-1 block text-xs font-medium text-slate-600">实验日期</label>
+              <input id="name-date" type="text" value="20261205" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="name-project" class="mb-1 block text-xs font-medium text-slate-600">课题/批次代号</label>
+              <input id="name-project" type="text" value="ThermalStab_B03" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="name-group" class="mb-1 block text-xs font-medium text-slate-600">器件组别</label>
+              <select id="name-group" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none">
+                <option value="Control">Control（对照组）</option>
+                <option value="TreatA">TreatA（实验组A）</option>
+                <option value="TreatB">TreatB（实验组B）</option>
+                <option value="OptFormula">OptFormula（优化配方）</option>
+              </select>
+            </div>
+            <div>
+              <label for="name-state" class="mb-1 block text-xs font-medium text-slate-600">测试阶段</label>
+              <select id="name-state" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none">
+                <option value="PreHeat">PreHeat（加热前）</option>
+                <option value="PostHeat85C_24h">PostHeat85C_24h（85℃加热24h后）</option>
+                <option value="VacuumAnneal">VacuumAnneal（真空退火后）</option>
+                <option value="Aged100h">Aged100h（老化100h后）</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label for="name-sample" class="mb-1 block text-xs font-medium text-slate-600">器件编号 / 测试类型</label>
+              <input id="name-sample" type="text" value="Dev01_JV" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-2.5 rounded-xl bg-slate-900 p-3.5 text-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">标准数据文件名</span>
+              <button type="button" id="btn-copy-filename" class="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[11px] font-medium text-white transition hover:bg-white/20">
+                <i data-lucide="copy" class="h-3 w-3"></i>
+                <span>复制</span>
+              </button>
+            </div>
+            <code id="generated-filename" class="block break-all text-xs font-semibold text-emerald-300"></code>
+            <div class="border-t border-slate-700/80 pt-2 text-[11px] text-slate-400">
+              配套 Origin 数据表：<span id="generated-excelname" class="text-slate-200"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Obsidian Experiment Note Template -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
+                <i data-lucide="file-text" class="h-4 w-4"></i>
+              </div>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Obsidian 纯文本实验记录模板</h2>
+                <p class="text-xs text-slate-500">本地纯文本归属个人，同时沉淀方案图、数据图与 AI 诊断</p>
+              </div>
+            </div>
+            <button type="button" id="btn-copy-obsidian" class="flex shrink-0 items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-purple-700">
+              <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+              <span>复制模板</span>
+            </button>
+          </div>
+
+          <pre id="obsidian-preview" class="prompt-pre max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700"></pre>
+        </div>
+      </div>
+
+      <!-- Case Study & Mindset Callouts -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+          <div class="mb-2 flex items-center gap-2 text-amber-800">
+            <i data-lucide="alert-triangle" class="h-4 w-4"></i>
+            <h3 class="text-sm font-bold">真实排错案例：三个月无法复现的教训</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-amber-900/90">
+            作者曾连续三个月反复改配方、调工艺，却始终无法复现早期的高性能器件。后来把完整工艺流程与实验数据交给 AI 联合本地文献排查，才定位到文献早已提到的细节——<strong>某材料带入真空加热工艺会污染器件表面、导致效率骤降</strong>。做完对比实验后立刻验证解决。
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <div class="mb-2 flex items-center gap-2 text-slate-900">
+            <i data-lucide="compass" class="h-4 w-4 text-indigo-600"></i>
+            <h3 class="text-sm font-bold">核心提醒：打铁还需自身硬</h3>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-600">
+            AI 在数学家和科学家手里能发挥更大威力。它擅长整理信息、发现盲区、扮演审稿人挑刺与执行标准化流程，但<strong>大方向判断、文献真实性核验与核心科研认知</strong>必须牢牢掌握在自己手里。认知越高，AI 放大出的差距越明显。
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-2 flex items-center gap-2 text-rose-600">
+        <i data-lucide="alert-circle" class="h-5 w-5"></i>
+        <h3 class="text-base font-bold text-slate-900">确认重置勾选进度？</h3>
+      </div>
+      <p class="text-xs leading-relaxed text-slate-600">
+        这会清空当前所有已勾选的 Checklist 状态（自定义添加的任务会保留，仅重置完成状态）。
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" id="btn-cancel-reset" class="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          取消
+        </button>
+        <button type="button" id="btn-confirm-reset" class="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700">
+          确认重置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ai_research_workflow_v1';
+
+      const STAGES = [
+        { id: 'lit', name: '1. 本地文献库', short: '本地文献库', color: 'indigo', icon: 'library', desc: '先建本地文献库再让 AI 接入目录，从源头杜绝编造文献' },
+        { id: 'idea', name: '2. Idea 生成与筛选', short: 'Idea 筛选', color: 'sky', icon: 'lightbulb', desc: '基于文献库找空白，再用三维度 + 审稿人视角反复质疑' },
+        { id: 'exp', name: '3. 实验与数据优化', short: '实验与数据', color: 'emerald', icon: 'bar-chart-3', desc: '先定命名规范，双轨出图，用 Obsidian 沉淀方案与排错' },
+        { id: 'skill', name: '4. 科研 Skill 固化', short: '科研 Skill', color: 'violet', icon: 'cpu', desc: '把文献、数据、写作三类重复工作写成 Skill，提效又省 Token' },
+        { id: 'mindset', name: '5. 核心把关与复盘', short: '把关复盘', color: 'amber', icon: 'shield-check', desc: '守住大方向与真实性核验，持续提升自身科研认知' }
+      ];
+
+      const DEFAULT_TASKS = [
+        {
+          id: 't1',
+          stage: 'lit',
+          title: '让 AI 针对目标工艺/方向推荐核心文献清单（含标题与获取地址）',
+          detail: '遇到不熟悉的某一步工艺时，直接向 AI 询问并下载对应 PDF 文献。',
+          promptId: 'p-lit-search'
+        },
+        {
+          id: 't2',
+          stage: 'lit',
+          title: '在文献阅读软件中整理并建立本地专属文献库目录',
+          detail: '围绕当前研究方向先收集几十篇高质量文献，集中存放在统一文件夹。',
+          promptId: null
+        },
+        {
+          id: 't3',
+          stage: 'lit',
+          title: '将 AI 工具的工作目录直接指向本地文献库文件夹',
+          detail: '讨论问题时让 AI 直接检索本地 PDF 回答，省去逐篇翻找并避免 AI 编造文献。',
+          promptId: 'p-lit-gap'
+        },
+        {
+          id: 't4',
+          stage: 'idea',
+          title: '让 AI 基于本地文献库总结主流方向、常用方法与研究空白',
+          detail: '先摸清领域全貌和未解决的问题，再让 AI 结合空白提出候选 Research Idea。',
+          promptId: 'p-lit-gap'
+        },
+        {
+          id: 't5',
+          stage: 'idea',
+          title: '人工完成三维度筛选：创新性、实际研究价值、实验室可行性',
+          detail: '核查是否已有同类研究（防漏检）、是否解决真实痛点、现有设备能否做出来。',
+          promptId: 'p-idea-reviewer'
+        },
+        {
+          id: 't6',
+          stage: 'idea',
+          title: '让 AI 扮演审稿人反向质疑候选 Idea 并多轮迭代',
+          detail: '把三个核心问题抛回给 AI 找漏洞，讨论数轮后再敲定大方向，并亲自核验文献真实性。',
+          promptId: 'p-idea-reviewer'
+        },
+        {
+          id: 't7',
+          stage: 'exp',
+          title: '实验前与 AI 敲定研究方案、器件分组条件与统一命名规则',
+          detail: '提前统一批次与组别命名，后续提交数据时 AI 能准确识别哪一批器件、哪一组数据。',
+          promptId: 'p-exp-plan'
+        },
+        {
+          id: 't8',
+          stage: 'exp',
+          title: '双轨出图：AI 生成 Origin 风格图（组会用）+ 对应 Excel 数据（论文精修用）',
+          detail: '如热稳定性前后对比，组会直接用 AI 图汇报；论文正式用图把 AI 整理的 Excel 导入 Origin 画。',
+          promptId: 'p-exp-plot'
+        },
+        {
+          id: 't9',
+          stage: 'exp',
+          title: '让 AI 分析实验缺陷与性能丢失参数，结合文献排查复现故障',
+          detail: '参考作者案例：工艺流程 + 数据 + 本地文献联查，快速揪出材料污染等隐蔽问题并设计对比实验。',
+          promptId: 'p-exp-debug'
+        },
+        {
+          id: 't10',
+          stage: 'exp',
+          title: '将实验方案、数据图与改进结论同步沉淀到 Obsidian 本地笔记',
+          detail: '利用 Obsidian 纯文本本地格式确保数据归属个人，方便随时回溯和持续迭代。',
+          promptId: null
+        },
+        {
+          id: 't11',
+          stage: 'skill',
+          title: '沉淀「文献类 Skill」：关键词自动检索 + 多文献对比汇总表',
+          detail: '将高频文献整理流程写成固定提示词文件，每次按统一规范执行。',
+          promptId: 'p-skill-lit'
+        },
+        {
+          id: 't12',
+          stage: 'skill',
+          title: '沉淀「数据类 Skill」：清洗异常值 + 批量出图 + 固定 Excel 模板',
+          detail: '减少每次重复描述数据格式和绘图要求的开销，既高效又省 Token。',
+          promptId: 'p-skill-data'
+        },
+        {
+          id: 't13',
+          stage: 'skill',
+          title: '沉淀「写作类 Skill」：降 AI 率 + 按目标期刊调格式 + 写 Cover Letter',
+          detail: '串联读文献—处理数据—论文投稿全链路，形成自己的科研自动化流水线。',
+          promptId: 'p-skill-write'
+        },
+        {
+          id: 't14',
+          stage: 'mindset',
+          title: '关键节点人工把关：大方向决策、原始数据核对与文献真实性复核',
+          detail: 'AI 是工具而非替身，持续打磨专业基础与科研认知才能用 AI 做出超越他人的成果。',
+          promptId: null
+        }
+      ];
+
+      const PROMPTS = [
+        {
+          id: 'p-lit-search',
+          category: '本地文献库',
+          isSkill: false,
+          title: '工艺/方向核心文献检索清单',
+          desc: '对应视频 00:17：想知道某一步工艺或细分方向时，先让 AI 给出文献清单与获取渠道，下载入库。',
+          template: `我正在研究「{{topic}}」，目前想深入了解其中的「{{process}}」环节。
+请为我推荐 10-15 篇该工艺/方向最具代表性的高水平论文（包含近 3 年最新进展与经典奠基文献）：
+1. 给出准确英文标题、作者/团队、发表年份、期刊名称及 DOI 或检索关键词；
+2. 用 2 句话说明每篇文献在「{{process}}」上的核心工艺参数或突破点；
+3. 按“必读奠基 / 工艺优化 / 机理分析”分类，方便我下载建立本地文献库。
+注意：如果不确定某篇文献的准确 DOI，请明确标注“待核实”，不要编造。`
+        },
+        {
+          id: 'p-lit-gap',
+          category: 'Idea 与审稿人质疑',
+          isSkill: false,
+          title: '本地文献库综述与 Research Idea 生成',
+          desc: '对应视频 00:55：将 AI 工作目录指向本地文献库后，让它总结主流方法、未解空白并提炼候选 Idea。',
+          template: `请仅基于当前工作目录（本地文献库）中的文献，围绕「{{topic}}」完成以下分析，并在每个关键结论后注明具体来源文献文件名/作者年份：
+1. 【主流研究方向】：目前大家主要从哪几个角度切入？
+2. 【常用方法与工艺】：普遍采用了哪些材料体系、表征手段与「{{process}}」参数？
+3. 【现存研究空白】：还有哪些关键性能瓶颈、稳定性问题或机理矛盾尚未解决？
+4. 【候选 Research Idea】：结合上述空白，提出 3 个具体的创新方案，分别说明核心假设、预期性能提升点与需要补充的关键表征实验。`
+        },
+        {
+          id: 'p-idea-reviewer',
+          category: 'Idea 与审稿人质疑',
+          isSkill: false,
+          title: '审稿人视角三维度挑刺（创新性 / 价值 / 可行性）',
+          desc: '对应视频 01:47：把作者最看重的三个问题抛给 AI，让它扮演严苛审稿人反向质疑你的 Idea。',
+          template: `请你扮演「{{journal}}」的严苛审稿人，从以下三个维度对我关于「{{topic}}」的初步 Idea 进行深度质疑，不要客气，直接指出致命漏洞：
+【我的初步 Idea】：在此粘贴你的研究设想与实验思路
+
+请逐项审视并提问：
+1. 创新性质疑：是否已有高度相似的工作？如果仅做参数微调或材料替换，如何避免被判定为“增量创新”？
+2. 研究价值质疑：这个方案是否真正解决了领域内的核心痛点，还是“为了创新而创新”？如果审稿人质疑其实际应用意义，我该如何回应？
+3. 可行性与实验漏洞：结合常规工科实验室条件，在「{{process}}」制备与表征上可能遇到哪些复现难点或对照组缺失？
+最后，请给出 3 条最优先的修改与补强建议。`
+        },
+        {
+          id: 'p-exp-plan',
+          category: '数据与实验',
+          isSkill: false,
+          title: '实验方案与统一命名规范制定',
+          desc: '对应视频 02:54：动手做实验前先和 AI 约定器件条件与命名规则，后续处理数据时 AI 才能零误差识别。',
+          template: `我准备开展「{{topic}}」的新一轮实验，涉及「{{process}}」条件优化。请帮我完善实验方案并制定统一的文件命名规范：
+【实验目标与变量】：在此填写你的对照组、实验组及测试项
+
+请输出：
+1. 结构化的实验分组矩阵表（批次号、组别、工艺参数、测试项目、重复样本数）；
+2. 一套简洁、无歧义的英文命名规则（格式示例：YYYYMMDD_批次_组别_测试阶段_编号），确保后续我直接把原始数据发给你时，你能自动区分加热前/加热后、对照组/实验组；
+3. 本次实验最容易忽略的控制变量检查项（如环境湿度、前处理时间、腔体残留等）。`
+        },
+        {
+          id: 'p-exp-plot',
+          category: '数据与实验',
+          isSkill: false,
+          title: '双轨出图：Origin 风格组会图 + 论文 Excel 数据表',
+          desc: '对应视频 03:11：同一批数据既要快速出图用于组会 PPT，又要输出规范 Excel 方便后续导入 Origin 画论文图。',
+          template: `以下是按照我们约定命名规则整理的「{{topic}}」实验数据（包含处理前/处理后或不同组别对比）。
+请帮我完成两项输出：
+1. 【组会汇报图】：用 Python (Matplotlib) 绘制符合科研审美、Origin 风格的对比图（清晰坐标轴、无上右多余边框或带内向刻度、高对比度配色、含误差棒与图例），直接用于 PPT 汇报；
+2. 【论文精修数据源】：整理并输出一份干净的 Excel/CSV 数据汇总表（首行为变量名、次行为单位、按对照组与实验组对齐列），同时计算均值、标准差与关键性能变化百分比，方便我直接导入 Origin 精修论文图。`
+        },
+        {
+          id: 'p-exp-debug',
+          category: '数据与实验',
+          isSkill: false,
+          title: '实验复现失败排错与文献盲区溯源',
+          desc: '对应视频 04:12：参考作者 3 个月无法复现的经历，将工艺流程、异常数据与本地文献交叉比对揪出隐蔽原因。',
+          template: `我在做「{{topic}}」器件实验时出现了性能异常/无法复现之前最佳结果的情况。
+【当前工艺流程】：在此粘贴完整步骤（特别是「{{process}}」及涉及的所有耗材/辅助材料）
+【异常数据表现】：在此描述性能下降的具体参数（如效率、开路电压、填充因子、漏电流等）
+
+请你结合本地文献库中的机理报道，帮我做系统排错：
+1. 列出最可能导致该参数劣化的 5 个隐蔽工艺/材料因素（重点检查是否存在材料挥发、交叉污染、界面反应、温湿度敏感等容易忽略的细节）；
+2. 指出每条推测对应的文献依据；
+3. 为我设计 1-2 组最小成本的“控制变量对比实验”，用于快速锁定根因。`
+        },
+        {
+          id: 'p-skill-lit',
+          category: '科研 Skill',
+          isSkill: true,
+          title: '文献类 Skill：关键词检索与多文献对比表',
+          desc: '对应视频 05:10：把“搜文献 + 抽提核心参数 + 输出横向对比表”固化为可复用 Skill 文件。',
+          template: `# Skill: 科研文献横向对比与汇总 (Literature Matrix)
+
+## 适用场景
+围绕「{{topic}}」及「{{process}}」，对本地文献库或指定论文进行标准化信息抽提与横向对比。
+
+## 执行规范
+1. 仅依据用户提供的文献原文或本地目录文件提取数据，严禁凭空补全缺失数值（缺失项统一填 "N/A"）。
+2. 每篇文献提取以下固定字段，并以 Markdown 表格输出：
+   | 作者(年份) | 期刊 | 材料/器件体系 | 核心工艺({{process}}) | 关键性能指标 | 稳定性表现 | 核心创新/局限 |
+3. 表格后用不超过 5 条要点总结：
+   - 当前性能天花板及对应工艺条件；
+   - 不同团队结论冲突的地方；
+   - 可直接借鉴的实验表征方法。
+4. 如用户要求导出，同步生成 CSV 格式代码块便于导入 Excel 或 Obsidian。`
+        },
+        {
+          id: 'p-skill-data',
+          category: '科研 Skill',
+          isSkill: true,
+          title: '数据类 Skill：异常值清洗、批量出图与模板生成',
+          desc: '对应视频 05:18：固化数据清洗、统计绘图与 Excel 模板规范，避免每次重复交代格式，省时省 Token。',
+          template: `# Skill: 实验数据清洗与 Origin 风格批量出图 (Data Pipeline)
+
+## 适用场景
+处理「{{topic}}」的批量实验原始数据，自动清洗异常值、输出统计图与规范 Excel 模板。
+
+## 执行规范
+1. 【数据解析】：按 "日期_批次_组别_阶段_编号" 规则自动分组，汇总每组样本数 N。
+2. 【异常值检测】：使用 IQR (1.5×四分位距) 标记疑似异常器件，输出异常清单与可能原因提示，保留原始数据列不擅自删除。
+3. 【图表规范】：默认输出 Origin 学术风格图（Arial/Helvetica 字体、内向刻度、明确单位、高分辨 300 DPI），优先绘制箱线图/散点对比图与前后变化趋势图。
+4. 【表格输出】：同步生成标准 Origin 导入格式 Excel 模板（Row 1: Long Name, Row 2: Units, Row 3: Comments, Row 4+: Data）。`
+        },
+        {
+          id: 'p-skill-write',
+          category: '科研 Skill',
+          isSkill: true,
+          title: '写作类 Skill：降 AI 率、期刊排版与 Cover Letter',
+          desc: '对应视频 05:23：按目标期刊风格润色去 AI 味、对齐格式要求并一键生成投稿 Cover Letter。',
+          template: `# Skill: 论文润色、降 AI 率与投稿信生成 (Academic Writing)
+
+## 目标期刊
+{{journal}}
+
+## 执行规范
+1. 【去 AI 味与学术润色】：
+   - 删除空洞套话（如 "delve into", "it is worth noting", "plays a pivotal role", "seamless" 等高频 AI 模板词）；
+   - 使用简洁、主动、数据驱动的工科学术表达，长短句交替；
+   - 严禁篡改原始实验数据、物理量符号与专有名词。
+2. 【期刊格式自检】：按「{{journal}}」常见规范检查摘要字数、图注格式、时态一致性（方法/结果用过去时，普适结论用现在时）及缩写首次定义。
+3. 【Cover Letter 生成】（按需触发）：包含 4 段——投稿声明与文章类型、核心研究背景与痛点、本文在「{{topic}}」上的 2-3 条量化突破、契合「{{journal}}」读者群体的理由及无一稿多投声明。`
+        }
+      ];
+
+      // State
+      let state = {
+        activeTab: 'checklist',
+        statusFilter: 'all',
+        promptCategory: '全部',
+        promptSearch: '',
+        checked: {},
+        customTasks: [],
+        vars: {
+          topic: '',
+          process: '',
+          journal: ''
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state.checked = parsed.checked || {};
+              state.customTasks = Array.isArray(parsed.customTasks) ? parsed.customTasks : [];
+              if (parsed.vars) {
+                state.vars = {
+                  topic: parsed.vars.topic || '',
+                  process: parsed.vars.process || '',
+                  journal: parsed.vars.journal || ''
+                };
+              }
+            }
+          }
+        } catch (e) {
+          // ignore storage errors in restricted environments
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            checked: state.checked,
+            customTasks: state.customTasks,
+            vars: state.vars
+          }));
+        } catch (e) {
+          // ignore storage errors
+        }
+      }
+
+      function getAllTasks() {
+        return [...DEFAULT_TASKS, ...state.customTasks];
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-600 text-white';
+        el.className = `toast-enter pointer-events-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium shadow-lg ${bg}`;
+        el.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'info'}" class="h-4 w-4 shrink-0 text-emerald-400"></i><span>${escapeHtml(msg)}</span>`;
+        container.appendChild(el);
+        if (window.lucide) lucide.createIcons({ nodes: [el] });
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function copyText(text, successMsg) {
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast(successMsg || '已复制到剪贴板');
+          } catch (err) {
+            showToast('复制失败，请手动选中复制', 'error');
+          }
+          document.body.removeChild(ta);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg || '已复制到剪贴板'),
+            () => fallback()
+          );
+        } else {
+          fallback();
+        }
+      }
+
+      function renderProgress() {
+        const tasks = getAllTasks();
+        const total = tasks.length;
+        const done = tasks.filter(t => !!state.checked[t.id]).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        document.getElementById('header-progress-text').textContent = `${done}/${total} (${pct}%)`;
+        document.getElementById('header-progress-bar').style.width = `${pct}%`;
+
+        // Stage overview pills
+        const grid = document.getElementById('stage-overview-grid');
+        grid.innerHTML = STAGES.map(st => {
+          const stTasks = tasks.filter(t => t.stage === st.id);
+          const stDone = stTasks.filter(t => !!state.checked[t.id]).length;
+          const stTotal = stTasks.length;
+          const complete = stTotal > 0 && stDone === stTotal;
+          return `
+            <button type="button" data-scroll-stage="${st.id}" class="flex flex-col rounded-xl border ${complete ? 'border-emerald-200 bg-emerald-50/70' : 'border-slate-200 bg-white'} p-3 text-left transition hover:border-indigo-300 hover:shadow-xs">
+              <div class="flex items-center justify-between gap-1">
+                <span class="truncate text-xs font-semibold ${complete ? 'text-emerald-800' : 'text-slate-700'}">${st.short}</span>
+                <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${complete ? 'bg-emerald-200 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${stDone}/${stTotal}</span>
+              </div>
+              <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div class="h-full rounded-full ${complete ? 'bg-emerald-500' : 'bg-indigo-500'} transition-all duration-300" style="width: ${stTotal ? Math.round((stDone / stTotal) * 100) : 0}%"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderChecklist() {
+        const container = document.getElementById('checklist-container');
+        const allTasks = getAllTasks();
+
+        const html = STAGES.map(st => {
+          const stageTasks = allTasks.filter(t => t.stage === st.id);
+          const visibleTasks = stageTasks.filter(t => {
+            const isDone = !!state.checked[t.id];
+            if (state.statusFilter === 'todo') return !isDone;
+            if (state.statusFilter === 'done') return isDone;
+            return true;
+          });
+
+          const doneCount = stageTasks.filter(t => !!state.checked[t.id]).length;
+
+          if (visibleTasks.length === 0 && state.statusFilter !== 'all') {
+            return '';
+          }
+
+          const itemsHtml = visibleTasks.map(t => {
+            const isDone = !!state.checked[t.id];
+            const isCustom = t.id.startsWith('custom_');
+            return `
+              <div class="group flex items-start gap-3 rounded-xl border ${isDone ? 'border-emerald-200/80 bg-emerald-50/30' : 'border-slate-200/80 bg-white'} p-3.5 check-transition hover:border-indigo-200">
+                <button type="button" data-toggle-task="${t.id}" aria-label="切换任务状态" class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${isDone ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 bg-white text-transparent hover:border-indigo-400'} transition">
+                  <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3]"></i>
+                </button>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <span data-toggle-task="${t.id}" class="cursor-pointer text-sm font-medium leading-snug ${isDone ? 'text-slate-400 line-through' : 'text-slate-800'}">
+                      ${escapeHtml(t.title)}
+                    </span>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      ${t.promptId ? `
+                        <button type="button" data-jump-prompt="${t.promptId}" class="flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-700 transition hover:bg-indigo-100">
+                          <i data-lucide="sparkles" class="h-3 w-3"></i>
+                          <span>配套提示词</span>
+                        </button>
+                      ` : ''}
+                      ${isCustom ? `
+                        <button type="button" data-delete-task="${t.id}" class="rounded-md p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" title="删除自定义任务">
+                          <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                  ${t.detail ? `<p class="mt-1 text-xs leading-relaxed ${isDone ? 'text-slate-400' : 'text-slate-500'}">${escapeHtml(t.detail)}</p>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div id="stage-${st.id}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+                    <i data-lucide="${st.icon}" class="h-4 w-4"></i>
+                  </div>
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-900 sm:text-base">${st.name}</h2>
+                    <p class="text-xs text-slate-500">${st.desc}</p>
+                  </div>
+                </div>
+                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                  已完成 ${doneCount} / ${stageTasks.length}
+                </span>
+              </div>
+              <div class="space-y-2.5">
+                ${itemsHtml}
+              </div>
+            </div>
+          `;
+        }).filter(Boolean).join('');
+
+        container.innerHTML = html || `
+          <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+            <p class="text-sm font-medium text-slate-600">当前筛选条件下暂无任务</p>
+            <p class="mt-1 text-xs text-slate-400">切换回“全部任务”查看完整科研流程</p>
+          </div>
+        `;
+
+        if (window.lucide) lucide.createIcons({ nodes: [container] });
+      }
+
+      function fillTemplate(tpl) {
+        const topic = state.vars.topic.trim() || '[你的研究方向/课题]';
+        const proc = state.vars.process.trim() || '[核心工艺/材料]';
+        const journal = state.vars.journal.trim() || '[目标期刊名称]';
+        return tpl
+          .replace(/\{\{topic\}\}/g, topic)
+          .replace(/\{\{process\}\}/g, proc)
+          .replace(/\{\{journal\}\}/g, journal);
+      }
+
+      function renderPromptCategories() {
+        const cats = ['全部', '本地文献库', 'Idea 与审稿人质疑', '数据与实验', '科研 Skill'];
+        const bar = document.getElementById('prompt-category-bar');
+        bar.innerHTML = cats.map(c => {
+          const active = state.promptCategory === c;
+          return `
+            <button type="button" data-prompt-cat="${c}" class="rounded-lg px-3 py-1.5 text-xs font-medium transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'}">
+              ${c}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderPrompts(highlightId) {
+        const container = document.getElementById('prompts-container');
+        const q = state.promptSearch.trim().toLowerCase();
+        const filtered = PROMPTS.filter(p => {
+          const matchCat = state.promptCategory === '全部' || p.category === state.promptCategory;
+          const rendered = fillTemplate(p.template).toLowerCase();
+          const matchQ = !q || p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || rendered.includes(q);
+          return matchCat && matchQ;
+        });
+
+        document.getElementById('prompt-count-badge').textContent = PROMPTS.length;
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+              <p class="text-sm font-medium text-slate-600">没有找到匹配的提示词</p>
+              <p class="mt-1 text-xs text-slate-400">试试清空搜索关键词或切换分类</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map(p => {
+          const filledText = fillTemplate(p.template);
+          const isHighlight = highlightId === p.id;
+          return `
+            <article id="card-${p.id}" class="rounded-2xl border ${isHighlight ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200'} bg-white p-4 shadow-sm transition sm:p-5">
+              <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="mb-1 flex flex-wrap items-center gap-1.5">
+                    <span class="rounded-md ${p.isSkill ? 'bg-violet-100 text-violet-700' : 'bg-indigo-50 text-indigo-700'} px-2 py-0.5 text-[11px] font-semibold">
+                      ${p.isSkill ? 'Skill 模板' : p.category}
+                    </span>
+                    <h3 class="text-sm font-bold text-slate-900 sm:text-base">${escapeHtml(p.title)}</h3>
+                  </div>
+                  <p class="text-xs text-slate-500">${escapeHtml(p.desc)}</p>
+                </div>
+                <button type="button" data-copy-prompt="${p.id}" class="flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600">
+                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                  <span>一键复制</span>
+                </button>
+              </div>
+              <pre class="prompt-pre rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-800">${escapeHtml(filledText)}</pre>
+            </article>
+          `;
+        }).join('');
+
+        if (window.lucide) lucide.createIcons({ nodes: [container] });
+
+        if (highlightId) {
+          const target = document.getElementById(`card-${highlightId}`);
+          if (target) {
+            setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+          }
+        }
+      }
+
+      function updateNamingAndObsidian() {
+        const d = (document.getElementById('name-date').value || '20261205').trim();
+        const p = (document.getElementById('name-project').value || 'Project_B01').trim();
+        const g = document.getElementById('name-group').value;
+        const s = document.getElementById('name-state').value;
+        const sample = (document.getElementById('name-sample').value || 'Dev01').trim();
+
+        const base = `${d}_${p}_${g}_${s}_${sample}`;
+        const dataFile = `${base}.csv`;
+        const excelFile = `${d}_${p}_OriginSummary.xlsx`;
+
+        document.getElementById('generated-filename').textContent = dataFile;
+        document.getElementById('generated-excelname').textContent = excelFile;
+
+        const topic = state.vars.topic.trim() || '（填写研究方向）';
+        const proc = state.vars.process.trim() || '（填写核心工艺参数）';
+
+        const md = `---
+date: ${d.length === 8 ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d}
+project: ${p}
+group: ${g}
+stage: ${s}
+tags: [科研记录, 实验复盘]
+---
+
+# ${p} · ${g} (${s}) 实验记录
+
+## 1. 实验方案与关键参数
+- **研究课题**：${topic}
+- **核心工艺**：${proc}
+- **原始数据文件**：\`${dataFile}\`
+- **Origin 汇总表**：\`${excelFile}\`
+
+## 2. 方案图与数据图
+- 组会汇报图：![[${base}_OriginStyle.png]]
+- 对比基准组：\`${d}_${p}_Control_${s}_${sample}.csv\`
+
+## 3. AI 诊断与异常排查
+- **性能变化 / 缺陷表现**：
+- **AI 结合本地文献库定位的可能原因**：
+- **下次实验优化方案**：`;
+
+        document.getElementById('obsidian-preview').textContent = md;
+      }
+
+      function switchTab(tabName, highlightPromptId) {
+        state.activeTab = tabName;
+        ['checklist', 'prompts', 'tools'].forEach(t => {
+          const el = document.getElementById(`view-${t}`);
+          if (el) el.classList.toggle('hidden', t !== tabName);
+        });
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          const isActive = btn.getAttribute('data-nav-tab') === tabName;
+          btn.classList.toggle('tab-active', isActive);
+          btn.classList.toggle('tab-inactive', !isActive);
+          btn.classList.toggle('border', !isActive);
+          btn.classList.toggle('border-slate-200', !isActive);
+        });
+
+        if (tabName === 'prompts') {
+          if (highlightPromptId) {
+            state.promptCategory = '全部';
+            state.promptSearch = '';
+            document.getElementById('prompt-search').value = '';
+          }
+          renderPromptCategories();
+          renderPrompts(highlightPromptId);
+        } else if (tabName === 'tools') {
+          updateNamingAndObsidian();
+        }
+      }
+
+      function exportMarkdownProgress() {
+        const allTasks = getAllTasks();
+        const lines = ['# AI 科研实战工作流 Checklist', ''];
+        STAGES.forEach(st => {
+          lines.push(`## ${st.name}`);
+          allTasks.filter(t => t.stage === st.id).forEach(t => {
+            lines.push(`- [${state.checked[t.id] ? 'x' : ' '}] ${t.title}`);
+          });
+          lines.push('');
+        });
+        copyText(lines.join('\n'), '已复制 Markdown 进度到剪贴板');
+      }
+
+      // Event Listeners
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('[data-nav-tab]');
+        if (navBtn) {
+          switchTab(navBtn.getAttribute('data-nav-tab'));
+          return;
+        }
+
+        const filterBtn = e.target.closest('[data-status-filter]');
+        if (filterBtn) {
+          state.statusFilter = filterBtn.getAttribute('data-status-filter');
+          document.querySelectorAll('.status-filter-btn').forEach(b => {
+            const active = b.getAttribute('data-status-filter') === state.statusFilter;
+            b.className = `status-filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+          });
+          renderChecklist();
+          return;
+        }
+
+        const scrollStage = e.target.closest('[data-scroll-stage]');
+        if (scrollStage) {
+          const id = scrollStage.getAttribute('data-scroll-stage');
+          const el = document.getElementById(`stage-${id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+
+        const toggleBtn = e.target.closest('[data-toggle-task]');
+        if (toggleBtn) {
+          const id = toggleBtn.getAttribute('data-toggle-task');
+          state.checked[id] = !state.checked[id];
+          saveState();
+          renderProgress();
+          renderChecklist();
+          return;
+        }
+
+        const deleteBtn = e.target.closest('[data-delete-task]');
+        if (deleteBtn) {
+          const id = deleteBtn.getAttribute('data-delete-task');
+          state.customTasks = state.customTasks.filter(t => t.id !== id);
+          delete state.checked[id];
+          saveState();
+          renderProgress();
+          renderChecklist();
+          showToast('已删除自定义任务');
+          return;
+        }
+
+        const jumpPrompt = e.target.closest('[data-jump-prompt]');
+        if (jumpPrompt) {
+          switchTab('prompts', jumpPrompt.getAttribute('data-jump-prompt'));
+          return;
+        }
+
+        const catBtn = e.target.closest('[data-prompt-cat]');
+        if (catBtn) {
+          state.promptCategory = catBtn.getAttribute('data-prompt-cat');
+          renderPromptCategories();
+          renderPrompts();
+          return;
+        }
+
+        const copyPromptBtn = e.target.closest('[data-copy-prompt]');
+        if (copyPromptBtn) {
+          const pid = copyPromptBtn.getAttribute('data-copy-prompt');
+          const found = PROMPTS.find(p => p.id === pid);
+          if (found) {
+            copyText(fillTemplate(found.template), `已复制「${found.title}」`);
+            const span = copyPromptBtn.querySelector('span');
+            if (span) {
+              const old = span.textContent;
+              span.textContent = '已复制 ✓';
+              setTimeout(() => { span.textContent = old; }, 1400);
+            }
+          }
+          return;
+        }
+      });
+
+      document.getElementById('custom-task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const stage = document.getElementById('custom-task-stage').value;
+        const input = document.getElementById('custom-task-title');
+        const title = input.value.trim();
+        if (!title) return;
+        state.customTasks.push({
+          id: 'custom_' + Date.now(),
+          stage,
+          title,
+          detail: '自定义科研任务',
+          promptId: null
+        });
+        input.value = '';
+        saveState();
+        renderProgress();
+        renderChecklist();
+        showToast('已添加新任务');
+      });
+
+      document.getElementById('btn-export-md').addEventListener('click', exportMarkdownProgress);
+
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('btn-open-reset').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state.checked = {};
+        saveState();
+        renderProgress();
+        renderChecklist();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('已重置所有 Checklist 进度');
+      });
+
+      ['var-topic', 'var-process', 'var-journal'].forEach(id => {
+        const key = id.replace('var-', '');
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.vars[key] = e.target.value;
+          saveState();
+          renderPrompts();
+          updateNamingAndObsidian();
+        });
+      });
+
+      document.getElementById('btn-clear-vars').addEventListener('click', () => {
+        state.vars = { topic: '', process: '', journal: '' };
+        document.getElementById('var-topic').value = '';
+        document.getElementById('var-process').value = '';
+        document.getElementById('var-journal').value = '';
+        saveState();
+        renderPrompts();
+        updateNamingAndObsidian();
+        showToast('已清空课题变量');
+      });
+
+      document.getElementById('prompt-search').addEventListener('input', (e) => {
+        state.promptSearch = e.target.value;
+        renderPrompts();
+      });
+
+      ['name-date', 'name-project', 'name-group', 'name-state', 'name-sample'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateNamingAndObsidian);
+        document.getElementById(id).addEventListener('change', updateNamingAndObsidian);
+      });
+
+      document.getElementById('btn-copy-filename').addEventListener('click', () => {
+        const text = document.getElementById('generated-filename').textContent;
+        copyText(text, '已复制标准文件名');
+      });
+
+      document.getElementById('btn-copy-obsidian').addEventListener('click', () => {
+        const text = document.getElementById('obsidian-preview').textContent;
+        copyText(text, '已复制 Obsidian 实验记录模板');
+      });
+
+      // Init
+      loadState();
+      document.getElementById('var-topic').value = state.vars.topic;
+      document.getElementById('var-process').value = state.vars.process;
+      document.getElementById('var-journal').value = state.vars.journal;
+      renderProgress();
+      renderChecklist();
+      renderPromptCategories();
+      renderPrompts();
+      updateNamingAndObsidian();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>

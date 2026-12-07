@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>论文 Discussion 四段式写作与 LLM 自查工作台</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .prompt-pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .check-card {
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .check-card.is-checked {
+      background-color: #f0fdf4;
+      border-color: #86efac;
+    }
+    .toast-enter {
+      animation: toastSlideUp 0.22s ease-out forwards;
+    }
+    @keyframes toastSlideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="mb-6">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium mb-2.5">
+            <span>学术论文写作工具</span>
+            <span class="text-indigo-300">•</span>
+            <span>四段式 Discussion 框架</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Discussion 四段式写作与 LLM 自查工作台
+          </h1>
+          <p class="mt-1.5 text-sm sm:text-base text-slate-600">
+            告别“把结论又抄一遍”的流水账：每条 Checklist 紧挨专属可复制自查 Prompt，右侧同步汇总整篇 Prompt。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            id="btnToggleItemPrompts"
+            type="button"
+            class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer"
+          >
+            收起单条 Prompt
+          </button>
+          <button
+            id="btnToggleGuide"
+            type="button"
+            class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+          >
+            收起三段定位对照
+          </button>
+          <button
+            id="btnResetAll"
+            type="button"
+            class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition cursor-pointer"
+          >
+            重置勾选
+          </button>
+        </div>
+      </div>
+
+      <!-- Results vs Discussion vs Conclusion strip -->
+      <section id="guidePanel" class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded">Results · 给证据</span>
+            <span class="text-xs text-slate-400">看到了什么</span>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            客观呈现具体数值、图表趋势与统计显著性，只摆事实，不做延伸解读。
+          </p>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">Discussion · 讲道理</span>
+            <span class="text-xs text-indigo-600 font-medium">本文核心</span>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            回答<strong>为什么会这样</strong>、<strong>凭什么重要</strong>：回应科学问题 → 对比前人挖机制 → 落点价值 → 亮出局限。
+          </p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Conclusion · 下定论</span>
+            <span class="text-xs text-slate-400">带走什么信息</span>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            用 1 段（3–5 句）高度收口：定性总结核心突破、点明学术/应用意义，一句话引出后续方向。
+          </p>
+        </div>
+      </section>
+    </header>
+
+    <!-- Main 2-column workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Interactive Checklist with Inline Adjacent Prompts -->
+      <section class="lg:col-span-7 space-y-4">
+        <!-- Progress Card -->
+        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold text-slate-900">交互式自查 Checklist（每项附单条 Prompt）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">可逐条复制紧挨着的自查指令，未勾选条目也会自动汇总到右侧总 Prompt</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="statusBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                待自查
+              </span>
+              <span id="progressText" class="text-sm font-bold text-slate-800 tabular-nums">0 / 12</span>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-filter="all"
+                class="filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-900 text-white cursor-pointer transition"
+              >
+                全部 (12)
+              </button>
+              <button
+                type="button"
+                data-filter="unchecked"
+                class="filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition"
+              >
+                仅看未通过 (<span id="uncheckedCount">12</span>)
+              </button>
+              <button
+                type="button"
+                data-filter="checked"
+                class="filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition"
+              >
+                已通过 (<span id="checkedCount">0</span>)
+              </button>
+            </div>
+            <button
+              id="btnCheckAll"
+              type="button"
+              class="text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
+            >
+              全部标记通过
+            </button>
+          </div>
+        </div>
+
+        <!-- Checklist Groups Container -->
+        <div id="checklistContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- Right Column: Combined Interactive LLM Prompt Generator -->
+      <section class="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Mode Tabs -->
+          <div class="border-b border-slate-200 bg-slate-50/80 px-4 pt-3.5 pb-0 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1" role="tablist">
+              <button
+                id="tabReview"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-600 text-indigo-700 bg-white cursor-pointer transition"
+              >
+                LLM 审稿自查 Prompt
+              </button>
+              <button
+                id="tabWrite"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="px-3 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer transition"
+              >
+                四段式撰写 Prompt
+              </button>
+            </div>
+
+            <!-- Language Toggle -->
+            <div class="inline-flex items-center rounded-lg bg-slate-200/70 p-0.5 mb-2 text-xs">
+              <button
+                id="langZh"
+                type="button"
+                class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm cursor-pointer transition"
+              >
+                中文输出
+              </button>
+              <button
+                id="langEn"
+                type="button"
+                class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition"
+              >
+                英文 SCI
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-5 space-y-4">
+            <!-- Prompt Options -->
+            <div id="reviewOptions" class="flex flex-col gap-2 bg-indigo-50/60 border border-indigo-100 rounded-xl px-3.5 py-2.5">
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+                <input
+                  id="optIncludeUnchecked"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>把左侧<strong>未勾选的薄弱项</strong>设为重点排查目标</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+                <input
+                  id="optStrictRewrite"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span>附带逐段修改建议</span>
+              </label>
+            </div>
+
+            <!-- Optional Draft / Context Input -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="userDraftInput" id="draftInputLabel" class="text-xs font-semibold text-slate-700">
+                  可选：粘贴你的 Discussion 草稿（留空则保留占位符）
+                </label>
+                <button
+                  id="btnClearInput"
+                  type="button"
+                  class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  清空输入
+                </button>
+              </div>
+              <textarea
+                id="userDraftInput"
+                rows="3"
+                placeholder="在这里粘贴你的 Discussion 初稿，左侧复制单条 Prompt 时也会自动带上这段草稿..."
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition resize-y"
+              ></textarea>
+            </div>
+
+            <div class="space-y-2">
+              <label for="userRefsInput" class="text-xs font-semibold text-slate-700 block">
+                可选：粘贴 3–5 篇关键参考文献摘要（严格防幻觉）
+              </label>
+              <textarea
+                id="userRefsInput"
+                rows="2"
+                placeholder="1. [Author, 2024] 核心结论...&#10;2. [Author, 2023] 核心结论..."
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition resize-y"
+              ></textarea>
+            </div>
+
+            <!-- Generated Prompt Box -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <span>汇总版完整 Prompt</span>
+                  <span id="promptCharCount" class="font-normal text-slate-400"></span>
+                </span>
+                <button
+                  id="btnCopyPrompt"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span id="copyBtnText">一键复制 Prompt</span>
+                </button>
+              </div>
+              <div class="rounded-xl bg-slate-900 text-slate-100 p-3.5 max-h-[380px] overflow-y-auto border border-slate-800">
+                <pre id="promptPreview" class="prompt-pre text-xs leading-relaxed"></pre>
+              </div>
+            </div>
+
+            <!-- Human verification reminder -->
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 flex items-start gap-2">
+              <span class="font-bold shrink-0">提醒：</span>
+              <span>AI 负责搭建四段式结构与指出逻辑漏洞，但<strong>每一条实验数据、机理推论和参考文献出处必须人工逐一核对</strong>。</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"
+  >
+    已复制到剪贴板
+  </div>
+
+  <script>
+    const CHECKLIST_GROUPS = [
+      {
+        id: 'positioning',
+        title: '一、定位红线（拒绝流水账）',
+        tag: '编辑第一观感',
+        tagClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        items: [
+          {
+            id: 'c1',
+            title: '没有把 Results 或 Conclusion 的数据流水账再抄一遍',
+            desc: '避免逐项复述 p 值、百分比或图表数字，转而解释结果背后的意义。',
+            critical: true,
+            promptZh: '请审查下方 Discussion 草稿，逐句标出属于“重复 Results 具体数据或抄写 Conclusion 流水账”的句子，说明为什么多余，并改为“解释现象意义”的表述（不编造任何新数据）。',
+            promptEn: 'Review my Discussion draft below. Flag every sentence that merely repeats specific Results numbers or copies the Conclusion, explain why it is redundant, and rewrite it to interpret the meaning instead without inventing data.'
+          },
+          {
+            id: 'c2',
+            title: '主线聚焦“为什么会这样”与“凭什么重要”',
+            desc: 'Discussion 讲机理与价值，不与 Conclusion（定性收口）混写。',
+            critical: true,
+            promptZh: '请以期刊编辑视角评估下方 Discussion：它是否真正回答了“为什么会出现这一结果”和“凭什么重要”？请指出偏离讨论定位、像结论收口的段落并给出调整方案。',
+            promptEn: 'Evaluate my Discussion from a journal editor perspective: does it truly explain WHY the findings occurred and WHY they matter? Identify paragraphs that read like a Conclusion and suggest how to refocus them.'
+          }
+        ]
+      },
+      {
+        id: 'p1',
+        title: '二、第一段：开门见山',
+        tag: '第 1 段',
+        tagClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        items: [
+          {
+            id: 'c3',
+            title: '仅用 2–3 句话直接回答最核心的科学问题',
+            desc: '第一段直击主题，让审稿人一眼看到本研究最关键的答案。',
+            critical: false,
+            promptZh: '请检查 Discussion 第一段是否用 2–3 句话开门见山回答了最核心的科学问题。若铺垫过长或重点模糊，请帮我压缩改写为 2–3 句直击要害的首段。',
+            promptEn: 'Check whether Paragraph 1 of my Discussion directly answers the core scientific question in 2–3 concise sentences. If it is overly wordy or unfocused, tighten it into a sharp 2–3 sentence opening.'
+          },
+          {
+            id: 'c4',
+            title: '提炼核心发现，绝不重复堆砌具体实验数据',
+            desc: '用高层次的科学结论概括发现，而非复读实验细节。',
+            critical: false,
+            promptZh: '请检查 Discussion 第一段是否存在堆砌实验数值、组别对比或统计指标的问题；删去冗余数字，保留高层次的科学发现提炼。',
+            promptEn: 'Inspect Paragraph 1 for dumped experimental statistics, subgroup numbers, or repetitive Results details. Strip redundant figures and elevate it to a high-level synthesis of the main finding.'
+          }
+        ]
+      },
+      {
+        id: 'p2',
+        title: '三、第二段：对比前人，深挖机制',
+        tag: '第 2 段 · 死规则',
+        tagClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        items: [
+          {
+            id: 'c5',
+            title: '与 3–5 篇关键前人研究进行实质对比（一致或相反）',
+            desc: '明确交代本研究结果支持还是挑战了已有文献的结论。',
+            critical: false,
+            promptZh: '请对照我提供的 3–5 篇关键文献摘要，检查 Discussion 第二段是否清晰交代了本研究与前人结果的一致或相反之处；若只是泛泛罗列文献，请改为直接对比句式。',
+            promptEn: 'Using ONLY my 3–5 provided reference abstracts, check whether Paragraph 2 explicitly compares my results against prior findings (agreements or contradictions) rather than listing papers superficially.'
+          },
+          {
+            id: 'c6',
+            title: '深入剖析造成一致或差异的科学机制/原因',
+            desc: '不能只停留在“与 A 学者一致”，必须解释背后的原理、条件或样本差异。',
+            critical: false,
+            promptZh: '请诊断 Discussion 第二段的深度：哪里只停留在“与某文献一致/不同”的表面描述？请结合已有结果与提供的文献，帮我补充背后可能的科学机制或条件差异分析。',
+            promptEn: 'Diagnose the analytical depth of Paragraph 2: highlight places that only state agreement/disagreement without explaining the underlying mechanism, methodology, or sample differences, and propose deeper explanations.'
+          },
+          {
+            id: 'c7',
+            title: '【死规则】仅使用提供的关键文献，严禁 AI 引入或编造其他文献',
+            desc: '杜绝文献幻觉，确保每一条引用都真实可查且与论点严格对应。',
+            critical: true,
+            promptZh: '【文献防幻觉自查】请逐一核对草稿中出现的所有文献引用是否完全包含在我提供的参考清单中。凡是未在清单内的引用、或与摘要结论不符的转述，请立即标红并删除，严禁引入任何新文献。',
+            promptEn: '[Strict Citation Audit] Verify every citation in my draft against my provided reference list. Flag and remove any reference not in my list or any claim not supported by the provided abstracts. Do NOT introduce any outside citations.'
+          }
+        ]
+      },
+      {
+        id: 'p3',
+        title: '四、第三段：落点价值',
+        tag: '第 3 段',
+        tagClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        items: [
+          {
+            id: 'c8',
+            title: '讲清对现有理论体系的补充、修正或推进位置',
+            desc: '明确这项发现把领域内的认知往前推进到了哪一步。',
+            critical: false,
+            promptZh: '请检查 Discussion 第三段是否讲清了本研究对现有理论的补充、修正或推进位置；若表述空泛，请帮我用具体、可验证的学术语言明确“推进到了哪一步”。',
+            promptEn: 'Check whether Paragraph 3 clearly articulates how this finding extends, refines, or challenges existing theory. Replace vague praise with concrete, defensible statements of theoretical advancement.'
+          },
+          {
+            id: 'c9',
+            title: '说明对实际应用的落地价值，且表述客观克制',
+            desc: '给出具体可落地的场景或方法启示，避免空泛夸大。',
+            critical: false,
+            promptZh: '请检查第三段对实际应用价值的论述是否存在“过度拔高、缺乏证据支撑”的夸大表达，并帮我改写为客观克制、指向具体应用场景的表述。',
+            promptEn: 'Check Paragraph 3 for overstated or unsupported practical claims, and revise them into measured, objective statements tied to realistic application scenarios.'
+          }
+        ]
+      },
+      {
+        id: 'p4',
+        title: '五、第四段：局限与展望 + 人工终审',
+        tag: '第 4 段 & 核对',
+        tagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        items: [
+          {
+            id: 'c10',
+            title: '主动且客观地交代 2–3 个研究的边界条件或局限性',
+            desc: '坦诚指出适用范围、样本/实验条件或方法学限制，反而更受审稿人认可。',
+            critical: false,
+            promptZh: '请检查 Discussion 第四段是否客观交代了 2–3 个具体的边界条件或方法局限（而非敷衍套话），并确保语气不贬低自身核心结论，反而体现严谨性。',
+            promptEn: 'Check whether Paragraph 4 objectively states 2–3 concrete boundary conditions or methodological limitations without undermining the core contribution, using a balanced scholarly tone.'
+          },
+          {
+            id: 'c11',
+            title: '从局限性顺带引出后续可深入的研究方向',
+            desc: '展望与前文局限一一呼应，而不是泛泛而谈“未来还需更多研究”。',
+            critical: false,
+            promptZh: '请检查第四段的“未来展望”是否与前文提出的 2–3 个局限一一对应；将空洞的“未来需要更多研究”改写为具体、可执行的后续研究方向。',
+            promptEn: 'Verify that future research directions in Paragraph 4 directly correspond to the stated limitations, replacing generic "more research is needed" phrasing with specific, actionable next steps.'
+          },
+          {
+            id: 'c12',
+            title: '已完成人工核对：每一条数据、机理推论与文献引用均真实无误',
+            desc: 'AI 只负责搭框架和润色，最终学术责任必须由作者逐条核验。',
+            critical: true,
+            promptZh: '请从下方 Discussion 草稿中提取一份《人工终审核对表》，分三类列出：1）所有出现的具体数据/指标；2）所有机理因果推论；3）所有文献引用及对应观点，方便我逐条回原文核验。',
+            promptEn: 'Extract a Human Verification Checklist from my Discussion draft in three lists: (1) all numerical claims/metrics, (2) all mechanistic or causal inferences, and (3) all cited papers and attributed claims, so I can manually verify every item.'
+          }
+        ]
+      }
+    ];
+
+    const ALL_ITEMS = CHECKLIST_GROUPS.flatMap(g => g.items);
+    const STORAGE_KEY = 'discussion_checklist_state_v1';
+
+    const state = {
+      checked: {},
+      filter: 'all',
+      mode: 'review', // 'review' | 'write'
+      lang: 'zh',     // 'zh' | 'en'
+      includeUnchecked: true,
+      strictRewrite: true,
+      draftText: '',
+      refsText: '',
+      guideOpen: true,
+      showItemPrompts: true
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.checked === 'object') {
+            state.checked = parsed.checked;
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors in sandboxed contexts
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ checked: state.checked }));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getCounts() {
+      const total = ALL_ITEMS.length;
+      const checkedCount = ALL_ITEMS.filter(item => !!state.checked[item.id]).length;
+      return { total, checkedCount, uncheckedCount: total - checkedCount };
+    }
+
+    function getItemPromptText(item, withContext) {
+      const base = state.lang === 'zh' ? item.promptZh : item.promptEn;
+      if (!withContext) return base;
+
+      const draftVal = state.draftText.trim();
+      const refsVal = state.refsText.trim();
+      const parts = [base];
+      if (draftVal) {
+        parts.push(state.lang === 'zh'
+          ? `\n【我的 Discussion 草稿】\n${draftVal}`
+          : `\n[My Discussion Draft]\n${draftVal}`);
+      } else {
+        parts.push(state.lang === 'zh'
+          ? `\n【我的 Discussion 草稿】\n（在此粘贴对应段落或完整草稿）`
+          : `\n[My Discussion Draft]\n(Paste your paragraph or full draft here)`);
+      }
+      if (refsVal) {
+        parts.push(state.lang === 'zh'
+          ? `\n【已核实的关键参考文献摘要】\n${refsVal}`
+          : `\n[Verified Key Reference Abstracts]\n${refsVal}`);
+      }
+      return parts.join('\n');
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklistContainer');
+      const { total, checkedCount, uncheckedCount } = getCounts();
+      const pct = total > 0 ? Math.round((checkedCount / total) * 100) : 0;
+
+      document.getElementById('progressText').textContent = `${checkedCount} / ${total}`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('uncheckedCount').textContent = uncheckedCount;
+      document.getElementById('checkedCount').textContent = checkedCount;
+
+      const badge = document.getElementById('statusBadge');
+      if (checkedCount === total) {
+        badge.textContent = '已达送审自查标准';
+        badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (checkedCount >= 8) {
+        badge.textContent = '基本成型，继续补齐';
+        badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+      } else {
+        badge.textContent = `还有 ${uncheckedCount} 项待核查`;
+        badge.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+
+      // Update filter buttons
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = active
+          ? 'filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-900 text-white cursor-pointer transition'
+          : 'filter-btn px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer transition';
+      });
+
+      const htmlParts = [];
+      CHECKLIST_GROUPS.forEach(group => {
+        const visibleItems = group.items.filter(item => {
+          const isChecked = !!state.checked[item.id];
+          if (state.filter === 'checked') return isChecked;
+          if (state.filter === 'unchecked') return !isChecked;
+          return true;
+        });
+
+        if (visibleItems.length === 0) return;
+
+        const groupChecked = group.items.filter(i => !!state.checked[i.id]).length;
+        const itemsHtml = visibleItems.map(item => {
+          const isChecked = !!state.checked[item.id];
+          const itemPrompt = escapeHtml(getItemPromptText(item, false));
+          const promptBlock = state.showItemPrompts
+            ? `
+              <div class="mt-2.5 rounded-lg bg-slate-900/95 text-slate-100 border border-slate-800 px-3 py-2 flex items-start justify-between gap-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] uppercase tracking-wider text-indigo-300 font-semibold mb-0.5">
+                    LLM 自查 Prompt
+                  </div>
+                  <p class="prompt-pre text-[11.5px] leading-relaxed text-slate-200">${itemPrompt}</p>
+                </div>
+                <button
+                  type="button"
+                  data-copy-item-id="${item.id}"
+                  class="shrink-0 mt-0.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-[11px] font-semibold transition cursor-pointer"
+                >
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>复制</span>
+                </button>
+              </div>
+            `
+            : '';
+
+          return `
+            <div
+              class="check-card p-3 sm:p-3.5 rounded-xl border ${
+                isChecked ? 'is-checked' : 'bg-white border-slate-200 hover:border-indigo-300'
+              }"
+            >
+              <label class="flex items-start gap-3 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  data-item-id="${item.id}"
+                  ${isChecked ? 'checked' : ''}
+                  class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0 cursor-pointer"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-medium ${isChecked ? 'text-emerald-900 line-through decoration-emerald-400' : 'text-slate-800'}">
+                      ${item.title}
+                    </span>
+                    ${item.critical ? '<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">红线</span>' : ''}
+                  </div>
+                  <p class="text-xs mt-1 leading-relaxed ${isChecked ? 'text-emerald-700/80' : 'text-slate-500'}">
+                    ${item.desc}
+                  </p>
+                </div>
+              </label>
+              ${promptBlock}
+            </div>
+          `;
+        }).join('');
+
+        htmlParts.push(`
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-900">${group.title}</h3>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${group.tagClass}">${group.tag}</span>
+                <span class="text-xs text-slate-400 tabular-nums">${groupChecked}/${group.items.length}</span>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${itemsHtml}
+            </div>
+          </div>
+        `);
+      });
+
+      if (htmlParts.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white border border-slate-200 p-8 text-center text-sm text-slate-500">
+            当前筛选条件下没有条目。
+          </div>
+        `;
+      } else {
+        container.innerHTML = htmlParts.join('');
+      }
+    }
+
+    function buildPrompt() {
+      const uncheckedItems = ALL_ITEMS.filter(item => !state.checked[item.id]);
+      const draftVal = state.draftText.trim();
+      const refsVal = state.refsText.trim();
+      const outputLangLine = state.lang === 'zh'
+        ? '中文学术论文表达（严谨、克制、逻辑连贯）'
+        : '英文 SCI 期刊学术表达（concise, objective, publication-ready academic English）';
+
+      if (state.mode === 'review') {
+        const focusSection = (state.includeUnchecked && uncheckedItems.length > 0)
+          ? `\n### 本次重点排查的薄弱项（作者自查尚未勾选）\n${uncheckedItems.map((it, idx) => `${idx + 1}. ${it.title}`).join('\n')}\n`
+          : '';
+
+        const rewriteReq = state.strictRewrite
+          ? '4. **逐段修改示范**：针对存在问题的段落，给出可直接替换的改写建议（不编造任何新数据或新文献）。'
+          : '4. **修改优先级**：按“致命问题 → 逻辑增强 → 语言精炼”排序给出修改清单。';
+
+        return `请扮演一位严格的 SCI/核心期刊编辑与审稿人，按照“四段式 Discussion 黄金标准”审查我提供的【Discussion 草稿】，帮我排查是否写成了“抄结论的流水账”，并给出可落地的修改意见。
+
+### 审稿核心标准（逐项打分：通过 / 待修改 / 严重问题）
+1. **定位红线**：是否把 Results/Conclusion 的数据流水账又抄了一遍？是否真正讲清了“为什么会这样”和“凭什么重要”？
+2. **第一段（开门见山）**：是否用 2–3 句话直接回答了最核心的科学问题，且没有重复堆砌具体数据？
+3. **第二段（对比前人，深挖机制）**：是否深入解释了结果为何与已有研究一致或相反，而不仅是罗列文献？
+4. **文献死规则（严禁幻觉）**：草稿中的引用是否完全落在下方【已核实的关键参考文献】范围内？**你在诊断和改写时也严禁引入、编造或推测任何未提供的外部文献**。
+5. **第三段（落点价值）**：是否讲清了对现有理论的补充/修正，或对实际应用能推进到哪一步（避免空泛拔高）？
+6. **第四段（局限与展望）**：是否客观交代了 2–3 个边界条件或局限性，并顺带自然引出后续研究方向？
+${focusSection}
+### 输出要求
+1. **总评与拒稿风险**：用 2 句话给出期刊编辑视角的“第一观感”。
+2. **四段式逐项诊断表**：用表格列出每项标准的检查结果、具体问题句摘录与原因。
+3. **去流水账清单**：标出草稿中属于“重复 Results/Conclusion”的冗余句子，建议删除或改写为机理阐释。
+${rewriteReq}
+5. **输出语言**：${outputLangLine}。
+
+【我的 Discussion 草稿】
+${draftVal || '（在此粘贴你的 Discussion 初稿）'}
+
+【已核实的关键参考文献摘要（3–5 篇，仅限使用这些文献）】
+${refsVal || '1. [作者, 年份]：（粘贴摘要或核心结论）\n2. [作者, 年份]：（粘贴摘要或核心结论）\n3. [作者, 年份]：（粘贴摘要或核心结论）'}`;
+      }
+
+      // Write mode
+      return `请根据我提供的【研究核心结果】和【关键参考文献摘要】，帮我撰写这篇学术论文的 Discussion（讨论）部分。
+
+### 核心原则
+1. **定位清晰**：绝对不要把 Results 或 Conclusion 的数据流水账再抄一遍，重点解释“为什么会出现这个结果”以及“它凭什么重要”。
+2. **文献死规则（严禁幻觉）**：讨论中**只能使用我下方提供的参考文献**，严禁引入、编造或推测任何未提供的其他文献。
+
+### 四段式结构要求
+- **第一段（开门见山）**：用 2–3 句话直接回答最核心的科学问题，提炼核心发现；绝对不要重复堆砌具体实验数据。
+- **第二段（对比前人，深挖机制）**：结合我提供的参考文献，重点解释本研究结果为什么与已有研究一致或相反，深入剖析背后的科学机制或原因。
+- **第三段（落点价值）**：讲清这一发现对现有理论体系的补充/修正，或对实际应用到底能推进到哪一步（客观克制，不空泛拔高）。
+- **第四段（局限与展望）**：主动且客观地交代 2–3 个研究的边界条件或局限性，并顺带自然引出后续研究方向。
+
+### 输出要求
+- 学术严谨、逻辑递进清晰、段落衔接自然。
+- 输出语言：${outputLangLine}。
+- 在文末用 3 行列出“需作者人工核对的数据与引用清单”。
+
+【我的研究核心科学问题与主要结果】
+${draftVal || '（在此粘贴你的核心科学问题与主要发现）'}
+
+【关键参考文献摘要（3–5 篇，仅限使用这些文献）】
+${refsVal || '1. [作者, 年份]：（粘贴摘要或核心结论）\n2. [作者, 年份]：（粘贴摘要或核心结论）\n3. [作者, 年份]：（粘贴摘要或核心结论）'}`;
+    }
+
+    function renderPrompt() {
+      const text = buildPrompt();
+      const preview = document.getElementById('promptPreview');
+      preview.textContent = text;
+      document.getElementById('promptCharCount').textContent = `(${text.length} 字)`;
+
+      // Sync mode UI
+      const tabReview = document.getElementById('tabReview');
+      const tabWrite = document.getElementById('tabWrite');
+      const reviewOptions = document.getElementById('reviewOptions');
+      const draftLabel = document.getElementById('draftInputLabel');
+      const draftInput = document.getElementById('userDraftInput');
+
+      if (state.mode === 'review') {
+        tabReview.className = 'px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-600 text-indigo-700 bg-white cursor-pointer transition';
+        tabReview.setAttribute('aria-selected', 'true');
+        tabWrite.className = 'px-3 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer transition';
+        tabWrite.setAttribute('aria-selected', 'false');
+        reviewOptions.classList.remove('hidden');
+        draftLabel.textContent = '可选：粘贴你的 Discussion 草稿（留空则保留占位符）';
+        draftInput.placeholder = '在这里粘贴你的 Discussion 初稿，左侧复制单条 Prompt 时也会自动带上这段草稿...';
+      } else {
+        tabWrite.className = 'px-3 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-600 text-indigo-700 bg-white cursor-pointer transition';
+        tabWrite.setAttribute('aria-selected', 'true');
+        tabReview.className = 'px-3 py-2 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800 cursor-pointer transition';
+        tabReview.setAttribute('aria-selected', 'false');
+        reviewOptions.classList.add('hidden');
+        draftLabel.textContent = '可选：粘贴你的核心科学问题与主要结果（留空则保留占位符）';
+        draftInput.placeholder = '在这里粘贴你的核心科学问题和主要发现，或留空直接复制模板...';
+      }
+
+      // Sync language UI
+      const langZh = document.getElementById('langZh');
+      const langEn = document.getElementById('langEn');
+      if (state.lang === 'zh') {
+        langZh.className = 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm cursor-pointer transition';
+        langEn.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      } else {
+        langEn.className = 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm cursor-pointer transition';
+        langZh.className = 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden', 'toast-enter');
+      void toast.offsetWidth;
+      toast.classList.add('toast-enter');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2000);
+    }
+
+    function copyText(text, onSuccess) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          onSuccess();
+        }).catch(() => {
+          fallbackCopy(text, onSuccess);
+        });
+      } else {
+        fallbackCopy(text, onSuccess);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        onSuccess();
+      } catch (e) {
+        showToast('复制失败，请手动选中复制');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let copyBtnTimer = null;
+    function onFullCopySuccess() {
+      const btnText = document.getElementById('copyBtnText');
+      btnText.textContent = '已复制！';
+      showToast('整篇 Prompt 已复制到剪贴板');
+      if (copyBtnTimer) clearTimeout(copyBtnTimer);
+      copyBtnTimer = setTimeout(() => {
+        btnText.textContent = '一键复制 Prompt';
+      }, 1800);
+    }
+
+    // Event listeners
+    const checklistContainer = document.getElementById('checklistContainer');
+
+    checklistContainer.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target && target.matches('input[type="checkbox"][data-item-id]')) {
+        const id = target.dataset.itemId;
+        state.checked[id] = target.checked;
+        saveState();
+        renderChecklist();
+        renderPrompt();
+      }
+    });
+
+    checklistContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-copy-item-id]');
+      if (!btn) return;
+      const id = btn.dataset.copyItemId;
+      const item = ALL_ITEMS.find(it => it.id === id);
+      if (!item) return;
+      const textToCopy = getItemPromptText(item, true);
+      copyText(textToCopy, () => {
+        const labelSpan = btn.querySelector('span');
+        if (labelSpan) {
+          labelSpan.textContent = '已复制';
+          setTimeout(() => {
+            labelSpan.textContent = '复制';
+          }, 1500);
+        }
+        showToast('已复制该条目的专属 LLM 自查 Prompt');
+      });
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        renderChecklist();
+      });
+    });
+
+    document.getElementById('btnCheckAll').addEventListener('click', () => {
+      ALL_ITEMS.forEach(item => { state.checked[item.id] = true; });
+      saveState();
+      renderChecklist();
+      renderPrompt();
+      showToast('已全部标记通过');
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      state.checked = {};
+      saveState();
+      renderChecklist();
+      renderPrompt();
+      showToast('已重置所有勾选');
+    });
+
+    document.getElementById('btnToggleItemPrompts').addEventListener('click', () => {
+      state.showItemPrompts = !state.showItemPrompts;
+      const btn = document.getElementById('btnToggleItemPrompts');
+      btn.textContent = state.showItemPrompts ? '收起单条 Prompt' : '展开单条 Prompt';
+      renderChecklist();
+    });
+
+    document.getElementById('btnToggleGuide').addEventListener('click', () => {
+      state.guideOpen = !state.guideOpen;
+      const panel = document.getElementById('guidePanel');
+      const btn = document.getElementById('btnToggleGuide');
+      if (state.guideOpen) {
+        panel.classList.remove('hidden');
+        btn.textContent = '收起三段定位对照';
+      } else {
+        panel.classList.add('hidden');
+        btn.textContent = '展开三段定位对照';
+      }
+    });
+
+    document.getElementById('tabReview').addEventListener('click', () => {
+      state.mode = 'review';
+      renderPrompt();
+    });
+
+    document.getElementById('tabWrite').addEventListener('click', () => {
+      state.mode = 'write';
+      renderPrompt();
+    });
+
+    document.getElementById('langZh').addEventListener('click', () => {
+      state.lang = 'zh';
+      renderChecklist();
+      renderPrompt();
+    });
+
+    document.getElementById('langEn').addEventListener('click', () => {
+      state.lang = 'en';
+      renderChecklist();
+      renderPrompt();
+    });
+
+    document.getElementById('optIncludeUnchecked').addEventListener('change', (e) => {
+      state.includeUnchecked = e.target.checked;
+      renderPrompt();
+    });
+
+    document.getElementById('optStrictRewrite').addEventListener('change', (e) => {
+      state.strictRewrite = e.target.checked;
+      renderPrompt();
+    });
+
+    document.getElementById('userDraftInput').addEventListener('input', (e) => {
+      state.draftText = e.target.value;
+      renderPrompt();
+    });
+
+    document.getElementById('userRefsInput').addEventListener('input', (e) => {
+      state.refsText = e.target.value;
+      renderPrompt();
+    });
+
+    document.getElementById('btnClearInput').addEventListener('click', () => {
+      state.draftText = '';
+      state.refsText = '';
+      document.getElementById('userDraftInput').value = '';
+      document.getElementById('userRefsInput').value = '';
+      renderPrompt();
+      showToast('已清空草稿与文献输入');
+    });
+
+    document.getElementById('btnCopyPrompt').addEventListener('click', () => {
+      copyText(buildPrompt(), onFullCopySuccess);
+    });
+
+    // Init
+    loadState();
+    renderChecklist();
+    renderPrompt();
+  </script>
+</body>
+</html>

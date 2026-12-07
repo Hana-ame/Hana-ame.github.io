@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 科研与论文写作全流程实战工作台（完整一体版）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            serif: ['Noto Serif SC', 'Georgia', 'serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+    .prompt-pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'PingFang SC', 'Microsoft YaHei', monospace;
+    }
+    .chevron-icon { transition: transform 0.2s ease; }
+    .chevron-rotated { transform: rotate(180deg); }
+    .task-done {
+      background-color: #f0fdf4;
+      border-color: #86efac;
+    }
+    @keyframes toastSlideUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter { animation: toastSlideUp 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- ==================== STICKY UNIFIED HEADER & 9-PHASE TIMELINE ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white font-serif font-bold text-base shadow-sm">研</div>
+          <div class="min-w-0">
+            <h1 class="truncate text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              AI 科研与论文写作全流程实战工作台
+            </h1>
+            <p class="truncate text-xs text-slate-500">
+              按真实科研到投稿顺序编排：文献库 → Idea → 实验 → Figure Plan → Results/MECE → Discussion → 摘要 SCQA → 语言精修 → 终稿体检与 Skill 沉淀
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-600">
+                <span>全流程总进度</span>
+                <span id="global-progress-text" class="font-mono font-bold text-indigo-700">0/46 (0%)</span>
+              </div>
+              <div class="mt-1 h-1.5 w-32 sm:w-40 overflow-hidden rounded-full bg-slate-200">
+                <div id="global-progress-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9-Phase Chronological Workflow Anchor Bar -->
+      <nav class="mt-2.5 flex flex-wrap items-center gap-1.5" aria-label="九阶段全流程导航">
+        <a href="#sec-hub" class="shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition">全局参数</a>
+        <a href="#phase-1" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">1. 文献库 <span id="nav-p1" class="font-mono text-[10px] text-slate-400">0/3</span></a>
+        <a href="#phase-2" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">2. Idea 筛选 <span id="nav-p2" class="font-mono text-[10px] text-slate-400">0/3</span></a>
+        <a href="#phase-3" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-emerald-300 hover:text-emerald-700 transition">3. 实验排错 <span id="nav-p3" class="font-mono text-[10px] text-slate-400">0/4</span></a>
+        <a href="#phase-4" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-teal-300 hover:text-teal-700 transition">4. Figure Plan <span id="nav-p4" class="font-mono text-[10px] text-slate-400">0/4</span></a>
+        <a href="#phase-5" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-teal-300 hover:text-teal-700 transition">5. Results/MECE <span id="nav-p5" class="font-mono text-[10px] text-slate-400">0/4</span></a>
+        <a href="#phase-6" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">6. Discussion <span id="nav-p6" class="font-mono text-[10px] text-slate-400">0/12</span></a>
+        <a href="#phase-7" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-teal-300 hover:text-teal-700 transition">7. 摘要 SCQA <span id="nav-p7" class="font-mono text-[10px] text-slate-400">0/4</span></a>
+        <a href="#phase-8" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition">8. 英文精修 <span id="nav-p8" class="font-mono text-[10px] text-slate-400">0/8</span></a>
+        <a href="#phase-9" class="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-violet-300 hover:text-violet-700 transition">9. 终检与 Skill <span id="nav-p9" class="font-mono text-[10px] text-slate-400">0/4</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== UNIFIED INPUT & CONTROL HUB ==================== -->
+    <section id="sec-hub" class="scroll-mt-32 rounded-2xl border border-indigo-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">全局控制台 · 一次填写，全流程 Prompt / Skill / 模板实时联动</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">严格按“立项调研 → 实验产出 → 先图后文 → Results/Discussion/Abstract → 英文语言双层精修 → 终稿体检与 Skill 自动化”9 阶段编排，共 46 项核心自查。</p>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0" role="group" aria-label="全局 Prompt 输出语言">
+          <button type="button" data-global-lang="bilingual" class="global-lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer">中英双语</button>
+          <button type="button" data-global-lang="zh" class="global-lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">纯中文</button>
+          <button type="button" data-global-lang="en" class="global-lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">英文 SCI</button>
+        </div>
+      </div>
+
+      <!-- Unified Context Variables -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="var-topic" class="mb-1 block text-xs font-semibold text-slate-700">研究方向 / 课题</label>
+          <input id="var-topic" type="text" placeholder="例：钙钛矿太阳电池热稳定性" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="var-process" class="mb-1 block text-xs font-semibold text-slate-700">核心工艺 / 材料</label>
+          <input id="var-process" type="text" placeholder="例：真空加热退火工艺" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="var-journal" class="mb-1 block text-xs font-semibold text-slate-700">目标期刊</label>
+          <input id="var-journal" type="text" placeholder="例：Advanced Materials / Nature" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Unified Draft & References Injection -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="global-draft" class="text-xs font-semibold text-slate-700">可选：粘贴当前待自查草稿（Idea / 图注 / Results / Discussion / 摘要 / 英文段落）</label>
+            <button type="button" id="btn-clear-draft" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">清空</button>
+          </div>
+          <textarea id="global-draft" rows="2"
+            placeholder="在此粘贴草稿，全页面所有自查 Prompt 会自动注入这段文本；留空则保留占位符……"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none resize-y"></textarea>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="global-refs" class="text-xs font-semibold text-slate-700">可选：粘贴 3–5 篇已核实关键参考文献摘要（Discussion 防幻觉专用）</label>
+            <button type="button" id="btn-clear-refs" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">清空</button>
+          </div>
+          <textarea id="global-refs" rows="2"
+            placeholder="1. [Author, 2024] 核心结论...&#10;2. [Author, 2023] 核心结论..."
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none resize-y"></textarea>
+        </div>
+      </div>
+
+      <!-- Global Filter, Search & Bulk Actions -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-status-filter="all" class="status-filter-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer">全部条目</button>
+          <button type="button" data-status-filter="todo" class="status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer">仅看待完成</button>
+          <button type="button" data-status-filter="done" class="status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition cursor-pointer">仅看已完成</button>
+          <button type="button" data-status-filter="critical" class="status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer">仅看红线项</button>
+          <button type="button" data-status-filter="has-prompt" class="status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">含单条 Prompt</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative w-48 sm:w-56">
+            <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"></i>
+            <input id="global-search" type="text" placeholder="搜索全流程任务或提示词..." class="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+          </div>
+          <button type="button" id="btn-toggle-all-prompts" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">展开全部单条 Prompt</button>
+          <button type="button" id="btn-copy-unchecked-all" class="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 transition shadow-sm cursor-pointer">复制所有待改进项 Prompt</button>
+          <button type="button" id="btn-export-md" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">复制 Markdown 清单</button>
+          <button type="button" id="btn-open-reset" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition cursor-pointer">重置进度</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 1: 文献调研与本地文献库 ==================== -->
+    <section id="phase-1" class="scroll-mt-32 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white font-mono text-sm font-bold">01</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段一：文献调研与本地文献库</h2>
+            <p class="text-xs text-slate-500">立项第一步：先建本地文献库再让 AI 接入目录，从源头杜绝编造文献（怒族曹博士工作流）</p>
+          </div>
+        </div>
+        <span id="badge-p1" class="rounded-full bg-slate-200/80 px-2.5 py-1 font-mono text-xs font-bold text-slate-700">0 / 3</span>
+      </div>
+      <div id="list-p1" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== PHASE 2: Idea 生成、三维度筛选与审稿人挑刺 ==================== -->
+    <section id="phase-2" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white font-mono text-sm font-bold">02</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段二：Idea 生成、三维度筛选与审稿人反向挑刺</h2>
+            <p class="text-xs text-slate-500">选题定调：基于本地文献库找空白，再用“创新性·价值·可行性”+ 严苛审稿人视角多轮质疑</p>
+          </div>
+        </div>
+        <span id="badge-p2" class="rounded-full bg-slate-200/80 px-2.5 py-1 font-mono text-xs font-bold text-slate-700">0 / 3</span>
+      </div>
+      <div id="list-p2" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== PHASE 3: 实验执行、双轨出图、命名与 Obsidian ==================== -->
+    <section id="phase-3" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-mono text-sm font-bold">03</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段三：实验执行、双轨出图与复现排错</h2>
+            <p class="text-xs text-slate-500">科研产出：先定统一命名规范，AI 组会图 + Origin Excel 双轨输出，联合文献排错并用 Obsidian 沉淀</p>
+          </div>
+        </div>
+        <span id="badge-p3" class="rounded-full bg-slate-200/80 px-2.5 py-1 font-mono text-xs font-bold text-slate-700">0 / 4</span>
+      </div>
+      <div id="list-p3" class="space-y-2.5"></div>
+
+      <!-- Embedded Lab Tools: Naming Generator + Obsidian Template + Case Study -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-3.5 flex items-center gap-2.5">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+              <i data-lucide="tag" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">实验批次与器件命名生成器</h3>
+              <p class="text-xs text-slate-500">自动生成数据文件与 Origin 汇总表标准命名</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="name-date" class="mb-1 block text-xs font-medium text-slate-600">实验日期</label>
+              <input id="name-date" type="text" value="20261205" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="name-project" class="mb-1 block text-xs font-medium text-slate-600">课题/批次代号</label>
+              <input id="name-project" type="text" value="ThermalStab_B03" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="name-group" class="mb-1 block text-xs font-medium text-slate-600">器件组别</label>
+              <select id="name-group" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none">
+                <option value="Control">Control（对照组）</option>
+                <option value="TreatA">TreatA（实验组A）</option>
+                <option value="TreatB">TreatB（实验组B）</option>
+                <option value="OptFormula">OptFormula（优化配方）</option>
+              </select>
+            </div>
+            <div>
+              <label for="name-state" class="mb-1 block text-xs font-medium text-slate-600">测试阶段</label>
+              <select id="name-state" class="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none">
+                <option value="PreHeat">PreHeat（加热前）</option>
+                <option value="PostHeat85C_24h">PostHeat85C_24h（85℃加热24h后）</option>
+                <option value="VacuumAnneal">VacuumAnneal（真空退火后）</option>
+                <option value="Aged100h">Aged100h（老化100h后）</option>
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label for="name-sample" class="mb-1 block text-xs font-medium text-slate-600">器件编号 / 测试类型</label>
+              <input id="name-sample" type="text" value="Dev01_JV" class="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+          <div class="mt-3.5 space-y-2 rounded-xl bg-slate-900 p-3.5 text-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">标准数据文件名</span>
+              <button type="button" id="btn-copy-filename" class="flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/20 cursor-pointer">
+                <i data-lucide="copy" class="h-3 w-3"></i><span>复制</span>
+              </button>
+            </div>
+            <code id="generated-filename" class="block break-all text-xs font-semibold text-emerald-300"></code>
+            <div class="border-t border-slate-700/80 pt-2 text-[11px] text-slate-400">
+              配套 Origin 数据表：<span id="generated-excelname" class="text-slate-200"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-3">
+          <div>
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
+                  <i data-lucide="file-text" class="h-4 w-4"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Obsidian 纯文本实验记录模板</h3>
+                  <p class="text-xs text-slate-500">本地纯文本归属个人，同步记录方案图、数据图与 AI 诊断</p>
+                </div>
+              </div>
+              <button type="button" id="btn-copy-obsidian" class="flex shrink-0 items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 cursor-pointer">
+                <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>复制模板</span>
+              </button>
+            </div>
+            <pre id="obsidian-preview" class="prompt-pre max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700"></pre>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs leading-relaxed text-amber-900">
+            <strong>真实排错案例（三个月无法复现的教训）：</strong>作者曾连续三个月反复改配方、调工艺仍无法复现早期高性能器件；将完整工艺流程与实验数据交给 AI 联合本地文献排查后，定位到文献早已提到的细节——<strong>某材料带入真空加热工艺会污染器件表面、导致效率骤降</strong>，做完对比实验后立刻验证解决。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 4: 搭骨架：顶层架构与 Figure Plan ==================== -->
+    <section id="phase-4" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white font-mono text-sm font-bold">04</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段四：动笔前搭骨架 · 顶层架构与 Figure Plan</h2>
+            <p class="text-xs text-slate-500">先图后文：数据出图后先规划视觉故事线，做到“只看图和图注就能懂全文”，确立结论先行总基调</p>
+          </div>
+        </div>
+        <span id="badge-p4" class="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 font-mono text-xs font-bold text-teal-800">0 / 4</span>
+      </div>
+      <div id="list-p4" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== PHASE 5: 写 Results：纵横逻辑推演与 MECE ==================== -->
+    <section id="phase-5" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white font-mono text-sm font-bold">05</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段五：写 Results 正文 · 纵横结构与 MECE 逻辑推演</h2>
+            <p class="text-xs text-slate-500">顺着主图展开正文：用 MECE（正交完备）组织并行结果，用直言/假言/选言推理打通段落因果</p>
+          </div>
+        </div>
+        <span id="badge-p5" class="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 font-mono text-xs font-bold text-teal-800">0 / 4</span>
+      </div>
+      <div id="list-p5" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== PHASE 6: 写 Discussion：四段式深度讨论与防幻觉 ==================== -->
+    <section id="phase-6" class="scroll-mt-32 space-y-5 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white font-mono text-sm font-bold">06</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段六：写 Discussion · 四段式深度讨论与文献防幻觉</h2>
+            <p class="text-xs text-slate-500">紧接 Results 讲清“为什么会这样”与“凭什么重要”：回应科学问题 → 对比前人挖机制 → 落点价值 → 局限展望</p>
+          </div>
+        </div>
+        <span id="badge-p6" class="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-mono text-xs font-bold text-indigo-800">0 / 12</span>
+      </div>
+
+      <!-- Results vs Discussion vs Conclusion Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded">Results · 给证据</span>
+            <span class="text-xs text-slate-400">看到了什么</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">客观呈现具体数值、图表趋势与统计显著性，只摆事实，不做延伸解读。</p>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded">Discussion · 讲道理</span>
+            <span class="text-xs text-indigo-600 font-medium">本阶段核心</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">回答<strong>为什么会这样</strong>、<strong>凭什么重要</strong>：回应科学问题 → 对比前人挖机制 → 落点价值 → 亮出局限。</p>
+        </div>
+        <div class="rounded-xl bg-white border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Conclusion · 下定论</span>
+            <span class="text-xs text-slate-400">带走什么信息</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">用 1 段（3–5 句）高度收口：定性总结核心突破、点明学术/应用意义，一句话引出后续方向。</p>
+        </div>
+      </div>
+
+      <!-- Discussion 2-column split: 12 items left + Combined Prompt right -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div id="list-p6" class="lg:col-span-7 space-y-4"></div>
+
+        <!-- Combined Discussion Prompt Panel -->
+        <div class="lg:col-span-5 lg:sticky lg:top-28 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 bg-slate-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-900">Discussion 汇总版 Prompt</span>
+            <div class="inline-flex items-center rounded-lg bg-slate-200/70 p-0.5 text-xs">
+              <button id="disc-mode-review" type="button" class="px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm cursor-pointer">审稿自查</button>
+              <button id="disc-mode-write" type="button" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer">四段式撰写</button>
+            </div>
+          </div>
+          <div class="p-4 space-y-3">
+            <div id="disc-review-opts" class="flex flex-col gap-1.5 bg-indigo-50/60 border border-indigo-100 rounded-xl px-3 py-2 text-xs text-slate-700">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="disc-opt-unchecked" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600" />
+                <span>把左侧<strong>未勾选的薄弱项</strong>设为重点排查目标</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="disc-opt-rewrite" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600" />
+                <span>附带逐段修改建议</span>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span id="disc-char-count" class="text-xs text-slate-400">0 字</span>
+              <button id="btn-copy-disc-prompt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                <i data-lucide="copy" class="h-3.5 w-3.5"></i><span>一键复制 Discussion Prompt</span>
+              </button>
+            </div>
+            <div class="rounded-xl bg-slate-900 text-slate-100 p-3.5 max-h-80 overflow-y-auto border border-slate-800">
+              <pre id="disc-prompt-pre" class="prompt-pre text-xs leading-relaxed text-slate-200"></pre>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+              <strong>提醒：</strong>AI 负责搭建四段式结构与指出逻辑漏洞，但<strong>每一条实验数据、机理推论和参考文献出处必须人工逐一核对</strong>。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 7: 写摘要与段落收口：Abstract 与 SCQA 引擎 ==================== -->
+    <section id="phase-7" class="scroll-mt-32 space-y-4 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white font-mono text-sm font-bold">07</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段七：摘要与全篇段落收口 · Abstract 与 SCQA 设问引擎</h2>
+            <p class="text-xs text-slate-500">正文成型后提炼高密度 Abstract，并复核每段 Topic Sentence 是否形成“背景→冲突→答案”闭环</p>
+          </div>
+        </div>
+        <span id="badge-p7" class="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 font-mono text-xs font-bold text-teal-800">0 / 4</span>
+      </div>
+      <div id="list-p7" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== PHASE 8: 英文语言双层精修（动词/语态 + NYU 防别扭） ==================== -->
+    <section id="phase-8" class="scroll-mt-32 space-y-5 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white font-mono text-sm font-bold">08</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段八：英文语言双层精修 · Plain English 动词语态 + 防“别扭”4 种句式</h2>
+            <p class="text-xs text-slate-500">第一层打磨 200 核心谓语动词、一段一主语与破卡壳；第二层消除 AI 偏爱的 4 类心理语言学难读句式（NYU × UT Austin）</p>
+          </div>
+        </div>
+        <span id="badge-p8" class="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-1 font-mono text-xs font-bold text-indigo-800">0 / 8</span>
+      </div>
+
+      <!-- 8A: Plain English Verbs, Voice & Writer's Block -->
+      <div id="list-p8-verbs" class="space-y-4"></div>
+
+      <!-- 8B: NYU × UT Austin 4 Hard-to-Read Syntactic Patterns -->
+      <div class="space-y-4 pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">8B. 英文 AI 改稿防“别扭”自查（NYU × UT Austin 2026.10.21 · 科研之友 ScholarMate）</h3>
+        </div>
+
+        <!-- NYU Key Stats -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-white border border-slate-200 px-4 py-3 shadow-xs">
+            <div class="text-xs font-medium text-slate-500">前沿模型测试</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span class="text-lg font-bold text-indigo-600">9 / 9 全中</span>
+              <span class="text-xs text-slate-500">共测 14 个模型</span>
+            </div>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200 px-4 py-3 shadow-xs">
+            <div class="text-xs font-medium text-slate-500">“多词扣分”省词实验</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span class="text-lg font-bold text-amber-600">&gt; 98%</span>
+              <span class="text-xs text-slate-500">可省词被强行省掉</span>
+            </div>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200 px-4 py-3 shadow-xs">
+            <div class="text-xs font-medium text-slate-500">同系列新版本改善</div>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span class="text-lg font-bold text-emerald-600">19 / 21 项</span>
+              <span class="text-xs text-slate-500">可读性提升（可改）</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Syntactic Pattern Cards -->
+        <div id="list-p8-nyu" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- Interactive NYU Prompt Generator -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900">英文防“别扭”专属 LLM 润色/诊断 Prompt</h4>
+                <p class="text-xs text-slate-500 mt-0.5">自动同步上方开启的规则与全局草稿框中的英文段落。</p>
+              </div>
+              <button id="btn-copy-nyu-prompt" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer">
+                <i data-lucide="copy" class="h-3.5 w-3.5"></i><span id="nyu-copy-label">一键复制防别扭 Prompt</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <span class="block text-[11px] font-semibold text-slate-600 mb-1">1. 任务模式</span>
+                <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-xl">
+                  <button type="button" data-nyu-mode="rewrite" class="nyu-mode-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">润色改写</button>
+                  <button type="button" data-nyu-mode="diagnose" class="nyu-mode-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">仅做诊断</button>
+                  <button type="button" data-nyu-mode="academic" class="nyu-mode-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">期刊严谨</button>
+                </div>
+              </div>
+              <div>
+                <span class="block text-[11px] font-semibold text-slate-600 mb-1">2. 输出格式</span>
+                <div class="grid grid-cols-2 gap-1 bg-slate-200/70 p-1 rounded-xl">
+                  <button type="button" data-nyu-format="table" class="nyu-format-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">对照表格 + 终稿</button>
+                  <button type="button" data-nyu-format="clean" class="nyu-format-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">仅输出顺滑终稿</button>
+                </div>
+              </div>
+              <div>
+                <span class="block text-[11px] font-semibold text-slate-600 mb-1">3. 批注语言</span>
+                <div class="grid grid-cols-2 gap-1 bg-slate-200/70 p-1 rounded-xl">
+                  <button type="button" data-nyu-lang="zh" class="nyu-lang-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">中文解释</button>
+                  <button type="button" data-nyu-lang="en" class="nyu-lang-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer">纯英文 Prompt</button>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div id="nyu-active-pills" class="flex flex-wrap items-center gap-1.5"></div>
+              <span id="nyu-char-count" class="text-slate-400">0 字符</span>
+            </div>
+          </div>
+          <div class="p-4 sm:p-5 bg-slate-900 text-slate-100">
+            <pre id="nyu-prompt-pre" class="prompt-pre text-xs leading-relaxed text-slate-100 max-h-72 overflow-y-auto"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHASE 9: 终稿一站式体检、人工终审与 Skill 沉淀 ==================== -->
+    <section id="phase-9" class="scroll-mt-32 space-y-5 pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white font-mono text-sm font-bold">09</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">阶段九：终稿一站式体检、人工终审与科研 Skill 自动化沉淀</h2>
+            <p class="text-xs text-slate-500">投稿前总检 + 人工终审签字把关，并将跑通的文献/数据/写作流程固化为可复用 Skill 省 Token</p>
+          </div>
+        </div>
+        <span id="badge-p9" class="rounded-full bg-violet-50 border border-violet-200 px-2.5 py-1 font-mono text-xs font-bold text-violet-800">0 / 4</span>
+      </div>
+
+      <!-- Full-Manuscript All-in-One Prompt (Placed right at final audit!) -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 shadow-sm text-slate-100 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 text-xs font-semibold mb-1">投稿前一站式总检</span>
+            <h3 class="text-base sm:text-lg font-bold text-white">全稿综合自查 Prompt（金字塔 + SCQA + MECE + 动词铁律全覆盖）</h3>
+            <p class="text-xs text-slate-300 mt-0.5">在全部章节定稿、完成语言精修后，复制这套综合提示词对全文做最后一轮结构、逻辑与语态总检。</p>
+          </div>
+          <button type="button" id="btn-copy-full-manuscript" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-500 transition shrink-0 shadow-sm cursor-pointer">
+            一键复制综合 Prompt
+          </button>
+        </div>
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 max-h-56 overflow-y-auto">
+          <pre id="full-manuscript-pre" class="prompt-pre text-xs leading-relaxed text-slate-200"></pre>
+        </div>
+      </div>
+
+      <!-- Final Human Gatekeeping + 3 Reusable Skills -->
+      <div id="list-p9" class="space-y-2.5"></div>
+
+      <!-- Add Custom Task to Any Phase -->
+      <div class="rounded-2xl border border-dashed border-slate-300 bg-white/90 p-4">
+        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <i data-lucide="plus-circle" class="h-4 w-4 text-indigo-600"></i>
+          <span>添加自定义流程任务（可选填配套提示词，自动并入对应阶段）</span>
+        </h3>
+        <form id="custom-task-form" class="space-y-2.5">
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+            <select id="custom-task-phase" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none sm:col-span-3">
+              <option value="p1">阶段 1：本地文献库</option>
+              <option value="p2">阶段 2：Idea 筛选</option>
+              <option value="p3">阶段 3：实验与排错</option>
+              <option value="p9">阶段 9：终检与 Skill</option>
+            </select>
+            <input id="custom-task-title" type="text" placeholder="输入任务内容，例如：整理 30 篇热稳定性文献到本地目录..." class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none sm:col-span-7" required />
+            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 sm:col-span-2 cursor-pointer">添加任务</button>
+          </div>
+          <textarea id="custom-task-prompt" rows="2" placeholder="可选：为该任务附带一条专属提示词，添加后将紧邻显示在该任务下方..." class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"></textarea>
+        </form>
+      </div>
+
+      <!-- Mindset Callout -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div class="mb-1.5 flex items-center gap-2 text-slate-900">
+          <i data-lucide="compass" class="h-4 w-4 text-indigo-600"></i>
+          <h3 class="text-sm font-bold">核心提醒：打铁还需自身硬</h3>
+        </div>
+        <p class="text-xs sm:text-sm leading-relaxed text-slate-600">
+          AI 在数学家和科学家手里能发挥更大威力。它擅长整理信息、发现盲区、扮演审稿人挑刺与执行标准化流程，但<strong>大方向判断、文献真实性核验与核心科研认知</strong>必须牢牢掌握在自己手里。认知越高，AI 放大出的差距越明显。
+        </p>
+      </div>
+
+      <!-- Knowledge Reference Cards (Zero Omissions: Pan Yiming 2 Lectures + NYU 3×3 Paper Highlights) -->
+      <div class="space-y-4 pt-2">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900">附录：底层方法论与论文依据速查</h3>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-xs font-semibold mb-1">潘义明第一讲 · 2026-11-27 · 09:35</span>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900">AI 一夜写出 Nature 草稿与动词铁律</h4>
+              </div>
+              <a href="https://www.bilibili.com/video/BV17K1xzPEX6/" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-blue-700 hover:underline shrink-0">原视频 ↗</a>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <li><strong class="text-slate-900">视觉化 Figure Plan：</strong>文无第一，发挥个人长板；顶级写作是只看图与图注就能懂全文 <span class="font-mono text-xs text-slate-400">00:16–02:00</span>。</li>
+              <li><strong class="text-slate-900">AI for Science 分工：</strong>从 2–4 周压缩到 1 晚；AI 管计算、出图与改写，人类守住框架、方向与最终核验 <span class="font-mono text-xs text-slate-400">02:50–04:40</span>。</li>
+              <li><strong class="text-slate-900">200 核心动词：</strong>戒掉“愚公凿毁”式抠术语，英文反而能过滤情绪；3,000–5,000 词混眼熟，胜负在 100–200 谓语动词 <span class="font-mono text-xs text-slate-400">04:50–06:06</span>。</li>
+              <li><strong class="text-slate-900">语态铁律：</strong>默认 Plain English 主动语态（精炼、敢担责）；仅在“一段一主语”且主角受外部被动作用时用被动语态 <span class="font-mono text-xs text-slate-400">06:19–08:35</span>。</li>
+              <li><strong class="text-slate-900">破除卡壳：</strong>不“烧香拜佛”等灵感，直接把思考过程与卡壳原因写成主题 <span class="font-mono text-xs text-slate-400">08:42–09:24</span>。</li>
+            </ul>
+          </article>
+
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-xs font-semibold mb-1">潘义明第二讲 · 2026-12-03 · 11:27</span>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900">写作逻辑：金字塔原则、SCQA 与 MECE</h4>
+              </div>
+              <a href="https://www.bilibili.com/video/BV1SAk6zDEhy/" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline shrink-0">原视频 ↗</a>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <li><strong class="text-slate-900">结论先行（先摆凶手）：</strong>先重要后次要、先总结后具体、先框架后点缀、先结论后原因、先结果后过程、先论点后论据 <span class="font-mono text-xs text-slate-400">00:10–02:40</span>。</li>
+              <li><strong class="text-slate-900">SCQA 引擎：</strong>背景(S)→冲突(C)→疑问(Q)→答案(A)，适用于摘要与任意段落；标题交代背景时摘要可直接 “In this work, we report...” <span class="font-mono text-xs text-slate-400">04:41–05:59</span>。</li>
+              <li><strong class="text-slate-900">专盯一招：</strong>学太多技巧反倒写不出一句，死磕金字塔结构练熟后再融会贯通 <span class="font-mono text-xs text-slate-400">06:00–06:27</span>。</li>
+              <li><strong class="text-slate-900">三大演绎推理：</strong>日常主力用直言推理（现象→结论），辅以假言推理（若 P 则 Q）与选言推理（排除法，如酒店厕所案例） <span class="font-mono text-xs text-slate-400">07:59–11:16</span>。</li>
+              <li><strong class="text-slate-900">MECE = 正交完备：</strong>并列论点或相区必须相互独立无重叠、完整覆盖无遗漏 <span class="font-mono text-xs text-slate-400">09:06–09:56</span>。</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-5">
+          <div class="pb-2.5 border-b border-slate-100">
+            <span class="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-semibold mb-1">NYU × UT Austin 论文 (2026.10.21) · 科研之友 ScholarMate</span>
+            <h4 class="text-sm sm:text-base font-bold text-slate-900">英文 AI 改稿“别扭”现象：研究方法、原因猜想与 3 点局限</h4>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <h5 class="text-xs font-bold text-indigo-700 mb-2">一、怎么测出这 4 种句式的？</h5>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-indigo-600 mb-1">01 · 收集 14 个模型的三类文本</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">论文没有找真人逐句阅读，而是收集了 14 个模型（含 9 个前沿大模型）在聊天、写代码、写作文三类场景下的英文输出，直接统计心理语言学几十年前就证实会拖慢阅读速度的句式频率。</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-indigo-600 mb-1">02 · 第一回对照：与人类真实语料对比</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">聊天文本对照电影字幕、代码对照程序员问答网站、作文对照学生作文。结果 9 个前沿模型全都比人类使用了更多无生命主语和更罕见的词语组合。</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-indigo-600 mb-1">03 · 第二回对照：“英 → 日 → 英”回译验证</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">把 AI 原话翻译成日语，再翻回英文——语义不变、只换说法。结果回译后的英文里，这些难读句式大多减少了，说明在多种合法表达中，是模型自己偏爱难读的那种。</p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h5 class="text-xs font-bold text-amber-700 mb-2">二、为什么拿人类语料训练的 AI，反而越写越拧巴？</h5>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-amber-600 mb-1">01 · 优化目标变了：重对错、轻可读性</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">人类说话是为了让对方听懂；而大模型在后训练阶段大量练习数学、写代码和推理，只要答对就给分，写得清不清楚没人打分。久而久之，输出变得越来越省字、越来越密。</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-amber-600 mb-1">02 · 15 亿参数小模型的“多词扣分”实验</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">作者让一个 1.5B 小模型把一段数据改写成英文句子（如“他给我们发了张照片”的两种语序都算对），只要写对就行，但每多一个词就扣分。</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-amber-600 mb-1">03 · 超过 98% 强行省词，甚至泛化到未见句式</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">训练结束后，模型在超过 98% 的情况下把可省的词全省掉了，连训练集中没出现过的句式也一起省；而人类则会根据上下文和流畅度决定省不省。</p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h5 class="text-xs font-bold text-emerald-700 mb-2">三、需要客观看待的 3 点局限 &amp; 积极信号</h5>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-emerald-700 mb-1">局限 1：只测了英文，未测中文</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">结论基于英文句法特征统计，是否以完全相同的形式出现在中文写作中，目前论文并未测试。</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-emerald-700 mb-1">局限 2：未做真人阅读速度实测</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">研究统计的是心理语言学已有文献证实的“难读句式”出现频次，而非找真人现场测阅读耗时。</p>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5">
+                  <div class="text-xs font-bold text-emerald-700 mb-1">局限 3 &amp; 好消息：趋势在持续改善</div>
+                  <p class="text-xs text-slate-600 leading-relaxed">“省字压力导致难读”目前仅在 1.5B 小模型上做了验证，属于合理解释假设。好消息是，同一模型系列的较新版本在 21 项对比中有 19 项变得更好读，说明问题完全可以改善。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mx-auto max-w-6xl px-4 sm:px-6 py-6 text-center text-xs text-slate-400">
+    完整整合自：怒族曹博士《2年发表7篇论文 || 我如何用AI做科研》 · 潘义明科研写作两讲 · 四段式 Discussion 写作框架 · 科研之友 ScholarMate（NYU × UT Austin 论文）
+  </footer>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-2 flex items-center gap-2 text-rose-600">
+        <i data-lucide="alert-circle" class="h-5 w-5"></i>
+        <h3 class="text-base font-bold text-slate-900">确认重置全流程勾选进度？</h3>
+      </div>
+      <p class="text-xs leading-relaxed text-slate-600">
+        这会清空当前 9 个阶段所有已勾选的 Checklist 状态（自定义添加的任务和已填变量会保留）。
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" id="btn-cancel-reset" class="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">取消</button>
+        <button type="button" id="btn-confirm-reset" class="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="global-toast" role="status" aria-live="polite"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg border border-slate-700 flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+    </svg>
+    <span id="global-toast-msg">已复制到剪贴板</span>
+  </div>
+
+  <script>
+  (function () {
+    const STORAGE_KEY = 'unified_ai_research_writing_workflow_v1';
+
+    /* ==================== DATA: ALL 9 PHASES (46 CORE ITEMS) ==================== */
+    // Phases 1, 2, 3, 9 (from ai_checklist (1).html)
+    const LAB_TASKS = [
+      // Phase 1: Literature
+      {
+        id: 't1', phase: 'p1',
+        title: '让 AI 针对目标工艺/方向推荐核心文献清单（含标题与获取地址）',
+        desc: '遇到不熟悉的某一步工艺时，直接向 AI 询问并下载对应 PDF 文献。',
+        prompt: {
+          badge: '提示词', title: '工艺/方向核心文献检索清单',
+          template: `我正在研究「{{topic}}」，目前想深入了解其中的「{{process}}」环节。
+请为我推荐 10-15 篇该工艺/方向最具代表性的高水平论文（包含近 3 年最新进展与经典奠基文献）：
+1. 给出准确英文标题、作者/团队、发表年份、期刊名称及 DOI 或检索关键词；
+2. 用 2 句话说明每篇文献在「{{process}}」上的核心工艺参数或突破点；
+3. 按“必读奠基 / 工艺优化 / 机理分析”分类，方便我下载建立本地文献库。
+注意：如果不确定某篇文献的准确 DOI，请明确标注“待核实”，不要编造。`
+        }
+      },
+      {
+        id: 't2', phase: 'p1',
+        title: '在文献阅读软件中整理并建立本地专属文献库目录',
+        desc: '围绕当前研究方向先收集几十篇高质量文献，集中存放在统一文件夹。',
+        prompt: null
+      },
+      {
+        id: 't3', phase: 'p1', critical: true,
+        title: '将 AI 工具的工作目录直接指向本地文献库文件夹',
+        desc: '讨论问题时让 AI 直接检索本地 PDF 回答，省去逐篇翻找并避免 AI 编造文献。',
+        prompt: {
+          badge: '提示词', title: '本地文献库精准问答（防编造约束）',
+          template: `请严格仅基于当前工作目录（我的本地文献库）中的 PDF 文件回答关于「{{topic}}」中「{{process}}」的问题：
+1. 每个工艺参数、机理结论或数据引用，都必须标注对应的本地文献文件名与页码/章节；
+2. 如果当前文献库中没有提到相关细节，请直接说明“本地文献库未覆盖”，严禁自行编造文献或补全未出现的数据；
+3. 若不同文献对同一工艺条件存在结论冲突，请并列列出各自的条件与差异。`
+        }
+      },
+      // Phase 2: Idea
+      {
+        id: 't4', phase: 'p2',
+        title: '让 AI 基于本地文献库总结主流方向、常用方法与研究空白',
+        desc: '先摸清领域全貌和未解决的问题，再让 AI 结合空白提出候选 Research Idea。',
+        prompt: {
+          badge: '提示词', title: '本地文献库综述与 Research Idea 生成',
+          template: `请仅基于当前工作目录（本地文献库）中的文献，围绕「{{topic}}」完成以下分析，并在每个关键结论后注明具体来源文献文件名/作者年份：
+1. 【主流研究方向】：目前大家主要从哪几个角度切入？
+2. 【常用方法与工艺】：普遍采用了哪些材料体系、表征手段与「{{process}}」参数？
+3. 【现存研究空白】：还有哪些关键性能瓶颈、稳定性问题或机理矛盾尚未解决？
+4. 【候选 Research Idea】：结合上述空白，提出 3 个具体的创新方案，分别说明核心假设、预期性能提升点与需要补充的关键表征实验。`
+        }
+      },
+      {
+        id: 't5', phase: 'p2',
+        title: '人工完成三维度筛选：创新性、实际研究价值、实验室可行性',
+        desc: '核查是否已有同类研究（防漏检）、是否解决真实痛点、现有设备能否做出来。',
+        prompt: null
+      },
+      {
+        id: 't6', phase: 'p2',
+        title: '让 AI 扮演审稿人反向质疑候选 Idea 并多轮迭代',
+        desc: '把三个核心问题抛回给 AI 找漏洞，讨论数轮后再敲定大方向，并亲自核验文献真实性。',
+        prompt: {
+          badge: '提示词', title: '审稿人视角三维度挑刺（创新性 / 价值 / 可行性）',
+          template: `请你扮演「{{journal}}」的严苛审稿人，从以下三个维度对我关于「{{topic}}」的初步 Idea 进行深度质疑，不要客气，直接指出致命漏洞：
+【我的初步 Idea】：{{draft}}
+
+请逐项审视并提问：
+1. 创新性质疑：是否已有高度相似的工作？如果仅做参数微调或材料替换，如何避免被判定为“增量创新”？
+2. 研究价值质疑：这个方案是否真正解决了领域内的核心痛点，还是“为了创新而创新”？如果审稿人质疑其实际应用意义，我该如何回应？
+3. 可行性与实验漏洞：结合常规工科实验室条件，在「{{process}}」制备与表征上可能遇到哪些复现难点或对照组缺失？
+最后，请给出 3 条最优先的修改与补强建议。`
+        }
+      },
+      // Phase 3: Experiment
+      {
+        id: 't7', phase: 'p3',
+        title: '实验前与 AI 敲定研究方案、器件分组条件与统一命名规则',
+        desc: '提前统一批次与组别命名，后续提交数据时 AI 能准确识别哪一批器件、哪一组数据。',
+        prompt: {
+          badge: '提示词', title: '实验方案与统一命名规范制定',
+          template: `我准备开展「{{topic}}」的新一轮实验，涉及「{{process}}」条件优化。请帮我完善实验方案并制定统一的文件命名规范：
+【实验目标与变量】：在此填写你的对照组、实验组及测试项
+
+请输出：
+1. 结构化的实验分组矩阵表（批次号、组别、工艺参数、测试项目、重复样本数）；
+2. 一套简洁、无歧义的英文命名规则（格式示例：YYYYMMDD_批次_组别_测试阶段_编号），确保后续我直接把原始数据发给你时，你能自动区分加热前/加热后、对照组/实验组；
+3. 本次实验最容易忽略的控制变量检查项（如环境湿度、前处理时间、腔体残留等）。`
+        }
+      },
+      {
+        id: 't8', phase: 'p3',
+        title: '双轨出图：AI 生成 Origin 风格图（组会用）+ 对应 Excel 数据（论文精修用）',
+        desc: '如热稳定性前后对比，组会直接用 AI 图汇报；论文正式用图把 AI 整理的 Excel 导入 Origin 画。',
+        prompt: {
+          badge: '提示词', title: '双轨出图：Origin 风格组会图 + 论文 Excel 数据表',
+          template: `以下是按照我们约定命名规则整理的「{{topic}}」实验数据（包含处理前/处理后或不同组别对比）。
+请帮我完成两项输出：
+1. 【组会汇报图】：用 Python (Matplotlib) 绘制符合科研审美、Origin 风格的对比图（清晰坐标轴、无上右多余边框或带内向刻度、高对比度配色、含误差棒与图例），直接用于 PPT 汇报；
+2. 【论文精修数据源】：整理并输出一份干净的 Excel/CSV 数据汇总表（首行为变量名、次行为单位、按对照组与实验组对齐列），同时计算均值、标准差与关键性能变化百分比，方便我直接导入 Origin 精修论文图。`
+        }
+      },
+      {
+        id: 't9', phase: 'p3',
+        title: '让 AI 分析实验缺陷与性能丢失参数，结合文献排查复现故障',
+        desc: '参考作者案例：工艺流程 + 数据 + 本地文献联查，快速揪出材料污染等隐蔽问题并设计对比实验。',
+        prompt: {
+          badge: '提示词', title: '实验复现失败排错与文献盲区溯源',
+          template: `我在做「{{topic}}」器件实验时出现了性能异常/无法复现之前最佳结果的情况。
+【当前工艺流程】：在此粘贴完整步骤（特别是「{{process}}」及涉及的所有耗材/辅助材料）
+【异常数据表现】：在此描述性能下降的具体参数（如效率、开路电压、填充因子、漏电流等）
+
+请你结合本地文献库中的机理报道，帮我做系统排错：
+1. 列出最可能导致该参数劣化的 5 个隐蔽工艺/材料因素（重点检查是否存在材料挥发、交叉污染、界面反应、温湿度敏感等容易忽略的细节）；
+2. 指出每条推测对应的文献依据；
+3. 为我设计 1-2 组最小成本的“控制变量对比实验”，用于快速锁定根因。`
+        }
+      },
+      {
+        id: 't10', phase: 'p3',
+        title: '将实验方案、数据图与改进结论同步沉淀到 Obsidian 本地笔记',
+        desc: '利用 Obsidian 纯文本本地格式确保数据归属个人，方便随时回溯和持续迭代（见下方命名与 Obsidian 模板生成器）。',
+        prompt: null
+      },
+      // Phase 9: Final Human Gatekeeping FIRST, then 3 Reusable Skills!
+      {
+        id: 't14', phase: 'p9', critical: true,
+        title: '投稿前关键节点人工终审：大方向决策、原始数据核对与文献真实性复核',
+        desc: 'AI 是工具而非替身，最终学术责任必须由作者把关；持续打磨专业基础与科研认知才能用 AI 做出超越他人的成果。',
+        prompt: null
+      },
+      {
+        id: 't11', phase: 'p9',
+        title: '沉淀「文献类 Skill」：关键词自动检索 + 多文献对比汇总表',
+        desc: '将高频文献整理流程写成固定提示词文件，每次按统一规范执行。',
+        prompt: {
+          badge: 'Skill 模板', isSkill: true, title: '文献类 Skill：关键词检索与多文献对比表',
+          template: `# Skill: 科研文献横向对比与汇总 (Literature Matrix)
+
+## 适用场景
+围绕「{{topic}}」及「{{process}}」，对本地文献库或指定论文进行标准化信息抽提与横向对比。
+
+## 执行规范
+1. 仅依据用户提供的文献原文或本地目录文件提取数据，严禁凭空补全缺失数值（缺失项统一填 "N/A"）。
+2. 每篇文献提取以下固定字段，并以 Markdown 表格输出：
+   | 作者(年份) | 期刊 | 材料/器件体系 | 核心工艺({{process}}) | 关键性能指标 | 稳定性表现 | 核心创新/局限 |
+3. 表格后用不超过 5 条要点总结：
+   - 当前性能天花板及对应工艺条件；
+   - 不同团队结论冲突的地方；
+   - 可直接借鉴的实验表征方法。
+4. 如用户要求导出，同步生成 CSV 格式代码块便于导入 Excel 或 Obsidian。`
+        }
+      },
+      {
+        id: 't12', phase: 'p9',
+        title: '沉淀「数据类 Skill」：清洗异常值 + 批量出图 + 固定 Excel 模板',
+        desc: '减少每次重复描述数据格式和绘图要求的开销，既高效又省 Token。',
+        prompt: {
+          badge: 'Skill 模板', isSkill: true, title: '数据类 Skill：异常值清洗、批量出图与模板生成',
+          template: `# Skill: 实验数据清洗与 Origin 风格批量出图 (Data Pipeline)
+
+## 适用场景
+处理「{{topic}}」的批量实验原始数据，自动清洗异常值、输出统计图与规范 Excel 模板。
+
+## 执行规范
+1. 【数据解析】：按 "日期_批次_组别_阶段_编号" 规则自动分组，汇总每组样本数 N。
+2. 【异常值检测】：使用 IQR (1.5×四分位距) 标记疑似异常器件，输出异常清单与可能原因提示，保留原始数据列不擅自删除。
+3. 【图表规范】：默认输出 Origin 学术风格图（Arial/Helvetica 字体、内向刻度、明确单位、高分辨 300 DPI），优先绘制箱线图/散点对比图与前后变化趋势图。
+4. 【表格输出】：同步生成标准 Origin 导入格式 Excel 模板（Row 1: Long Name, Row 2: Units, Row 3: Comments, Row 4+: Data）。`
+        }
+      },
+      {
+        id: 't13', phase: 'p9',
+        title: '沉淀「写作类 Skill」：降 AI 率 + 按目标期刊调格式 + 写 Cover Letter',
+        desc: '串联读文献—处理数据—论文投稿全链路，形成自己的科研自动化流水线。',
+        prompt: {
+          badge: 'Skill 模板', isSkill: true, title: '写作类 Skill：降 AI 率、期刊排版与 Cover Letter',
+          template: `# Skill: 论文润色、降 AI 率与投稿信生成 (Academic Writing)
+
+## 目标期刊
+{{journal}}
+
+## 执行规范
+1. 【去 AI 味与学术润色】：
+   - 删除空洞套话（如 "delve into", "it is worth noting", "plays a pivotal role", "seamless" 等高频 AI 模板词）；
+   - 使用简洁、主动、数据驱动的工科学术表达，长短句交替；
+   - 严禁篡改原始实验数据、物理量符号与专有名词。
+2. 【期刊格式自检】：按「{{journal}}」常见规范检查摘要字数、图注格式、时态一致性（方法/结果用过去时，普适结论用现在时）及缩写首次定义。
+3. 【Cover Letter 生成】（按需触发）：包含 4 段——投稿声明与文章类型、核心研究背景与痛点、本文在「{{topic}}」上的 2-3 条量化突破、契合「{{journal}}」读者群体的理由及无一稿多投声明。`
+        }
+      }
+    ];
+
+    // Writing Groups mapped to true chronological order:
+    // p4 = Figure Plan (w_stage1), p5 = Results/MECE (w_stage3), p7 = Abstract/SCQA (w_stage2), p8 = Verbs/Voice (w_stage4)
+    const WRITING_GROUPS = [
+      {
+        id: 'w_stage1', phase: 'p4', targetEl: 'list-p4',
+        title: '4A. 顶层架构、人机分工与 Figure Plan',
+        badge: '第一讲 + 第二讲',
+        items: [
+          { id: 'w1', title: '整体框架与核心结论由人类主导定调', desc: 'AI 负责算数据、出图与初稿迭代，但文章骨架、物理逻辑和最终数据核验已由本人/核心合作者把关。', source: '第一讲 03:48–04:15' },
+          { id: 'w2', title: '“只看图和图注”就能懂全文在做什么', desc: 'Figure Plan 逻辑闭环，每一张图都配有信息自洽的 Figure Caption，避免堆砌原始数据列表。', source: '第一讲 01:35–02:00' },
+          { id: 'w3', title: '公式排版简洁美观，无冗长拖沓推导', desc: '核心公式符号排布清晰、主次分明，复杂繁琐的中间推导已适当简化或移至补充材料。', source: '第一讲 01:01–01:18' },
+          { id: 'w4', title: '全文贯彻“结论先行”与六个先后口诀', desc: '先重要后次要、先总结后具体、先框架后点缀、先结论后原因、先结果后过程、先论点后论据。', source: '第二讲 02:13–02:40' }
+        ],
+        prompts: [
+          {
+            label: '配套自查 Prompt · Figure Plan 与图注视觉自洽',
+            build: (langRule, draft) => `你是一位极度看重视觉化表达（Figure Plan）与“结论先行”的顶刊编委。请假设你【完全不看正文】，仅通过以下 Figure Plan 或 Figure Captions 来审阅这项研究：
+
+【检查标准】
+1. 故事自洽度：仅看图表规划与图注，能否完整读懂“研究问题→核心发现→关键证据→最终结论”？哪里存在信息断层？
+2. 结论先行与纵横结构：多张主图之间是否呈现清晰的横向并行或递进关系？每张图注第一句是否直接给出核心结论（先结果后过程）？
+3. 去冗余：是否把本该用图直观呈现的趋势写成了冗长枯燥的数据罗列？
+
+【输出要求】
+- ${langRule}
+- 1) 用 3 句话复述“仅凭图注读出的论文故事”（帮我检验信息传递是否失真）
+- 2) 指出缺失的逻辑桥梁或冗余细节
+- 3) 逐条给出更紧凑、结论先行的 Figure Caption 改写建议
+
+【待检查的 Figure Plan / 图注】
+${draft}`
+          }
+        ]
+      },
+      {
+        id: 'w_stage3', phase: 'p5', targetEl: 'list-p5',
+        title: '5A. 纵横逻辑推演与 MECE 正交完备',
+        badge: '第二讲',
+        items: [
+          { id: 'w9', title: '纵横结构清晰：并行成果 vs 内部深挖', desc: '多张主图（如 Fig. 1–4）横向并列关系明确，每张图或每节内部纵向“一问一答”层层递进。', source: '第二讲 03:48–04:32' },
+          { id: 'w10', title: '并列论点 / 相区划分满足 MECE（正交完备）', desc: '相互独立无重叠（无“第二点是第一点特例”的伪分类），且尽可能完备无关键遗漏。', source: '第二讲 09:06–09:56' },
+          { id: 'w11', title: 'Result 段落以简洁的“直言推理”为主力', desc: '直接呈现“观测到现象 A/B/C → 得出结论 X”，过渡句（transition sentence）因果自然。', source: '第二讲 08:03–08:43, 10:04' },
+          { id: 'w12', title: 'Discussion 善用假言与选言推理（排除法）', desc: '通过“若 P 则 Q”验证预测，并通过排除竞争机制（非 A 即 B，排除 A 则必为 B）强化结论排他性。', source: '第二讲 08:10–08:30, 10:50' }
+        ],
+        prompts: [
+          {
+            label: '配套自查 Prompt · MECE（正交完备）与纵横推理诊断',
+            build: (langRule, draft) => `你是一位兼具物理/数学严谨性与金字塔逻辑的审稿人。请从【横向归纳（MECE）】与【纵向演绎】两个维度，严格审计以下 Result / Discussion 内容或论文大纲：
+
+【审计维度】
+1. 横向 MECE 检查（正交完备性）：
+   - 正交性（无重叠）：并列的论点、相区或图表是否存在交叉，或某一点本质上只是另一点的特例？
+   - 完备性（无遗漏）：这些并列分支合起来是否完整覆盖了顶层结论？是否漏掉了审稿人必然追问的边界情况？
+2. 纵向演绎推理检查：
+   - Result 是否用简洁的【直言推理】（观测事实→直接结论）清晰推进？
+   - Discussion 是否有效运用了【假言推理】（若机制 P 成立则应观测到 Q）或【选言推理/排除法】（排除其他竞争机制以锁定当前解释）？
+   - 定位任何逻辑跳跃或缺失的 transition sentence。
+
+【输出要求】
+- ${langRule}
+- 1) MECE 正交完备性诊断（重叠项 / 遗漏项）
+- 2) 演绎推理链条拆解与逻辑薄弱点定位
+- 3) 给出重构后的清晰金字塔大纲或过渡句修改建议
+
+【待审计大纲 / 文本】
+${draft}`
+          }
+        ]
+      },
+      {
+        id: 'w_stage2', phase: 'p7', targetEl: 'list-p7',
+        title: '7A. 摘要（Abstract）与段落 SCQA 引擎',
+        badge: '第二讲',
+        items: [
+          { id: 'w5', title: '摘要遵循 SCQA（或由标题承担背景 S）', desc: '清晰呈现背景→冲突→科学问题→核心答案；若以 "In this work, we report..." 开篇，确保 Title 已交代领域背景。', source: '第二讲 04:41–05:38' },
+          { id: 'w6', title: '每个段落首句（Topic Sentence）形成“设问回环”', desc: '前 1–2 句快速点明背景与冲突/结论，避免铺陈一大堆笼统描述到最后才亮观点，防止读者走神。', source: '第二讲 00:30–02:04' },
+          { id: 'w7', title: '全段围绕单一结论展开，无散文式发散', desc: '检查每一句话是否都在支撑本段顶层结论，删去与本段核心论点无关的枝节描述。', source: '第二讲 02:44–03:33' },
+          { id: 'w8', title: '克制炫技，结构统一清晰', desc: '全篇坚持用同一套清晰的金字塔/SCQA 骨架推进，不因堆砌过多零散写作技巧而牺牲连贯性。', source: '第二讲 06:00–06:27' }
+        ],
+        prompts: [
+          {
+            label: '配套自查 Prompt · 摘要与段落 SCQA 设问重构',
+            build: (langRule, draft) => `你是一位擅长金字塔原则的科研写作导师。请用 SCQA（Situation 背景 - Complication 冲突 - Question 隐含疑问 - Answer 核心答案）框架重构以下摘要或段落：
+
+【重构原则】
+1. 结论先行（反侦探小说结构）：绝不把核心发现藏到最后一句，在前 1–2 句内迅速完成“背景→冲突/设问→核心结论”的引导。
+2. 避免过度铺垫：如果标题（Title）已经交代了领域背景，可大幅压缩 S，直接以 "In this work, we report..." 或等效结构开门见山。
+3. 段落聚焦：确保后半段所有句子都作为 Evidence/Support 严格服务于顶层结论，删去与核心结论无关的散文式发散。
+
+【输出要求】
+- ${langRule}
+- 1) 拆解原稿当前的 S / C / Q / A 缺失或倒置问题
+- 2) 提供【标准 SCQA 版】与【标题承接背景的极简开门见山版】两个版本
+- 3) 标出重构后的 Topic Sentence 如何形成“有问有答”闭环
+
+【待重构文本（可附带论文标题）】
+${draft}`
+          }
+        ]
+      },
+      {
+        id: 'w_stage4', phase: 'p8', targetEl: 'list-p8-verbs',
+        title: '8A. Plain English 动词铁律、主被动语态与破卡壳',
+        badge: '第一讲',
+        items: [
+          { id: 'w13', title: '聚焦 100–200 个核心谓语动词，拒绝“愚公凿毁”', desc: '不纠结生僻炫技词汇，重点打磨精准、强动作感的谓语动词，用客观逻辑语言剥离情绪化措辞。', source: '第一讲 04:50–06:06' },
+          { id: 'w14', title: '绝大多数句子使用主动语态，直击重点', desc: '避免旧式 Scientific English 的冗长被动句，也不用主观弱化的 "I think"，改用“我/主语主导或推导出了什么”。', source: '第一讲 06:19–07:22' },
+          { id: 'w15', title: '严格遵守“一段一主语”，被动语态仅用于唯一特例', desc: '每段确立唯一主角（Subject）；仅当该主角受外部对象被动作用、为保持全段主语不变时才用被动语态。', source: '第一讲 07:32–08:35' },
+          { id: 'w16', title: '遇到卡壳不硬熬，已把“思考过程与难点”直接成文', desc: '告别“烧香拜佛”等灵感；针对难写段落，先写下自己为何卡壳及推演思路，再据此整理出正式段落。', source: '第一讲 08:42–09:24' }
+        ],
+        prompts: [
+          {
+            label: '配套 Prompt A · Plain English 动词与“一段一主语”语态精修',
+            short: '语态精修',
+            build: (langRule, draft) => `你是一位精通 Plain English（现代平实科技英语）的顶刊润色专家。请专门针对【谓语动词】与【主被动语态】对以下学术段落进行精细重构：
+
+【必须严格执行的规则】
+1. 确立本段唯一主角（Protagonist / Subject）：先提炼出本段围绕的核心研究对象（遵循 One paragraph, one idea）。
+2. 默认主动语态：将所有不必要的被动语态改为主动语态，消除句子臃肿感和“不敢担责”的措辞；禁止使用弱主观表达（如 "I think"），改用强动作感、逻辑精准的谓语动词（如 demonstrate, drive, deduce, suppress, resolve 等）。
+3. 被动语态的唯一合法场景：只有当“本段唯一主角”与“外部客体”发生被动交互、且改为主动会导致全段主语突然切换时，才保留被动语态，并标注原因。
+4. 剔除情绪化、修饰过度的词藻，保持客观、紧凑、高信息密度。
+
+【输出要求】
+- ${langRule}
+- 1) 标出本段的【唯一核心主语】
+- 2) 给出【精修后的最终段落】
+- 3) 简洁说明：哪些被动句改成了主动句（及替换的关键谓语动词），哪些被动句因“保主语一致”被特意保留。
+
+【待精修段落】
+${draft}`
+          },
+          {
+            label: '配套 Prompt B · 破除写作卡壳（思维过程转初稿）',
+            short: '破除卡壳',
+            build: (langRule, draft) => `我现在正面临论文写作卡壳（Writer's block）。我决定不再“烧香拜佛”空等灵感，而是直接把【我当下的混乱思考过程】以及【我觉得这里难写、卡住的原因】写下来发给你。
+
+请你充当我的科研写作协作者，帮我完成以下三步：
+1. 诊断卡点：提炼出我真正卡住的核心原因（是结论还没想清、逻辑缺证据，还是纠结于细枝末节的措辞？）。
+2. 搭建最小骨架：用“结论先行 + SCQA”帮我画出这一段/这一节的 3 步极简提纲，让我确认框架方向（由我掌控框架）。
+3. 生成可迭代初稿：基于我现有的思考，用 Plain English 主动语态先写出一个 150–200 词的可用初稿；凡是需要我补充数据或物理核验的地方，用【待核验：...】明确标出，绝不编造数据。
+
+【输出要求】
+- ${langRule}
+
+【我此刻的思考过程与卡壳原因】
+${draft}`
+          }
+        ]
+      }
+    ];
+
+    // Phase 6: Discussion (12 items from discussion_llm.html)
+    const DISCUSSION_GROUPS = [
+      {
+        id: 'dg_pos', title: '6A. 定位红线（拒绝流水账）', tag: '编辑第一观感', tagClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        items: [
+          {
+            id: 'd1', critical: true,
+            title: '没有把 Results 或 Conclusion 的数据流水账再抄一遍',
+            desc: '避免逐项复述 p 值、百分比或图表数字，转而解释结果背后的意义。',
+            promptZh: '请审查下方 Discussion 草稿，逐句标出属于“重复 Results 具体数据或抄写 Conclusion 流水账”的句子，说明为什么多余，并改为“解释现象意义”的表述（不编造任何新数据）。',
+            promptEn: 'Review my Discussion draft below. Flag every sentence that merely repeats specific Results numbers or copies the Conclusion, explain why it is redundant, and rewrite it to interpret the meaning instead without inventing data.'
+          },
+          {
+            id: 'd2', critical: true,
+            title: '主线聚焦“为什么会这样”与“凭什么重要”',
+            desc: 'Discussion 讲机理与价值，不与 Conclusion（定性收口）混写。',
+            promptZh: '请以期刊编辑视角评估下方 Discussion：它是否真正回答了“为什么会出现这一结果”和“凭什么重要”？请指出偏离讨论定位、像结论收口的段落并给出调整方案。',
+            promptEn: 'Evaluate my Discussion from a journal editor perspective: does it truly explain WHY the findings occurred and WHY they matter? Identify paragraphs that read like a Conclusion and suggest how to refocus them.'
+          }
+        ]
+      },
+      {
+        id: 'dg_p1', title: '6B. 第一段：开门见山', tag: '第 1 段', tagClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        items: [
+          {
+            id: 'd3', critical: false,
+            title: '仅用 2–3 句话直接回答最核心的科学问题',
+            desc: '第一段直击主题，让审稿人一眼看到本研究最关键的答案。',
+            promptZh: '请检查 Discussion 第一段是否用 2–3 句话开门见山回答了最核心的科学问题。若铺垫过长或重点模糊，请帮我压缩改写为 2–3 句直击要害的首段。',
+            promptEn: 'Check whether Paragraph 1 of my Discussion directly answers the core scientific question in 2–3 concise sentences. If it is overly wordy or unfocused, tighten it into a sharp 2–3 sentence opening.'
+          },
+          {
+            id: 'd4', critical: false,
+            title: '提炼核心发现，绝不重复堆砌具体实验数据',
+            desc: '用高层次的科学结论概括发现，而非复读实验细节。',
+            promptZh: '请检查 Discussion 第一段是否存在堆砌实验数值、组别对比或统计指标的问题；删去冗余数字，保留高层次的科学发现提炼。',
+            promptEn: 'Inspect Paragraph 1 for dumped experimental statistics, subgroup numbers, or repetitive Results details. Strip redundant figures and elevate it to a high-level synthesis of the main finding.'
+          }
+        ]
+      },
+      {
+        id: 'dg_p2', title: '6C. 第二段：对比前人，深挖机制', tag: '第 2 段 · 死规则', tagClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        items: [
+          {
+            id: 'd5', critical: false,
+            title: '与 3–5 篇关键前人研究进行实质对比（一致或相反）',
+            desc: '明确交代本研究结果支持还是挑战了已有文献的结论。',
+            promptZh: '请对照我提供的 3–5 篇关键文献摘要，检查 Discussion 第二段是否清晰交代了本研究与前人结果的一致或相反之处；若只是泛泛罗列文献，请改为直接对比句式。',
+            promptEn: 'Using ONLY my 3–5 provided reference abstracts, check whether Paragraph 2 explicitly compares my results against prior findings (agreements or contradictions) rather than listing papers superficially.'
+          },
+          {
+            id: 'd6', critical: false,
+            title: '深入剖析造成一致或差异的科学机制/原因',
+            desc: '不能只停留在“与 A 学者一致”，必须解释背后的原理、条件或样本差异。',
+            promptZh: '请诊断 Discussion 第二段的深度：哪里只停留在“与某文献一致/不同”的表面描述？请结合已有结果与提供的文献，帮我补充背后可能的科学机制或条件差异分析。',
+            promptEn: 'Diagnose the analytical depth of Paragraph 2: highlight places that only state agreement/disagreement without explaining the underlying mechanism, methodology, or sample differences, and propose deeper explanations.'
+          },
+          {
+            id: 'd7', critical: true,
+            title: '【死规则】仅使用提供的关键文献，严禁 AI 引入或编造其他文献',
+            desc: '杜绝文献幻觉，确保每一条引用都真实可查且与论点严格对应。',
+            promptZh: '【文献防幻觉自查】请逐一核对草稿中出现的所有文献引用是否完全包含在我提供的参考清单中。凡是未在清单内的引用、或与摘要结论不符的转述，请立即标红并删除，严禁引入任何新文献。',
+            promptEn: '[Strict Citation Audit] Verify every citation in my draft against my provided reference list. Flag and remove any reference not in my list or any claim not supported by the provided abstracts. Do NOT introduce any outside citations.'
+          }
+        ]
+      },
+      {
+        id: 'dg_p3', title: '6D. 第三段：落点价值', tag: '第 3 段', tagClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        items: [
+          {
+            id: 'd8', critical: false,
+            title: '讲清对现有理论体系的补充、修正或推进位置',
+            desc: '明确这项发现把领域内的认知往前推进到了哪一步。',
+            promptZh: '请检查 Discussion 第三段是否讲清了本研究对现有理论的补充、修正或推进位置；若表述空泛，请帮我用具体、可验证的学术语言明确“推进到了哪一步”。',
+            promptEn: 'Check whether Paragraph 3 clearly articulates how this finding extends, refines, or challenges existing theory. Replace vague praise with concrete, defensible statements of theoretical advancement.'
+          },
+          {
+            id: 'd9', critical: false,
+            title: '说明对实际应用的落地价值，且表述客观克制',
+            desc: '给出具体可落地的场景或方法启示，避免空泛夸大。',
+            promptZh: '请检查第三段对实际应用价值的论述是否存在“过度拔高、缺乏证据支撑”的夸大表达，并帮我改写为客观克制、指向具体应用场景的表述。',
+            promptEn: 'Check Paragraph 3 for overstated or unsupported practical claims, and revise them into measured, objective statements tied to realistic application scenarios.'
+          }
+        ]
+      },
+      {
+        id: 'dg_p4', title: '6E. 第四段：局限与展望 + 人工终审', tag: '第 4 段 & 核对', tagClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        items: [
+          {
+            id: 'd10', critical: false,
+            title: '主动且客观地交代 2–3 个研究的边界条件或局限性',
+            desc: '坦诚指出适用范围、样本/实验条件或方法学限制，反而更受审稿人认可。',
+            promptZh: '请检查 Discussion 第四段是否客观交代了 2–3 个具体的边界条件或方法局限（而非敷衍套话），并确保语气不贬低自身核心结论，反而体现严谨性。',
+            promptEn: 'Check whether Paragraph 4 objectively states 2–3 concrete boundary conditions or methodological limitations without undermining the core contribution, using a balanced scholarly tone.'
+          },
+          {
+            id: 'd11', critical: false,
+            title: '从局限性顺带引出后续可深入的研究方向',
+            desc: '展望与前文局限一一呼应，而不是泛泛而谈“未来还需更多研究”。',
+            promptZh: '请检查第四段的“未来展望”是否与前文提出的 2–3 个局限一一对应；将空洞的“未来需要更多研究”改写为具体、可执行的后续研究方向。',
+            promptEn: 'Verify that future research directions in Paragraph 4 directly correspond to the stated limitations, replacing generic "more research is needed" phrasing with specific, actionable next steps.'
+          },
+          {
+            id: 'd12', critical: true,
+            title: '已完成人工核对：每一条数据、机理推论与文献引用均真实无误',
+            desc: 'AI 只负责搭框架和润色，最终学术责任必须由作者逐条核验。',
+            promptZh: '请从下方 Discussion 草稿中提取一份《人工终审核对表》，分三类列出：1）所有出现的具体数据/指标；2）所有机理因果推论；3）所有文献引用及对应观点，方便我逐条回原文核验。',
+            promptEn: 'Extract a Human Verification Checklist from my Discussion draft in three lists: (1) all numerical claims/metrics, (2) all mechanistic or causal inferences, and (3) all cited papers and attributed claims, so I can manually verify every item.'
+          }
+        ]
+      }
+    ];
+
+    // Phase 8B: NYU 4 Hard-to-Read Syntactic Patterns (from ai_prompt (1).html)
+    const NYU_RULES = [
+      {
+        id: 'n1', index: 1, title: '无生命主语做人的动作', enTitle: 'Inanimate Subjects with Agentive Verbs',
+        videoExample: '“这段对话正在吃掉自己的尾巴” (The conversation is eating its own tail)',
+        academicBad: 'The experiment reveals and argues that the baseline struggles to capture...',
+        academicGood: 'Our experimental results show that the baseline fails to capture... / We argue that...',
+        fixTip: '把抽象概念或无生命事物（如 paper, method, figure, conversation）作主语并搭配人类动作动词的句子，改回以人（we, researchers, users）为主语，或使用更克制的客观谓语。',
+        promptRuleZh: '【无生命主语做人的动作】检查是否让无生命/抽象名词（如 paper, model, conversation, data）执行人类特有的动作动词（如 argue, eat, witness, boast, grapple with）。请改回以具体主体（如 We / researchers）作主语，或换用客观平实的动词。',
+        promptRuleEn: '[Inanimate Subjects with Agentive Verbs] Flag and revise sentences where inanimate or abstract nouns (e.g., paper, conversation, framework, data) perform human/agentive actions (e.g., argue, eat, witness, boast, grapple with). Restore a concrete human/agent subject (e.g., "We") or use neutral, objective verbs.'
+      },
+      {
+        id: 'n2', index: 2, title: '多个名词直接堆叠', enTitle: 'Heavy Noun Stacking (3+ Nouns)',
+        videoExample: '“恐怖电影配乐生成器” (horror movie soundtrack generator)',
+        academicBad: 'cross-domain feature alignment loss optimization strategy',
+        academicGood: 'a strategy for optimizing cross-domain feature alignment loss',
+        fixTip: '连续 3–4 个及以上名词摞在一起会大幅增加解析负担。用介词（of, for, in, with）或动词短语把名词串拆开，让修饰关系一目了然。',
+        promptRuleZh: '【多名词堆叠】检查连续 3 个及以上名词直接摞在一起的短语（名词串）。在不丢失专业术语的前提下，用介词短语（of / for / with）或动词结构适当拆开，降低阅读负荷。',
+        promptRuleEn: '[Heavy Noun Stacking] Identify strings of 3 or more consecutive nouns stacked together. Unpack dense noun clusters using prepositional phrases (of, for, with) or verb clauses while preserving standard domain terminology.'
+      },
+      {
+        id: 'n3', index: 3, title: '名词直接当动词用', enTitle: 'Unnatural Verbing of Nouns',
+        videoExample: '“把它日历一下” (calendar it)',
+        academicBad: 'We benchmarked, pipelined, and calendared the evaluation runs.',
+        academicGood: 'We evaluated the runs on the benchmark, organized them into a pipeline, and scheduled them.',
+        fixTip: 'AI 喜欢为了省字把名词硬转成动词。除了学术界已完全惯用的动词外，生硬的名词动词化应换回自然的“常规动词 + 名词”搭配。',
+        promptRuleZh: '【名词直接当动词用】检查生硬或罕见的“名词动词化”用法（例如 calendar it 等强行省字的表达），替换为地道、自然的常规动宾搭配（如 schedule it / add it to the calendar）。',
+        promptRuleEn: '[Unnatural Verbing of Nouns] Replace awkward or uncommon denominal verbs (e.g., "calendar it") with natural, idiomatic verb-object collocations (e.g., "schedule it" or "add it to the calendar").'
+      },
+      {
+        id: 'n4', index: 4, title: '主语和动词隔得太远', enTitle: 'Long Subject–Verb Separation',
+        videoExample: '主语和动词之间塞进一大串修饰语，读到动词时前面说的是谁已经忘了',
+        academicBad: 'The model, which was trained on three datasets collected from diverse clinical centers across five regions over two years, outperforms...',
+        academicGood: 'We trained the model on three datasets collected across five regions over two years. This model outperforms...',
+        fixTip: '主语和核心谓语动词尽量紧挨着。把塞在主谓之间的长定语从句、插入语或分词短语移到句尾，或直接拆分成两个短句。',
+        promptRuleZh: '【主谓距离过远】检查主语与核心谓语动词之间是否插入了过长的从句、同位语或修饰语（导致读到动词时已忘记主语）。请将修饰成分后移、精简，或拆分为两句，让主语和动词靠近。',
+        promptRuleEn: '[Long Subject–Verb Separation] Detect sentences where long modifiers, parentheticals, or relative clauses separate the grammatical subject from its main verb. Move modifiers to the end, tighten them, or split into two clear sentences so the subject and verb stay close.'
+      }
+    ];
+
+    /* ==================== STATE ==================== */
+    let state = {
+      checked: {},
+      customTasks: [],
+      vars: { topic: '', process: '', journal: '' },
+      draft: '',
+      refs: '',
+      globalLang: 'bilingual',
+      statusFilter: 'all',
+      search: '',
+      openPrompts: { t1: true },
+      allPromptsExpanded: false,
+      wStagePromptIdx: { w_stage4: 0 },
+      discMode: 'review',
+      discIncludeUnchecked: true,
+      discStrictRewrite: true,
+      nyuIncluded: { n1: true, n2: true, n3: true, n4: true },
+      nyuMode: 'rewrite',
+      nyuFormat: 'table',
+      nyuLang: 'zh'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') {
+            state.checked = p.checked || {};
+            state.customTasks = Array.isArray(p.customTasks) ? p.customTasks : [];
+            if (p.vars) state.vars = Object.assign(state.vars, p.vars);
+            if (p.nyuIncluded) state.nyuIncluded = Object.assign(state.nyuIncluded, p.nyuIncluded);
+            if (['bilingual', 'zh', 'en'].includes(p.globalLang)) state.globalLang = p.globalLang;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          checked: state.checked,
+          customTasks: state.customTasks,
+          vars: state.vars,
+          nyuIncluded: state.nyuIncluded,
+          globalLang: state.globalLang
+        }));
+      } catch (e) {}
+    }
+
+    /* ==================== HELPERS ==================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('global-toast');
+      document.getElementById('global-toast-msg').textContent = msg || '已复制到剪贴板';
+      el.classList.remove('hidden', 'toast-enter');
+      void el.offsetWidth;
+      el.classList.add('toast-enter');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function copyText(text, successMsg, onDone) {
+      const done = () => {
+        showToast(successMsg || '已复制到剪贴板');
+        if (typeof onDone === 'function') onDone();
+      };
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          if (document.execCommand('copy')) done();
+          else showToast('复制失败，请手动选中复制');
+        } catch (e) { showToast('复制失败，请手动选中复制'); }
+        document.body.removeChild(ta);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else fallback();
+    }
+
+    function getLangRule() {
+      if (state.globalLang === 'en') return '请全程使用地道、精炼的学术英文（Plain English / SCI publication-ready English）输出诊断与改写结果。';
+      if (state.globalLang === 'zh') return '请全程使用清晰、严谨的中文输出诊断与改写建议。';
+      return '诊断说明与修改理由用中文，论文改写示例与关键动词替换请给出地道学术英文（如原稿为中文则附英文学术表达对照）。';
+    }
+
+    function getDraftPlaceholder() {
+      const d = state.draft.trim();
+      return d ? d : '[在此粘贴你的论文段落 / 摘要 / 图注 / Discussion / 卡壳思路]';
+    }
+
+    function fillVars(tpl) {
+      const topic = state.vars.topic.trim() || '[你的研究方向/课题]';
+      const proc = state.vars.process.trim() || '[核心工艺/材料]';
+      const journal = state.vars.journal.trim() || '[目标期刊名称]';
+      const draft = state.draft.trim() || '[在此粘贴你的研究设想与实验思路]';
+      return tpl
+        .replace(/\{\{topic\}\}/g, topic)
+        .replace(/\{\{process\}\}/g, proc)
+        .replace(/\{\{journal\}\}/g, journal)
+        .replace(/\{\{draft\}\}/g, draft);
+    }
+
+    function getAllLabTasks() {
+      return [...LAB_TASKS, ...state.customTasks];
+    }
+
+    function getAllFlatItems() {
+      const items = [];
+      getAllLabTasks().forEach(t => items.push({ id: t.id, phase: t.phase, title: t.title, desc: t.desc || '', critical: !!t.critical, hasPrompt: !!(t.prompt && t.prompt.template) }));
+      WRITING_GROUPS.forEach(g => g.items.forEach(it => items.push({ id: it.id, phase: g.phase, title: it.title, desc: it.desc, critical: false, hasPrompt: true })));
+      DISCUSSION_GROUPS.forEach(g => g.items.forEach(it => items.push({ id: it.id, phase: 'p6', title: it.title, desc: it.desc, critical: !!it.critical, hasPrompt: true })));
+      NYU_RULES.forEach(r => items.push({ id: r.id, phase: 'p8', title: r.title, desc: r.fixTip, critical: false, hasPrompt: true }));
+      return items;
+    }
+
+    function matchesFilter(item, extraHaystack) {
+      const isDone = !!state.checked[item.id];
+      if (state.statusFilter === 'todo' && isDone) return false;
+      if (state.statusFilter === 'done' && !isDone) return false;
+      if (state.statusFilter === 'critical' && !item.critical) return false;
+      if (state.statusFilter === 'has-prompt' && !item.hasPrompt) return false;
+      const q = state.search.trim().toLowerCase();
+      if (q) {
+        const hay = `${item.title} ${item.desc || ''} ${extraHaystack || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    /* ==================== RENDERERS ==================== */
+    function renderProgress() {
+      const all = getAllFlatItems();
+      const total = all.length;
+      const done = all.filter(it => !!state.checked[it.id]).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('global-progress-text').textContent = `${done}/${total} (${pct}%)`;
+      document.getElementById('global-progress-bar').style.width = `${pct}%`;
+
+      ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'].forEach(ph => {
+        const phItems = all.filter(it => it.phase === ph);
+        const phDone = phItems.filter(it => !!state.checked[it.id]).length;
+        const navEl = document.getElementById(`nav-${ph}`);
+        const badgeEl = document.getElementById(`badge-${ph}`);
+        if (navEl) navEl.textContent = `${phDone}/${phItems.length}`;
+        if (badgeEl) badgeEl.textContent = `${phDone} / ${phItems.length}`;
+      });
+    }
+
+    function renderLabPhase(phaseKey) {
+      const container = document.getElementById(`list-${phaseKey}`);
+      const tasks = getAllLabTasks().filter(t => t.phase === phaseKey);
+      const visible = tasks.filter(t => {
+        const extra = t.prompt ? `${t.prompt.title} ${fillVars(t.prompt.template)}` : '';
+        return matchesFilter({ id: t.id, title: t.title, desc: t.desc, critical: !!t.critical, hasPrompt: !!(t.prompt && t.prompt.template) }, extra);
+      });
+
+      if (visible.length === 0) {
+        container.innerHTML = `<div class="rounded-xl border border-slate-200 bg-white p-5 text-center text-xs text-slate-400">当前筛选条件下本阶段暂无匹配条目</div>`;
+        return;
+      }
+
+      container.innerHTML = visible.map(t => {
+        const isDone = !!state.checked[t.id];
+        const isCustom = t.id.startsWith('custom_');
+        const hasPrompt = !!(t.prompt && t.prompt.template);
+        const isPromptOpen = !!state.openPrompts[t.id];
+        const filled = hasPrompt ? fillVars(t.prompt.template) : '';
+        const isSkill = hasPrompt && !!t.prompt.isSkill;
+
+        return `
+          <div class="overflow-hidden rounded-xl border ${isDone ? 'task-done' : 'border-slate-200 bg-white'} transition hover:border-indigo-300 shadow-xs">
+            <div class="flex items-start gap-3 p-3.5 sm:p-4">
+              <button type="button" data-toggle-check="${t.id}" aria-label="切换完成状态"
+                class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${isDone ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-transparent hover:border-indigo-500'} transition cursor-pointer">
+                <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3]"></i>
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span data-toggle-check="${t.id}" class="cursor-pointer text-sm font-semibold leading-snug ${isDone ? 'text-emerald-900 line-through decoration-emerald-400' : 'text-slate-900'}">${escapeHtml(t.title)}</span>
+                    ${t.critical ? '<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">红线</span>' : ''}
+                  </div>
+                  <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                    ${hasPrompt ? `
+                      <button type="button" data-toggle-prompt="${t.id}" class="flex items-center gap-1 rounded-md border ${isPromptOpen ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'} px-2 py-1 text-[11px] font-medium transition cursor-pointer">
+                        <i data-lucide="sparkles" class="h-3 w-3"></i>
+                        <span>${isPromptOpen ? '收起' : '展开'}${isSkill ? ' Skill' : '提示词'}</span>
+                        <i data-lucide="chevron-down" class="chevron-icon ${isPromptOpen ? 'chevron-rotated' : ''} h-3 w-3"></i>
+                      </button>
+                      <button type="button" data-copy-lab-prompt="${t.id}" class="flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600 transition cursor-pointer">
+                        <i data-lucide="copy" class="h-3 w-3"></i><span>复制</span>
+                      </button>
+                    ` : ''}
+                    ${isCustom ? `
+                      <button type="button" data-delete-custom="${t.id}" class="rounded-md p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer" title="删除自定义任务">
+                        <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+                ${t.desc ? `<p class="mt-1 text-xs leading-relaxed ${isDone ? 'text-emerald-800/75' : 'text-slate-500'}">${escapeHtml(t.desc)}</p>` : ''}
+              </div>
+            </div>
+            ${hasPrompt ? `
+              <div class="${isPromptOpen ? '' : 'hidden'} border-t border-slate-100 bg-slate-900 text-slate-100 px-4 py-3 sm:pl-12">
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${isSkill ? 'bg-violet-500/20 text-violet-300' : 'bg-indigo-500/20 text-indigo-300'}">${escapeHtml(t.prompt.badge || '提示词')}</span>
+                    <span class="text-xs font-semibold text-slate-200">${escapeHtml(t.prompt.title)}</span>
+                  </div>
+                  <button type="button" data-copy-lab-prompt="${t.id}" class="rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-500 cursor-pointer">一键复制全文</button>
+                </div>
+                <pre class="prompt-pre rounded-lg bg-slate-950/80 border border-slate-800 p-3 text-xs leading-relaxed text-slate-200">${escapeHtml(filled)}</pre>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWritingGroup(group) {
+      const container = document.getElementById(group.targetEl);
+      const langRule = getLangRule();
+      const draft = getDraftPlaceholder();
+      const visibleItems = group.items.filter(it => matchesFilter({ id: it.id, title: it.title, desc: it.desc, critical: false, hasPrompt: true }, `${it.source} ${group.title}`));
+
+      if (visibleItems.length === 0) {
+        container.innerHTML = `<div class="rounded-xl border border-slate-200 bg-white p-5 text-center text-xs text-slate-400">当前筛选条件下本阶段暂无匹配条目</div>`;
+        return;
+      }
+
+      const doneCount = group.items.filter(it => !!state.checked[it.id]).length;
+      const activeIdx = state.wStagePromptIdx[group.id] || 0;
+      const activePrompt = group.prompts[activeIdx] || group.prompts[0];
+      const promptText = activePrompt.build(langRule, draft);
+
+      const switcherHtml = group.prompts.length > 1
+        ? `<div class="flex items-center gap-1 bg-slate-800 p-1 rounded-lg">
+            ${group.prompts.map((pr, idx) => `
+              <button type="button" data-w-prompt-switch="${group.id}" data-idx="${idx}"
+                class="px-2 py-0.5 rounded-md text-xs font-semibold cursor-pointer ${idx === activeIdx ? 'bg-teal-600 text-white' : 'text-slate-300 hover:text-white'}">${pr.short}</button>
+            `).join('')}
+          </div>`
+        : '';
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">${group.title}</h3>
+              <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-xs font-medium">${group.badge}</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-teal-700">${doneCount} / ${group.items.length}</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+            <div class="lg:col-span-7 divide-y divide-slate-100 border-b lg:border-b-0 lg:border-r border-slate-200">
+              ${visibleItems.map(it => {
+                const isDone = !!state.checked[it.id];
+                return `
+                  <div class="flex items-start gap-3 px-4 sm:px-5 py-3.5 ${isDone ? 'bg-emerald-50/40' : 'hover:bg-slate-50'} transition">
+                    <button type="button" data-toggle-check="${it.id}" aria-label="切换完成状态"
+                      class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${isDone ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300 bg-white text-transparent hover:border-teal-500'} transition cursor-pointer">
+                      <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3]"></i>
+                    </button>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <span data-toggle-check="${it.id}" class="cursor-pointer text-sm font-semibold ${isDone ? 'text-slate-500 line-through' : 'text-slate-900'}">${it.title}</span>
+                        <span class="font-mono text-[11px] text-teal-700 shrink-0">${it.source}</span>
+                      </div>
+                      <p class="text-xs text-slate-600 mt-1 leading-relaxed">${it.desc}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="lg:col-span-5 bg-slate-900 text-slate-100 p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-teal-300">${activePrompt.label}</span>
+                  ${switcherHtml}
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 max-h-56 overflow-y-auto">
+                  <pre class="prompt-pre text-xs leading-relaxed text-slate-200">${escapeHtml(promptText)}</pre>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">已同步全局语言与草稿</span>
+                <button type="button" data-copy-w-prompt="${group.id}" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-500 transition cursor-pointer">一键复制本段 Prompt</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildFullManuscriptPrompt() {
+      return `你是一位深谙 Nature/Science 顶刊写作标准的物理学家兼学术编辑。请严格基于以下两套核心法则，对我的科研草稿进行逐段诊断与改写：
+
+【核心审查标准】
+1. 金字塔原则与结论先行：每段首句（Topic Sentence）必须直接亮出核心结论或形成“背景+冲突/答案”的设问回环，严禁先冗长铺垫到结尾才给结论；遵循“先重要后次要、先结论后原因、先结果后过程”。
+2. 纵横逻辑与 MECE（正交完备）：检查并列论点或结果分类是否存在“重叠（某点是另一点的特例）”或“关键遗漏”；检查段落内部是否清晰运用了直言、假言或选言（排除法）推理。
+3. Plain English 动词铁律：打磨精准的谓语动词，剔除情绪化表达与主观的 "I think"；默认使用主动语态使句子精炼、体现担当。
+4. “一段一主语”被动特例：为每段识别唯一的核心主角（Subject），仅当该主角受外部对象被动作用、为了维持全段主语一致时才保留被动语态，其余被动句全部改为主动语态。
+
+【输出要求】
+- ${getLangRule()}
+- 按以下三部分输出：
+  1) 问题诊断清单（指出违反上述 4 条标准的具体句子与原因）
+  2) 优化改写版（直接给出可直接使用的精修文本）
+  3) 关键谓语动词与结构改动对照表（列出改得最关键的 3–5 处）
+
+【待自查草稿】
+${getDraftPlaceholder()}`;
+    }
+
+    function getDiscItemPrompt(item, withContext) {
+      const isEn = state.globalLang === 'en';
+      const base = isEn ? item.promptEn : item.promptZh;
+      if (!withContext) return base;
+      const d = state.draft.trim();
+      const r = state.refs.trim();
+      const parts = [base];
+      parts.push(isEn ? `\n[My Discussion Draft]\n${d || '(Paste your paragraph or full draft here)'}` : `\n【我的 Discussion 草稿】\n${d || '（在此粘贴对应段落或完整草稿）'}`);
+      if (r) parts.push(isEn ? `\n[Verified Key Reference Abstracts]\n${r}` : `\n【已核实的关键参考文献摘要】\n${r}`);
+      return parts.join('\n');
+    }
+
+    function renderDiscussionPhase() {
+      const container = document.getElementById('list-p6');
+      let html = '';
+
+      DISCUSSION_GROUPS.forEach(group => {
+        const visibleItems = group.items.filter(it => matchesFilter({ id: it.id, title: it.title, desc: it.desc, critical: !!it.critical, hasPrompt: true }, `${it.promptZh} ${it.promptEn}`));
+        if (visibleItems.length === 0) return;
+
+        const gDone = group.items.filter(it => !!state.checked[it.id]).length;
+        html += `
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-900">${group.title}</h3>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${group.tagClass}">${group.tag}</span>
+                <span class="text-xs font-mono text-slate-400">${gDone}/${group.items.length}</span>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${visibleItems.map(it => {
+                const isDone = !!state.checked[it.id];
+                const isPromptOpen = !!state.openPrompts[it.id];
+                const pText = getDiscItemPrompt(it, false);
+                return `
+                  <div class="rounded-xl border p-3 ${isDone ? 'task-done' : 'border-slate-200 bg-white hover:border-indigo-300'} transition">
+                    <div class="flex items-start gap-2.5">
+                      <button type="button" data-toggle-check="${it.id}" aria-label="切换完成状态"
+                        class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isDone ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-transparent'} cursor-pointer">
+                        <i data-lucide="check" class="h-3 w-3 stroke-[3]"></i>
+                      </button>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span data-toggle-check="${it.id}" class="cursor-pointer text-sm font-medium ${isDone ? 'text-emerald-900 line-through decoration-emerald-400' : 'text-slate-800'}">${it.title}</span>
+                            ${it.critical ? '<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">红线</span>' : ''}
+                          </div>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" data-toggle-prompt="${it.id}" class="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:text-indigo-700 cursor-pointer">${isPromptOpen ? '收起' : '看 Prompt'}</button>
+                            <button type="button" data-copy-disc-item="${it.id}" class="rounded-md bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-indigo-500 cursor-pointer">复制</button>
+                          </div>
+                        </div>
+                        <p class="text-xs mt-1 ${isDone ? 'text-emerald-700/80' : 'text-slate-500'}">${it.desc}</p>
+                        <div class="${isPromptOpen ? '' : 'hidden'} mt-2 rounded-lg bg-slate-900 text-slate-200 p-2.5 text-[11.5px] leading-relaxed prompt-pre">${escapeHtml(pText)}</div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html || `<div class="rounded-xl border border-slate-200 bg-white p-5 text-center text-xs text-slate-400">当前筛选条件下本阶段暂无匹配条目</div>`;
+    }
+
+    function buildCombinedDiscPrompt() {
+      const allDisc = DISCUSSION_GROUPS.flatMap(g => g.items);
+      const unchecked = allDisc.filter(it => !state.checked[it.id]);
+      const draftVal = state.draft.trim();
+      const refsVal = state.refs.trim();
+      const outputLangLine = state.globalLang === 'en'
+        ? '英文 SCI 期刊学术表达（concise, objective, publication-ready academic English）'
+        : '中文学术论文表达（严谨、克制、逻辑连贯）';
+
+      if (state.discMode === 'review') {
+        const focusSection = (state.discIncludeUnchecked && unchecked.length > 0)
+          ? `\n### 本次重点排查的薄弱项（作者自查尚未勾选）\n${unchecked.map((it, idx) => `${idx + 1}. ${it.title}`).join('\n')}\n`
+          : '';
+        const rewriteReq = state.discStrictRewrite
+          ? '4. **逐段修改示范**：针对存在问题的段落，给出可直接替换的改写建议（不编造任何新数据或新文献）。'
+          : '4. **修改优先级**：按“致命问题 → 逻辑增强 → 语言精炼”排序给出修改清单。';
+
+        return `请扮演一位严格的 SCI/核心期刊编辑与审稿人，按照“四段式 Discussion 黄金标准”审查我提供的【Discussion 草稿】，帮我排查是否写成了“抄结论的流水账”，并给出可落地的修改意见。
+
+### 审稿核心标准（逐项打分：通过 / 待修改 / 严重问题）
+1. **定位红线**：是否把 Results/Conclusion 的数据流水账又抄了一遍？是否真正讲清了“为什么会这样”和“凭什么重要”？
+2. **第一段（开门见山）**：是否用 2–3 句话直接回答了最核心的科学问题，且没有重复堆砌具体数据？
+3. **第二段（对比前人，深挖机制）**：是否深入解释了结果为何与已有研究一致或相反，而不仅是罗列文献？
+4. **文献死规则（严禁幻觉）**：草稿中的引用是否完全落在下方【已核实的关键参考文献】范围内？**你在诊断和改写时也严禁引入、编造或推测任何未提供的外部文献**。
+5. **第三段（落点价值）**：是否讲清了对现有理论的补充/修正，或对实际应用能推进到哪一步（避免空泛拔高）？
+6. **第四段（局限与展望）**：是否客观交代了 2–3 个边界条件或局限性，并顺带自然引出后续研究方向？
+${focusSection}
+### 输出要求
+1. **总评与拒稿风险**：用 2 句话给出期刊编辑视角的“第一观感”。
+2. **四段式逐项诊断表**：用表格列出每项标准的检查结果、具体问题句摘录与原因。
+3. **去流水账清单**：标出草稿中属于“重复 Results/Conclusion”的冗余句子，建议删除或改写为机理阐释。
+${rewriteReq}
+5. **输出语言**：${outputLangLine}。
+
+【我的 Discussion 草稿】
+${draftVal || '（在此粘贴你的 Discussion 初稿）'}
+
+【已核实的关键参考文献摘要（3–5 篇，仅限使用这些文献）】
+${refsVal || '1. [作者, 年份]：（粘贴摘要或核心结论）\n2. [作者, 年份]：（粘贴摘要或核心结论）\n3. [作者, 年份]：（粘贴摘要或核心结论）'}`;
+      }
+
+      return `请根据我提供的【研究核心结果】和【关键参考文献摘要】，帮我撰写这篇学术论文的 Discussion（讨论）部分。
+
+### 核心原则
+1. **定位清晰**：绝对不要把 Results 或 Conclusion 的数据流水账再抄一遍，重点解释“为什么会出现这个结果”以及“它凭什么重要”。
+2. **文献死规则（严禁幻觉）**：讨论中**只能使用我下方提供的参考文献**，严禁引入、编造或推测任何未提供的其他文献。
+
+### 四段式结构要求
+- **第一段（开门见山）**：用 2–3 句话直接回答最核心的科学问题，提炼核心发现；绝对不要重复堆砌具体实验数据。
+- **第二段（对比前人，深挖机制）**：结合我提供的参考文献，重点解释本研究结果为什么与已有研究一致或相反，深入剖析背后的科学机制或原因。
+- **第三段（落点价值）**：讲清这一发现对现有理论体系的补充/修正，或对实际应用到底能推进到哪一步（客观克制，不空泛拔高）。
+- **第四段（局限与展望）**：主动且客观地交代 2–3 个研究的边界条件或局限性，并顺带自然引出后续研究方向。
+
+### 输出要求
+- 学术严谨、逻辑递进清晰、段落衔接自然。
+- 输出语言：${outputLangLine}。
+- 在文末用 3 行列出“需作者人工核对的数据与引用清单”。
+
+【我的研究核心科学问题与主要结果】
+${draftVal || '（在此粘贴你的核心科学问题与主要发现）'}
+
+【关键参考文献摘要（3–5 篇，仅限使用这些文献）】
+${refsVal || '1. [作者, 年份]：（粘贴摘要或核心结论）\n2. [作者, 年份]：（粘贴摘要或核心结论）\n3. [作者, 年份]：（粘贴摘要或核心结论）'}`;
+    }
+
+    function renderDiscussionPromptBox() {
+      const text = buildCombinedDiscPrompt();
+      document.getElementById('disc-prompt-pre').textContent = text;
+      document.getElementById('disc-char-count').textContent = `${text.length} 字`;
+      document.getElementById('disc-review-opts').classList.toggle('hidden', state.discMode !== 'review');
+
+      const btnR = document.getElementById('disc-mode-review');
+      const btnW = document.getElementById('disc-mode-write');
+      btnR.className = state.discMode === 'review'
+        ? 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm cursor-pointer'
+        : 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+      btnW.className = state.discMode === 'write'
+        ? 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm cursor-pointer'
+        : 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+    }
+
+    function renderNyuPhase() {
+      const container = document.getElementById('list-p8-nyu');
+      const visible = NYU_RULES.filter(r => matchesFilter({ id: r.id, title: r.title, desc: r.fixTip, critical: false, hasPrompt: true }, `${r.enTitle} ${r.videoExample} ${r.academicBad}`));
+
+      if (visible.length === 0) {
+        container.innerHTML = `<div class="md:col-span-2 rounded-xl border border-slate-200 bg-white p-5 text-center text-xs text-slate-400">当前筛选条件下本模块暂无匹配条目</div>`;
+      } else {
+        container.innerHTML = visible.map(r => {
+          const isDone = !!state.checked[r.id];
+          const isInc = !!state.nyuIncluded[r.id];
+          return `
+            <article class="rounded-2xl border p-4 sm:p-5 bg-white shadow-xs transition ${isDone ? 'task-done' : 'border-slate-200 hover:border-indigo-300'}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <button type="button" data-toggle-check="${r.id}" aria-label="切换完成状态"
+                    class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${isDone ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-transparent'} cursor-pointer">
+                    <i data-lucide="check" class="h-3.5 w-3.5 stroke-[3]"></i>
+                  </button>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">#${r.index}</span>
+                      <h4 data-toggle-check="${r.id}" class="cursor-pointer text-sm sm:text-base font-bold ${isDone ? 'text-emerald-900 line-through decoration-emerald-400' : 'text-slate-900'}">${r.title}</h4>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${r.enTitle}</p>
+                  </div>
+                </div>
+                <button type="button" data-nyu-toggle-inc="${r.id}"
+                  class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer ${isInc ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${isInc ? 'bg-indigo-600' : 'bg-slate-400'}"></span>
+                  ${isInc ? '已进 Prompt' : '未进 Prompt'}
+                </button>
+              </div>
+              <div class="mt-3 space-y-2 text-xs">
+                <div class="rounded-xl bg-rose-50/70 border border-rose-100 px-3 py-2">
+                  <div class="font-semibold text-rose-700 mb-0.5">视频示例 / 典型别扭写法</div>
+                  <p class="text-slate-700">${r.videoExample}</p>
+                  <p class="mt-1 font-mono text-rose-900/80 break-words">✗ ${r.academicBad}</p>
+                </div>
+                <div class="rounded-xl bg-emerald-50/70 border border-emerald-100 px-3 py-2">
+                  <div class="font-semibold text-emerald-700 mb-0.5">改顺思路 &amp; 参考写法</div>
+                  <p class="text-slate-700">${r.fixTip}</p>
+                  <p class="mt-1 font-mono text-emerald-900/90 break-words">✓ ${r.academicGood}</p>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+    }
+
+    function buildNyuPrompt() {
+      const selected = NYU_RULES.filter(r => !!state.nyuIncluded[r.id]);
+      const draftText = state.draft.trim();
+      const isEn = state.nyuLang === 'en';
+      if (selected.length === 0) {
+        return isEn ? 'Please enable at least one readability rule above to generate the prompt.' : '请至少开启 1 项难读句式规则（点击卡片右上角“未进 Prompt”）以生成 Prompt。';
+      }
+      if (!isEn) {
+        const roleLine = state.nyuMode === 'rewrite'
+          ? '你是一位母语为英语的资深学术编辑。请帮我检查并改写下面这段英文论文草稿，专门消除大模型常见的“高密度、难读、别扭”句式，同时严格保留原有的学术含义、数据和逻辑。'
+          : state.nyuMode === 'diagnose'
+            ? '你是一位母语为英语的资深学术编辑。请仅对下面这段英文论文草稿进行“可读性诊断”，找出大模型常见的难读句式并给出修改建议，先不要直接重写整段。'
+            : '你是一位顶刊（如 Nature / IEEE / ACL 级别）的英文学术润色编辑。请在不改变任何专业术语、实验结论和数学表述的前提下，对下面这段英文论文草稿进行自然、清晰、符合母语学者阅读习惯的改写，重点消除 AI 味过重的难读句式。';
+        const rulesBlock = selected.map((r, i) => `${i + 1}. ${r.promptRuleZh}`).join('\n');
+        const constraints = [
+          '保持句子自然流畅，不要为了追求“省字”或“高级感”而过度压缩信息，该保留的连接词、介词或主语请正常保留。',
+          '不要凭空添加原文没有的观点、数据或限定词。'
+        ];
+        if (state.nyuMode === 'academic') constraints.push('保留领域公认的固定术语（即使由多个词组成），只拆解生硬、非标准的长名词堆叠。');
+        const outputSpec = state.nyuMode === 'diagnose'
+          ? '输出格式：\n请用中文列出 Markdown 诊断表格，包含四列：原句 | 命中的难读句式类型 | 为什么难读 | 推荐改法（英文）。若某句没有问题，无需强行修改。'
+          : state.nyuFormat === 'table'
+            ? '输出格式：\n1. 先给出修改后的完整英文段落（可直接用于论文）。\n2. 再用 Markdown 表格列出具体改动：原句 | 命中的难读句式类型 | 修改后句子 | 改动原因（中文简述）。'
+            : '输出格式：\n请直接输出修改后的完整英文段落，不要附带额外解释或开场白。';
+        const draftBlock = draftText ? `<draft>\n${draftText}\n</draft>` : '<draft>\n[在此粘贴你的英文论文段落]\n</draft>';
+        return [roleLine, '', '重点自查与修改规则（基于 NYU & UT Austin 可读性研究）：', rulesBlock, '', '附加要求：', constraints.map(c => `- ${c}`).join('\n'), '', outputSpec, '', '待检查英文段落：', draftBlock].join('\n');
+      } else {
+        const roleLine = state.nyuMode === 'rewrite'
+          ? 'You are a native English academic editor. Review and revise the English manuscript draft below to eliminate common LLM-induced "awkward and hard-to-read" syntactic patterns while strictly preserving the original technical meaning, claims, and logic.'
+          : state.nyuMode === 'diagnose'
+            ? 'You are a native English academic editor. Perform a readability audit on the English manuscript draft below to flag common LLM-induced hard-to-read syntactic patterns and suggest targeted fixes—do not rewrite the entire passage yet.'
+            : 'You are a senior English copyeditor for top-tier peer-reviewed journals (e.g., Nature, IEEE, ACL). Polish the manuscript draft below for natural, effortless human readability without altering any technical terminology, quantitative results, or methodological claims.';
+        const rulesBlock = selected.map((r, i) => `${i + 1}. ${r.promptRuleEn}`).join('\n');
+        const constraints = [
+          'Prioritize natural clarity over extreme brevity; do not compress information at the expense of readability, and keep helpful function words/prepositions where context calls for them.',
+          'Do not invent new claims, citations, or data not present in the draft.'
+        ];
+        if (state.nyuMode === 'academic') constraints.push('Preserve established domain terms even when multi-word; unpack only unnatural or ad-hoc noun stacks.');
+        const outputSpec = state.nyuMode === 'diagnose'
+          ? 'Output format:\nProvide a Markdown table with 4 columns: Original Sentence | Pattern Flagged | Why It Slows Reading | Suggested Revision. Skip sentences that already read smoothly.'
+          : state.nyuFormat === 'table'
+            ? 'Output format:\n1. Provide the revised, publication-ready English paragraph first.\n2. Follow with a compact Markdown table: Original Sentence | Pattern Fixed | Revised Sentence | Brief Rationale.'
+            : 'Output format:\nReturn only the revised English paragraph with no preamble or commentary.';
+        const draftBlock = draftText ? `<draft>\n${draftText}\n</draft>` : '<draft>\n[Paste your English manuscript paragraph here]\n</draft>';
+        return [roleLine, '', 'Readability Self-Check Rules (based on NYU & UT Austin readability findings):', rulesBlock, '', 'Additional Constraints:', constraints.map(c => `- ${c}`).join('\n'), '', outputSpec, '', 'Draft to review:', draftBlock].join('\n');
+      }
+    }
+
+    function renderNyuPromptBox() {
+      document.querySelectorAll('.nyu-mode-btn').forEach(b => {
+        const active = b.getAttribute('data-nyu-mode') === state.nyuMode;
+        b.className = `nyu-mode-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer ${active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+      const isDiag = state.nyuMode === 'diagnose';
+      document.querySelectorAll('.nyu-format-btn').forEach(b => {
+        const active = b.getAttribute('data-nyu-format') === state.nyuFormat && !isDiag;
+        b.disabled = isDiag;
+        b.className = `nyu-format-btn px-2 py-1 text-xs font-medium rounded-lg ${isDiag ? 'text-slate-400 cursor-not-allowed opacity-60' : active ? 'bg-white text-indigo-700 shadow-sm cursor-pointer' : 'text-slate-600 hover:text-slate-900 cursor-pointer'}`;
+      });
+      document.querySelectorAll('.nyu-lang-btn').forEach(b => {
+        const active = b.getAttribute('data-nyu-lang') === state.nyuLang;
+        b.className = `nyu-lang-btn px-2 py-1 text-xs font-medium rounded-lg cursor-pointer ${active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+
+      const selCount = NYU_RULES.filter(r => !!state.nyuIncluded[r.id]).length;
+      document.getElementById('nyu-active-pills').innerHTML = `<span class="text-slate-500 font-medium">已启用规则 (${selCount}/4)：</span>` +
+        NYU_RULES.map(r => {
+          const on = !!state.nyuIncluded[r.id];
+          return `<button type="button" data-nyu-toggle-inc="${r.id}" class="px-2 py-0.5 rounded-md border text-xs cursor-pointer ${on ? 'bg-indigo-50 border-indigo-200 text-indigo-700 font-medium' : 'bg-white border-slate-200 text-slate-400 line-through'}">${r.title}</button>`;
+        }).join('');
+
+      const txt = buildNyuPrompt();
+      document.getElementById('nyu-prompt-pre').textContent = txt;
+      document.getElementById('nyu-char-count').textContent = `${txt.length} 字符`;
+    }
+
+    function updateNamingAndObsidian() {
+      const d = (document.getElementById('name-date').value || '20261205').trim();
+      const p = (document.getElementById('name-project').value || 'Project_B01').trim();
+      const g = document.getElementById('name-group').value;
+      const s = document.getElementById('name-state').value;
+      const sample = (document.getElementById('name-sample').value || 'Dev01').trim();
+
+      const base = `${d}_${p}_${g}_${s}_${sample}`;
+      const dataFile = `${base}.csv`;
+      const excelFile = `${d}_${p}_OriginSummary.xlsx`;
+
+      document.getElementById('generated-filename').textContent = dataFile;
+      document.getElementById('generated-excelname').textContent = excelFile;
+
+      const topic = state.vars.topic.trim() || '（填写研究方向）';
+      const proc = state.vars.process.trim() || '（填写核心工艺参数）';
+
+      document.getElementById('obsidian-preview').textContent = `---
+date: ${d.length === 8 ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : d}
+project: ${p}
+group: ${g}
+stage: ${s}
+tags: [科研记录, 实验复盘]
+---
+
+# ${p} · ${g} (${s}) 实验记录
+
+## 1. 实验方案与关键参数
+- **研究课题**：${topic}
+- **核心工艺**：${proc}
+- **原始数据文件**：\`${dataFile}\`
+- **Origin 汇总表**：\`${excelFile}\`
+
+## 2. 方案图与数据图
+- 组会汇报图：![[${base}_OriginStyle.png]]
+- 对比基准组：\`${d}_${p}_Control_${s}_${sample}.csv\`
+
+## 3. AI 诊断与异常排查
+- **性能变化 / 缺陷表现**：
+- **AI 结合本地文献库定位的可能原因**：
+- **下次实验优化方案**：`;
+    }
+
+    function renderAll() {
+      renderProgress();
+      renderLabPhase('p1');
+      renderLabPhase('p2');
+      renderLabPhase('p3');
+      WRITING_GROUPS.forEach(renderWritingGroup);
+      renderDiscussionPhase();
+      renderDiscussionPromptBox();
+      renderNyuPhase();
+      renderNyuPromptBox();
+      document.getElementById('full-manuscript-pre').textContent = buildFullManuscriptPrompt();
+      renderLabPhase('p9');
+      updateNamingAndObsidian();
+
+      document.querySelectorAll('.global-lang-btn').forEach(b => {
+        const active = b.getAttribute('data-global-lang') === state.globalLang;
+        b.className = active
+          ? 'global-lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer'
+          : 'global-lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer';
+      });
+
+      document.querySelectorAll('.status-filter-btn').forEach(b => {
+        const f = b.getAttribute('data-status-filter');
+        const active = f === state.statusFilter;
+        b.className = active
+          ? 'status-filter-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer'
+          : `status-filter-btn rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold ${f === 'critical' ? 'text-rose-700 hover:bg-rose-100' : f === 'has-prompt' ? 'text-indigo-700 hover:bg-indigo-100' : 'text-slate-700 hover:bg-slate-200'} transition cursor-pointer`;
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    /* ==================== EVENT LISTENERS ==================== */
+    document.addEventListener('click', (e) => {
+      const checkBtn = e.target.closest('[data-toggle-check]');
+      if (checkBtn) {
+        const id = checkBtn.getAttribute('data-toggle-check');
+        state.checked[id] = !state.checked[id];
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const promptToggle = e.target.closest('[data-toggle-prompt]');
+      if (promptToggle) {
+        const id = promptToggle.getAttribute('data-toggle-prompt');
+        state.openPrompts[id] = !state.openPrompts[id];
+        renderAll();
+        return;
+      }
+
+      const copyLab = e.target.closest('[data-copy-lab-prompt]');
+      if (copyLab) {
+        const id = copyLab.getAttribute('data-copy-lab-prompt');
+        const t = getAllLabTasks().find(x => x.id === id);
+        if (t && t.prompt) copyText(fillVars(t.prompt.template), `已复制「${t.prompt.title}」`);
+        return;
+      }
+
+      const delCustom = e.target.closest('[data-delete-custom]');
+      if (delCustom) {
+        const id = delCustom.getAttribute('data-delete-custom');
+        state.customTasks = state.customTasks.filter(t => t.id !== id);
+        delete state.checked[id];
+        saveState();
+        renderAll();
+        showToast('已删除自定义任务');
+        return;
+      }
+
+      const wSwitch = e.target.closest('[data-w-prompt-switch]');
+      if (wSwitch) {
+        state.wStagePromptIdx[wSwitch.getAttribute('data-w-prompt-switch')] = parseInt(wSwitch.getAttribute('data-idx'), 10) || 0;
+        renderAll();
+        return;
+      }
+
+      const copyW = e.target.closest('[data-copy-w-prompt]');
+      if (copyW) {
+        const gid = copyW.getAttribute('data-copy-w-prompt');
+        const g = WRITING_GROUPS.find(x => x.id === gid);
+        if (g) {
+          const p = g.prompts[state.wStagePromptIdx[gid] || 0] || g.prompts[0];
+          copyText(p.build(getLangRule(), getDraftPlaceholder()), `已复制：${p.label}`);
+        }
+        return;
+      }
+
+      const copyDiscItem = e.target.closest('[data-copy-disc-item]');
+      if (copyDiscItem) {
+        const id = copyDiscItem.getAttribute('data-copy-disc-item');
+        const it = DISCUSSION_GROUPS.flatMap(g => g.items).find(x => x.id === id);
+        if (it) copyText(getDiscItemPrompt(it, true), '已复制该条目的 Discussion 专属 Prompt');
+        return;
+      }
+
+      const nyuInc = e.target.closest('[data-nyu-toggle-inc]');
+      if (nyuInc) {
+        const id = nyuInc.getAttribute('data-nyu-toggle-inc');
+        state.nyuIncluded[id] = !state.nyuIncluded[id];
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const langBtn = e.target.closest('[data-global-lang]');
+      if (langBtn) {
+        state.globalLang = langBtn.getAttribute('data-global-lang');
+        state.nyuLang = state.globalLang === 'en' ? 'en' : 'zh';
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const filterBtn = e.target.closest('[data-status-filter]');
+      if (filterBtn) {
+        state.statusFilter = filterBtn.getAttribute('data-status-filter');
+        renderAll();
+        return;
+      }
+
+      const nyuMode = e.target.closest('[data-nyu-mode]');
+      if (nyuMode) { state.nyuMode = nyuMode.getAttribute('data-nyu-mode'); renderNyuPromptBox(); return; }
+
+      const nyuFmt = e.target.closest('[data-nyu-format]');
+      if (nyuFmt && !nyuFmt.disabled) { state.nyuFormat = nyuFmt.getAttribute('data-nyu-format'); renderNyuPromptBox(); return; }
+
+      const nyuLang = e.target.closest('[data-nyu-lang]');
+      if (nyuLang) { state.nyuLang = nyuLang.getAttribute('data-nyu-lang'); renderNyuPromptBox(); return; }
+    });
+
+    ['var-topic', 'var-process', 'var-journal'].forEach(id => {
+      const k = id.replace('var-', '');
+      document.getElementById(id).addEventListener('input', (e) => {
+        state.vars[k] = e.target.value;
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.getElementById('global-draft').addEventListener('input', (e) => { state.draft = e.target.value; renderAll(); });
+    document.getElementById('global-refs').addEventListener('input', (e) => { state.refs = e.target.value; renderAll(); });
+    document.getElementById('btn-clear-draft').addEventListener('click', () => { state.draft = ''; document.getElementById('global-draft').value = ''; renderAll(); showToast('已清空草稿'); });
+    document.getElementById('btn-clear-refs').addEventListener('click', () => { state.refs = ''; document.getElementById('global-refs').value = ''; renderAll(); showToast('已清空参考文献'); });
+    document.getElementById('global-search').addEventListener('input', (e) => { state.search = e.target.value; renderAll(); });
+
+    document.getElementById('btn-toggle-all-prompts').addEventListener('click', () => {
+      state.allPromptsExpanded = !state.allPromptsExpanded;
+      getAllLabTasks().forEach(t => { if (t.prompt) state.openPrompts[t.id] = state.allPromptsExpanded; });
+      DISCUSSION_GROUPS.flatMap(g => g.items).forEach(it => { state.openPrompts[it.id] = state.allPromptsExpanded; });
+      document.getElementById('btn-toggle-all-prompts').textContent = state.allPromptsExpanded ? '收起全部单条 Prompt' : '展开全部单条 Prompt';
+      renderAll();
+    });
+
+    document.getElementById('btn-copy-unchecked-all').addEventListener('click', () => {
+      const unchecked = getAllFlatItems().filter(it => !state.checked[it.id]);
+      if (unchecked.length === 0) { showToast('全流程所有条目均已完成！'); return; }
+      const listTxt = unchecked.map((it, i) => `${i + 1}. 【${it.title}】${it.desc}`).join('\n');
+      const prompt = `你是一位兼具顶刊审稿人与科研写作导师视角的专家。我在对照《AI 科研与论文写作全流程清单》自查时，以下 ${unchecked.length} 项尚未完成或达标，请你重点针对这些条目诊断我的当前草稿/方案并给出可直接落地的修改建议：\n\n【待改进条目】\n${listTxt}\n\n【输出要求】\n- ${getLangRule()}\n\n【当前草稿 / 方案】\n${getDraftPlaceholder()}`;
+      copyText(prompt, `已复制含 ${unchecked.length} 项待改进条目的综合 Prompt`);
+    });
+
+    document.getElementById('btn-export-md').addEventListener('click', () => {
+      const phaseNames = {
+        p1: '阶段一：文献调研与本地文献库',
+        p2: '阶段二：Idea 生成、三维度筛选与审稿人反向挑刺',
+        p3: '阶段三：实验执行、双轨出图与复现排错',
+        p4: '阶段四：动笔前搭骨架 · 顶层架构与 Figure Plan',
+        p5: '阶段五：写 Results 正文 · 纵横结构与 MECE 逻辑推演',
+        p6: '阶段六：写 Discussion · 四段式深度讨论与文献防幻觉',
+        p7: '阶段七：摘要与全篇段落收口 · Abstract 与 SCQA 设问引擎',
+        p8: '阶段八：英文语言双层精修 · Plain English 动词语态 + 防“别扭”4 种句式',
+        p9: '阶段九：终稿一站式体检、人工终审与科研 Skill 自动化沉淀'
+      };
+      const all = getAllFlatItems();
+      const lines = ['# AI 科研与论文写作全流程自查清单（九阶段完整版）', ''];
+      Object.keys(phaseNames).forEach(ph => {
+        lines.push(`## ${phaseNames[ph]}`);
+        all.filter(it => it.phase === ph).forEach(it => {
+          lines.push(`- [${state.checked[it.id] ? 'x' : ' '}] **${it.title}**：${it.desc}`);
+        });
+        lines.push('');
+      });
+      copyText(lines.join('\n'), '已复制完整 Markdown 进度清单');
+    });
+
+    const resetModal = document.getElementById('reset-modal');
+    document.getElementById('btn-open-reset').addEventListener('click', () => { resetModal.classList.remove('hidden'); resetModal.classList.add('flex'); });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => { resetModal.classList.add('hidden'); resetModal.classList.remove('flex'); });
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state.checked = {};
+      saveState();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+      renderAll();
+      showToast('已重置全流程勾选进度');
+    });
+
+    document.getElementById('disc-mode-review').addEventListener('click', () => { state.discMode = 'review'; renderDiscussionPromptBox(); });
+    document.getElementById('disc-mode-write').addEventListener('click', () => { state.discMode = 'write'; renderDiscussionPromptBox(); });
+    document.getElementById('disc-opt-unchecked').addEventListener('change', (e) => { state.discIncludeUnchecked = e.target.checked; renderDiscussionPromptBox(); });
+    document.getElementById('disc-opt-rewrite').addEventListener('change', (e) => { state.discStrictRewrite = e.target.checked; renderDiscussionPromptBox(); });
+    document.getElementById('btn-copy-disc-prompt').addEventListener('click', () => copyText(buildCombinedDiscPrompt(), '已复制 Discussion 汇总版 Prompt'));
+
+    document.getElementById('btn-copy-full-manuscript').addEventListener('click', () => copyText(buildFullManuscriptPrompt(), '已复制全稿综合自查 Prompt'));
+    document.getElementById('btn-copy-nyu-prompt').addEventListener('click', () => {
+      copyText(buildNyuPrompt(), '已复制英文防“别扭”自查 Prompt', () => {
+        const lbl = document.getElementById('nyu-copy-label');
+        lbl.textContent = '已复制 ✓';
+        setTimeout(() => { lbl.textContent = '一键复制防别扭 Prompt'; }, 1600);
+      });
+    });
+
+    ['name-date', 'name-project', 'name-group', 'name-state', 'name-sample'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateNamingAndObsidian);
+      document.getElementById(id).addEventListener('change', updateNamingAndObsidian);
+    });
+    document.getElementById('btn-copy-filename').addEventListener('click', () => copyText(document.getElementById('generated-filename').textContent, '已复制标准文件名'));
+    document.getElementById('btn-copy-obsidian').addEventListener('click', () => copyText(document.getElementById('obsidian-preview').textContent, '已复制 Obsidian 实验记录模板'));
+
+    document.getElementById('custom-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const phase = document.getElementById('custom-task-phase').value;
+      const titleEl = document.getElementById('custom-task-title');
+      const promptEl = document.getElementById('custom-task-prompt');
+      const title = titleEl.value.trim();
+      const promptText = promptEl.value.trim();
+      if (!title) return;
+      const id = 'custom_' + Date.now();
+      state.customTasks.push({
+        id, phase, title, desc: '自定义科研任务',
+        prompt: promptText ? { badge: '自定义提示词', title: `${title} · 专属提示词`, template: promptText } : null
+      });
+      if (promptText) state.openPrompts[id] = true;
+      titleEl.value = '';
+      promptEl.value = '';
+      saveState();
+      renderAll();
+      showToast('已添加自定义任务到对应阶段');
+    });
+
+    loadState();
+    document.getElementById('var-topic').value = state.vars.topic;
+    document.getElementById('var-process').value = state.vars.process;
+    document.getElementById('var-journal').value = state.vars.journal;
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

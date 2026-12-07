@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>大模型算力全景：从 Scaling Law 到 2026 年 B200/B300 全球格局</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /*
+     * Utilitarian · Technical AI Infrastructure Brief · Answer-first compact hero
+     * Section order: Hero + Key Metrics -> Scaling Law -> Train/Infer Split -> 1T Model Sizing -> Global & China Pure B200/B300 -> Illicit/Grey Channels -> Sources
+     * Fonts: Space Grotesk + Noto Sans SC + JetBrains Mono
+     * Palette: Crisp Gallery White (#FFFFFF), Ink (#0F172A), Muted Slate (#475569), Cobalt Accent (#1D4ED8 / #1E3A8A), Teal Secondary (#0F766E)
+     * Image radius: 0px · Emphasis moment: Hero H1 · Signature element: Dual inline SVG quantitative charts · 3 open tables · 0 cards · 1 full-bleed band
+     */
+    :root {
+      --paper: #FFFFFF;
+      --band: #F4F6F8;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #0F766E;
+      --accent-2-text: #115E59;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.72;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    .page {
+      padding: 64px clamp(24px, 8.5vw, 112px) 92px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-12 { grid-column: 1 / -1; }
+    .col-8 { grid-column: 1 / span 8; }
+    .col-4 { grid-column: 1 / span 4; }
+    .col-5-12 { grid-column: 5 / -1; }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0 0 20px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(36px, 4.4vw, 54px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .deck {
+      margin: 0 0 36px;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 64ch;
+    }
+
+    h2 {
+      margin: 0 0 20px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(24px, 2.5vw, 32px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 18px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .sec {
+      margin-top: 68px;
+      padding-top: 32px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Open Key Metrics Strip (0 cards) */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      padding: 28px 0 32px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .metric-val {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--accent-text);
+      margin-bottom: 8px;
+    }
+
+    .metric-desc {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink2);
+      margin: 0;
+    }
+
+    /* Full-bleed Band (max 1) */
+    .full-band {
+      margin: 68px calc(-1 * clamp(24px, 8.5vw, 112px)) 0;
+      padding: 52px clamp(24px, 8.5vw, 112px);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .full-band + .sec {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 64px;
+    }
+
+    /* Semantic Equation Blocks (no raw LaTeX) */
+    .eq-block {
+      margin: 22px 0;
+      padding: 16px 0 16px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    .eq-block var {
+      font-style: italic;
+      font-family: "Space Grotesk", serif;
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .eq-note {
+      display: block;
+      margin-top: 6px;
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 13px;
+      color: var(--mute);
+    }
+
+    /* Open Multi-Column Columns */
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 24px;
+    }
+
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 24px;
+    }
+
+    .open-col {
+      padding-top: 16px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Open Lists */
+    ul.clean-list {
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    ul.clean-list li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 12px;
+      color: var(--ink2);
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+    }
+
+    /* Open Tables (max 3, no zebra stripes) */
+    .table-wrap {
+      margin-top: 24px;
+      overflow: visible;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.55;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--mute);
+      padding: 10px 14px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 13px 14px 13px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 1px solid var(--ink);
+    }
+
+    td.num, th.num {
+      font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+      font-size: 13.5px;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    td.entity {
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    td.highlight {
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    /* Figures & Inline SVG Charts */
+    figure {
+      margin: 32px 0 8px;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    svg.chart {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    svg.chart .bar-group {
+      transition: opacity 0.15s ease;
+    }
+
+    svg.chart:hover .bar-group {
+      opacity: 0.45;
+    }
+
+    svg.chart .bar-group:hover {
+      opacity: 1;
+    }
+
+    /* Pull Quote */
+    blockquote.pull-quote {
+      margin: 48px 0 0;
+      padding: 24px 0 24px 28px;
+      border-left: 3px solid var(--ink);
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(20px, 2.2vw, 26px);
+      font-weight: 500;
+      line-height: 1.48;
+      color: var(--ink);
+      max-width: 56ch;
+    }
+
+    /* Sources */
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--mute);
+      columns: 2;
+      column-gap: 36px;
+    }
+
+    ol.sources li {
+      margin-bottom: 8px;
+      break-inside: avoid;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .col-8, .col-4, .col-5-12 {
+        grid-column: 1 / -1;
+      }
+      .metrics-strip, .cols-3, .cols-2 {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      ol.sources {
+        columns: 1;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        min-width: 600px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Hero: Answer-first Utilitarian Header -->
+    <header class="grid">
+      <div class="col-12">
+        <h1>大模型算力全景：从 Scaling Law 到 2026 年 B200/B300 全球格局</h1>
+        <p class="deck">按算力最优法则，模型参数翻倍意味着训练算力与等时间卡数同步放大 4 倍；截至 2026 年 12 月，全球纯 Blackwell（B200/B300）产能高度集中于美国五大云厂与 xAI，即便计入走私与灰色通道，全中国总量仍不及美国单家头部集群。</p>
+      </div>
+      <div class="col-12">
+        <div class="metrics-strip">
+          <div>
+            <div class="metric-val">4× 算力与卡数</div>
+            <p class="metric-desc">Chinchilla 算力最优下，参数量变为 2 倍，数据量须同步翻倍，总训练算力与等时间卡数均变为 4 倍。</p>
+          </div>
+          <div>
+            <div class="metric-val">1.4万 vs 900 张</div>
+            <p class="metric-desc">20T tokens、60 天训完 1T 模型：纯稠密约需 1.4 万张 B200（FP8），而 50B 激活 MoE 仅需约 900–1,200 张。</p>
+          </div>
+          <div>
+            <div class="metric-val">517万+ 颗封装</div>
+            <p class="metric-desc">截至 2026 年 4 月底全球 Blackwell 累计出货估算，五大美国云厂占约 49%；中国境内合法直采为 0，走私估算数万至十几万颗。</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Scaling Law (Asymmetric Split) -->
+    <section class="sec grid">
+      <div class="col-4">
+        <h2>参数翻倍，为什么训练卡数要变成 4 倍</h2>
+      </div>
+      <div class="col-5-12 measure">
+        <p>对于稠密 Transformer 模型，总训练算力近似等于参数量与训练 token 数的乘积再乘以 6。按照目前主流的 <strong>Chinchilla Scaling Law</strong>（算力最优原则），参数量 <var>N</var> 和训练数据量 <var>D</var> 必须按 1:1 同步放大（通常 <var>D</var> ≈ 20<var>N</var>）。因此当参数量变为原来的 2 倍时，数据量也需同步变为 2 倍，总算力随之放大为 2 × 2 = <strong>4 倍</strong>。</p>
+        <div class="eq-block">
+          <var>C</var> ≈ 6 · <var>N</var> · <var>D</var> &nbsp;&nbsp;⇒&nbsp;&nbsp; <var>N</var> → 2<var>N</var>, <var>D</var> → 2<var>D</var> &nbsp;时，&nbsp; <var>C</var> → 4<var>C</var>
+          <span class="eq-note">换算到卡数：总算力 = 卡数 × 单卡峰值算力 × MFU × 训练时间。保持训练时间与 MFU 不变，卡数需增至 4 倍（大规模集群因通信开销往往略高于 4 倍）；若卡数不变，则耗时拉长至 4 倍。</span>
+        </div>
+        <p>实操中存在三种常见偏离情况：一是<strong>数据量固定（<var>D</var> 不变）</strong>，只扩参数量时算力与等时间卡数只需 2 倍，但模型会处于欠训练状态；二是早期 <strong>OpenAI Kaplan Scaling Law（2020）</strong>曾认为 <var>N</var> ∝ <var>C</var><sup>0.73</sup>，对应算力约 2.6 倍，但已被 Chinchilla 修正；三是字面语义若严格理解为“增加 2 倍 = 变为 3 倍”，按 Chinchilla 定律算力与卡数则需变为 <strong>9 倍</strong>（3<sup>2</sup>）。</p>
+      </div>
+    </section>
+
+    <!-- Section 2: Training vs Inference Split (Full-bleed Band + Open Table 1) -->
+    <section class="full-band">
+      <div class="grid">
+        <div class="col-12">
+          <h2>训练卡与推理卡没有固定比例：推理保峰值，训练吃剩余</h2>
+          <p class="measure">训练决定模型迭代速度（周期性投入），推理决定线上 SLA 与营收承接（持续性消耗）。合理的算力池规划应先按业务高峰锁定推理底线，再用剩余卡池倒推训练周期，并通过异构硬件与潮汐调度拉高整体利用率。</p>
+        </div>
+
+        <div class="col-12 table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>业务阶段</th>
+                <th>典型特征</th>
+                <th>训练 : 推理 经验比例</th>
+                <th>算力分配重心</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="entity">前沿研发 / 早期探索</td>
+                <td>核心目标是突破基座能力，线上流量较小</td>
+                <td class="num highlight">7:3 ~ 9:1</td>
+                <td>顶级卡集中投入预训练与消融实验，仅留少量卡跑评测和 Demo</td>
+              </tr>
+              <tr>
+                <td class="entity">商业化放量 / 成熟产品</td>
+                <td>高 DAU 与高 API 调用，对首字与生成延迟敏感</td>
+                <td class="num highlight">3:7 ~ 1:9</td>
+                <td>推理算力随用户量持续扩张并迅速反超训练，成为核心成本项</td>
+              </tr>
+              <tr>
+                <td class="entity">垂直应用 / 微调落地</td>
+                <td>基于开源模型做 SFT/LoRA 与业务集成</td>
+                <td class="num highlight">1:9（或按需租卡）</td>
+                <td>自有卡优先保障线上推理，训练依赖夜间波谷复用或临时云卡</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="col-12 cols-3">
+          <div class="open-col">
+            <h3>异构分层部署</h3>
+            <p>预训练高度依赖卡间高速互联（NVLink / InfiniBand）与算力密度，应优先配置 H100/B200/B300；推理 Decode 阶段受限于显存容量与带宽，更适合用性价比更高的推理卡或上一代卡承接。</p>
+          </div>
+          <div class="open-col">
+            <h3>潮汐调度（训推混部）</h3>
+            <p>线上推理呈现显著的昼夜波峰波谷。成熟集群通常划出弹性卡池：白天切给推理抗并发高峰，凌晨自动回收跑离线评测、合成数据生成或续训任务。</p>
+          </div>
+          <div class="open-col">
+            <h3>后训练的“训推融合”</h3>
+            <p>强化学习（如 GRPO/PPO 推理模型训练）包含大量 Rollout 采样生成，本质上是在训练流程内跑高吞吐推理，通常需在训练集群内部动态切出 40%–50% 节点运行推理引擎。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 1T Model Training Sizing (Chart 1 + Memory Floor) -->
+    <section class="sec grid">
+      <div class="col-12">
+        <h2>训练 1T 参数模型要多少卡：稠密与 MoE 相差一个数量级</h2>
+        <p class="measure">同样喂入 <strong>20T tokens</strong>、要求 <strong>60 天（2 个月）</strong>内以主流 <strong>FP8 混合精度</strong>完成主预训练，1T 稠密模型需要约 1.2 × 10<sup>26</sup> FLOPs，而 50B 激活参数的 1T MoE 仅需 6.0 × 10<sup>24</sup> FLOPs（二十分之一）。这也是当前前沿实验室普遍转向 MoE 架构的根本原因。</p>
+      </div>
+
+      <div class="col-12">
+        <figure>
+          <div class="fig-title">1T 稠密模型所需 B200 卡数（约 1.4 万张）是 50B 激活 MoE 的 13 倍以上</div>
+          <svg class="chart" viewBox="0 0 680 390" width="100%" role="img" aria-label="1T 模型在 20T tokens、60 天、FP8 精度下所需 H100 与 B200/GB200 卡数对比">
+            <!-- Legend -->
+            <g transform="translate(175, 16)">
+              <rect x="0" y="0" width="14" height="14" fill="#1D4ED8"></rect>
+              <text x="20" y="12" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#0F172A">B200 / GB200（FP8）</text>
+              <rect x="175" y="0" width="14" height="14" fill="#94A3B8"></rect>
+              <text x="195" y="12" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">H100（FP8）</text>
+            </g>
+
+            <!-- Gridlines (x: 175 to 580 => 405px for 35,000 GPUs; scale = 405/35000 = 0.0115714) -->
+            <g stroke="#CBD5E1" stroke-width="1">
+              <line x1="175" y1="48" x2="175" y2="330"></line>
+              <line x1="290.7" y1="48" x2="290.7" y2="330" stroke-dasharray="3 3"></line>
+              <line x1="406.4" y1="48" x2="406.4" y2="330" stroke-dasharray="3 3"></line>
+              <line x1="522.1" y1="48" x2="522.1" y2="330" stroke-dasharray="3 3"></line>
+            </g>
+
+            <!-- X-axis ticks -->
+            <g font-family="JetBrains Mono, monospace" font-size="12.5" fill="#475569" text-anchor="middle">
+              <text x="175" y="352">0</text>
+              <text x="290.7" y="352">10,000</text>
+              <text x="406.4" y="352">20,000</text>
+              <text x="522.1" y="352">30,000</text>
+              <text x="378" y="378" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">所需 GPU 卡数（张，60 天训完 20T tokens）</text>
+            </g>
+
+            <!-- Group 1: 1T Dense -->
+            <g class="bar-group">
+              <title>1T 稠密（Dense）：FP8 下 60 天需约 14,000 张 B200/GB200 或约 33,000 张 H100</title>
+              <text x="163" y="92" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">1T 稠密（Dense）</text>
+              <text x="163" y="110" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569" text-anchor="end">100% 激活</text>
+              <!-- B200: 14000 => 162px -->
+              <rect x="175" y="68" width="162" height="24" fill="#1D4ED8"></rect>
+              <text x="345" y="85" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13.5" font-weight="700" fill="#1E3A8A">~14,000 张</text>
+              <!-- H100: 33000 => 381.9px -->
+              <rect x="175" y="96" width="381.9" height="24" fill="#94A3B8"></rect>
+              <text x="565" y="113" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13.5" fill="#334155">~33,000 张</text>
+            </g>
+
+            <!-- Group 2: 1T MoE (100B active) -->
+            <g class="bar-group">
+              <title>1T MoE（激活 100B）：FP8 下 60 天需约 1,800–2,400 张 B200/GB200 或约 4,200–5,000 张 H100</title>
+              <text x="163" y="190" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">1T MoE（100B 激活）</text>
+              <text x="163" y="208" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569" text-anchor="end">10% 激活</text>
+              <!-- B200: ~2100 => 24.3px -->
+              <rect x="175" y="166" width="24.3" height="24" fill="#1D4ED8"></rect>
+              <text x="208" y="183" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13.5" font-weight="700" fill="#1E3A8A">1,800–2,400 张</text>
+              <!-- H100: ~4600 => 53.2px -->
+              <rect x="175" y="194" width="53.2" height="24" fill="#94A3B8"></rect>
+              <text x="236" y="211" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13.5" fill="#334155">4,200–5,000 张</text>
+            </g>
+
+            <!-- Group 3: 1T MoE (50B active) -->
+            <g class="bar-group">
+              <title>1T MoE（激活 50B）：FP8 下 60 天需约 900–1,200 张 B200/GB200 或约 2,100–2,500 张 H100</title>
+              <text x="163" y="288" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">1T MoE（50B 激活）</text>
+              <text x="163" y="306" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569" text-anchor="end">5% 激活</text>
+              <!-- B200: ~1050 => 12.1px -->
+              <rect x="175" y="264" width="12.1" height="24" fill="#1D4ED8"></rect>
+              <text x="196" y="281" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13.5" font-weight="700" fill="#1E3A8A">900–1,200 张</text>
+              <!-- H100: ~2300 => 26.6px -->
+              <rect x="175" y="292" width="26.6" height="24" fill="#94A3B8"></rect>
+              <text x="210" y="309" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13.5" fill="#334155">2,100–2,500 张</text>
+            </g>
+          </svg>
+          <figcaption>口径说明：按 H100 FP8 稠密峰值 ~2 PFLOPS、B200/GB200 FP8 ~4.5–5 PFLOPS 测算；稠密模型按 35% 有效 MFU，MoE 计入 All-to-All 通信开销按 28% MFU。若改用 BF16 训练，卡数需大致翻倍；实际工程立项还需在主训练卡数上额外预留 20%–30% 冗余。</figcaption>
+        </figure>
+      </div>
+
+      <div class="col-12 cols-2">
+        <div class="open-col">
+          <h3>物理显存下限（最少要多少卡“装得下”）</h3>
+          <p>无论 Dense 还是 MoE，1T 参数在标准混合精度训练（权重 2B + 梯度 2B + AdamW 优化器状态 12B，共 16 字节/参数）下，仅静态显存即需 <strong>16 TB</strong>，计入激活值与通信缓冲通常需 <strong>20–24 TB</strong>。即使不考虑耗时，最少也需约 <strong>256–320 张 H100（80GB）</strong>、<strong>128 张 B200（192GB）</strong> 或 <strong>~96 张 B300（288GB）</strong> 才能装下模型。</p>
+        </div>
+        <div class="open-col">
+          <h3>B300 / GB300 带来的额外压缩空间</h3>
+          <p>相比 B200，B300（Blackwell Ultra）单卡 HBM3e 显存提升 1.5 倍至 288 GB，且原生支持 800G 互联。在 FP8 下可减少并行切分通信损耗，卡数比 B200 进一步省约 <strong>15%–25%</strong>；若未来采用原生 FP4 训练，1T 稠密所需卡数可压至数千张级。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Global & China Pure B200/B300 Holdings (Chart 2 + Open Table 2) -->
+    <section class="sec grid">
+      <div class="col-12">
+        <h2>全球与中国大模型厂商纯 B200/B300 持有与预期全景</h2>
+        <p class="measure">以下统计<strong>严格剔除 H100/H200/H20、TPU、Trainium 与昇腾芯片，仅统计实际 B200 / B300（含 GB200 / GB300）GPU 颗数</strong>（1 颗封装 = 1 张卡，1 个 NVL72 机柜 = 72 颗）。据 <a href="https://cloud.theai.com/blog/blackwell-fact-table" target="_blank" rel="noopener noreferrer">Epoch AI 与 Morgan Stanley</a> 追踪，截至 2026 年 4 月底全球 Blackwell 累计出货约 <strong>517 万颗</strong>，2026 年全年仅 NVL72 机柜预计出货 7 万–8 万柜（约 500 万–580 万颗，70%–80% 为 GB300）。</p>
+      </div>
+
+      <div class="col-12">
+        <figure>
+          <div class="fig-title">已公开确切数字的实体中，xAI 与 OpenAI 单体集群规模断层领先</div>
+          <svg class="chart" viewBox="0 0 680 370" width="100%" role="img" aria-label="公开披露具体数量或估算区间的纯 B200/B300 GPU 颗数对比">
+            <!-- Legend -->
+            <g transform="translate(185, 16)">
+              <rect x="0" y="0" width="14" height="14" fill="#1D4ED8"></rect>
+              <text x="20" y="12" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#0F172A">已运行 / 明确部署</text>
+              <rect x="155" y="0" width="14" height="14" fill="#93C5FD"></rect>
+              <text x="175" y="12" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">2026 规划目标 / 合同上限</text>
+              <rect x="355" y="0" width="14" height="14" fill="#0F766E"></rect>
+              <text x="375" y="12" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#115E59">中国走私/灰色估算</text>
+            </g>
+
+            <!-- Gridlines (x: 185 to 575 => 390px for 1,300,000 GPUs; scale = 390/1300000 = 0.0003) -->
+            <g stroke="#CBD5E1" stroke-width="1">
+              <line x1="185" y1="48" x2="185" y2="308"></line>
+              <line x1="305" y1="48" x2="305" y2="308" stroke-dasharray="3 3"></line>
+              <line x1="425" y1="48" x2="425" y2="308" stroke-dasharray="3 3"></line>
+              <line x1="545" y1="48" x2="545" y2="308" stroke-dasharray="3 3"></line>
+            </g>
+
+            <!-- X-axis ticks -->
+            <g font-family="JetBrains Mono, monospace" font-size="12.5" fill="#475569" text-anchor="middle">
+              <text x="185" y="330">0</text>
+              <text x="305" y="330">40万</text>
+              <text x="425" y="330">80万</text>
+              <text x="545" y="330">120万</text>
+              <text x="380" y="356" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">纯 B200 / B300 GPU 颗数（注：微软、Meta、AWS 等未公开精确值，均为数十万至百万颗级）</text>
+            </g>
+
+            <!-- Row 1: xAI (580k live, 1240k target) -->
+            <g class="bar-group">
+              <title>xAI：截至 2026 年 9 月已运行 58 万颗 GB200/GB300，年底目标 124 万颗</title>
+              <text x="173" y="84" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">xAI（孟菲斯双集群）</text>
+              <rect x="185" y="64" width="372" height="28" fill="#93C5FD"></rect>
+              <rect x="185" y="64" width="174" height="28" fill="#1D4ED8"></rect>
+              <text x="565" y="83" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" font-weight="700" fill="#1E3A8A">58万 → 124万</text>
+            </g>
+
+            <!-- Row 2: OpenAI Stargate core sites (131k+ delivered Q1, 485k target) -->
+            <g class="bar-group">
+              <title>OpenAI 核心 Stargate 基地（Abilene + UAE）：单季已交 13.1 万+，两基地目标 48.5 万颗（不含 Azure/AWS 协议）</title>
+              <text x="173" y="138" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">OpenAI（Stargate 基地）</text>
+              <rect x="185" y="118" width="145.5" height="28" fill="#93C5FD"></rect>
+              <rect x="185" y="118" width="39.3" height="28" fill="#1D4ED8"></rect>
+              <text x="339" y="137" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" font-weight="700" fill="#1E3A8A">13.1万+ → 48.5万+</text>
+            </g>
+
+            <!-- Row 3: All China smuggled / grey channels estimate (up to ~150k-200k) -->
+            <g class="bar-group">
+              <title>全中国走私及灰色通道总估算：数万至十几万颗（上限约 20 万颗），含散机黑市与争议海外通道</title>
+              <text x="173" y="192" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">全中国走私/灰色估算</text>
+              <rect x="185" y="172" width="60" height="28" fill="#99F6E4"></rect>
+              <rect x="185" y="172" width="30" height="28" fill="#0F766E"></rect>
+              <text x="254" y="191" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" font-weight="700" fill="#115E59">数万–十几万（上限 ~20万）</text>
+            </g>
+
+            <!-- Row 4: Mistral AI (14k) -->
+            <g class="bar-group">
+              <title>Mistral AI：巴黎集群持有约 1.4 万颗 GB300</title>
+              <text x="173" y="246" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">Mistral AI（巴黎）</text>
+              <rect x="185" y="226" width="6" height="28" fill="#1D4ED8"></rect>
+              <text x="200" y="245" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#334155">约 1.4 万颗 GB300</text>
+            </g>
+
+            <!-- Row 5: Tencent Indonesia Nscale lease (6k pending) -->
+            <g class="bar-group">
+              <title>腾讯印尼 Nscale 租约：6,000 颗 GB300，目前因美方新规处于合规审查中</title>
+              <text x="173" y="294" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A" text-anchor="end">腾讯（印尼待审租约）</text>
+              <rect x="185" y="274" width="4" height="28" fill="#93C5FD"></rect>
+              <text x="198" y="293" font-family="JetBrains Mono, Noto Sans SC, monospace" font-size="13" fill="#334155">0.6 万颗 GB300（合规审查中）</text>
+            </g>
+          </svg>
+          <figcaption>数据来源：Metir Blog（马斯克 2026 年 9 月披露）、State of AI Report Compute Index、American Compute、Epoch AI、IFP、CASRAI。</figcaption>
+        </figure>
+      </div>
+
+      <div class="col-12 table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>厂商 / 阵营</th>
+              <th>纯 B200 / B300 实际卡数</th>
+              <th>细分型号与部署形态</th>
+              <th>状态与关键背景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="entity">xAI</td>
+              <td class="num highlight">已跑 58万；目标 124万</td>
+              <td>Colossus 1 含 3 万 GB200；Colossus 2 已跑 11 万 GB200 + 44 万 GB300，年底拟增 66 万 GB300</td>
+              <td>公开最透明，单一实验室自持最大（<a href="https://www.metirai.com/blog/xai-colossus-2-gpu-scale-gigawatt-compute-2026" target="_blank" rel="noopener noreferrer">Metir Blog</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">OpenAI（含 Stargate）</td>
+              <td class="num highlight">核心基地目标 48.5万+</td>
+              <td>Stargate Abilene 目标 40 万–45 万 GB200/GB300（单季已交 13.1 万+）；Stargate UAE 3.5 万 GB300；AWS 长约含“数十万颗”</td>
+              <td>以向 Oracle、Azure、AWS、CoreWeave 租用为主（<a href="https://www.stateof.ai/compute/sources" target="_blank" rel="noopener noreferrer">State of AI Report</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">Microsoft（Azure）</td>
+              <td class="num">数十万至百万颗级</td>
+              <td>Fairwater 超算工厂已上线“数十万颗”GB200/GB300，另含全球 ND GB200/GB300 v6 集群</td>
+              <td>长期为 NVIDIA 最大单一采购方，同时供给 OpenAI（<a href="https://gpusmith.com/articles/en/hyperscaler-ai-capex-2026" target="_blank" rel="noopener noreferrer">GPUSmith</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">Meta</td>
+              <td class="num">数十万颗级</td>
+              <td>2026 年上线 1 GW 级 Prometheus 集群，全面采用 Catalina（GB200）与 Clemente（GB300）机柜</td>
+              <td>未披露精确颗数，全部自持用于 Llama 与推荐（<a href="https://engineering.fb.com/2026/10/19/data-center-engineering/inside-prometheus-meta-gigawatt-scale-supercluster/" target="_blank" rel="noopener noreferrer">Meta Engineering</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">Amazon（AWS）</td>
+              <td class="num">数十万颗级</td>
+              <td>上线 P6（B200/GB200/GB300），对 OpenAI 380 亿美元协议即含“数十万颗”GB200/GB300</td>
+              <td>内部主力采用 Trainium2，Blackwell 主供外部大客户（<a href="https://cloud.theai.com/blog/blackwell-fact-table" target="_blank" rel="noopener noreferrer">TheAI Blog</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">Google（Cloud）</td>
+              <td class="num">未公布（低于微软/Meta）</td>
+              <td>商用上线 A4（B200）、A4X（GB200）、A4X Max（GB300）</td>
+              <td>内部主力采用自研 TPU，Blackwell 主供云客户（<a href="https://docs.cloud.google.com/compute/docs/accelerator-optimized-machines" target="_blank" rel="noopener noreferrer">Google Cloud</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">Anthropic</td>
+              <td class="num">未公布（多云租用）</td>
+              <td>披露可用 &gt;22 万颗 NVIDIA GPU（跨代，未拆分 Blackwell 占比）</td>
+              <td>核心训练主力依赖 AWS Trainium 与 Google TPU（<a href="https://www.stateof.ai/compute-explore/answers/openai-anthropic-gpu-count" target="_blank" rel="noopener noreferrer">State of AI Report</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">CoreWeave（新云）</td>
+              <td class="num">数十万颗级</td>
+              <td>率先上线 GB200/GB300 NVL72，2025 年底单批数周内上线 &gt;5 万颗并持续放量</td>
+              <td>与 Nscale 等五大新云合占全球 Blackwell 约 18%（<a href="https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation" target="_blank" rel="noopener noreferrer">American Compute</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">Mistral AI</td>
+              <td class="num">约 1.4万颗</td>
+              <td>巴黎集群部署约 1.4 万颗 GB300</td>
+              <td>欧洲公开规模最大的独立大模型厂商（<a href="https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation" target="_blank" rel="noopener noreferrer">American Compute</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">腾讯（混元）</td>
+              <td class="num">境内 0；海外待审 0.6万</td>
+              <td>印尼 Nscale 租约含 6,000 颗 GB300（原定 2027 年初交付）；原 Oracle 70 亿美元租约已取消</td>
+              <td>受美国出口管制无法进口，海外租约正受合规审查（<a href="https://casrai.org/news/china-tech-giants-domestic-ai-chips-us-nvidia-export-curbs-2026" target="_blank" rel="noopener noreferrer">CASRAI</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">字节跳动 / 阿里巴巴</td>
+              <td class="num">境内直采 0；海外未公开</td>
+              <td>此前通过东南亚及欧洲海外云租用部分 NVIDIA 算力；阿里子公司涉 Megaspeed 争议合同（见下节）</td>
+              <td>2026 年 11 月美国新规限制海外远程调用（门槛 ~330 颗 B200），正转向自研与国产芯片（<a href="https://www.trendforce.com/news/2026/12/02/news-tencent-alibaba-bytedance-reportedly-shift-2027-nvidia-budgets-toward-domestic-ai-chips-as-u-s-curbs-tighten/" target="_blank" rel="noopener noreferrer">TrendForce</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">DeepSeek / 智谱等</td>
+              <td class="num">0（无公开记录）</td>
+              <td>无 B200/B300 部署记录</td>
+              <td>主要使用存量 H100/H800/H20 及华为昇腾集群（<a href="https://democrats-science.house.gov/download/04/08/2025/gregory-c-allen-testimony" target="_blank" rel="noopener noreferrer">House Testimony</a>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Illicit / Smuggled / Grey Channels (Open Table 3) -->
+    <section class="sec grid">
+      <div class="col-12">
+        <h2>计入走私与灰色通道后：全中国真实版图与结构瓶颈</h2>
+        <p class="measure">即便将走私、转运和争议性海外通道全部计入，截至 2026 年底，全中国实际流入或可触达的纯 B200/B300 总量推算仍在<strong>数万颗到十几万颗量级（上限约 20 万颗左右）</strong>。由于黑市普遍通过东南亚壳公司和本土算力中介层层转手，外界无法按具体大模型厂商拆分非法库存，目前有权威模型或司法调查支撑的明细如下。</p>
+      </div>
+
+      <div class="col-12 table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>类别 / 已曝光大案</th>
+              <th>涉及 B200 / B300 规模</th>
+              <th>核心事实与流向说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="entity">全中国走私模型估算</td>
+              <td class="num highlight">数万–十几万颗（上限 ~20万）</td>
+              <td><a href="https://epochai.substack.com/p/the-epoch-brief-may-8-2026" target="_blank" rel="noopener noreferrer">Epoch AI</a> 估算截至 2025 年底走私入华总算力中位数为 66 万 H100e（含 H100/H200/Blackwell）；<a href="https://ifp.org/the-b30a-decision/" target="_blank" rel="noopener noreferrer">IFP</a> 估算走私约占美产芯片产量的 ~4%。</td>
+            </tr>
+            <tr>
+              <td class="entity">Supermicro 走私案</td>
+              <td class="num">约 3万–5万颗级（$25亿）</td>
+              <td>2026 年 3 月美国司法部起诉超微联合创始人等人向中国走私 25 亿美元 NVIDIA 服务器，确认自 2025 年 4 月起含 B200 转运（<a href="https://www.ft.com/content/57fcd3ce-464f-4dc2-8ea2-5712d4972c69?syn-25a6b1a6=1" target="_blank" rel="noopener noreferrer">FT</a>、<a href="https://epoch.ai/publications/chip-smuggling" target="_blank" rel="noopener noreferrer">Epoch AI</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">中国黑市现货流通</td>
+              <td class="num">单季万颗级（$10亿+）</td>
+              <td><a href="https://www.ft.com/content/6f806f6e-61c1-4b8d-9694-90d7328a7b54?syn-25a6b1a6=1" target="_blank" rel="noopener noreferrer">FT 调查</a>显示 2025 年 5–7 月至少 10 亿美元禁售芯片流入中国，其中 B200 是黑市现货最普遍、最抢手的型号。</td>
+            </tr>
+            <tr>
+              <td class="entity">Megaspeed &amp; 阿里子公司 Apex</td>
+              <td class="num">合同涉数万颗（争议通道）</td>
+              <td>路透披露新加坡 Megaspeed 涉 133 亿美元 NVIDIA 协议，阿里子公司 Apex 订购 15.2 亿美元 440 套 Blackwell 系统用于东南亚算力（阿里否认违规转运，<a href="https://qz.com/megaspeed-nvidia-ai-chip-deals-alibaba-unit-120126" target="_blank" rel="noopener noreferrer">Quartz/Reuters</a>）；彭博另在上海机房发现关联 GB300 NVL72 机柜，黄仁勋 2026 年 12 月国会作证首次承认确有芯片违规流入（<a href="https://cryptobriefing.com/nvidia-ceo-admits-ai-chips-reached-china/" target="_blank" rel="noopener noreferrer">Crypto Briefing</a>）。</td>
+            </tr>
+            <tr>
+              <td class="entity">NVIDIA 台湾高管案</td>
+              <td class="num">约 1,040 颗 B300</td>
+              <td>2026 年 8 月起诉，核心涉案人员被控走私 130 台 B300 服务器入华（<a href="https://www.ft.com/content/af815e45-b132-4db4-96bc-428f8e0b76f3?syn-25a6b1a6=1" target="_blank" rel="noopener noreferrer">FT</a>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="col-12">
+        <blockquote class="pull-quote">
+          2026 年上半年，中国黑市 8 卡 DGX B300 价格翻倍至超 800 万元人民币（约 110 万美元），接近美国官价的 3 倍；走私散机缺乏原厂液冷整机柜与质保，难以拼出稳定的十万卡级训练集群。
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section class="sec grid">
+      <div class="col-12">
+        <h2>参考来源</h2>
+        <ol class="sources">
+          <li><a href="https://www.amcompute.com/blog/blackwell-gpu-market-size-and-fragmentation" target="_blank" rel="noopener noreferrer">American Compute — Who Has NVIDIA's Blackwell GPUs: Market Size &amp; Fragmentation (Q2 2026)</a></li>
+          <li><a href="https://cloud.theai.com/blog/blackwell-fact-table" target="_blank" rel="noopener noreferrer">TheAI Blog — The Blackwell Fact Table (Aug 2026, citing Epoch AI &amp; Morgan Stanley)</a></li>
+          <li><a href="https://www.trendforce.com/presscenter/news/20260408-13003.html" target="_blank" rel="noopener noreferrer">TrendForce — Blackwell to Account for Over 70% of NVIDIA's High-End GPU Shipments in 2026</a></li>
+          <li><a href="https://www.metirai.com/blog/xai-colossus-2-gpu-scale-gigawatt-compute-2026" target="_blank" rel="noopener noreferrer">Metir Blog — xAI's Colossus 2: Inside the Race to 1.44 Million GPUs (Sep 2026)</a></li>
+          <li><a href="https://www.stateof.ai/compute/sources" target="_blank" rel="noopener noreferrer">State of AI Report 2026 — Compute Index Data Sources</a></li>
+          <li><a href="https://www.stateof.ai/compute-explore/answers/openai-anthropic-gpu-count" target="_blank" rel="noopener noreferrer">State of AI Report 2026 — How many GPUs do OpenAI and Anthropic have?</a></li>
+          <li><a href="https://gpusmith.com/articles/en/hyperscaler-ai-capex-2026" target="_blank" rel="noopener noreferrer">GPUSmith — Hyperscaler AI Capex 2026: Amazon, Microsoft, Google, Meta</a></li>
+          <li><a href="https://engineering.fb.com/2026/10/19/data-center-engineering/inside-prometheus-meta-gigawatt-scale-supercluster/" target="_blank" rel="noopener noreferrer">Engineering at Meta — Inside Prometheus: Meta's Journey to a Gigawatt-Scale Supercluster</a></li>
+          <li><a href="https://docs.cloud.google.com/compute/docs/accelerator-optimized-machines" target="_blank" rel="noopener noreferrer">Google Cloud Docs — GPU machines in accelerator-optimized machine family</a></li>
+          <li><a href="https://casrai.org/news/china-tech-giants-domestic-ai-chips-us-nvidia-export-curbs-2026" target="_blank" rel="noopener noreferrer">CASRAI — Tencent, Alibaba, ByteDance Cut 2027 Nvidia Spend Under US Export Curbs (Dec 2026)</a></li>
+          <li><a href="https://www.trendforce.com/news/2026/12/02/news-tencent-alibaba-bytedance-reportedly-shift-2027-nvidia-budgets-toward-domestic-ai-chips-as-u-s-curbs-tighten/" target="_blank" rel="noopener noreferrer">TrendForce — Tencent, Alibaba, ByteDance Shift 2027 NVIDIA Budgets Toward Domestic Chips</a></li>
+          <li><a href="https://democrats-science.house.gov/download/04/08/2025/gregory-c-allen-testimony" target="_blank" rel="noopener noreferrer">U.S. House Committee on Science — DeepSeek: A Deep Dive Testimony</a></li>
+          <li><a href="https://epochai.substack.com/p/the-epoch-brief-may-8-2026" target="_blank" rel="noopener noreferrer">Epoch AI — The Epoch Brief: Estimating Compute Smuggling to China (May 2026)</a></li>
+          <li><a href="https://epoch.ai/publications/chip-smuggling" target="_blank" rel="noopener noreferrer">Epoch AI — Diversion and resale: estimating compute smuggling to China (Apr 2026)</a></li>
+          <li><a href="https://ifp.org/the-b30a-decision/" target="_blank" rel="noopener noreferrer">Institute for Progress (IFP) — Should the US Sell Blackwell Chips to China?</a></li>
+          <li><a href="https://www.ft.com/content/6f806f6e-61c1-4b8d-9694-90d7328a7b54?syn-25a6b1a6=1" target="_blank" rel="noopener noreferrer">Financial Times — Nvidia AI chips worth $1bn smuggled to China after export controls (Jul 2025)</a></li>
+          <li><a href="https://www.ft.com/content/57fcd3ce-464f-4dc2-8ea2-5712d4972c69?syn-25a6b1a6=1" target="_blank" rel="noopener noreferrer">Financial Times — Nvidia's banned AI chips double in price on China's black market (Jun 2026)</a></li>
+          <li><a href="https://www.ft.com/content/af815e45-b132-4db4-96bc-428f8e0b76f3?syn-25a6b1a6=1" target="_blank" rel="noopener noreferrer">Financial Times — Nvidia employee charged with smuggling advanced chips into China (Aug 2026)</a></li>
+          <li><a href="https://qz.com/megaspeed-nvidia-ai-chip-deals-alibaba-unit-120126" target="_blank" rel="noopener noreferrer">Quartz / Reuters — Megaspeed records show $13.3B in Nvidia AI chip deals (Dec 2026)</a></li>
+          <li><a href="https://cryptobriefing.com/nvidia-ceo-admits-ai-chips-reached-china/" target="_blank" rel="noopener noreferrer">Crypto Briefing — Nvidia CEO admits some AI chips reached China despite export controls (Dec 2026)</a></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

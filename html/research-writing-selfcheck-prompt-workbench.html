@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>科研写作实战工作台 · 自查清单与配套 LLM Prompt</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'Noto Sans SC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          serif: ['Noto Serif SC', 'Georgia', 'serif'],
+          mono: ['JetBrains Mono', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+<style>
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: #F6F8F7;
+    color: #0F172A;
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .check-item input:checked + .check-box {
+    background-color: #0F766E;
+    border-color: #0F766E;
+  }
+  .check-item input:checked + .check-box svg {
+    opacity: 1;
+  }
+  .check-item.is-done .check-title {
+    text-decoration: line-through;
+    color: #64748B;
+  }
+  pre.prompt-pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Top Sticky Header (No Tabs — Single Flow with Anchor Links) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-serif font-bold text-lg shrink-0">写</div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">科研写作实战工作台</h1>
+          <p class="text-xs text-slate-500 truncate">潘义明两讲合集 · 自查清单与配套 LLM Prompt 同屏联动</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <nav class="hidden sm:flex items-center gap-1 text-xs font-semibold text-slate-600" aria-label="页面快速跳转">
+          <a href="#sec-workspace" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition-colors">清单 + Prompt</a>
+          <a href="#sec-full-prompt" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition-colors">全稿综合 Prompt</a>
+          <a href="#sec-notes" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition-colors">两讲精要</a>
+        </nav>
+
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200/70">
+          <span class="text-xs font-semibold text-teal-900">自查进度</span>
+          <span id="nav-progress-badge" class="font-mono text-xs font-bold text-teal-700">0/16 (0%)</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ==================== GLOBAL CONTROL & DRAFT BAR ==================== -->
+    <section id="sec-workspace" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">边自查、边复制 Prompt 让 AI 精修</h2>
+          <p class="text-sm text-slate-600 mt-1">四个阶段的自查清单均与对应 LLM 自查 Prompt 同屏配对。粘贴草稿后，下方所有 Prompt 会自动同步填入文本。</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl" role="group" aria-label="Prompt 输出语言偏好">
+            <button type="button" data-lang="bilingual" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm">中英双语</button>
+            <button type="button" data-lang="en" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">纯英文</button>
+            <button type="button" data-lang="zh" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">纯中文</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div>
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-semibold text-slate-700" id="progress-count">已完成 0 / 16 项</span>
+          <span class="font-mono font-bold text-teal-700" id="progress-percent">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Draft Injection Box -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="draft-input" class="text-xs font-semibold text-slate-700">可选：粘贴待自查的论文摘要、段落或卡壳思路（自动注入下方所有 Prompt）</label>
+          <button type="button" id="btn-clear-draft" class="text-xs text-slate-500 hover:text-slate-800 underline">清空文本</button>
+        </div>
+        <textarea id="draft-input" rows="2"
+          placeholder="在此粘贴论文段落、Abstract、Figure Caption 或卡壳思路；留空则保留 [在此粘贴...] 占位符……"
+          class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-teal-600 focus:outline-none transition-colors"></textarea>
+      </div>
+
+      <!-- Filter & Global Actions -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="checklist-filters">
+          <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors">全部条目</button>
+          <button type="button" data-filter="todo" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">仅看待改进</button>
+          <button type="button" data-filter="done" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">仅看已通过</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-copy-unchecked-prompt"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 text-white hover:bg-teal-800 transition-colors shadow-sm">
+            一键复制“所有待改进项”专属 Prompt
+          </button>
+          <button type="button" id="btn-export-md"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors">
+            复制 Markdown 清单
+          </button>
+          <button type="button" id="btn-reset-checklist"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-500 hover:text-rose-700 hover:border-rose-300 transition-colors">
+            重置进度
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAIRED CHECKLIST + PROMPT STAGES ==================== -->
+    <div id="paired-stages-container" class="space-y-6"></div>
+
+    <!-- ==================== FULL-MANUSCRIPT ALL-IN-ONE PROMPT ==================== -->
+    <section id="sec-full-prompt" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-sm text-slate-100 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-md bg-teal-500/20 text-teal-300 text-xs font-semibold mb-1.5">终稿一站式体检</span>
+          <h2 class="text-lg sm:text-xl font-bold text-white">全稿综合自查 Prompt（金字塔 + SCQA + MECE + 动词铁律全覆盖）</h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">不想分阶段逐一检查时，直接复制这套综合提示词一次性完成结构、逻辑与语态体检。</p>
+        </div>
+        <button type="button" id="btn-copy-full-prompt"
+          class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs sm:text-sm font-semibold hover:bg-teal-500 transition-colors shrink-0 shadow-sm">
+          一键复制综合 Prompt
+        </button>
+      </div>
+      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 max-h-60 overflow-y-auto">
+        <pre id="full-prompt-pre" class="prompt-pre font-mono text-xs sm:text-sm leading-relaxed text-slate-200"></pre>
+      </div>
+    </section>
+
+    <!-- ==================== TWO-LECTURE SYNTHESIS (BELOW ON SAME PAGE) ==================== -->
+    <section id="sec-notes" class="pt-4 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">两讲核心知识精要速查</h2>
+          <p class="text-sm text-slate-600 mt-0.5">对照原视频时间戳复盘底层原理。</p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white border border-slate-200 p-1 rounded-xl">
+          <button type="button" data-lecture="all" class="lec-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">全部</button>
+          <button type="button" data-lecture="lec1" class="lec-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">第一讲：AI与动词铁律</button>
+          <button type="button" data-lecture="lec2" class="lec-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">第二讲：金字塔原则</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Lecture 1 -->
+        <article data-lecture-block="lec1" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-xs font-semibold mb-1.5">第一讲 · 2026-11-27 · 09:35</span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">AI 一夜写出 Nature 草稿与动词铁律</h3>
+            </div>
+            <a href="https://www.bilibili.com/video/BV17K1xzPEX6/" target="_blank" rel="noopener noreferrer"
+              class="text-xs font-semibold text-blue-700 hover:underline shrink-0">原视频 ↗</a>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+            <li><strong class="text-slate-900">视觉化 Figure Plan：</strong>文无第一，发挥个人长板；顶级写作是只看图与图注就能懂全文 <span class="font-mono text-xs text-slate-400">00:16–02:00</span>。</li>
+            <li><strong class="text-slate-900">AI for Science 分工：</strong>从 2–4 周压缩到 1 晚；AI 管计算、出图与改写，人类守住框架、方向与最终核验 <span class="font-mono text-xs text-slate-400">02:50–04:40</span>。</li>
+            <li><strong class="text-slate-900">200 核心动词：</strong>戒掉“愚公凿毁”式抠术语，英文反而能过滤情绪；3,000–5,000 词混眼熟，胜负在 100–200 谓语动词 <span class="font-mono text-xs text-slate-400">04:50–06:06</span>。</li>
+            <li><strong class="text-slate-900">语态铁律：</strong>默认 Plain English 主动语态（精炼、敢担责）；仅在“一段一主语”且主角受外部被动作用时用被动语态 <span class="font-mono text-xs text-slate-400">06:19–08:35</span>。</li>
+            <li><strong class="text-slate-900">破除卡壳：</strong>不“烧香拜佛”等灵感，直接把思考过程与卡壳原因写成主题 <span class="font-mono text-xs text-slate-400">08:42–09:24</span>。</li>
+          </ul>
+        </article>
+
+        <!-- Lecture 2 -->
+        <article data-lecture-block="lec2" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-xs font-semibold mb-1.5">第二讲 · 2026-12-03 · 11:27</span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">写作逻辑：金字塔原则、SCQA 与 MECE</h3>
+            </div>
+            <a href="https://www.bilibili.com/video/BV1SAk6zDEhy/" target="_blank" rel="noopener noreferrer"
+              class="text-xs font-semibold text-emerald-700 hover:underline shrink-0">原视频 ↗</a>
+          </div>
+          <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+            <li><strong class="text-slate-900">结论先行（先摆凶手）：</strong>先重要后次要、先总结后具体、先框架后点缀、先结论后原因、先结果后过程、先论点后论据 <span class="font-mono text-xs text-slate-400">00:10–02:40</span>。</li>
+            <li><strong class="text-slate-900">SCQA 引擎：</strong>背景(S)→冲突(C)→疑问(Q)→答案(A)，适用于摘要与任意段落；标题交代背景时摘要可直接 “In this work, we report...” <span class="font-mono text-xs text-slate-400">04:41–05:59</span>。</li>
+            <li><strong class="text-slate-900">专盯一招：</strong>学太多技巧反倒写不出一句，死磕金字塔结构练熟后再融会贯通 <span class="font-mono text-xs text-slate-400">06:00–06:27</span>。</li>
+            <li><strong class="text-slate-900">三大演绎推理：</strong>日常主力用直言推理（现象→结论），辅以假言推理（若 P 则 Q）与选言推理（排除法，如酒店厕所案例） <span class="font-mono text-xs text-slate-400">07:59–11:16</span>。</li>
+            <li><strong class="text-slate-900">MECE = 正交完备：</strong>并列论点或相区必须相互独立无重叠、完整覆盖无遗漏 <span class="font-mono text-xs text-slate-400">09:06–09:56</span>。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg opacity-0 pointer-events-none translate-y-2 transition-all duration-200">
+    已复制到剪贴板
+  </div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'yiming_writing_checklist_v1';
+
+  const STAGES = [
+    {
+      id: 'stage1',
+      title: '一、顶层架构、人机分工与 Figure Plan',
+      badge: '第一讲 + 第二讲',
+      items: [
+        {
+          id: 'c1',
+          title: '整体框架与核心结论由人类主导定调',
+          desc: 'AI 负责算数据、出图与初稿迭代，但文章骨架、物理逻辑和最终数据核验已由本人/核心合作者把关。',
+          source: '第一讲 03:48–04:15'
+        },
+        {
+          id: 'c2',
+          title: '“只看图和图注”就能懂全文在做什么',
+          desc: 'Figure Plan 逻辑闭环，每一张图都配有信息自洽的 Figure Caption，避免堆砌原始数据列表。',
+          source: '第一讲 01:35–02:00'
+        },
+        {
+          id: 'c3',
+          title: '公式排版简洁美观，无冗长拖沓推导',
+          desc: '核心公式符号排布清晰、主次分明，复杂繁琐的中间推导已适当简化或移至补充材料。',
+          source: '第一讲 01:01–01:18'
+        },
+        {
+          id: 'c4',
+          title: '全文贯彻“结论先行”与六个先后口诀',
+          desc: '先重要后次要、先总结后具体、先框架后点缀、先结论后原因、先结果后过程、先论点后论据。',
+          source: '第二讲 02:13–02:40'
+        }
+      ],
+      prompts: [
+        {
+          id: 'p-figure',
+          label: '配套自查 Prompt · Figure Plan 与图注视觉自洽',
+          build: (langRule, draft) => `你是一位极度看重视觉化表达（Figure Plan）与“结论先行”的顶刊编委。请假设你【完全不看正文】，仅通过以下 Figure Plan 或 Figure Captions 来审阅这项研究：
+
+【检查标准】
+1. 故事自洽度：仅看图表规划与图注，能否完整读懂“研究问题→核心发现→关键证据→最终结论”？哪里存在信息断层？
+2. 结论先行与纵横结构：多张主图之间是否呈现清晰的横向并行或递进关系？每张图注第一句是否直接给出核心结论（先结果后过程）？
+3. 去冗余：是否把本该用图直观呈现的趋势写成了冗长枯燥的数据罗列？
+
+【输出要求】
+- ${langRule}
+- 1) 用 3 句话复述“仅凭图注读出的论文故事”（帮我检验信息传递是否失真）
+- 2) 指出缺失的逻辑桥梁或冗余细节
+- 3) 逐条给出更紧凑、结论先行的 Figure Caption 改写建议
+
+【待检查的 Figure Plan / 图注】
+${draft}`
+        }
+      ]
+    },
+    {
+      id: 'stage2',
+      title: '二、摘要（Abstract）与段落 SCQA 引擎',
+      badge: '第二讲',
+      items: [
+        {
+          id: 'c5',
+          title: '摘要遵循 SCQA（或由标题承担背景 S）',
+          desc: '清晰呈现背景→冲突→科学问题→核心答案；若以 "In this work, we report..." 开篇，确保 Title 已交代领域背景。',
+          source: '第二讲 04:41–05:38'
+        },
+        {
+          id: 'c6',
+          title: '每个段落首句（Topic Sentence）形成“设问回环”',
+          desc: '前 1–2 句快速点明背景与冲突/结论，避免铺陈一大堆笼统描述到最后才亮观点，防止读者走神。',
+          source: '第二讲 00:30–02:04'
+        },
+        {
+          id: 'c7',
+          title: '全段围绕单一结论展开，无散文式发散',
+          desc: '检查每一句话是否都在支撑本段顶层结论，删去与本段核心论点无关的枝节描述。',
+          source: '第二讲 02:44–03:33'
+        },
+        {
+          id: 'c8',
+          title: '克制炫技，结构统一清晰',
+          desc: '全篇坚持用同一套清晰的金字塔/SCQA 骨架推进，不因堆砌过多零散写作技巧而牺牲连贯性。',
+          source: '第二讲 06:00–06:27'
+        }
+      ],
+      prompts: [
+        {
+          id: 'p-scqa',
+          label: '配套自查 Prompt · 摘要与段落 SCQA 设问重构',
+          build: (langRule, draft) => `你是一位擅长金字塔原则的科研写作导师。请用 SCQA（Situation 背景 - Complication 冲突 - Question 隐含疑问 - Answer 核心答案）框架重构以下摘要或段落：
+
+【重构原则】
+1. 结论先行（反侦探小说结构）：绝不把核心发现藏到最后一句，在前 1–2 句内迅速完成“背景→冲突/设问→核心结论”的引导。
+2. 避免过度铺垫：如果标题（Title）已经交代了领域背景，可大幅压缩 S，直接以 "In this work, we report..." 或等效结构开门见山。
+3. 段落聚焦：确保后半段所有句子都作为 Evidence/Support 严格服务于顶层结论，删去与核心结论无关的散文式发散。
+
+【输出要求】
+- ${langRule}
+- 1) 拆解原稿当前的 S / C / Q / A 缺失或倒置问题
+- 2) 提供【标准 SCQA 版】与【标题承接背景的极简开门见山版】两个版本
+- 3) 标出重构后的 Topic Sentence 如何形成“有问有答”闭环
+
+【待重构文本（可附带论文标题）】
+${draft}`
+        }
+      ]
+    },
+    {
+      id: 'stage3',
+      title: '三、纵横逻辑推演与 MECE 正交完备',
+      badge: '第二讲',
+      items: [
+        {
+          id: 'c9',
+          title: '纵横结构清晰：并行成果 vs 内部深挖',
+          desc: '多张主图（如 Fig. 1–4）横向并列关系明确，每张图或每节内部纵向“一问一答”层层递进。',
+          source: '第二讲 03:48–04:32'
+        },
+        {
+          id: 'c10',
+          title: '并列论点 / 相区划分满足 MECE（正交完备）',
+          desc: '相互独立无重叠（无“第二点是第一点特例”的伪分类），且尽可能完备无关键遗漏。',
+          source: '第二讲 09:06–09:56'
+        },
+        {
+          id: 'c11',
+          title: 'Result 段落以简洁的“直言推理”为主力',
+          desc: '直接呈现“观测到现象 A/B/C → 得出结论 X”，过渡句（transition sentence）因果自然。',
+          source: '第二讲 08:03–08:43, 10:04'
+        },
+        {
+          id: 'c12',
+          title: 'Discussion 善用假言与选言推理（排除法）',
+          desc: '通过“若 P 则 Q”验证预测，并通过排除竞争机制（非 A 即 B，排除 A 则必为 B）强化结论排他性。',
+          source: '第二讲 08:10–08:30, 10:50'
+        }
+      ],
+      prompts: [
+        {
+          id: 'p-mece',
+          label: '配套自查 Prompt · MECE（正交完备）与纵横推理诊断',
+          build: (langRule, draft) => `你是一位兼具物理/数学严谨性与金字塔逻辑的审稿人。请从【横向归纳（MECE）】与【纵向演绎】两个维度，严格审计以下 Result / Discussion 内容或论文大纲：
+
+【审计维度】
+1. 横向 MECE 检查（正交完备性）：
+   - 正交性（无重叠）：并列的论点、相区或图表是否存在交叉，或某一点本质上只是另一点的特例？
+   - 完备性（无遗漏）：这些并列分支合起来是否完整覆盖了顶层结论？是否漏掉了审稿人必然追问的边界情况？
+2. 纵向演绎推理检查：
+   - Result 是否用简洁的【直言推理】（观测事实→直接结论）清晰推进？
+   - Discussion 是否有效运用了【假言推理】（若机制 P 成立则应观测到 Q）或【选言推理/排除法】（排除其他竞争机制以锁定当前解释）？
+   - 定位任何逻辑跳跃或缺失的 transition sentence。
+
+【输出要求】
+- ${langRule}
+- 1) MECE 正交完备性诊断（重叠项 / 遗漏项）
+- 2) 演绎推理链条拆解与逻辑薄弱点定位
+- 3) 给出重构后的清晰金字塔大纲或过渡句修改建议
+
+【待审计大纲 / 文本】
+${draft}`
+        }
+      ]
+    },
+    {
+      id: 'stage4',
+      title: '四、Plain English 动词铁律、语态与破卡壳',
+      badge: '第一讲',
+      items: [
+        {
+          id: 'c13',
+          title: '聚焦 100–200 个核心谓语动词，拒绝“愚公凿毁”',
+          desc: '不纠结生僻炫技词汇，重点打磨精准、强动作感的谓语动词，用客观逻辑语言剥离情绪化措辞。',
+          source: '第一讲 04:50–06:06'
+        },
+        {
+          id: 'c14',
+          title: '绝大多数句子使用主动语态，直击重点',
+          desc: '避免旧式 Scientific English 的冗长被动句，也不用主观弱化的 "I think"，改用“我/主语主导或推导出了什么”。',
+          source: '第一讲 06:19–07:22'
+        },
+        {
+          id: 'c15',
+          title: '严格遵守“一段一主语”，被动语态仅用于唯一特例',
+          desc: '每段确立唯一主角（Subject）；仅当该主角受外部对象被动作用、为保持全段主语不变时才用被动语态。',
+          source: '第一讲 07:32–08:35'
+        },
+        {
+          id: 'c16',
+          title: '遇到卡壳不硬熬，已把“思考过程与难点”直接成文',
+          desc: '告别“烧香拜佛”等灵感；针对难写段落，先写下自己为何卡壳及推演思路，再据此整理出正式段落。',
+          source: '第一讲 08:42–09:24'
+        }
+      ],
+      prompts: [
+        {
+          id: 'p-verb',
+          label: '配套自查 Prompt A · Plain English 动词与“一段一主语”语态精修',
+          build: (langRule, draft) => `你是一位精通 Plain English（现代平实科技英语）的顶刊润色专家。请专门针对【谓语动词】与【主被动语态】对以下学术段落进行精细重构：
+
+【必须严格执行的规则】
+1. 确立本段唯一主角（Protagonist / Subject）：先提炼出本段围绕的核心研究对象（遵循 One paragraph, one idea）。
+2. 默认主动语态：将所有不必要的被动语态改为主动语态，消除句子臃肿感和“不敢担责”的措辞；禁止使用弱主观表达（如 "I think"），改用强动作感、逻辑精准的谓语动词（如 demonstrate, drive, deduce, suppress, resolve 等）。
+3. 被动语态的唯一合法场景：只有当“本段唯一主角”与“外部客体”发生被动交互、且改为主动会导致全段主语突然切换时，才保留被动语态，并标注原因。
+4. 剔除情绪化、修饰过度的词藻，保持客观、紧凑、高信息密度。
+
+【输出要求】
+- ${langRule}
+- 1) 标出本段的【唯一核心主语】
+- 2) 给出【精修后的最终段落】
+- 3) 简洁说明：哪些被动句改成了主动句（及替换的关键谓语动词），哪些被动句因“保主语一致”被特意保留。
+
+【待精修段落】
+${draft}`
+        },
+        {
+          id: 'p-block',
+          label: '配套自查 Prompt B · 破除写作卡壳（思维过程转初稿）',
+          build: (langRule, draft) => `我现在正面临论文写作卡壳（Writer's block）。我决定不再“烧香拜佛”空等灵感，而是直接把【我当下的混乱思考过程】以及【我觉得这里难写、卡住的原因】写下来发给你。
+
+请你充当我的科研写作协作者，帮我完成以下三步：
+1. 诊断卡点：提炼出我真正卡住的核心原因（是结论还没想清、逻辑缺证据，还是纠结于细枝末节的措辞？）。
+2. 搭建最小骨架：用“结论先行 + SCQA”帮我画出这一段/这一节的 3 步极简提纲，让我确认框架方向（由我掌控框架）。
+3. 生成可迭代初稿：基于我现有的思考，用 Plain English 主动语态先写出一个 150–200 词的可用初稿；凡是需要我补充数据或物理核验的地方，用【待核验：...】明确标出，绝不编造数据。
+
+【输出要求】
+- ${langRule}
+
+【我此刻的思考过程与卡壳原因】
+${draft}`
+        }
+      ]
+    }
+  ];
+
+  function buildFullManuscriptPrompt(langRule, draft) {
+    return `你是一位深谙 Nature/Science 顶刊写作标准的物理学家兼学术编辑。请严格基于以下两套核心法则，对我的科研草稿进行逐段诊断与改写：
+
+【核心审查标准】
+1. 金字塔原则与结论先行：每段首句（Topic Sentence）必须直接亮出核心结论或形成“背景+冲突/答案”的设问回环，严禁先冗长铺垫到结尾才给结论；遵循“先重要后次要、先结论后原因、先结果后过程”。
+2. 纵横逻辑与 MECE（正交完备）：检查并列论点或结果分类是否存在“重叠（某点是另一点的特例）”或“关键遗漏”；检查段落内部是否清晰运用了直言、假言或选言（排除法）推理。
+3. Plain English 动词铁律：打磨精准的谓语动词，剔除情绪化表达与主观的 "I think"；默认使用主动语态使句子精炼、体现担当。
+4. “一段一主语”被动特例：为每段识别唯一的核心主角（Subject），仅当该主角受外部对象被动作用、为了维持全段主语一致时才保留被动语态，其余被动句全部改为主动语态。
+
+【输出要求】
+- ${langRule}
+- 按以下三部分输出：
+  1) 问题诊断清单（指出违反上述 4 条标准的具体句子与原因）
+  2) 优化改写版（直接给出可直接使用的精修文本）
+  3) 关键谓语动词与结构改动对照表（列出改得最关键的 3–5 处）
+
+【待自查草稿】
+${draft}`;
+  }
+
+  // State
+  let checkedMap = {};
+  let currentFilter = 'all';
+  let currentLang = 'bilingual';
+  let stagePromptIdx = { stage4: 0 };
+  let resetPending = false;
+  let toastTimer = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) checkedMap = JSON.parse(raw) || {};
+    } catch (e) {
+      checkedMap = {};
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedMap));
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('opacity-0', 'translate-y-2');
+    el.classList.add('opacity-100', 'translate-y-0');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('opacity-100', 'translate-y-0');
+      el.classList.add('opacity-0', 'translate-y-2');
+    }, 2200);
+  }
+
+  function copyText(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(successMsg || '已复制到剪贴板');
+      }).catch(() => fallbackCopy(text, successMsg));
+    } else {
+      fallbackCopy(text, successMsg);
+    }
+  }
+
+  function fallbackCopy(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg || '已复制到剪贴板');
+    } catch (e) {
+      showToast('复制失败，请手动选中复制');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function getLangRule() {
+    if (currentLang === 'en') return '请全程使用地道、精炼的学术英文（Plain English）输出诊断与改写结果。';
+    if (currentLang === 'zh') return '请全程使用清晰、严谨的中文输出诊断与改写建议。';
+    return '诊断说明与修改理由用中文，论文改写示例与关键动词替换请给出地道学术英文（如原稿为中文则附英文学术表达对照）。';
+  }
+
+  function getDraftText() {
+    const val = document.getElementById('draft-input').value.trim();
+    return val ? val : '[在此粘贴你的论文段落 / 摘要 / 大纲 / 卡壳思路]';
+  }
+
+  function getAllItems() {
+    return STAGES.flatMap(s => s.items);
+  }
+
+  function renderAll() {
+    const allItems = getAllItems();
+    const doneCount = allItems.filter(it => !!checkedMap[it.id]).length;
+    const total = allItems.length;
+    const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+    document.getElementById('progress-percent').textContent = pct + '%';
+    document.getElementById('progress-count').textContent = `已完成 ${doneCount} / ${total} 项`;
+    document.getElementById('progress-bar').style.width = pct + '%';
+    document.getElementById('nav-progress-badge').textContent = `${doneCount}/${total} (${pct}%)`;
+
+    const langRule = getLangRule();
+    const draft = getDraftText();
+
+    // Update full manuscript prompt
+    const fullPromptText = buildFullManuscriptPrompt(langRule, draft);
+    document.getElementById('full-prompt-pre').textContent = fullPromptText;
+
+    // Render paired stages
+    const container = document.getElementById('paired-stages-container');
+    let html = '';
+
+    STAGES.forEach(stage => {
+      const visibleItems = stage.items.filter(it => {
+        const isDone = !!checkedMap[it.id];
+        if (currentFilter === 'todo') return !isDone;
+        if (currentFilter === 'done') return isDone;
+        return true;
+      });
+      if (visibleItems.length === 0) return;
+
+      const stageDone = stage.items.filter(it => !!checkedMap[it.id]).length;
+      const activeIdx = stagePromptIdx[stage.id] || 0;
+      const activePrompt = stage.prompts[activeIdx] || stage.prompts[0];
+
+      const promptSwitcherHtml = stage.prompts.length > 1
+        ? `<div class="flex items-center gap-1 bg-slate-800 p-1 rounded-lg">
+            ${stage.prompts.map((pr, idx) => `
+              <button type="button" data-stage-prompt-switch="${stage.id}" data-idx="${idx}"
+                class="px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${idx === activeIdx ? 'bg-teal-600 text-white' : 'text-slate-300 hover:text-white'}">
+                ${idx === 0 ? '语态精修' : '破除卡壳'}
+              </button>
+            `).join('')}
+          </div>`
+        : '';
+
+      html += `
+        <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <!-- Stage Header -->
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">${stage.title}</h3>
+              <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-xs font-medium">${stage.badge}</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-teal-700">本阶段 ${stageDone} / ${stage.items.length}</span>
+          </div>
+
+          <!-- Side-by-Side Split: Checklist Left (7 cols) + Paired Prompt Right (5 cols) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+            <!-- Checklist Column -->
+            <div class="lg:col-span-7 divide-y divide-slate-100 border-b lg:border-b-0 lg:border-r border-slate-200">
+              ${visibleItems.map(it => {
+                const checked = !!checkedMap[it.id];
+                return `
+                  <label class="check-item ${checked ? 'is-done bg-slate-50/50' : ''} flex items-start gap-3.5 px-5 py-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                    <input type="checkbox" data-item-id="${it.id}" ${checked ? 'checked' : ''} class="sr-only">
+                    <span class="check-box mt-0.5 w-5 h-5 rounded-md border-2 border-slate-300 flex items-center justify-center shrink-0 transition-colors">
+                      <svg class="w-3.5 h-3.5 text-white opacity-0 transition-opacity" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                      </svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <span class="check-title text-sm sm:text-base font-semibold text-slate-900">${it.title}</span>
+                        <span class="font-mono text-xs text-teal-700 shrink-0">${it.source}</span>
+                      </div>
+                      <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">${it.desc}</p>
+                    </div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Paired Prompt Column -->
+            <div class="lg:col-span-5 bg-slate-900 text-slate-100 p-4 sm:p-5 flex flex-col justify-between gap-3">
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-teal-300">${activePrompt.label}</span>
+                  ${promptSwitcherHtml}
+                </div>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 max-h-60 overflow-y-auto">
+                  <pre data-prompt-pre="${stage.id}" class="prompt-pre font-mono text-xs leading-relaxed text-slate-200"></pre>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="text-xs text-slate-400">已自动同步语言与草稿</span>
+                <button type="button" data-copy-stage-prompt="${stage.id}"
+                  class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold hover:bg-teal-500 transition-colors shrink-0 shadow-sm">
+                  一键复制本段 Prompt
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    });
+
+    if (!html) {
+      html = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+          <p class="text-slate-600 font-medium">${currentFilter === 'todo' ? '全部 16 项自查均已通过！可以直接使用下方的全稿综合 Prompt 做终稿润色。' : '当前筛选条件下暂无条目。'}</p>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+
+    // Populate pre text safely and bind listeners
+    STAGES.forEach(stage => {
+      const pre = container.querySelector(`pre[data-prompt-pre="${stage.id}"]`);
+      if (!pre) return;
+      const activeIdx = stagePromptIdx[stage.id] || 0;
+      const activePrompt = stage.prompts[activeIdx] || stage.prompts[0];
+      const promptText = activePrompt.build(langRule, draft);
+      pre.textContent = promptText;
+
+      const copyBtn = container.querySelector(`button[data-copy-stage-prompt="${stage.id}"]`);
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          copyText(promptText, `已复制：${activePrompt.label}`);
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = '已复制 ✓';
+          copyBtn.classList.remove('bg-teal-600');
+          copyBtn.classList.add('bg-emerald-600');
+          setTimeout(() => {
+            copyBtn.textContent = orig;
+            copyBtn.classList.remove('bg-emerald-600');
+            copyBtn.classList.add('bg-teal-600');
+          }, 1500);
+        });
+      }
+    });
+
+    // Bind checkboxes
+    container.querySelectorAll('input[data-item-id]').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        const id = e.target.getAttribute('data-item-id');
+        checkedMap[id] = e.target.checked;
+        saveState();
+        renderAll();
+      });
+    });
+
+    // Bind multi-prompt switcher inside Stage 4
+    container.querySelectorAll('button[data-stage-prompt-switch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.getAttribute('data-stage-prompt-switch');
+        const idx = parseInt(btn.getAttribute('data-idx'), 10) || 0;
+        stagePromptIdx[sid] = idx;
+        renderAll();
+      });
+    });
+  }
+
+  // Filter buttons
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentFilter = btn.getAttribute('data-filter');
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        const active = b === btn;
+        b.className = active
+          ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors'
+          : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+      });
+      renderAll();
+    });
+  });
+
+  // Language switcher
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentLang = btn.getAttribute('data-lang');
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        const active = b === btn;
+        b.className = active
+          ? 'lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm'
+          : 'lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      renderAll();
+    });
+  });
+
+  // Draft input live sync
+  document.getElementById('draft-input').addEventListener('input', () => {
+    renderAll();
+  });
+
+  document.getElementById('btn-clear-draft').addEventListener('click', () => {
+    document.getElementById('draft-input').value = '';
+    renderAll();
+    showToast('已清空草稿输入框');
+  });
+
+  // Copy full manuscript prompt
+  document.getElementById('btn-copy-full-prompt').addEventListener('click', () => {
+    const text = buildFullManuscriptPrompt(getLangRule(), getDraftText());
+    copyText(text, '已复制全稿综合自查 Prompt');
+  });
+
+  // Copy dynamic prompt for unchecked items
+  document.getElementById('btn-copy-unchecked-prompt').addEventListener('click', () => {
+    const unchecked = getAllItems().filter(it => !checkedMap[it.id]);
+    if (unchecked.length === 0) {
+      showToast('全部 16 项均已通过！可直接复制下方全稿综合 Prompt。');
+      return;
+    }
+    const listText = unchecked.map((it, i) => `${i + 1}. 【${it.title}】${it.desc}`).join('\n');
+    const prompt = `你是一位精通金字塔原则与 Plain English 科技写作的顶刊审稿人。我在自查论文草稿时，以下 ${unchecked.length} 项尚未达标，请你重点针对这 ${unchecked.length} 项逐条诊断我的草稿并给出可直接替换的改写版本：\n\n【重点待改进清单】\n${listText}\n\n【输出要求】\n- ${getLangRule()}\n- 逐条回应上述未通过项，给出具体问题定位与精修后的文本。\n\n【待自查草稿】\n${getDraftText()}`;
+    copyText(prompt, `已复制含 ${unchecked.length} 条待改进项的专属 Prompt`);
+  });
+
+  // Export Markdown checklist
+  document.getElementById('btn-export-md').addEventListener('click', () => {
+    let md = '# 科研写作自查清单（潘义明两讲合集）\n\n';
+    STAGES.forEach(s => {
+      md += `## ${s.title}\n`;
+      s.items.forEach(it => {
+        const mark = checkedMap[it.id] ? 'x' : ' ';
+        md += `- [${mark}] **${it.title}**（${it.source}）：${it.desc}\n`;
+      });
+      md += '\n';
+    });
+    copyText(md, '已复制 Markdown 格式自查清单');
+  });
+
+  // Reset checklist
+  const resetBtn = document.getElementById('btn-reset-checklist');
+  resetBtn.addEventListener('click', () => {
+    if (!resetPending) {
+      resetPending = true;
+      resetBtn.textContent = '确认清空？';
+      resetBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+      resetBtn.classList.remove('bg-white', 'text-slate-500');
+      setTimeout(() => {
+        if (resetPending) {
+          resetPending = false;
+          resetBtn.textContent = '重置进度';
+          resetBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+          resetBtn.classList.add('bg-white', 'text-slate-500');
+        }
+      }, 3000);
+    } else {
+      resetPending = false;
+      checkedMap = {};
+      saveState();
+      resetBtn.textContent = '重置进度';
+      resetBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+      resetBtn.classList.add('bg-white', 'text-slate-500');
+      renderAll();
+      showToast('已重置全部自查进度');
+    }
+  });
+
+  // Lecture filter in Notes section
+  document.querySelectorAll('.lec-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-lecture');
+      document.querySelectorAll('.lec-btn').forEach(b => {
+        const active = b === btn;
+        b.className = active
+          ? 'lec-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+          : 'lec-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      document.querySelectorAll('[data-lecture-block]').forEach(block => {
+        const id = block.getAttribute('data-lecture-block');
+        block.style.display = (target === 'all' || target === id) ? '' : 'none';
+      });
+    });
+  });
+
+  loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
