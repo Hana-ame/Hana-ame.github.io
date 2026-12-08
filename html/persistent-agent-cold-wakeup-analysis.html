@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>持久化 Agent 的冷唤醒死结：四种主流解法为何都没算平账</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /*
+     * Utilitarian · Technical / AI Infrastructure Explainer
+     * Hero arrangement: Answer-first headline + deck with right-aligned emphasis numeral (10x)
+     * Section order: Hero -> Cache Cliff Rhythm -> Compression Billing & Rework -> 4-Way Matrix & Root Causes -> Full-bleed Litmus Test -> Sources
+     * Fonts: Noto Sans SC + IBM Plex Sans (display & body), IBM Plex Mono (tabular numerals, table headers, chart ticks)
+     * Palette/theme: Crisp white (#FFFFFF) · ink (#111827) · cobalt graphics (#1D4ED8) / deep cobalt text (#1E3A8A) · rust alert graphics (#C2410C) / deep rust text (#9A3412)
+     * Image radius: 0 (no raster images; inline SVG diagrams & data charts)
+     * Emphasis moment: Hero numeral 10x (cold-start full-price multiplier)
+     * Signature element: Dual-panel commercial API cost surge & win-rate drop SVG chart
+     * Chart types: 1) Two-track interaction rhythm & 5-minute cache cliff timeline; 2) Grouped horizontal bar chart + win-rate comparison
+     */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #C2410C;
+      --accent-2-text: #9A3412;
+      --band-bg: #0F172A;
+      --band-ink: #F8FAFC;
+      --band-mute: #CBD5E1;
+      --font-sans: "IBM Plex Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "IBM Plex Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.72;
+      letter-spacing: 0;
+    }
+
+    .page {
+      padding: 64px clamp(24px, 10.4vw, 112px) 88px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(32px, 3.6vw, 44px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.4vw, 30px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 16.5px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Hero */
+    .hero {
+      padding-bottom: 48px;
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .hero-main {
+      grid-column: 1 / 10;
+    }
+
+    .hero-deck {
+      font-size: 17.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 60ch;
+      margin: 0;
+    }
+
+    .hero-stat {
+      grid-column: 10 / 13;
+      align-self: end;
+      border-left: 2px solid var(--accent-2);
+      padding-left: 20px;
+    }
+
+    .emphasis-num {
+      font-family: var(--font-mono);
+      font-size: clamp(54px, 5.2vw, 72px);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--accent-2-text);
+      margin-bottom: 10px;
+    }
+
+    .emphasis-note {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--mute);
+      margin: 0;
+    }
+
+    /* Sections */
+    .sec {
+      margin-top: 64px;
+    }
+
+    .sec-rule {
+      padding-top: 40px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .col-full {
+      grid-column: 1 / 13;
+    }
+
+    .col-left-4 {
+      grid-column: 1 / 5;
+    }
+
+    .col-right-8 {
+      grid-column: 5 / 13;
+    }
+
+    .col-indent {
+      grid-column: 2 / 12;
+    }
+
+    /* Figures & SVG */
+    figure {
+      margin: 28px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      margin: 0 0 14px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    /* Zero-JS SVG hover delight */
+    .chart-group .mark {
+      transition: opacity 0.15s ease;
+    }
+
+    .chart-group:hover .mark {
+      opacity: 0.42;
+    }
+
+    .chart-group .mark:hover {
+      opacity: 1;
+    }
+
+    /* Open Multi-Column Strip */
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 32px;
+    }
+
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 16px;
+    }
+
+    .strip-metric {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .strip-metric.warn {
+      color: var(--accent-2-text);
+    }
+
+    /* Open Table */
+    .table-wrap {
+      margin-top: 24px;
+      overflow: visible;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mute);
+      padding: 0 16px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    thead th:last-child {
+      padding-right: 0;
+    }
+
+    tbody td {
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--ink2);
+      padding: 16px 16px 16px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+    }
+
+    tbody td:first-child {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tbody td:last-child {
+      padding-right: 0;
+    }
+
+    /* Full-bleed dark band (max 1) */
+    .band {
+      margin: 68px calc(-1 * clamp(24px, 10.4vw, 112px)) 0;
+      padding: 56px clamp(24px, 10.4vw, 112px);
+      background: var(--band-bg);
+      color: var(--band-ink);
+    }
+
+    .band h2 {
+      color: var(--band-ink);
+      margin-bottom: 16px;
+    }
+
+    .band p {
+      color: var(--band-mute);
+      max-width: 66ch;
+    }
+
+    .pull-quote {
+      margin: 24px 0 22px;
+      padding-left: 24px;
+      border-left: 3px solid #60A5FA;
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 600;
+      line-height: 1.42;
+      color: var(--band-ink);
+      max-width: 40ch;
+      text-wrap: pretty;
+    }
+
+    /* Sources */
+    .sources-list {
+      margin: 0;
+      padding-left: 22px;
+      color: var(--ink2);
+      font-size: 15px;
+    }
+
+    .sources-list li {
+      margin-bottom: 8px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .hero-main,
+      .hero-stat,
+      .col-left-4,
+      .col-right-8,
+      .col-indent {
+        grid-column: 1 / 13;
+      }
+
+      .hero-stat {
+        margin-top: 28px;
+        border-left: 0;
+        border-top: 2px solid var(--accent-2);
+        padding-left: 0;
+        padding-top: 16px;
+      }
+
+      .col-right-8 {
+        margin-top: 16px;
+      }
+
+      .strip-3 {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        padding: 40px 20px 64px;
+      }
+
+      .band {
+        margin: 52px -20px 0;
+        padding: 40px 20px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      tbody td:first-child {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- Hero: Answer-First Opening + Emphasis Numeral -->
+    <header class="hero grid">
+      <div class="hero-main">
+        <h1>持久化 Agent 的冷唤醒死结：四种主流解法为何都没算平账</h1>
+        <p class="hero-deck">
+          把百万字上下文与长期记忆放进演示视频很容易，但一旦让全天候个人助手进入真实日常，真正的商业铁墙根本不是“怎么存记忆”，而是人类稀疏的交互节奏与云端 5 分钟 KV Cache 过期规则的正面相撞。
+        </p>
+      </div>
+      <div class="hero-stat">
+        <div class="emphasis-num">10×</div>
+        <p class="emphasis-note">
+          缓存过期后的全价重算倍率。隔 5 分钟回来哪怕只发一个“好”字，底层 20 万字历史也得从头重算。
+        </p>
+      </div>
+    </header>
+
+    <!-- Section 1: Cache Cliff & Rhythm Mismatch -->
+    <section class="sec grid">
+      <div class="col-full measure">
+        <h2>作息错位：编程工具稳吃热缓存，个人助手次次踩空 5 分钟红线</h2>
+        <p>
+          当前主流大模型底层均采用注意力机制，读过的上下文会算出一份键值缓存（KV Cache）留在显卡显存中。为了节省昂贵的显存资源，云厂商普遍划定了一条 <strong>5 分钟的缓存生死线</strong>：只要在 5 分钟内紧接着发出下一轮请求，前面的十几二十万字就无需重算，按 1 折甚至更低的缓存价读取即可；一旦超时，显存缓存立刻清空。
+        </p>
+        <p>
+          写代码的临时工具是典型的“一气呵成”——单次任务连续几十步读文件、改代码、跑测试，全部在几十秒内密集跑完，<strong>95% 以上的请求都稳稳落在热缓存里</strong>，干完活直接关窗口，既快又便宜。而持久化个人助手完全相反：早上出门交代一句，隔 20 分钟补一句，中午新邮件触发检查，下午再追问进度。人类的自然交互间隔几乎每一次都精准踩在 5 分钟过期之后，导致等待时间翻倍、商业账单直接烧穿。
+        </p>
+      </div>
+
+      <div class="col-full">
+        <figure>
+          <div class="fig-title">编程工具在几十秒内密集复用热缓存，个人助手的日常间隔令每次唤醒都触发 10 倍全价重算</div>
+          <svg viewBox="0 0 700 380" role="img" aria-label="编程工具与持久化个人助手交互节奏及缓存命中对比图">
+            <!-- Grid & Axis -->
+            <line x1="20" y1="322" x2="680" y2="322" stroke="#D1D5DB" stroke-width="1"/>
+            <text x="20" y="346" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">00:00</text>
+            <text x="152" y="346" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">+5 分钟（缓存过期线）</text>
+            <text x="360" y="346" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">+25 分钟</text>
+            <text x="515" y="346" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">+3 小时</text>
+            <text x="635" y="346" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">+6 小时</text>
+
+            <!-- 5-minute threshold reference line -->
+            <line x1="152" y1="30" x2="152" y2="322" stroke="#9A3412" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+            <!-- Track A: Coding Tool -->
+            <text x="20" y="54" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#111827">编程工具（临时单点任务）</text>
+            <text x="235" y="54" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#1E3A8A">95%+ 命中热缓存 · 约 1 折读取</text>
+            <line x1="20" y1="112" x2="680" y2="112" stroke="#E5E7EB" stroke-width="2"/>
+
+            <g class="chart-group">
+              <g class="mark">
+                <title>首次加载上下文：建立 KV Cache</title>
+                <rect x="20" y="76" width="12" height="36" fill="#C2410C"/>
+              </g>
+              <g class="mark">
+                <title>几十秒内连续几十步密集交互：稳稳落在 5 分钟热缓存期内，按约 1 折计费</title>
+                <rect x="35" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="47" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="59" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="71" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="83" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="95" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="107" y="88" width="9" height="24" fill="#1D4ED8"/>
+                <rect x="119" y="88" width="9" height="24" fill="#1D4ED8"/>
+              </g>
+            </g>
+            <text x="164" y="102" font-family="Noto Sans SC, sans-serif" font-size="13.5" fill="#4B5563">几十秒跑完即关窗口，不跨缓存过期线</text>
+
+            <!-- Track B: Persistent Personal Assistant -->
+            <text x="20" y="192" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#111827">持久化个人助手（全天候自然交互）</text>
+            <text x="295" y="192" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#9A3412">次次缓存失效 · 10 倍全价重算 20 万字</text>
+            <line x1="20" y1="286" x2="680" y2="286" stroke="#E5E7EB" stroke-width="2"/>
+
+            <g class="chart-group">
+              <g class="mark">
+                <title>早上出门交代一句话：冷启动加载全部历史</title>
+                <rect x="20" y="218" width="18" height="68" fill="#C2410C"/>
+                <text x="20" y="306" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#374151">早上交代</text>
+              </g>
+              <g class="mark">
+                <title>隔 20 分钟补一句：5 分钟缓存已清空，10 倍全价重算 20 万字</title>
+                <rect x="360" y="218" width="18" height="68" fill="#C2410C"/>
+                <text x="342" y="306" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#374151">隔20分补一句</text>
+              </g>
+              <g class="mark">
+                <title>中午新邮件触发检查：再次触发全价冷唤醒</title>
+                <rect x="515" y="218" width="18" height="68" fill="#C2410C"/>
+                <text x="498" y="306" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#374151">中午邮件触发</text>
+              </g>
+              <g class="mark">
+                <title>下午追问“早上办得怎么样了”：哪怕只发一个“好”字，依然全价重算</title>
+                <rect x="635" y="218" width="18" height="68" fill="#C2410C"/>
+                <text x="615" y="306" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#374151">下午追问</text>
+              </g>
+            </g>
+
+            <!-- Gap annotations -->
+            <text x="210" y="256" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#9A3412">显存缓存已清空</text>
+            <text x="415" y="256" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#9A3412">已清空</text>
+            <text x="560" y="256" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="13" fill="#9A3412">已清空</text>
+          </svg>
+          <figcaption>示意图：基于主流云厂商 5 分钟 KV Cache 过期规则与老周AgentBuilder 实测场景整理。红色柱体代表全价预填充（Prefill）冷唤醒，蓝色柱体代表低价热缓存命中。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 2: High-Frequency Compression Paradox -->
+    <section class="sec sec-rule grid">
+      <div class="col-left-4">
+        <h2>高频压缩的账单反噬与“失忆返工”</h2>
+      </div>
+      <div class="col-right-8 measure">
+        <p>
+          市面上最直观的第一种解法，是窗口一长就把历史高频压缩成简短工作简报。英伟达近期一篇受关注的论文《你不需要长上下文》测出：25 万字窗口的显卡推理成本是 1.6 万字短窗口的 <strong>3.6 至 7 倍</strong>，高频压缩可在不掉软件工程基准通过率的前提下省下 <strong>4 至 8 倍</strong>自建显卡算力。
+        </p>
+        <p>
+          但一旦从自建显卡换成按商业接口计费，账单不降反升。原因在于每一次压缩重写上下文，都会把原本还能复用的前缀缓存当场炸碎，逼着后续回合全价重算；如果恰好隔了 5 分钟回来触发压缩，还得先付全价重算旧历史生成摘要，下一轮再付全价算一遍新摘要——<strong>原地付两次全款</strong>。
+        </p>
+        <p>
+          更棘手的是第二层暗礁：个人助手同时攥着十几件跨度好几天的杂事，压缩时根本不知道用户半小时后会问哪一件，结果单号、文件路径和报错细节全被摘要抹平。用户一问细节，模型被迫连续调用二三十步搜索和读取工具去翻旧账，省下的上下文费用连本带利赔进返工回合里。
+        </p>
+      </div>
+
+      <div class="col-full">
+        <figure>
+          <div class="fig-title">商业接口下高频压缩令终端任务账单暴涨 88%，踢出事实靠搜索捞旧账令胜率骤降 22 个百分点</div>
+          <svg viewBox="0 0 700 400" role="img" aria-label="高频压缩商业接口账单变化与 OpenAI 个人助理任务胜率对比图">
+            <!-- Panel A Title -->
+            <text x="16" y="30" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#111827">商业 API 账单对比（GPT 基准，美元）</text>
+            <text x="412" y="30" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#111827">个人助理任务胜率（OpenAI 评测）</text>
+
+            <!-- Divider between panels -->
+            <line x1="382" y1="16" x2="382" y2="370" stroke="#D1D5DB" stroke-width="1"/>
+
+            <!-- Panel A Legend -->
+            <rect x="16" y="48" width="12" height="12" fill="#9CA3AF"/>
+            <text x="34" y="59" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">压缩前原账单</text>
+            <rect x="136" y="48" width="12" height="12" fill="#C2410C"/>
+            <text x="154" y="59" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#9A3412">高频压缩后账单</text>
+
+            <!-- Panel A Bars (Scale: $0-$220 -> width 0-260, x start 16) -->
+            <g class="chart-group">
+              <!-- Software Engineering Benchmark -->
+              <text x="16" y="102" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#111827">软件工程基准</text>
+              <g class="mark">
+                <title>软件工程基准压缩前：167 美元</title>
+                <rect x="16" y="114" width="197" height="28" fill="#9CA3AF"/>
+                <text x="221" y="133" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#374151">$167</text>
+              </g>
+              <g class="mark">
+                <title>软件工程基准高频压缩后：203 美元（上涨 21.6%）</title>
+                <rect x="16" y="148" width="240" height="28" fill="#C2410C"/>
+                <text x="264" y="167" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#9A3412">$203 (+22%)</text>
+              </g>
+
+              <!-- Terminal Task -->
+              <text x="16" y="232" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#111827">终端任务</text>
+              <g class="mark">
+                <title>终端任务压缩前：48 美元</title>
+                <rect x="16" y="244" width="57" height="28" fill="#9CA3AF"/>
+                <text x="81" y="263" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#374151">$48</text>
+              </g>
+              <g class="mark">
+                <title>终端任务高频压缩后：90 美元（暴涨 87.5%）</title>
+                <rect x="16" y="278" width="106" height="28" fill="#C2410C"/>
+                <text x="130" y="297" font-family="IBM Plex Mono, sans-serif" font-size="14" font-weight="600" fill="#9A3412">$90 (+88%)</text>
+              </g>
+            </g>
+
+            <!-- Panel A Baseline & Axis -->
+            <line x1="16" y1="336" x2="346" y2="336" stroke="#D1D5DB" stroke-width="1"/>
+            <text x="16" y="356" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">$0</text>
+            <text x="130" y="356" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">$100</text>
+            <text x="248" y="356" font-family="IBM Plex Mono, sans-serif" font-size="13" fill="#4B5563">$200</text>
+
+            <!-- Panel B: Vertical Bar Chart for Win Rate (0-60% -> height 0-210, bottom y=336) -->
+            <line x1="412" y1="336" x2="684" y2="336" stroke="#D1D5DB" stroke-width="1"/>
+            <line x1="412" y1="231" x2="684" y2="231" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="3 3"/>
+            <line x1="412" y1="126" x2="684" y2="126" stroke="#E5E7EB" stroke-width="1" stroke-dasharray="3 3"/>
+
+            <g class="chart-group">
+              <g class="mark">
+                <title>关键事实保留在当前窗口：任务胜率 55%</title>
+                <rect x="448" y="143" width="76" height="193" fill="#1D4ED8"/>
+                <text x="486" y="131" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="16" font-weight="600" fill="#1E3A8A">55%</text>
+                <text x="486" y="358" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13.5" fill="#111827">事实留窗口内</text>
+              </g>
+              <g class="mark">
+                <title>事实踢出窗口靠搜索捞旧账：任务胜率跌至 33%</title>
+                <rect x="572" y="220" width="76" height="116" fill="#C2410C"/>
+                <text x="610" y="208" text-anchor="middle" font-family="IBM Plex Mono, sans-serif" font-size="16" font-weight="600" fill="#9A3412">33%</text>
+                <text x="610" y="358" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13.5" fill="#111827">搜索工具捞旧账</text>
+              </g>
+            </g>
+
+            <!-- Drop callout -->
+            <text x="548" y="88" text-anchor="middle" font-family="IBM Plex Mono, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#9A3412">胜率下跌 22 个百分点</text>
+          </svg>
+          <figcaption>数据来源：老周AgentBuilder（2026-11-12）引述英伟达论文商业计费实测表与 OpenAI 个人助理基准实验。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 3: 4 Mainstream Solutions Comparison -->
+    <section class="sec sec-rule grid">
+      <div class="col-full">
+        <h2>四种主流解法实测全景：为何拆了东墙又塌西墙</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>解法路径</th>
+                <th>核心思路</th>
+                <th>实测数据与代价</th>
+                <th>未能绕过的死穴</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>高频摘要压缩</td>
+                <td>窗口一长即压缩历史为简短工作简报</td>
+                <td>自建算力省 <span class="num">4–8×</span>，但商业 API 涨至 <span class="num">$203 / $90</span>；胜率从 <span class="num">55%</span> 跌至 <span class="num">33%</span></td>
+                <td>重写炸碎前缀缓存，细节抹平引发二三十步“失忆返工”</td>
+              </tr>
+              <tr>
+                <td>外挂向量检索 / 知识库</td>
+                <td>将日记与历史整理为外部知识库按需召回</td>
+                <td>仅减少单次输入字数，无法降低单次预填充单价结构</td>
+                <td>进行中的任务依赖连贯状态流转：召回少漏约束，召回多照样冷启动</td>
+              </tr>
+              <tr>
+                <td>按话题拆多会话</td>
+                <td>把大助手拆成按话题订阅的多个小窗口</td>
+                <td>累计读取上下文总量反而是单主线架构的 <span class="num">2–4×</span></td>
+                <td>背景资料、工具定义与全局上下文在 5–6 个窗口重复加载，冷启动税照付</td>
+              </tr>
+              <tr>
+                <td>改造模型底座</td>
+                <td>放弃线性膨胀的 KV Cache，压成固定状态张量</td>
+                <td>25 万字显存从 <span class="num">5GB+</span> 压至 <span class="num">40MB</span>（缩 <span class="num">130×</span>），但 11 项评测掉 <span class="num">10–20</span> 分</td>
+                <td>精确门牌号、配置参数和上下文细节糊成一团，离严肃干活尚远</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="strip-3">
+          <div class="strip-item">
+            <div class="strip-metric">外挂检索（RAG）</div>
+            <p>
+              清华唐杰团队在关于大模型记忆的综述中点明了底层账本：外挂检索适合存放静态偏好和长期知识，但改变不了注意力机制每次唤醒都要重新预填充、重新计算临时键值缓存的成本结构。
+            </p>
+          </div>
+          <div class="strip-item">
+            <div class="strip-metric warn">2–4× 上下文膨胀</div>
+            <p>
+              纯拆多会话看似把单窗口变短了，但全局上下文与工具定义被迫在五六个小窗口里各自重复加载；只要用户依旧隔半小时开口，每个小窗口醒来时的冷启动税一刀也躲不掉。
+            </p>
+          </div>
+          <div class="strip-item">
+            <div class="strip-metric warn">−10 至 −20 分</div>
+            <p>
+              把 5GB 多显存硬压成 40MB 固定状态张量确实消除了显存负担，却以丧失精确回忆为代价——一旦涉及具体参数、编号或复杂约束，模型输出就无法支撑严肃工作。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Full-bleed Band / Litmus Test -->
+    <section class="band">
+      <h2>死胡同的根源，与检验产品的唯一问题</h2>
+      <p>
+        说到底，只要底层注意力显存随长度线性膨胀的物理成本没变，只要云厂商过 5 分钟就清空缓存、重收 10 倍全价的计费规则没变，持久化个人助手就会一直卡在“留长窗口付不起冷唤醒的钱”和“压短窗口承受不住失忆返工”的两难之中。
+      </p>
+      <blockquote class="pull-quote">
+        “以后再看到宣称记住一切、随叫随到、包月还极便宜的个人助手，只需问一句：用户隔 20 分钟回来只说一句话的那次冷唤醒，这笔账到底是怎么算平的？”
+      </blockquote>
+    </section>
+
+    <!-- Sources -->
+    <section class="sec sec-rule grid">
+      <div class="col-full">
+        <h2>参考来源</h2>
+        <ol class="sources-list">
+          <li>
+            老周AgentBuilder，《<a href="https://www.bilibili.com/video/BV14UWR68EgH/?trackid=web_pegasus_0.router-web-pegasus-2479516-sm4rx.1796501058979.453&amp;vd_source=24bb70c2b6dd1ed56ce52cee12837b54" target="_blank" rel="noopener noreferrer">持久化 Agent 最难的冷唤醒，现在到底有解吗？</a>》，Bilibili，2026-11-12。
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

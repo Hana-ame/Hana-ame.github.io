@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The RSI Tax 论文精读与成本审计报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* Utilitarian · Technical AI Paper Audit · Answer-first split hero with giant emphasis numeral · Audit -> Methods Table -> Waste Chart -> SRN Flow -> Reality Check -> Sources · IBM Plex Sans + Noto Sans SC + IBM Plex Mono · Crisp Gallery White (#FFFFFF) with Deep Teal (#0D9488/#115E59) & Crimson (#B91C1C/#991B1B) · 0px radius · 74.8%–93.6% verification tax emphasis · Stacked RSI tax decomposition bar chart · Horizontal stacked bar, horizontal waste bar, abstract 4-step flow diagram */
+
+:root {
+  --paper: #FFFFFF;
+  --band: #F4F6F8;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #0D9488;
+  --accent-text: #115E59;
+  --accent-2: #B91C1C;
+  --accent-2-text: #991B1B;
+  --font-sans: "IBM Plex Sans", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.page {
+  padding: 64px clamp(24px, 9.5vw, 112px) 92px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.col-full { grid-column: 1 / -1; }
+.col-8 { grid-column: 1 / span 8; }
+.col-7 { grid-column: 1 / span 7; }
+.col-5-r { grid-column: 8 / -1; }
+.col-4-l { grid-column: 1 / span 4; }
+.col-8-r { grid-column: 5 / -1; }
+.col-6-l { grid-column: 1 / span 6; }
+.col-6-r { grid-column: 7 / -1; }
+
+.measure {
+  max-width: 68ch;
+}
+
+/* Typography */
+h1 {
+  margin: 0 0 20px;
+  font-size: clamp(36px, 4.4vw, 52px);
+  font-weight: 900;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.deck {
+  margin: 0 0 36px;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--ink2);
+  max-width: 64ch;
+}
+
+h2 {
+  margin: 0 0 18px;
+  font-size: clamp(24px, 2.5vw, 30px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  color: var(--ink2);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+/* Sections */
+.sec {
+  margin-top: 68px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hair);
+}
+
+/* Hero Split */
+.hero-split {
+  padding-top: 28px;
+  border-top: 2px solid var(--ink);
+  align-items: start;
+}
+
+.hero-verdict p {
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+
+.hero-stat {
+  border-left: 1px solid var(--hair);
+  padding-left: 28px;
+}
+
+.emphasis-num {
+  font-family: var(--font-mono);
+  font-size: clamp(44px, 5.2vw, 68px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--accent-2-text);
+  white-space: nowrap;
+  margin-bottom: 12px;
+}
+
+.emphasis-cap {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--mute);
+  margin: 0;
+}
+
+/* Inline Equation Strip */
+.eq-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 40px;
+  margin: 24px 0 28px;
+  padding: 18px 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.eq-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eq-formula {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.eq-formula sub {
+  font-size: 12px;
+}
+
+.eq-desc {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* Figures & Charts */
+figure {
+  margin: 32px 0 0;
+  padding: 0;
+}
+
+.fig-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--mute);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-svg .bar-group {
+  transition: opacity 0.15s ease;
+  cursor: default;
+}
+
+.chart-svg:hover .bar-group {
+  opacity: 0.45;
+}
+
+.chart-svg .bar-group:hover {
+  opacity: 1;
+}
+
+/* Open Table */
+.table-wrap {
+  overflow: visible;
+  margin-top: 24px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+thead th {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--mute);
+  padding: 0 14px 12px 0;
+  border-bottom: 2px solid var(--ink);
+  vertical-align: bottom;
+}
+
+thead th:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+
+tbody td {
+  padding: 14px 14px 14px 0;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+tbody td:first-child {
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+tbody td:last-child {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  text-align: right;
+  padding-right: 0;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+tbody tr.highlight-row td:first-child,
+tbody tr.highlight-row td:last-child {
+  color: var(--accent-text);
+}
+
+/* Numbered Step List (CSS counter, no boxes) */
+.step-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 36px;
+}
+
+.step-list li {
+  position: relative;
+  padding-top: 16px;
+  padding-left: 36px;
+  border-top: 1px solid var(--hair);
+}
+
+.step-list li::before {
+  counter-increment: step;
+  content: "0" counter(step);
+  position: absolute;
+  left: 0;
+  top: 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.step-list p {
+  font-size: 15px;
+  margin: 0;
+}
+
+/* Two-column Reality Check */
+.caveat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 40px;
+  margin-top: 24px;
+}
+
+.caveat-item {
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+.caveat-item p {
+  font-size: 15px;
+}
+
+/* Single Full-Bleed Pull Quote Band */
+.quote-band {
+  margin-top: 68px;
+  padding: 44px clamp(24px, 9.5vw, 112px);
+  background: var(--band);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+
+.quote-band blockquote {
+  margin: 0;
+  max-width: 48ch;
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.quote-band .quote-note {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+  max-width: 68ch;
+}
+
+/* Sources */
+.sources-wrap {
+  padding: 48px clamp(24px, 9.5vw, 112px) 84px;
+}
+
+.source-list {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--ink2);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.source-list li {
+  margin-bottom: 8px;
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 860px) {
+  .col-7, .col-5-r, .col-4-l, .col-8-r, .col-6-l, .col-6-r, .col-8 {
+    grid-column: 1 / -1;
+  }
+  .hero-stat {
+    border-left: none;
+    border-top: 1px solid var(--hair);
+    padding-left: 0;
+    padding-top: 24px;
+    margin-top: 24px;
+  }
+  .step-list, .caveat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    min-width: 640px;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="page">
+  <header class="grid">
+    <div class="col-full">
+      <h1>递归自进化的隐性账单：验证吞掉九成算力，极简笔记跑赢重型框架</h1>
+      <p class="deck">北京大学团队于 2026 年 11 月 10 日发布的预印本论文 <a href="https://arxiv.org/abs/2611.13524" target="_blank" rel="noopener noreferrer">《The RSI Tax: When Recursive Self-Improvement Is Not Worth the Cost》</a>（arXiv:2611.13524）并非为了推销某种“极简神架构”，而是对整个智能体递归自进化（RSI）赛道做了一次端到端成本审计。</p>
+    </div>
+
+    <div class="col-full grid hero-split">
+      <div class="col-7 hero-verdict">
+        <p><strong>核心判断：</strong>这篇论文的真正主角是<strong>“RSI 税”（RSI Tax）</strong>，而不是如何做更强的自进化。以往 RSI 评测普遍只晒进化后的部署准确率，却把更新、搜索、重测过程中烧掉的 token 藏在账外。作者把所有更新开销——包括最终被淘汰的候选方案——全部计入总账，在 2 个底座模型与 194 道真实软件工程及终端任务上跑完 2,328 组评测后发现：重型自进化框架的更新成本高达任务执行本身的 <span class="mono-num">1.09–3.93</span> 倍，而一条每 4 题覆写一次、上限 <span class="mono-num">2,048</span> token 的极简失败笔记（SRN）就能追平甚至反超它们的准确率，并省下 <span class="mono-num">65.6%–71.0%</span> 的总算力。</p>
+      </div>
+
+      <div class="col-5-r hero-stat">
+        <div class="emphasis-num">74.8%–93.6%</div>
+        <p class="emphasis-cap">在 Meta-Harness、EvoSkill 与 RRSI 三种重型自进化方法中，仅“反复验证候选与旧前沿”这一环节就吞掉了绝大部分 RSI 税，总税率全部超过做任务本身。</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="sec grid">
+    <div class="col-8 measure">
+      <h2>把被淘汰的试错全部记账后，验证环节成了最大的算力黑洞</h2>
+      <p>论文在固定模型权重（DeepSeek V4.1 Flash 与 GPT-6 Luna）的设定下，采用流式“先测后更”协议：任务流包括 SWE-Chain-Evo 的 7 条仓库链共 <span class="mono-num">105</span> 个位置，以及 Terminal-Bench 2.1 的 <span class="mono-num">89</span> 道终端任务。每道题先执行并记录 0/1 标量验证得分，之后才允许反馈用于更新后续状态。</p>
+      <p>作者将任务执行调用与自进化调用严格分开记账，并把自进化开销拆成<strong>验证（Verify）</strong>、<strong>探索（Explore）</strong>和<strong>写入（Write）</strong>三类。无论候选改动最终有没有被采纳，尝试更新所花的输入输出 token 全部计入 RSI 税，且任务执行期间读取已学状态的上下文消耗仍归入任务执行成本。</p>
+    </div>
+
+    <div class="col-full">
+      <div class="eq-strip">
+        <div class="eq-item">
+          <span class="eq-formula">N<sub>total</sub> = N<sub>task</sub> + N<sub>RSI</sub></span>
+          <span class="eq-desc">端到端总消耗 = 任务执行 Token + 自进化税（含被拒候选与重跑）</span>
+        </div>
+        <div class="eq-item">
+          <span class="eq-formula">&rho;<sub>RSI</sub> = N<sub>RSI</sub> / N<sub>task</sub></span>
+          <span class="eq-desc">RSI 税率：超过 100% 即意味着“进化过程比做任务本身还贵”</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-full">
+      <figure>
+        <div class="fig-title">重型自进化方法的算力几乎全烧在反复验证上，真正写入状态的成本微乎其微</div>
+        <svg class="chart-svg" viewBox="0 0 700 340" width="100%" role="img" aria-label="四种自进化方法的 RSI 税构成堆叠条形图（单位：百万 Token）">
+          <!-- Legend -->
+          <g transform="translate(135, 16)" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#334155">
+            <rect x="0" y="0" width="12" height="12" fill="#B91C1C"/>
+            <text x="18" y="11">验证 Verify</text>
+            <rect x="108" y="0" width="12" height="12" fill="#475569"/>
+            <text x="126" y="11">探索 Explore</text>
+            <rect x="224" y="0" width="12" height="12" fill="#0D9488"/>
+            <text x="242" y="11">写入 Write</text>
+            <rect x="326" y="0" width="12" height="12" fill="#94A3B8"/>
+            <text x="344" y="11">其他 Other</text>
+          </g>
+
+          <!-- Vertical Gridlines (0 to 2200M, scale: 135 to 605 => 470px for 2200M => 0.213636 px/M) -->
+          <g stroke="#CBD5E1" stroke-width="1">
+            <line x1="135" y1="48" x2="135" y2="286"/>
+            <line x1="242" y1="48" x2="242" y2="286" stroke-dasharray="2,3"/>
+            <line x1="349" y1="48" x2="349" y2="286" stroke-dasharray="2,3"/>
+            <line x1="455" y1="48" x2="455" y2="286" stroke-dasharray="2,3"/>
+            <line x1="562" y1="48" x2="562" y2="286" stroke-dasharray="2,3"/>
+          </g>
+
+          <!-- X Axis Ticks -->
+          <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">
+            <text x="135" y="308">0</text>
+            <text x="242" y="308">500M</text>
+            <text x="349" y="308">1,000M</text>
+            <text x="455" y="308">1,500M</text>
+            <text x="562" y="308">2,000M</text>
+          </g>
+          <text x="370" y="332" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#475569" text-anchor="middle">四个模型-环境设置合计 RSI 税（百万 Token）</text>
+
+          <!-- Row 1: EvoSkill (Total 2103.05M: Verify 1643.17, Explore 455.29, Write 4.59) -->
+          <g class="bar-group">
+            <title>EvoSkill 合计 2,103.05M：验证 1,643.17M (78.1%)，探索 455.29M (21.7%)，写入 4.59M (0.2%)</title>
+            <text x="123" y="88" font-family="IBM Plex Sans, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A" text-anchor="end">EvoSkill</text>
+            <rect x="135" y="68" width="351.0" height="28" fill="#B91C1C"/>
+            <rect x="486.0" y="68" width="97.3" height="28" fill="#475569"/>
+            <rect x="583.3" y="68" width="1.2" height="28" fill="#0D9488"/>
+            <text x="593" y="87" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#0F172A">2,103M</text>
+          </g>
+
+          <!-- Row 2: RRSI (Total 1770.50M: Verify 1656.86, Explore 45.22, Write 68.41) -->
+          <g class="bar-group">
+            <title>RRSI 合计 1,770.50M：验证 1,656.86M (93.6%)，探索 45.22M (2.6%)，写入 68.41M (3.9%)</title>
+            <text x="123" y="146" font-family="IBM Plex Sans, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A" text-anchor="end">RRSI</text>
+            <rect x="135" y="126" width="354.0" height="28" fill="#B91C1C"/>
+            <rect x="489.0" y="126" width="9.7" height="28" fill="#475569"/>
+            <rect x="498.7" y="126" width="14.6" height="28" fill="#0D9488"/>
+            <text x="522" y="145" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#0F172A">1,771M</text>
+          </g>
+
+          <!-- Row 3: Meta-Harness (Total 1648.86M: Verify 1233.89, Explore 296.99, Write 91.74, Other 26.24) -->
+          <g class="bar-group">
+            <title>Meta-Harness 合计 1,648.86M：验证 1,233.89M (74.8%)，探索 296.99M (18.0%)，写入 91.74M (5.6%)，其他 26.24M (1.6%)</title>
+            <text x="123" y="204" font-family="IBM Plex Sans, sans-serif" font-size="14.5" font-weight="600" fill="#0F172A" text-anchor="end">Meta-Harness</text>
+            <rect x="135" y="184" width="263.6" height="28" fill="#B91C1C"/>
+            <rect x="398.6" y="184" width="63.4" height="28" fill="#475569"/>
+            <rect x="462.0" y="184" width="19.6" height="28" fill="#0D9488"/>
+            <rect x="481.6" y="184" width="5.6" height="28" fill="#94A3B8"/>
+            <text x="496" y="203" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#0F172A">1,649M</text>
+          </g>
+
+          <!-- Row 4: SRN (Total 1.21M: Write 1.21M) -->
+          <g class="bar-group">
+            <title>SRN 合计 1.21M：100% 为单次笔记分析与改写（Write），占总 Token 不足 0.4%</title>
+            <text x="123" y="262" font-family="IBM Plex Sans, sans-serif" font-size="14.5" font-weight="700" fill="#115E59" text-anchor="end">SRN（论文基线）</text>
+            <rect x="135" y="242" width="3" height="28" fill="#0D9488"/>
+            <text x="147" y="261" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="600" fill="#115E59">1.21M（&lt; 0.4% 总消耗）</text>
+          </g>
+        </svg>
+        <figcaption>数据来源：arXiv:2611.13524 四个模型-环境设置合并统计（DeepSeek V4.1 Flash 与 GPT-6 Luna 在 SWE-Chain-Evo 及 Terminal-Bench 2.1 上合计）。悬停条形可查看细分数值。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec grid">
+    <div class="col-8 measure">
+      <h2>六种参评方法的机制拆解与端到端账单对比</h2>
+      <p>论文将参评方法按“更新什么持久状态”分为静态对照、记忆/笔记类、技能类和控制框架（Harness）类。对比可见，凡是试图在在线任务流里靠“生成多候选 + 历史支持集重跑验证”来保证不改坏的方案，都会陷入严重的验证税陷阱。</p>
+    </div>
+
+    <div class="col-full table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>方法</th>
+            <th>更新对象</th>
+            <th>核心做法</th>
+            <th>RSI 税主要去向</th>
+            <th>四组均分准确率</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="highlight-row">
+            <td>SRN（论文方案）</td>
+            <td>单份 &le;2,048 token 笔记</td>
+            <td>每 4 题按官方 0/1 标量结果挑失败任务，一次性覆写旧笔记并截断上限，合法即采纳并带入后续上下文</td>
+            <td>仅写入（单次改写，无验证/无探索）</td>
+            <td>59.18%</td>
+          </tr>
+          <tr>
+            <td>Meta-Harness</td>
+            <td>控制框架代码</td>
+            <td>每 4 题由提议器结合历史代码、得分与轨迹编辑候选代码，在支持集重跑验证，仅严格提分才替换</td>
+            <td>验证 74.8%，探索 18.0%，写入 5.6%</td>
+            <td>57.10%</td>
+          </tr>
+          <tr>
+            <td>EvoSkill</td>
+            <td>技能库与程序前沿</td>
+            <td>每 4 题跑额外 rollout 提出并落地新技能，同时随支持任务变化反复重评已有程序前沿</td>
+            <td>验证 78.1%，探索 21.7%，写入 0.2%</td>
+            <td>55.35%</td>
+          </tr>
+          <tr>
+            <td>RRSI</td>
+            <td>正则化控制框架</td>
+            <td>摘要轨迹后提出正则化 harness 改动（抑制过拟合单基准），预筛选后在支持集验证现任与候选</td>
+            <td>验证 93.6%，写入 3.9%，探索 2.6%</td>
+            <td>54.94%</td>
+          </tr>
+          <tr>
+            <td>Static</td>
+            <td>无</td>
+            <td>保持初始 KIRA Agent 不变，顺序执行任务，不跨任务学习</td>
+            <td>无（零税）</td>
+            <td>54.46%</td>
+          </tr>
+          <tr>
+            <td>ReasoningBank</td>
+            <td>外部策略记忆库</td>
+            <td>相邻任务间用内部轨迹裁判抽取策略并算向量嵌入，后续按相关度检索排序记忆注入上下文</td>
+            <td>探索（裁判+嵌入）与写入近乎对半</td>
+            <td>53.56%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col-8 measure" style="margin-top: 24px;">
+      <p><strong>漏算税会直接反转结论：</strong>在 DeepSeek V4.1 Flash 的终端任务流上，如果不算更新开销，Meta-Harness 的任务执行消耗（<span class="mono-num">184.13M</span>）甚至少于 SRN（<span class="mono-num">214.37M</span>）；可一旦加上 <span class="mono-num">578.45M</span> 的 RSI 税，其总消耗立刻飙到 <span class="mono-num">762.57M</span>，是 SRN（<span class="mono-num">214.65M</span>）的 3.5 倍，准确率却还略低（<span class="mono-num">77.5%</span> 对比 <span class="mono-num">78.7%</span>）。同一任务流上，EvoSkill 光是刷新旧前沿就烧掉 <span class="mono-num">497.45M</span>，是跑完 89 道题本身（<span class="mono-num">182.26M</span>）的 2.7 倍。</p>
+    </div>
+
+    <div class="col-full">
+      <figure>
+        <div class="fig-title">除 SRN 外，23.7%–63.6% 的自进化税花在了后续从未被调用的产物上</div>
+        <svg class="chart-svg" viewBox="0 0 700 300" width="100%" role="img" aria-label="各方法 RSI 税中关联到后续未使用状态或产物的占比条形图">
+          <!-- Vertical Gridlines (0 to 100%, x: 145 to 585 => 440px) -->
+          <g stroke="#CBD5E1" stroke-width="1">
+            <line x1="145" y1="24" x2="145" y2="252"/>
+            <line x1="255" y1="24" x2="255" y2="252" stroke-dasharray="2,3"/>
+            <line x1="365" y1="24" x2="365" y2="252" stroke-dasharray="2,3"/>
+            <line x1="475" y1="24" x2="475" y2="252" stroke-dasharray="2,3"/>
+            <line x1="585" y1="24" x2="585" y2="252" stroke-dasharray="2,3"/>
+          </g>
+
+          <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#475569" text-anchor="middle">
+            <text x="145" y="274">0%</text>
+            <text x="255" y="274">25%</text>
+            <text x="365" y="274">50%</text>
+            <text x="475" y="274">75%</text>
+            <text x="585" y="274">100%</text>
+          </g>
+          <text x="365" y="296" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#475569" text-anchor="middle">占各方法自身 RSI 税的比例（后续任务流中未被调用的产物）</text>
+
+          <!-- ReasoningBank: 63.57% => 279.7px -->
+          <g class="bar-group">
+            <title>ReasoningBank：63.57% 的 RSI 税关联后续未被检索调用的记忆（已使用 36.43%）</title>
+            <text x="133" y="54" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="end">ReasoningBank</text>
+            <rect x="145" y="36" width="279.7" height="24" fill="#B91C1C"/>
+            <text x="434" y="53" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#991B1B">63.57%</text>
+          </g>
+
+          <!-- Meta-Harness: 52.78% => 232.2px -->
+          <g class="bar-group">
+            <title>Meta-Harness：52.78% 的 RSI 税花在后续未使用的候选上（仅废候选验证就达 564.85M）</title>
+            <text x="133" y="99" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="end">Meta-Harness</text>
+            <rect x="145" y="81" width="232.2" height="24" fill="#B91C1C"/>
+            <text x="386" y="98" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#991B1B">52.78%</text>
+          </g>
+
+          <!-- EvoSkill: 37.91% => 166.8px -->
+          <g class="bar-group">
+            <title>EvoSkill：37.91% 的 RSI 税关联后续未使用的状态或技能（已使用 62.09%）</title>
+            <text x="133" y="144" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="end">EvoSkill</text>
+            <rect x="145" y="126" width="166.8" height="24" fill="#64748B"/>
+            <text x="321" y="143" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#0F172A">37.91%</text>
+          </g>
+
+          <!-- RRSI: 23.70% => 104.3px -->
+          <g class="bar-group">
+            <title>RRSI：23.70% 的 RSI 税关联后续未使用的候选或状态（已使用 76.30%）</title>
+            <text x="133" y="189" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="#0F172A" text-anchor="end">RRSI</text>
+            <rect x="145" y="171" width="104.3" height="24" fill="#64748B"/>
+            <text x="258" y="188" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="500" fill="#0F172A">23.70%</text>
+          </g>
+
+          <!-- SRN: 0.00% -->
+          <g class="bar-group">
+            <title>SRN：0% 未使用，因为唯一一份笔记会被直接传入后续每次任务上下文</title>
+            <text x="133" y="234" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="700" fill="#115E59" text-anchor="end">SRN</text>
+            <rect x="145" y="216" width="3" height="24" fill="#0D9488"/>
+            <text x="157" y="233" font-family="IBM Plex Mono, monospace" font-size="13.5" font-weight="600" fill="#115E59">0.00%（单笔记全程传入上下文）</text>
+          </g>
+        </svg>
+        <figcaption>口径说明：论文特别指出，“已使用”仅代表产物在后续任务中出现或被执行，不等同于提升了准确率；“未使用”是 token 支出的描述性归因，也不直接等同于更新失败率。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec grid">
+    <div class="col-8 measure">
+      <h2>SRN 极简笔记怎么运作？以及这份笔记到底长什么样</h2>
+      <p>SRN（Simple Reflection with Notes）脱胎于 Dynamic Cheatsheet 的“累积笔记适应”思路。它不是无限追加的向量数据库，而是<strong>唯一一份不断被整篇覆写的纯文本经验备忘录</strong>，硬性截断在 <span class="mono-num">2,048</span> token 以内，避免上下文无限膨胀拖垮后续执行。</p>
+    </div>
+
+    <div class="col-full">
+      <ol class="step-list">
+        <li>
+          <h3>每 4 道题触发一次窗口更新</h3>
+          <p>任务流按 4 题为一个更新窗口推进。窗口内部保持当前笔记固定不变，同一窗口内的任务互不接收彼此反馈。</p>
+        </li>
+        <li>
+          <h3>只用官方 0/1 标量结果筛错题</h3>
+          <p>在窗口边界，直接读取环境自带的标量验证结果挑出失败任务集；如果本窗口 4 道题全对，直接跳过更新，原笔记保持不变。</p>
+        </li>
+        <li>
+          <h3>单次覆写并硬截断至 2,048 Token</h3>
+          <p>将「旧笔记 + 公开任务指令 + 固定长度失败轨迹摘录 + 标量结果」一次喂给生成器，让模型提炼避坑经验并重写一版新笔记，超长部分直接截断。</p>
+        </li>
+        <li>
+          <h3>合法即直接采纳，不做任何重测</h3>
+          <p>只要生成结果非空且格式合法就直接覆盖部署（异常则回退沿用旧笔记），后续所有任务直接把这份笔记带入上下文执行。</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="col-full">
+      <figure>
+        <div class="fig-title">SRN 用单次覆写替代多轮候选验证，把更新税压到总消耗的 0.4% 以内</div>
+        <svg class="chart-svg" viewBox="0 0 700 220" width="100%" role="img" aria-label="SRN 极简四步闭环与重型 RSI 多轮验证流程的结构对比图">
+          <defs>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+            </marker>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+            </marker>
+          </defs>
+
+          <!-- Top Lane: Heavy RSI -->
+          <text x="0" y="24" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#991B1B">重型框架（Meta-Harness / EvoSkill / RRSI）· 税率 109%–393%</text>
+          <g font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13.5" fill="#0F172A" text-anchor="middle">
+            <rect x="0" y="38" width="145" height="44" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+            <text x="72" y="65">轨迹分析 / 采样</text>
+
+            <line x1="145" y1="60" x2="178" y2="60" stroke="#B91C1C" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+
+            <rect x="184" y="38" width="150" height="44" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+            <text x="259" y="65">生成多份候选改写</text>
+
+            <line x1="334" y1="60" x2="367" y2="60" stroke="#B91C1C" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+
+            <rect x="373" y="38" width="175" height="44" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+            <text x="460" y="65" font-weight="700" fill="#991B1B">支持集反复重测验证</text>
+
+            <line x1="548" y1="60" x2="581" y2="60" stroke="#B91C1C" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+
+            <rect x="587" y="38" width="113" height="44" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+            <text x="643" y="65">择优或淘汰</text>
+          </g>
+
+          <!-- Divider -->
+          <line x1="0" y1="112" x2="700" y2="112" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3,4"/>
+
+          <!-- Bottom Lane: SRN -->
+          <text x="0" y="140" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#115E59">极简基线 SRN（论文反例）· 更新开销 &lt; 0.4%</text>
+          <g font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13.5" fill="#0F172A" text-anchor="middle">
+            <rect x="0" y="154" width="145" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+            <text x="72" y="181">完成 4 道任务</text>
+
+            <line x1="145" y1="176" x2="178" y2="176" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+
+            <rect x="184" y="154" width="150" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+            <text x="259" y="181">0/1 筛出失败摘录</text>
+
+            <line x1="334" y1="176" x2="367" y2="176" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+
+            <rect x="373" y="154" width="175" height="44" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+            <text x="460" y="181" font-weight="700" fill="#115E59">单次覆写 &le;2048 笔记</text>
+
+            <line x1="548" y1="176" x2="581" y2="176" stroke="#0D9488" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+
+            <rect x="587" y="154" width="113" height="44" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+            <text x="643" y="181">直接带入下文</text>
+          </g>
+        </svg>
+        <figcaption>完整的笔记改写 Prompt 模板与轨迹截断长度详见论文 Appendix A.4（arXiv:2611.13524）。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec grid">
+    <div class="col-8 measure">
+      <h2>冷静复盘：没有“无脑用了就好”，也没给出终极解法</h2>
+      <p>如果只看短视频解说，很容易误以为“给 Agent 塞个 2,048 token 笔记就万事大吉”。把论文的实测细节与局限摊开来看，其实有四个绕不开的现实前提：</p>
+    </div>
+
+    <div class="col-full caveat-grid">
+      <div class="caveat-item">
+        <h3>并非无条件比“不进化”更省钱</h3>
+        <p>相对完全不学习的 Static 基线，SRN 平均准确率高了 <span class="mono-num">4.7</span> 个百分点，但总 token 平均也<strong>多花了 <span class="mono-num">3.6%</span></strong>。在 DeepSeek 终端流上，Static 的总消耗反而低于 SRN——每题都塞笔记同样会拉高输入成本。</p>
+      </div>
+      <div class="caveat-item">
+        <h3>准确率差距仅 0–3 题，赢面全在账单</h3>
+        <p>SRN 相对 Meta-Harness、EvoSkill、RRSI 的实测准确率优势非常微弱，真正形成降维打击的是把总算力砍掉三分之二以上，而不是发现了什么突破性的推理上限。</p>
+      </div>
+      <div class="caveat-item">
+        <h3>强依赖免费的外部裁判，且未做消融</h3>
+        <p>SRN 依赖环境自带的官方 0/1 标量验证器来挑错题，在缺乏自动判分器的开放任务里难以直接照搬；同时实验为单次运行、固定任务顺序，也未拆开消融“4 题一更”“只看失败”与“2,048 截断”各自的贡献。</p>
+      </div>
+      <div class="caveat-item">
+        <h3>重型框架并非全无出路，只是当前回不了本</h3>
+        <p>论文明确指出，如果任务流极长且高度重复，前期昂贵的 harness/技能验证税有可能靠后期高频复用摊薄回本；此外该文目前为 arXiv 预印本，视频结尾的“Strong Accept”打分属于自媒体个人评价，而非会议录用结论。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside class="quote-band">
+  <blockquote>“这篇论文的真正锋芒，不是发明了一套极简神架构，而是把 RSI 赛道长期藏在桌底下的进化账单摊在了阳光下。”</blockquote>
+  <p class="quote-note">在 AI 学术界，这类“查账与实证诊断”工作本身完全具备顶会发表价值——它用可复现的核算协议为后续研究立了新尺子，但下一步真正难的，是设计出既能持续长能力、又能联合压低 RSI 税的新更新策略。</p>
+</aside>
+
+<footer class="sources-wrap">
+  <h2>参考来源</h2>
+  <ol class="source-list">
+    <li>Yitong Zhang, Ang Li, Yisen Wang (Peking University). <a href="https://arxiv.org/abs/2611.13524" target="_blank" rel="noopener noreferrer">The RSI Tax: When Recursive Self-Improvement Is Not Worth the Cost (arXiv:2611.13524)</a>, November 10, 2026.</li>
+    <li>alphaXiv 论文结构化导读：<a href="https://www.alphaxiv.org/abs/2611.recursive-self-improvement-cost" target="_blank" rel="noopener noreferrer">The RSI Tax: When Recursive Self-Improvement Is Not Worth the Cost</a> / <a href="https://www.alphaxiv.org/zh/abs/2611.recursive-self-improvement-cost" target="_blank" rel="noopener noreferrer">中文页</a>。</li>
+    <li>汇智网长文精读：<a href="https://www.hubwiz.com/blog/rsi-tax-self-improvement-token-cost/" target="_blank" rel="noopener noreferrer">递归自我改进的账单：验证吃掉九成 token，最便宜的方案反而更准</a>，2026 年 11 月 15 日。</li>
+    <li>GitHub 论文追踪雷达：<a href="https://github.com/CrepuscularIRIS/HarnessRSI-Daily" target="_blank" rel="noopener noreferrer">CrepuscularIRIS/HarnessRSI-Daily</a>（arXiv:2611.13524 复核摘要）。</li>
+  </ol>
+</footer>
+
+</body>
+</html>

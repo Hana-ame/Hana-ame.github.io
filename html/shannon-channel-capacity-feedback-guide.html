@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香农信道极限与反馈信道完全指南｜从零直通信息论研究者</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #fafaf8;
+      color: #0f172a;
+      line-height: 1.75;
+    }
+    .font-mono-math {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .math-block {
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+      border-left: 4px solid #4338ca;
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 1.08rem;
+      color: #1e1b4b;
+    }
+    .math-inline {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: #f1f5f9;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      color: #1e293b;
+      font-size: 0.96em;
+    }
+    .lab-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+    }
+    input[type="range"] {
+      accent-color: #4338ca;
+    }
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #4338ca, #059669, #d97706);
+      z-index: 60;
+      transition: width 0.1s ease-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div id="readProgress" class="progress-bar" style="width: 0%"></div>
+
+  <!-- Sticky Navigation -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <a href="#top" class="font-extrabold text-slate-900 tracking-tight text-sm sm:text-base flex items-center gap-2 shrink-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span>
+        <span>Shannon 信道极限完全指南</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-5 text-xs font-medium text-slate-600">
+        <a href="#act1" class="hover:text-indigo-700 transition">1. 颠覆直觉</a>
+        <a href="#act2" class="hover:text-indigo-700 transition">2. 熵与装球</a>
+        <a href="#act3" class="hover:text-indigo-700 transition">3. 三板斧证明</a>
+        <a href="#act4" class="hover:text-indigo-700 transition">4. AWGN与-1.59dB</a>
+        <a href="#act5" class="hover:text-indigo-700 transition">5. 反馈信道</a>
+        <a href="#act6" class="hover:text-indigo-700 transition">6. 有限码长与前沿</a>
+        <a href="#act7" class="hover:text-indigo-700 transition">7. 组会行话</a>
+        <a href="#act8" class="hover:text-amber-700 font-semibold transition">8. 扩展全景</a>
+      </nav>
+      <button id="menuToggleBtn" class="md:hidden text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+        目录
+      </button>
+    </div>
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 flex flex-wrap gap-2 text-xs font-medium text-slate-700">
+      <a href="#act1" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">1. 颠覆直觉</a>
+      <a href="#act2" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">2. 熵与装球</a>
+      <a href="#act3" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">3. 三板斧证明</a>
+      <a href="#act4" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">4. AWGN与-1.59dB</a>
+      <a href="#act5" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">5. 反馈信道</a>
+      <a href="#act6" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">6. 有限码长与前沿</a>
+      <a href="#act7" class="mobile-nav-link px-2.5 py-1 rounded bg-slate-100">7. 组会行话</a>
+      <a href="#act8" class="mobile-nav-link px-2.5 py-1 rounded bg-amber-100 text-amber-900">8. 扩展全景</a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="top" class="relative overflow-hidden bg-slate-950 text-white py-14 sm:py-20">
+    <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#6366f1 1px, transparent 1px); background-size: 24px 24px;"></div>
+    <div class="relative max-w-5xl mx-auto px-4 sm:px-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold mb-5">
+        信息论第一课 · 从 1948 到现代顶刊组会
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-5">
+        把书合上：从“往大盒子里装小球”到<span class="text-indigo-400">香农信道极限</span>与<span class="text-emerald-400">反馈信道</span>
+      </h1>
+      <p class="text-slate-300 text-base sm:text-lg max-w-3xl leading-relaxed mb-8">
+        这份交互式讲义面向零基础但想直通科研前沿的你。不缩水、不跳步，从 1948 年香农掀翻通信界常识开始，用直觉几何、完整数学推导与 4 个可交互实验，带你一口气打通<strong>香农容量、AWGN 与 -1.59 dB 能量极限、无记忆/有记忆反馈信道（SK、Burnashev、定向信息）、有限码长色散税</strong>以及<strong>信息论组会全套行话</strong>。
+      </p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <div class="text-indigo-300 font-mono-math font-semibold mb-1">C = max I(X;Y)</div>
+          <div class="text-slate-300">离散无记忆信道容量</div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <div class="text-emerald-300 font-mono-math font-semibold mb-1">-1.59 dB (ln 2)</div>
+          <div class="text-slate-300">AWGN 最终能量红线</div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <div class="text-amber-300 font-mono-math font-semibold mb-1">I(Xⁿ → Yⁿ)</div>
+          <div class="text-slate-300">有记忆反馈定向信息</div>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3.5">
+          <div class="text-rose-300 font-mono-math font-semibold mb-1">C − √(V/n)Q⁻¹(ε)</div>
+          <div class="text-slate-300">有限码长 PPV 短包税</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-16">
+
+    <!-- ACT 1 -->
+    <section id="act1" class="scroll-mt-20">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">第一幕</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">1948 年前，全世界工程师为什么卡死了？</h2>
+      </div>
+      <div class="space-y-4 text-slate-700 text-base">
+        <p>
+          在克劳德·香农（Claude Shannon）1948 年发表《通信的数学理论》之前，所有通信工程师都坚信一条看似天经地义的“常识”：
+          只要电线或无线电里有噪声，发过去的比特总会出错。要想把误码率压到 0，只能不断重复发送——比如发一个 <span class="math-inline">0</span> 重复发 100 遍，接收端少数服从多数。重复次数越多，越可靠，但<strong>有效传输速率就越趋近于 0</strong>。
+        </p>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 text-slate-800">
+          <div class="font-bold text-amber-900 mb-1.5">香农 1948 年扔下的核弹</div>
+          <p class="text-sm sm:text-base">
+            <strong>错了！</strong>每条噪声信道都有一个天生的速度上限，叫做<strong>信道容量 <span class="math-inline">C</span></strong>。
+            只要你的传输速率 <span class="math-inline">R &lt; C</span>，哪怕信道天天出错，也<strong>一定存在一种编码</strong>，能把误码率压到任意接近 0，同时速率完全不用降到 0；
+            反过来，只要 <span class="math-inline">R &gt; C</span>，神仙来设计编码也必然出错。
+          </p>
+        </div>
+        <p>
+          就像高速公路的限速牌：限速 120，你开 119 就能做到零事故；你开 121，物理定律保证你必撞车。这个“120”，就是 <strong>Shannon 信道极限</strong>。
+        </p>
+      </div>
+    </section>
+
+    <!-- ACT 2 -->
+    <section id="act2" class="scroll-mt-20">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">第二幕</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">信息是什么？从硬币到“往大盒子里装小球”</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="text-xs font-bold text-indigo-600 uppercase mb-1">1. 熵 H(X)</div>
+          <h3 class="font-bold text-slate-900 mb-2">猜出结果平均最少问几个问题</h3>
+          <p class="text-sm text-slate-600">
+            均匀硬币正反各 50%，问 1 个“是/否”就猜出，故 <span class="math-inline">H = 1 bit</span>；作弊硬币必正面，<span class="math-inline">H = 0</span>；偏心硬币正面概率 <span class="math-inline">p</span>，二元熵为 <span class="math-inline">H₂(p) = −p log₂p − (1−p)log₂(1−p)</span>。
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="text-xs font-bold text-rose-600 uppercase mb-1">2. 条件熵 H(Y|X)</div>
+          <h3 class="font-bold text-slate-900 mb-2">噪声塞进来的“垃圾不确定性”</h3>
+          <p class="text-sm text-slate-600">
+            明明已经告诉你发送端发了 <span class="math-inline">X</span>，为什么接收端收到的 <span class="math-inline">Y</span> 还是猜不准？全是信道噪声在捣乱。<span class="math-inline">H(Y|X)</span> 精准度量了噪声造出的混乱。
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <div class="text-xs font-bold text-emerald-600 uppercase mb-1">3. 互信息 I(X;Y)</div>
+          <h3 class="font-bold text-slate-900 mb-2">真正传过去的有效信息</h3>
+          <p class="text-sm text-slate-600">
+            接收端看到的总变化 <span class="math-inline">H(Y)</span>，减去噪声造的垃圾 <span class="math-inline">H(Y|X)</span>，就是有效信息 <span class="math-inline">I(X;Y) = H(Y) − H(Y|X)</span>。优化发信分布即得 <span class="math-inline">C = max I(X;Y)</span>。
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-4 text-slate-700 mb-6">
+        <p>
+          <strong>最直观的装球例子（二进制对称信道 BSC）：</strong>假设你一口气发 <span class="math-inline">n = 1000</span> 个比特，每个比特独立以 <span class="math-inline">p = 0.1</span> 的概率翻转。
+          根据<strong>大数定律</strong>，翻转的比特数几乎铁定在 <span class="math-inline">100</span> 个左右。从 1000 个位置里挑 100 个翻转，共有 <span class="math-inline">C(1000,100) ≈ 2⁴⁶⁹</span> 种可能（因为 <span class="math-inline">H₂(0.1) ≈ 0.469</span>）。
+        </p>
+        <p>
+          这意味着：你发出 <strong>1 个</strong> 1000-bit 码字，噪声会把它糊成周围约 <strong>2⁴⁶⁹ 个点组成的“噪声球”</strong>。而 1000 bit 的整个空间（大盒子）共有 <strong>2¹⁰⁰⁰ 个点</strong>。
+          要让接收端能唯一反推出你发的到底是哪个码字，噪声球之间就不能重叠，于是大盒子里最多塞下的不重叠噪声球数量为：
+        </p>
+        <div class="math-block">
+          M &le; 2<sup>n</sup> / 2<sup>n·H₂(p)</sup> = 2<sup>n·[1 − H₂(p)]</sup> &nbsp;&nbsp;&rArr;&nbsp;&nbsp; C<sub>BSC</sub> = 1 − H₂(p)
+        </div>
+        <p>
+          当 <span class="math-inline">p = 0.1</span> 时，<span class="math-inline">C = 1 − 0.469 = 0.531</span>：发 1000 bit 物理比特，最多传出 <strong>531 bit</strong> 真正信息。超过 531 bit，按抽屉原理球必然重叠，谁也分不清；低于 531 bit，哪怕闭眼随机撒点，球撞车的概率也随 <span class="math-inline">n</span> 指数级归零。
+        </p>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: BSC Sphere Packing -->
+      <div class="lab-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">交互实验 1</span>
+            <h3 class="text-lg font-bold text-slate-900">BSC 噪声球堆积与典型集模拟器</h3>
+          </div>
+          <div class="flex gap-2 text-xs">
+            <button id="bscPresetClean" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 font-medium transition">C2C 低误码 (p=0.01)</button>
+            <button id="bscPresetMid" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-medium transition">经典教学 (p=0.10)</button>
+            <button id="bscPresetBad" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 font-medium transition">极端噪声 (p=0.35)</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="bscP">比特翻转概率 p</label>
+                <span id="bscPVal" class="font-mono-math text-indigo-700 font-semibold">0.100</span>
+              </div>
+              <input id="bscP" type="range" min="0.005" max="0.500" step="0.005" value="0.100" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>0.005 (极净)</span><span>0.25</span><span>0.50 (纯瞎猜)</span></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="bscN">码长 n (比特数)</label>
+                <span id="bscNVal" class="font-mono-math text-indigo-700 font-semibold">1000</span>
+              </div>
+              <input id="bscN" type="range" min="64" max="2000" step="16" value="1000" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>64</span><span>1000</span><span>2000</span></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">二元噪声熵 H₂(p)</div>
+                <div id="bscH2" class="text-lg font-mono-math font-bold text-rose-600">0.469 bit</div>
+              </div>
+              <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                <div class="text-[11px] text-indigo-700">香农容量 C = 1−H₂(p)</div>
+                <div id="bscCap" class="text-lg font-mono-math font-bold text-indigo-700">0.531 bit/符</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">单噪声球大小 2^(nH₂)</div>
+                <div id="bscBall" class="text-sm font-mono-math font-bold text-slate-800">2^469 点</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                <div class="text-[11px] text-emerald-700">最多携带有效信息 nC</div>
+                <div id="bscInfo" class="text-sm font-mono-math font-bold text-emerald-700">531 bit</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="relative w-full h-64 bg-slate-900 rounded-xl overflow-hidden border border-slate-800">
+              <canvas id="bscCanvas" class="w-full h-full block"></canvas>
+              <div class="absolute bottom-2.5 left-3 right-3 flex justify-between text-[11px] text-slate-300 bg-slate-950/75 px-3 py-1.5 rounded-lg backdrop-blur-sm">
+                <span>白点：发送码字 xⁿ</span>
+                <span>紫圈：噪声球 2^(nH₂)</span>
+                <span id="bscStatusText" class="text-emerald-300 font-semibold">不重叠 · 可可靠译码</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 3 -->
+    <section id="act3" class="scroll-mt-20">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">第三幕</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">香农的三板斧：典型集、随机编码与 Fano 逆定理</h2>
+      </div>
+      <p class="text-slate-700 mb-5">
+        你在学术会议上听任何信息论证明，本质上都在反复耍下面这三板斧——一半证明<strong>“能做到（Achievability）”</strong>，一半证明<strong>“谁也超不过（Converse）”</strong>，两头严丝合缝夹死，定理就成了。
+      </p>
+
+      <div class="grid md:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-xl p-6">
+          <div class="inline-block px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">正向：可达性 (Achievability)</div>
+          <h3 class="text-lg font-bold text-slate-900 mb-3">随机编码 + 联合典型集译码</h3>
+          <ol class="list-decimal list-inside space-y-2.5 text-sm text-slate-700">
+            <li><strong>闭眼撒点（Random Coding）</strong>：固定发信分布 <span class="math-inline">p(x)</span>，独立随机生成 <span class="math-inline">M = 2<sup>nR</sup></span> 个长度为 <span class="math-inline">n</span> 的码字构成码本。</li>
+            <li><strong>典型集计数（AEP）</strong>：由渐近均分性质，接收端几乎所有合法输出都落在大小为 <span class="math-inline">2<sup>nH(Y)</sup></span> 的典型输出集内，而单个码字的条件典型球大小为 <span class="math-inline">2<sup>nH(Y|X)</sup></span>。</li>
+            <li><strong>译码与撞车概率</strong>：接收端寻找唯一与 <span class="math-inline">yⁿ</span> 联合典型的码字。某个错误码字碰巧落入接收典型球的概率约为 <span class="math-inline">2<sup>−nI(X;Y)</sup></span>；对全部 <span class="math-inline">2<sup>nR</sup></span> 个码字做联合界：
+              <div class="math-block text-sm my-2">P<sub>e</sub> &le; 2<sup>nR</sup> · 2<sup>−nI(X;Y)</sup> = 2<sup>−n[I(X;Y) − R]</sup></div>
+            </li>
+            <li>只要 <span class="math-inline">R &lt; I(X;Y)</span>，当 <span class="math-inline">n &rarr; &infin;</span> 时随机码本的<strong>平均</strong>误码率指数归零——既然平均都趋于 0，世界上必然至少存在一个确定好码本！</li>
+          </ol>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6">
+          <div class="inline-block px-2.5 py-0.5 rounded bg-rose-100 text-rose-800 text-xs font-bold mb-2">反向：逆定理 (Converse)</div>
+          <h3 class="text-lg font-bold text-slate-900 mb-3">Fano 不等式 + 数据处理不等式</h3>
+          <ol class="list-decimal list-inside space-y-2.5 text-sm text-slate-700">
+            <li><strong>马尔可夫链</strong>：消息到译码输出构成 <span class="math-inline">M &rarr; Xⁿ &rarr; Yⁿ &rarr; M̂</span>，由数据处理不等式有 <span class="math-inline">I(M; M̂) &le; I(Xⁿ; Yⁿ)</span>。</li>
+            <li><strong>Fano 不等式</strong>：如果译码错误概率为 <span class="math-inline">P<sub>e</sub><sup>(n)</sup></span>，那么已知 <span class="math-inline">M̂</span> 后原消息剩余的不确定性满足 <span class="math-inline">H(M|M̂) &le; 1 + P<sub>e</sub><sup>(n)</sup>·nR</span>。</li>
+            <li><strong>三行夹逼</strong>：无记忆信道满足 <span class="math-inline">I(Xⁿ; Yⁿ) &le; &sum; I(X<sub>i</sub>; Y<sub>i</sub>) &le; nC</span>，于是：
+              <div class="math-block text-sm my-2">nR = H(M) = I(M;M̂) + H(M|M̂) &le; nC + 1 + P<sub>e</sub><sup>(n)</sup>nR<br/>&rArr;&nbsp; P<sub>e</sub><sup>(n)</sup> &ge; 1 − C/R − 1/(nR)</div>
+            </li>
+            <li><strong>强逆定理（Strong Converse）</strong>：只要 <span class="math-inline">R &gt; C</span>，误码率不仅被锁死在 <span class="math-inline">1−C/R</span> 以上，Wolfowitz 进一步证明随着 <span class="math-inline">n &rarr; &infin;</span>，误码率会直接冲向 <strong>100% 全错</strong>！</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 4 -->
+    <section id="act4" class="scroll-mt-20">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">第四幕</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">高斯白噪声信道：C = B log₂(1 + S/N) 与 −1.59 dB 能量红线</h2>
+      </div>
+      <div class="space-y-4 text-slate-700 mb-6">
+        <p>
+          把离散 0/1 换成现实电线/无线电里的连续电压 <span class="math-inline">Y = X + Z</span>（平均信号功率 &le; <span class="math-inline">S</span>，独立高斯白噪声功率 <span class="math-inline">N</span>）。连发 <span class="math-inline">n</span> 个样点就是 <span class="math-inline">n</span> 维欧氏空间里的一个点：
+        </p>
+        <ul class="list-disc list-inside space-y-2 text-sm sm:text-base">
+          <li><strong>高维球体积比</strong>：因为信号与噪声独立，接收向量落在半径 <span class="math-inline">&radic;(n(S+N))</span> 的大球里；每个发送码字周围套着半径 <span class="math-inline">&radic;(nN)</span> 的小噪声球。<span class="math-inline">n</span> 维球体积正比于半径的 <span class="math-inline">n</span> 次方：
+            <div class="math-block">
+              M &le; [ &radic;(n(S+N)) / &radic;(nN) ]<sup>n</sup> = (1 + S/N)<sup>n/2</sup> &nbsp;&rArr;&nbsp; C<sub>symbol</sub> = (1/2)·log₂(1 + S/N) bit/符号
+            </div>
+          </li>
+          <li><strong>严格微分熵证明</strong>：<span class="math-inline">I(X;Y) = h(Y) − h(Z)</span>，定方差下高斯分布微分熵最大，当且仅当输入 <span class="math-inline">X ~ N(0, S)</span> 时取等号，相减同样得 <span class="math-inline">(1/2)·log₂(1 + S/N)</span>。</li>
+          <li><strong>乘以奈奎斯特速率 2B</strong>：带宽 <span class="math-inline">B</span> Hz 的信道每秒最多发 <span class="math-inline">2B</span> 个独立实数样点，<span class="math-inline">2B × (1/2) = B</span>，直接得到<strong>香农-哈特利公式</strong>：
+            <div class="math-block">C = B · log₂(1 + S / N) &nbsp;bit/s</div>
+          </li>
+          <li><strong>−1.59 dB 终极能量极限</strong>：令 <span class="math-inline">S = E<sub>b</sub>·C</span>、<span class="math-inline">N = N₀·B</span>，代入得 <span class="math-inline">E<sub>b</sub>/N₀ = (2<sup>C/B</sup> − 1) / (C/B)</span>。令带宽 <span class="math-inline">B &rarr; &infin;</span>（频谱效率 <span class="math-inline">C/B &rarr; 0</span>），由极限 <span class="math-inline">(2<sup>x</sup>−1)/x &rarr; ln 2</span> 得：
+            <div class="math-block">(E<sub>b</sub> / N₀)<sub>min</sub> = ln 2 &approx; 0.6931 &approx; <strong>−1.59 dB</strong></div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- INTERACTIVE LAB 2: Shannon-Hartley & Waterfall -->
+      <div class="lab-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">交互实验 2</span>
+            <h3 class="text-lg font-bold text-slate-900">香农-哈特利公式与香农限禁区图</h3>
+          </div>
+          <div class="text-xs text-slate-500">拖动滑块观察频谱效率 C/B 与 E<sub>b</sub>/N₀ 的博弈</div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="awgnSnr">信道信噪比 SNR (dB)</label>
+                <span id="awgnSnrVal" class="font-mono-math text-emerald-700 font-semibold">10.0 dB</span>
+              </div>
+              <input id="awgnSnr" type="range" min="-15" max="30" step="0.5" value="10" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>-15 dB (极弱信号)</span><span>10 dB</span><span>30 dB (高信噪比)</span></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="awgnBw">信道带宽 B (MHz)</label>
+                <span id="awgnBwVal" class="font-mono-math text-emerald-700 font-semibold">20 MHz</span>
+              </div>
+              <input id="awgnBw" type="range" min="1" max="200" step="1" value="20" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>1 MHz</span><span>100 MHz</span><span>200 MHz</span></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                <div class="text-[11px] text-emerald-700">频谱效率 C/B</div>
+                <div id="awgnSpecEff" class="text-lg font-mono-math font-bold text-emerald-800">3.46 bit/s/Hz</div>
+              </div>
+              <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                <div class="text-[11px] text-indigo-700">总极限速率 C</div>
+                <div id="awgnCap" class="text-lg font-mono-math font-bold text-indigo-800">69.2 Mbps</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 col-span-2">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs text-amber-800">对应极限 E<sub>b</sub>/N₀</span>
+                  <span id="awgnEbN0" class="text-base font-mono-math font-bold text-amber-900">4.61 dB</span>
+                </div>
+                <div id="awgnNote" class="text-[11px] text-amber-700 mt-1">距离 −1.59 dB 无限带宽能量红线还有 6.20 dB</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="relative h-72 w-full">
+              <canvas id="awgnChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 5: FEEDBACK CHANNELS -->
+    <section id="act5" class="scroll-mt-20">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">第五幕 · 重点深化</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">那么有反馈的信道怎么办？</h2>
+      </div>
+
+      <div class="space-y-4 text-slate-700 mb-6">
+        <p>
+          装上“实时监控”（接收端每拍把收到的结果回传给发送端）后，为什么在<strong>无记忆信道</strong>里香农容量还是纹丝不动？
+        </p>
+        <div class="bg-slate-100 border border-slate-200 rounded-xl p-5">
+          <div class="font-bold text-slate-900 mb-2">香农 1956 反馈定理：无记忆信道 C<sub>FB</sub> = C</div>
+          <p class="text-sm text-slate-700 mb-2">
+            <strong>直觉原因</strong>：无记忆信道每一拍的噪声都是全新掷的一颗骰子。反馈告诉你上一拍偏左 1 厘米，你可以在下一拍往右补 1 厘米，但用来“补救”的这一拍本身占用了原本可发新数据的信道次数——省下的纠错成本与花掉的补救拍数<strong>正好一分不差抵消</strong>。
+          </p>
+          <div class="math-block text-sm my-2">
+            I(M; Yⁿ) = &sum; [ H(Y<sub>i</sub> | Y<sup>i−1</sup>) − H(Y<sub>i</sub> | M, Y<sup>i−1</sup>) ] &le; &sum; [ H(Y<sub>i</sub>) − H(Y<sub>i</sub> | X<sub>i</sub>) ] = &sum; I(X<sub>i</sub>; Y<sub>i</sub>) &le; nC
+          </div>
+          <p class="text-xs text-slate-500">核心一步：因为 X<sub>i</sub> = f<sub>i</sub>(M, Y<sup>i−1</sup>) 是确定函数且信道无记忆，故 H(Y<sub>i</sub> | M, Y<sup>i−1</sup>) = H(Y<sub>i</sub> | X<sub>i</sub>)。</p>
+        </div>
+      </div>
+
+      <h3 class="text-xl font-bold text-slate-900 mb-4">既然不加无记忆容量，反馈到底“爽”在哪？（三大杀手锏）</h3>
+      <div class="grid md:grid-cols-3 gap-5 mb-8">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+          <span class="text-xs font-bold text-indigo-600 mb-1">杀手锏 1 · Schalkwijk–Kailath (1966)</span>
+          <h4 class="font-bold text-slate-900 mb-2">把“天书编码”变小学生加减法</h4>
+          <p class="text-sm text-slate-600 flex-1">
+            第 1 拍把消息映射成实数电压 &Theta; 发出；第 2 拍发送端看反馈算出误差 e₁ = Y₁ − &Theta; = Z₁，把它放大再发出去帮接收端减误差；每拍迭代修正。<strong>零复杂编解码</strong>直达高斯容量，且误码率呈<strong>双指数衰减</strong>（e<sup>−e<sup>αn</sup></sup>）！
+          </p>
+          <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-rose-700 font-medium">
+            死穴：反馈链路只要有一丁点噪声，误差会被越放越大，方案瞬间崩盘。
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+          <span class="text-xs font-bold text-emerald-600 mb-1">杀手锏 2 · Burnashev 界 (1976) &amp; ARQ</span>
+          <h4 class="font-bold text-slate-900 mb-2">从瞎子固定长码变“睁眼按需停”</h4>
+          <p class="text-sm text-slate-600 flex-1">
+            没反馈只能按最倒霉情况发固定长码；有 1-bit 反馈（ACK/NACK）后，没出错就早停，出错再补发（纯 ARQ 如 GBN/SR，或 5G IR-HARQ）。错误指数大幅跃升至 Burnashev 界：
+          </p>
+          <div class="mt-2 font-mono-math text-xs bg-emerald-50 text-emerald-900 px-2.5 py-1.5 rounded">
+            E<sub>FB</sub>(R) = C₁ · (1 − R/C)
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col">
+          <span class="text-xs font-bold text-amber-600 mb-1">杀手锏 3 · Massey 定向信息 (1990)</span>
+          <h4 class="font-bold text-slate-900 mb-2">有记忆信道下，真的突破容量！</h4>
+          <p class="text-sm text-slate-600 flex-1">
+            当噪声前后相关（突发干扰、有色高斯噪声、慢衰落），反馈让发送端预判“下一拍风往哪吹”并提前抵消，有效噪声球真变小。容量改用带“因果锁”的<strong>定向信息</strong>计算：
+          </p>
+          <div class="mt-2 font-mono-math text-xs bg-amber-50 text-amber-900 px-2.5 py-1.5 rounded">
+            I(Xⁿ&rarr;Yⁿ) = &sum; I(X<sup>i</sup>; Y<sub>i</sub> | Y<sup>i−1</sup>)<br/>
+            有色高斯界：C<sub>FB</sub> &le; min(2C, C+0.5)
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: SK Scheme vs Noisy Feedback -->
+      <div class="lab-card p-5 sm:p-6 mb-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">交互实验 3</span>
+            <h3 class="text-lg font-bold text-slate-900">SK 线性反馈方案：完美反馈光速收敛 vs 有噪反馈瞬间崩溃</h3>
+          </div>
+          <button id="skResimBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+            重新抽样噪声
+          </button>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-4 space-y-4">
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="skSnr">前向信道 SNR (dB)</label>
+                <span id="skSnrVal" class="font-mono-math text-indigo-700 font-semibold">10 dB</span>
+              </div>
+              <input id="skSnr" type="range" min="3" max="20" step="1" value="10" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="skFbNoise">反馈链路噪声标准差 σ<sub>fb</sub></label>
+                <span id="skFbNoiseVal" class="font-mono-math text-rose-600 font-semibold">0.000 (完美反馈)</span>
+              </div>
+              <input id="skFbNoise" type="range" min="0" max="0.05" step="0.002" value="0" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400"><span>0 (无噪)</span><span>0.01</span><span>0.05 (微弱噪声)</span></div>
+            </div>
+            <div id="skVerdict" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
+              当前为<strong>完美无噪反馈</strong>：每多传 1 拍，估计误差按 1/(1+SNR) 指数级压扁，第 12 拍残余误差已低至 10⁻⁶ 以下！试着把反馈噪声拉大哪怕 0.004 看看会发生什么。
+            </div>
+          </div>
+
+          <div class="lg:col-span-8">
+            <div class="relative h-64 w-full">
+              <canvas id="skChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reality Pain Points -->
+      <div class="bg-slate-900 text-slate-100 rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-3">走进现实：学术界与工程界今天在解反馈信道的哪三个痛点？</h3>
+        <div class="grid sm:grid-cols-3 gap-4 text-sm">
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div class="font-bold text-indigo-300 mb-1">1. 反馈有延迟 (RTT)</div>
+            <p class="text-slate-300 text-xs leading-relaxed">
+              光速与电路都有往返时间 RTT。等 NACK 回来时发送端已多发出 B 帧在途数据——这就是 GBN 必须配足窗口缓冲（如 76 ns 链路需 B&ge;30）、且高误码下整窗回退拉高延迟的物理根源。
+            </p>
+          </div>
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div class="font-bold text-emerald-300 mb-1">2. 1-bit 窄带反馈 (VLSF)</div>
+            <p class="text-slate-300 text-xs leading-relaxed">
+              现实里无法回传连续波形，通常只传 1 bit（ACK/NACK）。如何在极窄 1-bit 反馈下逼近 Burnashev 极限、抹平短包色散损失，是 Polyanskiy 等人开创的 VLSF 前沿方向。
+            </p>
+          </div>
+          <div class="bg-white/5 border border-white/10 rounded-xl p-4">
+            <div class="font-bold text-amber-300 mb-1">3. 有噪反馈兜底</div>
+            <p class="text-slate-300 text-xs leading-relaxed">
+              连 ACK/NACK 自己也可能翻转或丢失。因此实际硬件协议（如芯片间 C2C MAC）必须配齐 <strong>FrameSN 序号校验、超时重传与 SYNC 重同步</strong> 来防死锁。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 6: FINITE BLOCKLENGTH & FRONTIER -->
+    <section id="act6" class="scroll-mt-20">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 text-xs font-bold">第六幕</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">1948 之后的四大续集：有限码长“短包税”与工程落点</h2>
+      </div>
+      <div class="grid md:grid-cols-2 gap-5 mb-6 text-sm text-slate-700">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-bold text-slate-900 text-base mb-2">1. 容量可达码的 60 年接力</h3>
+          <p class="leading-relaxed">
+            香农只证明了“好码存在”。人类花了 60 年才造出实用逼近方案：1993 年 <strong>Turbo 码</strong>、1996 年 <strong>LDPC 码</strong>复兴（距香农限不到 0.1 dB），直到 2008 年 Erdal Arıkan 发明<strong>极化码（Polar Codes）</strong>——人类首个用数学严格证明、可显式构造并达到任意对称 DMC 容量的码（现已进入 5G 控制信道）。
+          </p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-bold text-slate-900 text-base mb-2">2. 有限码长信息论 (PPV 2010 正态近似)</h3>
+          <p class="leading-relaxed">
+            现实里 5G URLLC 或 128-bit C2C 短帧远达不到 <span class="math-inline">n &rarr; &infin;</span>，大数定律没完全收敛，噪声球边界毛糙！Polyanskiy–Poor–Verdú (2010) 给出开会必提的神公式：
+          </p>
+          <div class="math-block text-sm my-2">
+            R*(n, &epsilon;) &approx; C − &radic;(V / n) · Q<sup>−1</sup>(&epsilon;)
+          </div>
+          <p class="text-xs text-slate-500">其中 V 叫信道色散（Dispersion），高斯信道下 V = [SNR(SNR+2) / (2(1+SNR)²)] · (log₂e)²。</p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 4: PPV Finite Blocklength -->
+      <div class="lab-card p-5 sm:p-6 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">交互实验 4</span>
+            <h3 class="text-lg font-bold text-slate-900">有限码长“短包税”计算器（PPV 2010 正态近似）</h3>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button id="ppvPresetC2C" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-medium transition">128-bit C2C 短帧</button>
+            <button id="ppvPresetURLLC" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 font-medium transition">5G URLLC (n=256)</button>
+            <button id="ppvPresetLDPC" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 font-medium transition">LDPC 长码 (n=4096)</button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="ppvN">码长 n (符号数)</label>
+                <span id="ppvNVal" class="font-mono-math text-indigo-700 font-semibold">128</span>
+              </div>
+              <input id="ppvN" type="range" min="64" max="4096" step="32" value="128" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="ppvSnr">信道 SNR (dB)</label>
+                <span id="ppvSnrVal" class="font-mono-math text-indigo-700 font-semibold">6 dB</span>
+              </div>
+              <input id="ppvSnr" type="range" min="0" max="20" step="1" value="6" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="ppvEpsExp">目标误块率 ε = 10⁻ᵏ</label>
+                <span id="ppvEpsVal" class="font-mono-math text-rose-600 font-semibold">10⁻⁶</span>
+              </div>
+              <input id="ppvEpsExp" type="range" min="2" max="12" step="1" value="6" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="text-[11px] text-slate-500">香农容量 C (n→∞)</div>
+                <div id="ppvCap" class="text-base font-mono-math font-bold text-slate-800">1.158 bit/符</div>
+              </div>
+              <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                <div class="text-[11px] text-rose-700">有限码长可达 R*(n,ε)</div>
+                <div id="ppvRate" class="text-base font-mono-math font-bold text-rose-700">0.745 bit/符</div>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 col-span-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="text-amber-800">短包色散损失（短包税）</span>
+                  <span id="ppvLoss" class="font-mono-math font-bold text-amber-900">-35.7%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="relative h-64 w-full">
+              <canvas id="ppvChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5 text-sm text-slate-700">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-bold text-slate-900 text-base mb-1.5">3. 注水定理 (Water-filling)</h3>
+          <p>面对多频段（OFDM）或多天线（MIMO）并行信道，怎么分功率让总容量最大？像往高低不平的盆底倒水一样——噪声小的“好信道”多给功率，噪声太大的“烂信道”干脆不发。</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <h3 class="font-bold text-slate-900 text-base mb-1.5">4. 1.53 dB 成形增益与概率整形 (Shaping)</h3>
+          <p>AWGN 容量要求输入服从高斯分布，但现实调制用的是 16-QAM / 64-QAM 均匀方格，天生白白扔掉 <strong>1.53 dB</strong>（<span class="math-inline">&pi;e/6</span>）。现代高速光通信和 224G SerDes 都在卷<strong>概率整形</strong>，让发出的星座点尽量长得像高斯钟形曲线。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT 7: GLOSSARY -->
+    <section id="act7" class="scroll-mt-20 pb-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <span class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-bold">第七幕</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">走进信息论组会的“研究者行话速查词典”</h2>
+        </div>
+        <div class="flex gap-2 text-xs" id="glossaryFilters">
+          <button data-cat="all" class="gloss-filter px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">全部 (12)</button>
+          <button data-cat="core" class="gloss-filter px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300">核心定理</button>
+          <button data-cat="fb" class="gloss-filter px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300">反馈与重传</button>
+          <button data-cat="modern" class="gloss-filter px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300">现代前沿</button>
+        </div>
+      </div>
+
+      <div id="glossaryGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ACT 8: EXTENDED PANORAMA -->
+    <section id="act8" class="scroll-mt-20 pb-8 pt-6 border-t border-slate-200">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 text-xs font-bold">扩展篇 · 第八幕</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">从点对点迈向现代通信全景：4 块核心扩展拼图</h2>
+      </div>
+      <p class="text-slate-700 text-base mb-6">
+        前面七幕把单用户点对点信道（含反馈与有限码长）彻底打通了。要在现代通信、芯片互连与无线顶刊组会里无死角接话，再补上这 4 块从点对点向外延伸的核心理论拼图：
+      </p>
+
+      <div class="space-y-6 mb-8">
+        <!-- Ext 1: Source-Channel Separation -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold">扩展 1 · 分离定理</span>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">信源-信道分离定理：为什么现代互联网可以“先压缩、再抗噪”？</h3>
+          </div>
+          <p class="text-sm sm:text-base text-slate-700 mb-3">
+            你有没有想过一个神奇的问题：做视频压缩（H.265/AV1）的工程师完全不懂 5G 射频，做 5G 信道编码（LDPC/Polar）的工程师完全不管你传的是微信文字还是 4K 视频——<strong>把两件事彻底拆开独立设计，难道不会损失性能吗？</strong>
+            香农在 1948 年证明了令人拍案叫绝的<strong>信源-信道分离定理（Source-Channel Separation Theorem）</strong>：只要码长足够长，把系统拆成“信源编码（挤干冗余，变成均匀独立 0/1 比特流）”和“信道编码（加冗余抗噪声）”两步，<strong>渐近上完全不损失任何最优性！</strong>“比特（bit）”因此成了整个信息世界的通用货币。
+          </p>
+          <div class="math-block text-sm my-3">
+            可靠传输的充要条件：&nbsp; H(S) &lt; R &lt; C &nbsp;&nbsp;（信源熵 &lt; 压缩后比特率 &lt; 信道容量）
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 space-y-2">
+            <div class="font-bold text-slate-900">那什么时候分离定理会“失灵”？（顶刊高频考点）</div>
+            <p><strong>① 短包低延迟场景：</strong>信源压缩和信道编码各自都要靠“长分组”让大数定律生效；强行拆开做，延迟翻倍，而且两头各交一遍有限码长色散税。</p>
+            <p><strong>② 非遍历 / 慢衰落无线信道：</strong>分离设计会触发“悬崖效应”——信噪比掉到门限以下哪怕 0.5 dB，整帧译码崩溃直接断流；而<strong>联合信源信道编码（JSCC）</strong>能实现“信号好就高清、信号差就自动降画质不断流”（Graceful Degradation）。</p>
+            <p><strong>③ 多用户相关信源网络：</strong>经典反例——两个传感器测同一块农田的温度（数据高度相关）并同时发给基站，各自先压缩再编码，性能严格不如直接在物理波形层叠加传输。这也是当下火热的<strong>语义通信（Semantic Communications）</strong>背后的真正信息论根基。</p>
+          </div>
+        </div>
+
+        <!-- Ext 2: Multi-User Network IT -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">扩展 2 · 网络信息论</span>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">多用户容量域：MAC 五边形与 SIC、广播信道 BC 与叠加编码</h3>
+          </div>
+          <p class="text-sm sm:text-base text-slate-700 mb-3">
+            真实通信网不止“一发一收”。当你把单点信道推广到多用户时，速率上限不再是一个标量数字，而变成了一个多维几何区域——<strong>容量域（Capacity Region）</strong>。最经典的两大模型互为镜像：
+          </p>
+          <div class="grid md:grid-cols-2 gap-4 mb-3">
+            <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700">
+              <div class="font-bold text-emerald-900 mb-1.5">多址接入信道（MAC：多发一收，如手机→基站）</div>
+              <p class="mb-2">传统做法是轮流说话（TDMA/FDMA），只能走到连接 (C₁, 0) 与 (0, C₂) 的直线上。信息论允许大家<strong>同时同频一起发</strong>，把容量域往外顶成一个<strong>五边形</strong>：</p>
+              <div class="font-mono-math text-xs bg-white border border-emerald-200 rounded-lg p-2.5 text-emerald-950 mb-2">
+                R₁ &le; log₂(1 + SNR₁)<br/>
+                R₂ &le; log₂(1 + SNR₂)<br/>
+                R₁ + R₂ &le; log₂(1 + SNR₁ + SNR₂)
+              </div>
+              <p><strong>如何站上五边形的两个黄金拐点？</strong>基站用<strong>串行干扰消除（SIC）</strong>：先把用户 2 当背景噪声解出用户 1，速率为 log₂(1 + P₁/(N+P₂))；解完后从总波形里把用户 1 精准减掉，再在<strong>零干扰</strong>下以满分速率 log₂(1 + P₂/N) 解用户 2！两项相加刚好等于总和容量。</p>
+            </div>
+            <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700">
+              <div class="font-bold text-indigo-900 mb-1.5">广播信道（BC：一发多收，如基站→多手机）</div>
+              <p class="mb-2">基站同时给近处的“强用户”和远处的“弱用户”发不同消息。与其傻傻地把时间切两半，不如采用 Cover 1972 年提出的<strong>叠加编码（Superposition Coding）</strong>：</p>
+              <p class="mb-2">发送端把强用户的“小功率精细信号”叠加在弱用户的“大功率粗大信号”之上同时发射。弱用户把精细信号当成微小噪声，直接解出自己的粗大信号；强用户信号极好，先解出弱用户的粗大信号并从波形中减掉，再精准提取自己的精细信号。</p>
+              <p class="text-indigo-800 font-medium">工程映射：这套“叠加编码 + SIC”组合，正是 5G 非正交多址接入（NOMA）的理论老祖宗。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ext 3: MIMO Matrix Capacity -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-bold">扩展 3 · 多天线 MIMO</span>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">MIMO 矩阵容量：把空中乱麻拆成多条独立高速公路</h3>
+          </div>
+          <p class="text-sm sm:text-base text-slate-700 mb-3">
+            单天线信道里，想让容量翻倍（比如从 4 bit/s/Hz 提到 8 bit/s/Hz），功率要暴涨约 16 倍（因为 log₂ 增长太慢！）。1995–1999 年 Telatar 与 Foschini 提出多输入多输出（MIMO）：发端放 <span class="math-inline">N<sub>t</sub></span> 根天线、收端放 <span class="math-inline">N<sub>r</sub></span> 根天线，信道变成矩阵 <span class="math-inline">Y = HX + Z</span>，容量直接升维为：
+          </p>
+          <div class="math-block text-sm my-3">
+            C<sub>MIMO</sub> = log₂ det( I + (SNR / N<sub>t</sub>) · H H<sup>H</sup> ) = &sum;<sub>i=1..r</sub> log₂( 1 + &lambda;<sub>i</sub> · P<sub>i</sub> / N₀ )
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-700">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="font-bold text-slate-900 mb-1">SVD 奇异值分解：物理世界里的“空间解耦”</div>
+              <p class="leading-relaxed">对信道矩阵做 SVD：<span class="math-inline">H = U&Sigma;V<sup>H</sup></span>。发送端预先乘以矩阵 <span class="math-inline">V</span>（波束赋形/预编码），接收端乘以 <span class="math-inline">U<sup>H</sup></span>（合并），原本互相串扰的电磁波瞬间拆成 <span class="math-inline">r = min(N<sub>t</sub>, N<sub>r</sub>)</span> 条互不干扰的并行子信道，再用<strong>注水定理</strong>给好子信道多倒功率。高 SNR 下容量随天线数<strong>线性翻倍</strong>！</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div class="font-bold text-slate-900 mb-1">复用 vs 分集权衡（DMT, Zheng &amp; Tse 2003）</div>
+              <p class="leading-relaxed">同样是 4×4 天线，你可以用它同时传 4 路不同数据（追求<strong>空间复用增益</strong>，速率×4），也可以用它把同一份数据走 4 条路径发出去抗衰落（追求<strong>空间分集增益</strong>，极低中断率），两者此消彼长。这条折中曲线就是无线顶刊最经典的 <strong>DMT 曲线</strong>。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ext 4: Practical Modulation Capacity -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-bold">扩展 4 · 芯片与工程现实</span>
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900">真实调制约束：PAM4 / QAM 与 112G/224G SerDes 的三道现实鸿沟</h3>
+          </div>
+          <p class="text-sm sm:text-base text-slate-700 mb-3">
+            理想香农容量假设你发的电压服从连续高斯分布，但真实芯片和无线射频只能发有限个离散电平（比如 112G/224G SerDes 用的 <strong>PAM4</strong> 只有 −3, −1, +1, +3 四个电压电平，Wi-Fi/5G 用 16-QAM / 64-QAM / 1024-QAM）。从黑板公式落到真实芯片，必须直面三道鸿沟：
+          </p>
+          <div class="grid sm:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+              <div class="font-bold text-amber-950 mb-1">鸿沟 1：星座点数封顶</div>
+              <p class="leading-relaxed">离散调制的可达信息率（AIR）严格受限于 <span class="math-inline">log₂(M)</span>。PAM4 每个符号最多携带 <strong>2 bit</strong>，16-QAM 最多 <strong>4 bit</strong>；信噪比再高，速率也会彻底卡死在水平天花板上。</p>
+            </div>
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+              <div class="font-bold text-amber-950 mb-1">鸿沟 2：1.53 dB 成形损失</div>
+              <p class="leading-relaxed">高斯分布“低能量电平发得多、高能量电平发得少”，而均匀 PAM4/QAM 各个电平出现概率相同，天生白扔 <span class="math-inline">&pi;e/6 &approx; 1.53 dB</span> 能量。224G 光/电互连靠<strong>概率幅度整形（PAS）</strong>把它追回。</p>
+            </div>
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+              <div class="font-bold text-amber-950 mb-1">鸿沟 3：硬判决 vs 软判决</div>
+              <p class="leading-relaxed">保留波形置信度做软判决（LLR + LDPC）能多赚约 <strong>2 dB</strong>，但 ADC 功耗与迭代延迟高；短距低延迟 C2C 互连（如 128-bit CRC-8 + 单周期 GBN）宁可走硬判决换取<strong>亚 10 ns 确定延迟</strong>。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 5: Dual-Tab Extended Explorer -->
+      <div class="lab-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">交互实验 5 · 扩展全景实验室</span>
+            <h3 class="text-lg font-bold text-slate-900">多用户 MAC 容量域 / MIMO 倍增 &amp; 真实调制星座容量</h3>
+          </div>
+          <div class="flex gap-2 text-xs">
+            <button id="extTabMac" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold transition">MAC 五边形 &amp; MIMO</button>
+            <button id="extTabMod" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300 transition">PAM4 / QAM 调制容量</button>
+          </div>
+        </div>
+
+        <!-- Tab A: MAC + MIMO -->
+        <div id="extPanelMac" class="grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="macSnr1">用户 1 信噪比 SNR₁ (dB)</label>
+                <span id="macSnr1Val" class="font-mono-math text-indigo-700 font-semibold">10 dB</span>
+              </div>
+              <input id="macSnr1" type="range" min="0" max="20" step="1" value="10" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="macSnr2">用户 2 信噪比 SNR₂ (dB)</label>
+                <span id="macSnr2Val" class="font-mono-math text-emerald-700 font-semibold">8 dB</span>
+              </div>
+              <input id="macSnr2" type="range" min="0" max="20" step="1" value="8" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="mimoAnt">对照：MIMO 天线规模 N×N</label>
+                <span id="mimoAntVal" class="font-mono-math text-sky-700 font-semibold">4 × 4</span>
+              </div>
+              <input id="mimoAnt" type="range" min="1" max="8" step="1" value="4" class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                <div class="text-[11px] text-indigo-700">MAC 总和容量 R₁+R₂</div>
+                <div id="macSumCap" class="text-base font-mono-math font-bold text-indigo-900">4.11 bit/符</div>
+              </div>
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-3">
+                <div class="text-[11px] text-sky-700">N×N MIMO 并行容量</div>
+                <div id="mimoCapOut" class="text-base font-mono-math font-bold text-sky-900">13.84 bit/符</div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 col-span-2 text-xs text-slate-600">
+                <span id="macSicNote">SIC 拐点 A：先解用户 1（在用户 2 干扰下），再零干扰解用户 2。两个拐点之和均严格等于总和容量。</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="relative h-64 w-full">
+              <canvas id="macChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab B: Modulation Capacity -->
+        <div id="extPanelMod" class="hidden grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <div>
+              <div class="flex justify-between text-sm font-medium mb-1">
+                <label for="modSnr">观测信噪比 SNR (dB)</label>
+                <span id="modSnrVal" class="font-mono-math text-amber-700 font-semibold">12 dB</span>
+              </div>
+              <input id="modSnr" type="range" min="-4" max="28" step="1" value="12" class="w-full" />
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <span class="font-semibold text-emerald-900">理想高斯香农限 (复符号)</span>
+                <span id="modCapGauss" class="font-mono-math font-bold text-emerald-800">4.08 bit/符</span>
+              </div>
+              <div class="flex justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="font-medium text-slate-700">64-QAM (最高 6 bit/符)</span>
+                <span id="modCap64" class="font-mono-math font-bold text-indigo-700">3.72 bit/符</span>
+              </div>
+              <div class="flex justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span class="font-medium text-slate-700">16-QAM (最高 4 bit/符)</span>
+                <span id="modCap16" class="font-mono-math font-bold text-sky-700">3.41 bit/符</span>
+              </div>
+              <div class="flex justify-between p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                <span class="font-medium text-amber-900">PAM4 (单维 2 bit/符，112G/224G SerDes)</span>
+                <span id="modCapPam4" class="font-mono-math font-bold text-amber-800">1.92 bit/符</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              拖动 SNR 可直观看到：离散星座在中高 SNR 区相对理想高斯曲线有约 1.53 dB 的右移（成形损失），并在高 SNR 处被 log₂(M) 彻底封顶。
+            </p>
+          </div>
+
+          <div class="lg:col-span-7">
+            <div class="relative h-64 w-full">
+              <canvas id="modChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500">
+    <div class="max-w-5xl mx-auto px-4">
+      香农信道极限与反馈信道交互式讲义 · 涵盖 Shannon (1948/1956)、Schalkwijk–Kailath (1966)、Burnashev (1976)、Cover–Pombra (1989)、Massey (1990)、Arıkan (2008) 与 Polyanskiy–Poor–Verdú (2010) 核心脉络
+    </div>
+  </footer>
+
+  <script>
+    // ---------- Reading Progress & Mobile Menu ----------
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+      document.getElementById('readProgress').style.width = Math.min(100, Math.max(0, pct)) + '%';
+    });
+    const menuBtn = document.getElementById('menuToggleBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    document.querySelectorAll('.mobile-nav-link').forEach(a => {
+      a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // ---------- Math Helpers ----------
+    function h2(p) {
+      if (p <= 0 || p >= 1) return 0;
+      return -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p));
+    }
+    // Rational approximation to inverse standard normal CDF (Acklam's / Abramowitz-Stegun)
+    function qInv(eps) {
+      // Q^{-1}(eps) = -Phi^{-1}(eps) = Phi^{-1}(1 - eps)
+      const p = Math.min(Math.max(eps, 1e-15), 0.5);
+      const t = Math.sqrt(-2 * Math.log(p));
+      const c0 = 2.515517, c1 = 0.802853, c2 = 0.010328;
+      const d1 = 1.432788, d2 = 0.189269, d3 = 0.001308;
+      return t - (c0 + c1 * t + c2 * t * t) / (1 + d1 * t + d2 * t * t + d3 * t * t * t);
+    }
+
+    // ---------- LAB 1: BSC Sphere Packing Canvas ----------
+    const bscCanvas = document.getElementById('bscCanvas');
+    const bscCtx = bscCanvas.getContext('2d');
+    const bscP = document.getElementById('bscP');
+    const bscN = document.getElementById('bscN');
+
+    function updateBSC() {
+      const p = parseFloat(bscP.value);
+      const n = parseInt(bscN.value, 10);
+      const H = h2(p);
+      const C = Math.max(0, 1 - H);
+      const ballExp = Math.round(n * H);
+      const infoBits = Math.round(n * C);
+
+      document.getElementById('bscPVal').textContent = p.toFixed(3);
+      document.getElementById('bscNVal').textContent = n;
+      document.getElementById('bscH2').textContent = H.toFixed(3) + ' bit';
+      document.getElementById('bscCap').textContent = C.toFixed(3) + ' bit/符';
+      document.getElementById('bscBall').textContent = '2^' + ballExp + ' 点';
+      document.getElementById('bscInfo').textContent = infoBits + ' bit';
+
+      const statusEl = document.getElementById('bscStatusText');
+      if (C < 0.02) {
+        statusEl.textContent = '噪声球铺满空间 · 容量归零';
+        statusEl.className = 'text-rose-400 font-semibold';
+      } else if (C < 0.35) {
+        statusEl.textContent = '噪声球庞大 · 仅塞下少量码字';
+        statusEl.className = 'text-amber-300 font-semibold';
+      } else {
+        statusEl.textContent = '不重叠 · 可可靠译码';
+        statusEl.className = 'text-emerald-300 font-semibold';
+      }
+
+      // Draw visual sphere packing on canvas
+      const dpr = window.devicePixelRatio || 1;
+      const rect = bscCanvas.getBoundingClientRect();
+      bscCanvas.width = rect.width * dpr;
+      bscCanvas.height = rect.height * dpr;
+      bscCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width, Hc = rect.height;
+      bscCtx.clearRect(0, 0, W, Hc);
+
+      // Subtle grid
+      bscCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      bscCtx.lineWidth = 1;
+      for (let x = 24; x < W; x += 28) {
+        bscCtx.beginPath(); bscCtx.moveTo(x, 0); bscCtx.lineTo(x, Hc); bscCtx.stroke();
+      }
+      for (let y = 24; y < Hc; y += 28) {
+        bscCtx.beginPath(); bscCtx.moveTo(0, y); bscCtx.lineTo(W, y); bscCtx.stroke();
+      }
+
+      // Ball radius grows with H2(p), number of packed balls shrinks as C shrinks
+      const usableH = Hc - 42;
+      const minR = 11, maxR = Math.min(W, usableH) * 0.42;
+      const r = minR + H * (maxR - minR);
+      const stepX = Math.max(r * 2.18, 26);
+      const stepY = Math.max(r * 1.92, 24);
+
+      let row = 0;
+      let count = 0;
+      for (let y = r + 14; y < usableH - r + 8; y += stepY) {
+        const offset = (row % 2 === 1) ? stepX * 0.5 : 0;
+        for (let x = r + 16 + offset; x < W - r - 10; x += stepX) {
+          count++;
+          // Noise ball fill
+          const grad = bscCtx.createRadialGradient(x, y, 2, x, y, r);
+          grad.addColorStop(0, C < 0.02 ? 'rgba(244,63,94,0.45)' : 'rgba(99,102,241,0.42)');
+          grad.addColorStop(1, C < 0.02 ? 'rgba(244,63,94,0.08)' : 'rgba(99,102,241,0.07)');
+          bscCtx.fillStyle = grad;
+          bscCtx.beginPath();
+          bscCtx.arc(x, y, r, 0, Math.PI * 2);
+          bscCtx.fill();
+
+          // Ball border
+          bscCtx.strokeStyle = C < 0.02 ? 'rgba(251,113,133,0.7)' : 'rgba(129,140,248,0.65)';
+          bscCtx.lineWidth = 1.25;
+          bscCtx.stroke();
+
+          // Center codeword dot
+          bscCtx.fillStyle = '#ffffff';
+          bscCtx.beginPath();
+          bscCtx.arc(x, y, 2.8, 0, Math.PI * 2);
+          bscCtx.fill();
+        }
+        row++;
+      }
+      if (count === 0) {
+        // Single giant noise ball covering box
+        const cx = W / 2, cy = usableH / 2 + 4;
+        bscCtx.fillStyle = 'rgba(244,63,94,0.28)';
+        bscCtx.beginPath(); bscCtx.arc(cx, cy, maxR, 0, Math.PI * 2); bscCtx.fill();
+        bscCtx.strokeStyle = 'rgba(251,113,133,0.8)';
+        bscCtx.lineWidth = 1.5; bscCtx.stroke();
+        bscCtx.fillStyle = '#ffffff';
+        bscCtx.beginPath(); bscCtx.arc(cx, cy, 3.2, 0, Math.PI * 2); bscCtx.fill();
+      }
+    }
+
+    bscP.addEventListener('input', updateBSC);
+    bscN.addEventListener('input', updateBSC);
+    document.getElementById('bscPresetClean').addEventListener('click', () => { bscP.value = 0.01; bscN.value = 1000; updateBSC(); });
+    document.getElementById('bscPresetMid').addEventListener('click', () => { bscP.value = 0.10; bscN.value = 1000; updateBSC(); });
+    document.getElementById('bscPresetBad').addEventListener('click', () => { bscP.value = 0.35; bscN.value = 1000; updateBSC(); });
+
+    // ---------- LAB 2: AWGN Shannon Limit Waterfall Chart ----------
+    const awgnCurvePts = [];
+    for (let cb = 0.05; cb <= 10.0; cb += 0.15) {
+      const ebN0Lin = (Math.pow(2, cb) - 1) / cb;
+      const ebN0Db = 10 * Math.log10(ebN0Lin);
+      awgnCurvePts.push({ x: Number(ebN0Db.toFixed(2)), y: Number(cb.toFixed(2)) });
+    }
+    const awgnCtx = document.getElementById('awgnChart').getContext('2d');
+    const awgnChart = new Chart(awgnCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: '香农极限曲线 (C/B vs Eb/N0)',
+            data: awgnCurvePts,
+            showLine: true,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.10)',
+            borderWidth: 2.5,
+            pointRadius: 0,
+            fill: 'end'
+          },
+          {
+            label: '-1.59 dB 终极红线',
+            data: [{ x: -1.59, y: 0 }, { x: -1.59, y: 10 }],
+            showLine: true,
+            borderColor: '#e11d48',
+            borderDash: [6, 4],
+            borderWidth: 1.8,
+            pointRadius: 0
+          },
+          {
+            label: '当前滑块工作点',
+            data: [{ x: 4.61, y: 3.46 }],
+            backgroundColor: '#4338ca',
+            borderColor: '#ffffff',
+            borderWidth: 2.5,
+            pointRadius: 7,
+            pointHoverRadius: 9
+          },
+          {
+            label: '典型工程点 (LDPC / 16-QAM)',
+            data: [
+              { x: 0.7, y: 0.5 },
+              { x: 8.5, y: 3.0 },
+              { x: 14.5, y: 5.0 }
+            ],
+            backgroundColor: '#d97706',
+            pointRadius: 5,
+            pointStyle: 'triangle'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => `${ctx.dataset.label}: Eb/N0 = ${ctx.parsed.x.toFixed(2)} dB, C/B = ${ctx.parsed.y.toFixed(2)} bit/s/Hz`
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: '每比特信噪比 Eb/N0 (dB)  ← 左侧 -1.59 dB 物理禁区', font: { size: 11, weight: 'bold' } },
+            min: -4,
+            max: 24
+          },
+          y: {
+            title: { display: true, text: '频谱效率 C/B (bit/s/Hz)', font: { size: 11, weight: 'bold' } },
+            min: 0,
+            max: 10
+          }
+        }
+      }
+    });
+
+    const awgnSnr = document.getElementById('awgnSnr');
+    const awgnBw = document.getElementById('awgnBw');
+    function updateAWGN() {
+      const snrDb = parseFloat(awgnSnr.value);
+      const bw = parseFloat(awgnBw.value);
+      const snrLin = Math.pow(10, snrDb / 10);
+      const specEff = Math.log2(1 + snrLin);
+      const capMbps = bw * specEff;
+      const ebN0Lin = snrLin / Math.max(specEff, 1e-9);
+      const ebN0Db = 10 * Math.log10(ebN0Lin);
+
+      document.getElementById('awgnSnrVal').textContent = snrDb.toFixed(1) + ' dB';
+      document.getElementById('awgnBwVal').textContent = bw + ' MHz';
+      document.getElementById('awgnSpecEff').textContent = specEff.toFixed(2) + ' bit/s/Hz';
+      document.getElementById('awgnCap').textContent = capMbps >= 1000 ? (capMbps / 1000).toFixed(2) + ' Gbps' : capMbps.toFixed(1) + ' Mbps';
+      document.getElementById('awgnEbN0').textContent = ebN0Db.toFixed(2) + ' dB';
+
+      const gap = ebN0Db - (-1.59);
+      document.getElementById('awgnNote').textContent =
+        gap < 0.3
+          ? '已贴近 −1.59 dB 无限带宽能量红线（极低频谱效率区）！'
+          : `距离 −1.59 dB 无限带宽能量红线还有 ${gap.toFixed(2)} dB`;
+
+      awgnChart.data.datasets[2].data = [{ x: Math.min(24, ebN0Db), y: Math.min(10, specEff) }];
+      awgnChart.update('none');
+    }
+    awgnSnr.addEventListener('input', updateAWGN);
+    awgnBw.addEventListener('input', updateAWGN);
+
+    // ---------- LAB 3: SK Feedback Scheme Simulation ----------
+    function randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    const skCtx = document.getElementById('skChart').getContext('2d');
+    const skChart = new Chart(skCtx, {
+      type: 'line',
+      data: {
+        labels: Array.from({ length: 14 }, (_, i) => `第${i + 1}拍`),
+        datasets: [
+          {
+            label: '完美反馈残余误差 (log10 |e_k|)',
+            data: [],
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5,150,105,0.1)',
+            borderWidth: 2.5,
+            tension: 0.25,
+            pointRadius: 3
+          },
+          {
+            label: '当前设定反馈噪声下残余误差 (log10 |e_k|)',
+            data: [],
+            borderColor: '#e11d48',
+            backgroundColor: 'rgba(225,29,72,0.08)',
+            borderWidth: 2.5,
+            borderDash: [5, 3],
+            tension: 0.25,
+            pointRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: '估计误差量级 log10(|e_k|)', font: { size: 11, weight: 'bold' } },
+            min: -9,
+            max: 2
+          }
+        }
+      }
+    });
+
+    const skSnr = document.getElementById('skSnr');
+    const skFbNoise = document.getElementById('skFbNoise');
+    function runSKSim() {
+      const snrDb = parseFloat(skSnr.value);
+      const snrLin = Math.pow(10, snrDb / 10);
+      const sigmaFwd = 1 / Math.sqrt(snrLin);
+      const sigmaFb = parseFloat(skFbNoise.value);
+
+      document.getElementById('skSnrVal').textContent = snrDb + ' dB';
+      document.getElementById('skFbNoiseVal').textContent = sigmaFb === 0 ? '0.000 (完美反馈)' : sigmaFb.toFixed(3);
+
+      const K = 14;
+      const alpha = Math.sqrt(1 + snrLin); // SK amplification factor per round
+      const perfectErr = [];
+      const noisyErr = [];
+
+      // Forward noise sequence shared for fair comparison
+      const zFwd = Array.from({ length: K }, () => randn() * sigmaFwd);
+      const zFb = Array.from({ length: K }, () => randn() * sigmaFb);
+
+      // Ideal SK MMSE error magnitude decays as ~ sigmaFwd / alpha^(k-1)
+      let ePerf = Math.abs(zFwd[0]) + 1e-6;
+      let eNoisy = zFwd[0];
+      for (let k = 0; k < K; k++) {
+        if (k > 0) {
+          // Perfect feedback linear MMSE contraction
+          const gain = snrLin / (1 + snrLin);
+          ePerf = Math.abs(ePerf * (1 - gain) + (zFwd[k] / Math.pow(alpha, k))) + 1e-10;
+          // Noisy feedback: sender amplifies corrupted feedback error -> error floor / blow-up
+          const estErrAtTx = eNoisy + zFb[k - 1];
+          const txCorrection = Math.pow(alpha, Math.min(k, 8)) * estErrAtTx;
+          const rxObs = txCorrection + zFwd[k];
+          eNoisy = eNoisy - rxObs / Math.pow(alpha, Math.min(k, 8));
+        }
+        perfectErr.push(Math.max(-9, Math.min(2, Math.log10(Math.abs(ePerf) + 1e-10))));
+        noisyErr.push(Math.max(-9, Math.min(2, Math.log10(Math.abs(eNoisy) + 1e-10))));
+      }
+
+      skChart.data.datasets[0].data = perfectErr;
+      skChart.data.datasets[1].data = noisyErr;
+      skChart.update();
+
+      const verdict = document.getElementById('skVerdict');
+      if (sigmaFb === 0) {
+        verdict.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed';
+        verdict.innerHTML = '当前为<strong>完美无噪反馈</strong>：两条曲线重合，每拍误差线性压缩，无需复杂编解码即可直达高斯容量。试着把反馈噪声拉大哪怕 0.004 看看！';
+      } else {
+        verdict.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 leading-relaxed';
+        verdict.innerHTML = `反馈噪声 σ<sub>fb</sub> = ${sigmaFb.toFixed(3)} 被发送端逐拍放大，红线很快卡死在错误平台甚至发散！这就是为什么工程中不能直接用模拟 SK 方案，而要用带序号/超时保护的 <strong>ARQ / HARQ</strong>。`;
+      }
+    }
+    skSnr.addEventListener('input', runSKSim);
+    skFbNoise.addEventListener('input', runSKSim);
+    document.getElementById('skResimBtn').addEventListener('click', runSKSim);
+
+    // ---------- LAB 4: PPV Finite Blocklength Calculator ----------
+    const ppvCtx = document.getElementById('ppvChart').getContext('2d');
+    const ppvChart = new Chart(ppvCtx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: '香农容量 C (n → ∞)',
+            data: [],
+            borderColor: '#059669',
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0
+          },
+          {
+            label: '有限码长可达速率 R*(n, ε)',
+            data: [],
+            borderColor: '#4338ca',
+            backgroundColor: 'rgba(67,56,202,0.10)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 0
+          },
+          {
+            label: '当前码长 n',
+            data: [],
+            borderColor: '#e11d48',
+            backgroundColor: '#e11d48',
+            pointRadius: 6,
+            showLine: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: {
+          x: { title: { display: true, text: '码长 n (符号数)', font: { size: 11, weight: 'bold' } } },
+          y: { title: { display: true, text: '速率 (bit/符号)', font: { size: 11, weight: 'bold' } }, min: 0 }
+        }
+      }
+    });
+
+    const ppvN = document.getElementById('ppvN');
+    const ppvSnr = document.getElementById('ppvSnr');
+    const ppvEpsExp = document.getElementById('ppvEpsExp');
+
+    function updatePPV() {
+      const nCur = parseInt(ppvN.value, 10);
+      const snrDb = parseFloat(ppvSnr.value);
+      const kExp = parseInt(ppvEpsExp.value, 10);
+      const eps = Math.pow(10, -kExp);
+      const snrLin = Math.pow(10, snrDb / 10);
+
+      // Real AWGN capacity & dispersion (in bits/channel use)
+      const C = 0.5 * Math.log2(1 + snrLin);
+      const log2e = Math.LOG2E;
+      const V = (snrLin * (snrLin + 2)) / (2 * Math.pow(1 + snrLin, 2)) * log2e * log2e;
+      const qVal = qInv(eps);
+      const rCur = Math.max(0, C - Math.sqrt(V / nCur) * qVal);
+      const lossPct = C > 0 ? ((C - rCur) / C) * 100 : 0;
+
+      document.getElementById('ppvNVal').textContent = nCur;
+      document.getElementById('ppvSnrVal').textContent = snrDb + ' dB';
+      document.getElementById('ppvEpsVal').textContent = '10⁻' + kExp;
+      document.getElementById('ppvCap').textContent = C.toFixed(3) + ' bit/符';
+      document.getElementById('ppvRate').textContent = rCur.toFixed(3) + ' bit/符';
+      document.getElementById('ppvLoss').textContent = '-' + lossPct.toFixed(1) + '%';
+
+      const nGrid = [64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096];
+      ppvChart.data.labels = nGrid.map(String);
+      ppvChart.data.datasets[0].data = nGrid.map(() => Number(C.toFixed(3)));
+      ppvChart.data.datasets[1].data = nGrid.map(n => Number(Math.max(0, C - Math.sqrt(V / n) * qVal).toFixed(3)));
+      // Mark closest grid point for current n
+      let bestIdx = 0, bestDiff = Infinity;
+      nGrid.forEach((v, idx) => {
+        if (Math.abs(v - nCur) < bestDiff) { bestDiff = Math.abs(v - nCur); bestIdx = idx; }
+      });
+      ppvChart.data.datasets[2].data = nGrid.map((_, idx) => idx === bestIdx ? Number(rCur.toFixed(3)) : null);
+      ppvChart.options.scales.y.max = Math.ceil((C + 0.3) * 2) / 2;
+      ppvChart.update('none');
+    }
+    ppvN.addEventListener('input', updatePPV);
+    ppvSnr.addEventListener('input', updatePPV);
+    ppvEpsExp.addEventListener('input', updatePPV);
+    document.getElementById('ppvPresetC2C').addEventListener('click', () => { ppvN.value = 128; ppvSnr.value = 14; ppvEpsExp.value = 12; updatePPV(); });
+    document.getElementById('ppvPresetURLLC').addEventListener('click', () => { ppvN.value = 256; ppvSnr.value = 6; ppvEpsExp.value = 5; updatePPV(); });
+    document.getElementById('ppvPresetLDPC').addEventListener('click', () => { ppvN.value = 4096; ppvSnr.value = 4; ppvEpsExp.value = 6; updatePPV(); });
+
+    // ---------- ACT 7: Researcher Glossary ----------
+    const glossaryData = [
+      { term: 'Achievability / Converse', cn: '可达性 / 逆定理', cat: 'core', desc: '信息论论文的标配双翼：先造一个方案证明“至少能做到这么快”，再证明“谁也超不过这个天花板”，两者重合才算定理 tight（紧致）。' },
+      { term: 'Typicality / AEP', cn: '典型集与渐近均分', cat: 'core', desc: '大数定律的信息论版本：长序列 99.99% 的概率都集中在大小为 2^(nH) 的一小撮常规序列里，数清它就能算出容量。' },
+      { term: 'Random Coding', cn: '随机编码论证', cat: 'core', desc: '香农发明的存在性大招：懒得构造具体码本，直接证明闭眼随机生成的码本平均误码率趋于 0，因此好码必存在。' },
+      { term: 'Strong Converse', cn: '强逆定理', cat: 'core', desc: '比普通逆定理更狠：只要速率 R > C 且码长趋于无穷，误码率不是大于 0，而是直接冲向 100% 全错。' },
+      { term: 'Directed Information', cn: '定向信息 I(Xⁿ→Yⁿ)', cat: 'fb', desc: '给互信息加上“因果锁”，只允许发送端利用过去的反馈，是计算有记忆信道反馈容量的唯一标准公式（Massey 1990）。' },
+      { term: 'Burnashev Exponent', cn: 'Burnashev 错误指数', cat: 'fb', desc: '允许反馈与变长停止时（类似 ARQ/HARQ），错误概率衰减速度从无反馈界飙升至 C₁(1−R/C)，极大缩短平均延迟。' },
+      { term: 'Schalkwijk–Kailath (SK)', cn: 'SK 线性反馈方案', cat: 'fb', desc: '高斯信道完美反馈下的经典神技：逐拍放大残余误差，零复杂编码直达香农容量，但对反馈链路噪声极度敏感。' },
+      { term: 'VLSF Coding', cn: '变长停止反馈编码', cat: 'fb', desc: 'Polyanskiy 等人提出的 1-bit 反馈短包框架：只用 ACK/NACK 就能在有限码长下大幅抵消短包色散损失。' },
+      { term: 'Channel Dispersion V', cn: '信道色散（短包税）', cat: 'modern', desc: 'PPV 2010 正态近似的核心参数：码长 n 有限时，速率比香农容量按 √(V/n) 掉水，帧越短、误码要求越严，交的税越重。' },
+      { term: 'Polar Codes', cn: '极化码（信道极化）', cat: 'modern', desc: 'Arıkan 2008 年提出：把 N 条相同信道合体拆分成“完全无噪”和“完全纯噪”两极，人类首个严格证明可达容量的显式好码。' },
+      { term: 'Water-filling', cn: '注水定理', cat: 'modern', desc: '多频段/多天线最优功率分配法则：像往高低不平的池底倒水，噪声小的好信道多给功率，烂信道干脆不发。' },
+      { term: 'Shaping Gap (1.53 dB)', cn: '成形增益与概率整形', cat: 'modern', desc: '用均匀方格星座（如 16-QAM）冒充理想高斯分布会白白损失 1.53 dB 能量；现代 224G SerDes 与光通信靠概率整形把这 1.53 dB 捡回来。' }
+    ];
+
+    const glossaryGrid = document.getElementById('glossaryGrid');
+    function renderGlossary(cat) {
+      const items = cat === 'all' ? glossaryData : glossaryData.filter(d => d.cat === cat);
+      const badgeMap = {
+        core: 'bg-indigo-100 text-indigo-800',
+        fb: 'bg-emerald-100 text-emerald-800',
+        modern: 'bg-amber-100 text-amber-800'
+      };
+      const labelMap = { core: '核心定理', fb: '反馈与重传', modern: '现代前沿' };
+      glossaryGrid.innerHTML = items.map(item => `
+        <div class="bg-white border border-slate-200 rounded-xl p-4 hover:border-indigo-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-mono-math text-xs font-bold text-slate-900">${item.term}</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${badgeMap[item.cat]}">${labelMap[item.cat]}</span>
+          </div>
+          <div class="text-sm font-bold text-indigo-900 mb-1">${item.cn}</div>
+          <p class="text-xs text-slate-600 leading-relaxed">${item.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.gloss-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.gloss-filter').forEach(b => {
+          b.className = 'gloss-filter px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300';
+        });
+        btn.className = 'gloss-filter px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold';
+        renderGlossary(btn.dataset.cat);
+      });
+    });
+
+
+    // ---------- LAB 5: Extended Panorama (MAC Pentagon + MIMO & Modulation Capacity) ----------
+    const extTabMac = document.getElementById('extTabMac');
+    const extTabMod = document.getElementById('extTabMod');
+    const extPanelMac = document.getElementById('extPanelMac');
+    const extPanelMod = document.getElementById('extPanelMod');
+
+    const macCtx = document.getElementById('macChart').getContext('2d');
+    const macChart = new Chart(macCtx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: '双用户 MAC 五边形容量域',
+            data: [],
+            showLine: true,
+            borderColor: '#4338ca',
+            backgroundColor: 'rgba(67, 56, 202, 0.16)',
+            borderWidth: 2.5,
+            fill: 'origin',
+            pointRadius: 4,
+            pointBackgroundColor: '#4338ca'
+          },
+          {
+            label: 'SIC 黄金拐点 A / B',
+            data: [],
+            backgroundColor: '#e11d48',
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            pointRadius: 7,
+            showLine: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+        scales: {
+          x: { title: { display: true, text: '用户 1 速率 R₁ (bit/复符号)', font: { size: 11, weight: 'bold' } }, min: 0, max: 7.5 },
+          y: { title: { display: true, text: '用户 2 速率 R₂ (bit/复符号)', font: { size: 11, weight: 'bold' } }, min: 0, max: 7.5 }
+        }
+      }
+    });
+
+    const macSnr1 = document.getElementById('macSnr1');
+    const macSnr2 = document.getElementById('macSnr2');
+    const mimoAnt = document.getElementById('mimoAnt');
+    function updateMAC() {
+      const s1Db = parseFloat(macSnr1.value);
+      const s2Db = parseFloat(macSnr2.value);
+      const nAnt = parseInt(mimoAnt.value, 10);
+      const s1 = Math.pow(10, s1Db / 10);
+      const s2 = Math.pow(10, s2Db / 10);
+
+      const c1 = Math.log2(1 + s1);
+      const c2 = Math.log2(1 + s2);
+      const cSum = Math.log2(1 + s1 + s2);
+      const cornerA = { x: Number((cSum - c2).toFixed(2)), y: Number(c2.toFixed(2)) };
+      const cornerB = { x: Number(c1.toFixed(2)), y: Number((cSum - c1).toFixed(2)) };
+
+      // Ideal i.i.d. rich-scattering MIMO capacity approximation: N * log2(1 + SNR1)
+      const cMimo = nAnt * c1;
+
+      document.getElementById('macSnr1Val').textContent = s1Db + ' dB';
+      document.getElementById('macSnr2Val').textContent = s2Db + ' dB';
+      document.getElementById('mimoAntVal').textContent = `${nAnt} × ${nAnt}`;
+      document.getElementById('macSumCap').textContent = cSum.toFixed(2) + ' bit/符';
+      document.getElementById('mimoCapOut').textContent = cMimo.toFixed(2) + ' bit/符';
+      document.getElementById('macSicNote').textContent =
+        `拐点 A=(${cornerA.x}, ${cornerA.y})、拐点 B=(${cornerB.x}, ${cornerB.y})，两点之和均为 ${cSum.toFixed(2)} bit/符；${nAnt}×${nAnt} MIMO 在 SNR₁=${s1Db} dB 下提供 ${nAnt} 倍空间复用增益。`;
+
+      macChart.data.datasets[0].data = [
+        { x: 0, y: 0 },
+        { x: 0, y: Number(c2.toFixed(2)) },
+        cornerA,
+        cornerB,
+        { x: Number(c1.toFixed(2)), y: 0 },
+        { x: 0, y: 0 }
+      ];
+      macChart.data.datasets[1].data = [cornerA, cornerB];
+      macChart.update('none');
+    }
+    macSnr1.addEventListener('input', updateMAC);
+    macSnr2.addEventListener('input', updateMAC);
+    mimoAnt.addEventListener('input', updateMAC);
+
+    // Accurate smooth approximation of discrete constellation mutual information (complex QAM & real PAM4)
+    // Accounts for 1.53 dB shaping gap (factor ~ 1/1.423 = 0.703) and smooth saturation to log2(M)
+    function modAIR(snrLin, maxBits, isReal1D) {
+      const shannon = isReal1D ? 0.5 * Math.log2(1 + snrLin) : Math.log2(1 + snrLin);
+      // Apply 1.53 dB shaping penalty (~0.703 on effective SNR at moderate-high SNR) and smooth cap
+      const eff = isReal1D ? 0.5 * Math.log2(1 + 0.72 * snrLin) : Math.log2(1 + 0.703 * snrLin);
+      const p = 3.2;
+      const capped = maxBits / Math.pow(1 + Math.pow(maxBits / Math.max(eff, 1e-6), p), 1 / p);
+      return Math.min(shannon, capped);
+    }
+
+    const modSnrGrid = Array.from({ length: 33 }, (_, i) => -4 + i);
+    const modCtx = document.getElementById('modChart').getContext('2d');
+    const modChart = new Chart(modCtx, {
+      type: 'line',
+      data: {
+        labels: modSnrGrid.map(v => v + ' dB'),
+        datasets: [
+          {
+            label: '理想高斯香农限 log₂(1+SNR)',
+            data: modSnrGrid.map(db => Number(Math.log2(1 + Math.pow(10, db / 10)).toFixed(2))),
+            borderColor: '#059669',
+            borderDash: [6, 4],
+            borderWidth: 2.2,
+            pointRadius: 0
+          },
+          {
+            label: '64-QAM (最高 6 bit)',
+            data: modSnrGrid.map(db => Number(modAIR(Math.pow(10, db / 10), 6, false).toFixed(2))),
+            borderColor: '#4338ca',
+            borderWidth: 2,
+            pointRadius: 0
+          },
+          {
+            label: '16-QAM (最高 4 bit)',
+            data: modSnrGrid.map(db => Number(modAIR(Math.pow(10, db / 10), 4, false).toFixed(2))),
+            borderColor: '#0284c7',
+            borderWidth: 2,
+            pointRadius: 0
+          },
+          {
+            label: 'PAM4 单维 (最高 2 bit，SerDes)',
+            data: modSnrGrid.map(db => Number(modAIR(Math.pow(10, db / 10), 2, true).toFixed(2))),
+            borderColor: '#d97706',
+            borderWidth: 2.2,
+            pointRadius: 0
+          },
+          {
+            label: '当前 SNR 位置',
+            data: [],
+            borderColor: '#e11d48',
+            backgroundColor: '#e11d48',
+            pointRadius: 6,
+            showLine: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 10.5 } } } },
+        scales: {
+          x: { title: { display: true, text: '信噪比 SNR (dB)', font: { size: 11, weight: 'bold' } }, ticks: { maxTicksLimit: 9 } },
+          y: { title: { display: true, text: '可达信息率 (bit/符号)', font: { size: 11, weight: 'bold' } }, min: 0, max: 9 }
+        }
+      }
+    });
+
+    const modSnr = document.getElementById('modSnr');
+    function updateMod() {
+      const db = parseInt(modSnr.value, 10);
+      const lin = Math.pow(10, db / 10);
+      const cG = Math.log2(1 + lin);
+      const c64 = modAIR(lin, 6, false);
+      const c16 = modAIR(lin, 4, false);
+      const cP4 = modAIR(lin, 2, true);
+
+      document.getElementById('modSnrVal').textContent = db + ' dB';
+      document.getElementById('modCapGauss').textContent = cG.toFixed(2) + ' bit/符';
+      document.getElementById('modCap64').textContent = c64.toFixed(2) + ' bit/符';
+      document.getElementById('modCap16').textContent = c16.toFixed(2) + ' bit/符';
+      document.getElementById('modCapPam4').textContent = cP4.toFixed(2) + ' bit/符';
+
+      const idx = modSnrGrid.indexOf(db);
+      modChart.data.datasets[4].data = modSnrGrid.map((_, i) => i === idx ? Number(cG.toFixed(2)) : null);
+      modChart.update('none');
+    }
+    modSnr.addEventListener('input', updateMod);
+
+    extTabMac.addEventListener('click', () => {
+      extPanelMac.classList.remove('hidden');
+      extPanelMod.classList.add('hidden');
+      extTabMac.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold transition';
+      extTabMod.className = 'px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300 transition';
+      macChart.resize();
+    });
+    extTabMod.addEventListener('click', () => {
+      extPanelMod.classList.remove('hidden');
+      extPanelMac.classList.add('hidden');
+      extTabMod.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold transition';
+      extTabMac.className = 'px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 font-semibold hover:bg-slate-300 transition';
+      modChart.resize();
+    });
+
+    // ---------- Initial Render ----------
+    window.addEventListener('load', () => {
+      updateBSC();
+      updateAWGN();
+      runSKSim();
+      updatePPV();
+      renderGlossary('all');
+      updateMAC();
+      updateMod();
+    });
+    window.addEventListener('resize', updateBSC);
+  </script>
+</body>
+</html>

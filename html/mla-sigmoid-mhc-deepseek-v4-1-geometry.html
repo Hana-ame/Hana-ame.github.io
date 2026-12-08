@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>从线性平面到高维流形：MLA、Sigmoid、mHC 与 DeepSeek-V4.1 几何学习笔记</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Utilitarian · Technical Study Guide · Answer-first hero · 5-module pedagogical arc (Linear Algebra -> MLA -> Sigmoid/Nonlinearity -> mHC -> DeepSeek-V4.1 & MoE) · IBM Plex Sans + Noto Sans SC + IBM Plex Mono · Crisp Gallery White (#FFFFFF) + Cobalt (#1D4ED8 / #1E40AF) + Emerald (#047857 / #065F46) · 0px radius · Emphasis metric strip · Signature SVG MLA flow & Sigmoid Taylor plot */
+
+    :root {
+      --paper: #FFFFFF;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #1D4ED8;
+      --accent-text: #1E40AF;
+      --accent-2: #047857;
+      --accent-2-text: #065F46;
+      --band: #F3F6FA;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      padding: 56px clamp(24px, 9vw, 112px) 92px;
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-full { grid-column: 1 / -1; }
+    .col-main { grid-column: 1 / span 9; }
+    .col-left { grid-column: 1 / span 4; }
+    .col-right { grid-column: 5 / -1; }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(36px, 4.4vw, 52px);
+      line-height: 1.14;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-wrap: pretty;
+      color: var(--ink);
+    }
+
+    .deck {
+      margin: 0 0 32px;
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--ink2);
+      max-width: 64ch;
+    }
+
+    /* Quick TOC strip (open hairline list, no card box) */
+    .toc-strip {
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      padding: 16px 0;
+      margin-bottom: 44px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 28px;
+      font-size: 14px;
+    }
+
+    .toc-strip a {
+      color: var(--accent-text);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .toc-strip a:hover {
+      text-decoration: underline;
+    }
+
+    /* Emphasis Metric Strip (open hairlines, 0 cards) */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px 24px;
+      border-bottom: 1px solid var(--hair);
+      padding-bottom: 32px;
+      margin-bottom: 64px;
+    }
+
+    .metric-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+
+    .metric-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: clamp(24px, 2.8vw, 34px);
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .metric-desc {
+      margin-top: 6px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--mute);
+    }
+
+    /* Sections */
+    .sec {
+      padding-top: 64px;
+      border-top: 1px solid var(--hair);
+      margin-top: 64px;
+    }
+
+    .sec-first {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.6vw, 31px);
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      text-wrap: pretty;
+      color: var(--ink);
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-size: 18px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-underline-offset: 3px;
+    }
+
+    /* Math & Equations (semantic HTML, zero raw LaTeX) */
+    .eq-block {
+      margin: 20px 0 24px;
+      padding: 12px 0 12px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+
+    .eq-block.alt {
+      border-left-color: var(--accent-2);
+    }
+
+    .math-inline {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.92em;
+      color: var(--ink);
+    }
+
+    /* Open Multi-Column Lists */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 36px;
+      margin: 22px 0;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px 28px;
+      margin: 22px 0;
+    }
+
+    .open-col {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+
+    .open-col-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 8px;
+    }
+
+    ul.clean-list, ol.clean-list {
+      margin: 12px 0 20px;
+      padding-left: 20px;
+      color: var(--ink2);
+    }
+
+    ul.clean-list li, ol.clean-list li {
+      margin-bottom: 10px;
+    }
+
+    /* Pull Quote / Callout (open hairline, no box) */
+    .verdict-callout {
+      margin: 28px 0;
+      padding: 18px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      font-size: 18px;
+      line-height: 1.55;
+      font-weight: 500;
+      color: var(--ink);
+      max-width: 66ch;
+    }
+
+    /* Full-Bleed Band (at most 1) */
+    .full-band {
+      margin: 64px calc(-1 * clamp(24px, 9vw, 112px));
+      padding: 56px clamp(24px, 9vw, 112px);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 32px 0 36px;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      line-height: 1.3;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    .svg-hover-group {
+      transition: opacity 0.16s ease;
+    }
+    svg:hover .svg-hover-group {
+      opacity: 0.65;
+    }
+    svg .svg-hover-group:hover {
+      opacity: 1;
+    }
+
+    /* Open Tables (max 3, no zebra stripes) */
+    .table-wrap {
+      overflow: visible;
+      margin: 24px 0 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mute);
+      padding: 10px 14px 10px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    tbody td {
+      padding: 12px 14px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    .mono-val {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13.5px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .tag-flat {
+      color: var(--accent-text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tag-curve {
+      color: var(--accent-2-text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .col-main, .col-left, .col-right {
+        grid-column: 1 / -1;
+      }
+      .metric-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cols-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .cols-2 {
+        grid-template-columns: 1fr;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Hero -->
+    <header class="grid-12">
+      <div class="col-full">
+        <h1>从线性平面到高维流形：MLA、Sigmoid、mHC 与 DeepSeek-V4.1 几何学习笔记</h1>
+        <p class="deck">
+          本笔记按“线性代数基础 → 低秩压缩与矩阵吸收 → 非线性弯曲机制 → 流形约束残差 → 全 MoE 架构全景”的顺序重新编排，用几何直觉（平面、曲面、秩与多面体分片）串起现代大模型的核心设计。
+        </p>
+
+        <nav class="toc-strip" aria-label="学习目录">
+          <a href="#sec-matrix">一、变换矩阵基础</a>
+          <a href="#sec-mla">二、MLA 矩阵吸收与低秩瓶颈</a>
+          <a href="#sec-sigmoid">三、Sigmoid 与非线性弯曲</a>
+          <a href="#sec-mhc">四、mHC 变换矩阵与 A/B/C 规则</a>
+          <a href="#sec-v41">五、DeepSeek-V4.1 与 MoE 几何全景</a>
+          <a href="#sec-sources">参考资料</a>
+        </nav>
+
+        <div class="metric-strip">
+          <div class="metric-item">
+            <div class="metric-num">d<sub>cKV</sub></div>
+            <div class="metric-desc">MLA 合并所有头 K、V 后的总秩上限，锁死在过原点的平直超平面内</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-num">|x| &lt; π</div>
+            <div class="metric-desc">Sigmoid 麦克劳林展开收敛半径，偶次项全为 0，中心近线性、边缘贴壁</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-num">4 × 4</div>
+            <div class="metric-desc">mHC 双随机混合矩阵 B<sub>l</sub> 维度，经 20 步 Sinkhorn 约束谱范数 ≤ 1</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-num">0 层稠密</div>
+            <div class="metric-desc">DeepSeek-V4.1-Flash 全部 40 层均采用 MoE，Prefill 8B / Decode 16B 激活</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Transformation Matrix -->
+    <section id="sec-matrix" class="sec sec-first grid-12">
+      <div class="col-left">
+        <h2>变换矩阵的本质：把空间网格线性搬家</h2>
+      </div>
+      <div class="col-right measure">
+        <p>
+          理解大模型架构最省力的起点，是把矩阵从“数字表格”还原为<strong>空间变形动作</strong>。一个变换矩阵 <span class="math-inline">M</span> 乘在向量 <span class="math-inline">x</span> 上，记录的是坐标轴基向量变换后的新落点。线性变换永远遵守两条铁律：<strong>原点不动</strong>、<strong>直线变完还是直线且网格保持平行</strong>——因此纯矩阵乘法绝不可能把平面掰弯。
+        </p>
+
+        <div class="cols-2">
+          <div class="open-col">
+            <div class="open-col-title">方阵：同维空间的四种经典动作</div>
+            <p>
+              <strong>缩放</strong>（对角阵拉长/压扁）、<strong>旋转</strong>（正交阵保长度保角度，大模型里的 RoPE 就是把高维向量两两分组在二维子平面内旋转）、<strong>错切</strong>（推斜网格）与<strong>降维投影</strong>（把三维拍扁成二维，丢掉垂直方向信息且不可逆）。
+            </p>
+          </div>
+          <div class="open-col">
+            <div class="open-col-title">非方阵：深度学习里的压缩与升维</div>
+            <p>
+              行向量右乘 <span class="math-inline">y = xW</span>（<span class="math-inline">d<sub>in</sub> × d<sub>out</sub></span>）时，<strong>降维</strong>（<span class="math-inline">d<sub>in</sub> &gt; d<sub>out</sub></span>，如 MLA 的 <span class="math-inline">W<sub>DKV</sub></span>）会压掉多余方向；<strong>升维</strong>（<span class="math-inline">d<sub>in</sub> &lt; d<sub>out</sub></span>，如 <span class="math-inline">W<sub>UK</sub>, W<sub>UV</sub></span>）只是把低维平面嵌进高维空间，结果仍是过原点的平直超平面。
+            </p>
+          </div>
+        </div>
+
+        <p>
+          两条性质直接贯穿后文：第一，<strong>矩阵乘法等于连续变换的复合</strong>，先乘 <span class="math-inline">A</span> 再乘 <span class="math-inline">B</span> 等价于直接乘合并矩阵 <span class="math-inline">AB</span>（这是 MLA 矩阵吸收的根本依据）；第二，<strong>秩（Rank）决定输出还剩几维</strong>，连乘多个矩阵时，最终秩永远被最窄的那个维度瓶颈卡住。
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 2: MLA Matrix Absorption & Low-Rank Geometry -->
+    <section id="sec-mla" class="sec grid-12">
+      <div class="col-full">
+        <h2>MLA 矩阵吸收：为什么 Q、K、V 都无需显式解压？</h2>
+        <p class="measure">
+          多头潜在注意力（MLA）把输入 <span class="math-inline">X ∈ ℝ<sup>L × d<sub>model</sub></sup></span> 先压缩为低维查询 <span class="math-inline">C<sub>Q</sub> ∈ ℝ<sup>L × d<sub>cQ</sub></sup></span> 和压缩版 KV 缓存 <span class="math-inline">C<sub>KV</sub> ∈ ℝ<sup>L × d<sub>cKV</sub></sup></span>。推理时之所以全程无需把 <span class="math-inline">C<sub>KV</sub></span> 解压回庞大的 <span class="math-inline">K</span> 和 <span class="math-inline">V</span>，靠的是<strong>转置法则</strong>与<strong>矩阵乘法结合律</strong>——通过调整括号顺序，将升维权重提前吸收到相邻矩阵中，把单头维度 <span class="math-inline">d<sub>k</sub></span> 直接消掉。
+        </p>
+
+        <div class="cols-2">
+          <div class="open-col">
+            <div class="open-col-title">路径一：Q · K<sup>T</sup> 权重吸收（省略 RoPE）</div>
+            <div class="eq-block">
+              Q<sub>1</sub> · K<sub>1</sub><sup>T</sup> = (C<sub>Q</sub> · W<sub>UQ1</sub>) · (C<sub>KV</sub> · W<sub>UK1</sub>)<sup>T</sup><br />
+              = C<sub>Q</sub> · (W<sub>UQ1</sub> · W<sub>UK1</sub><sup>T</sup>) · C<sub>KV</sub><sup>T</sup>
+            </div>
+            <p>
+              中间合并矩阵 <span class="math-inline">M<sub>1</sub> = W<sub>UQ1</sub> W<sub>UK1</sub><sup>T</sup></span> 的 shape 为 <span class="math-inline">(d<sub>cQ</sub> × d<sub>k</sub>) × (d<sub>k</sub> × d<sub>cKV</sub>) → (d<sub>cQ</sub> × d<sub>cKV</sub>)</span>。内维度 <span class="math-inline">d<sub>k</sub></span> 直接消失，且<strong><span class="math-inline">C<sub>Q</sub></span> 和 <span class="math-inline">C<sub>KV</sub></span> 的维度完全不需要相同</strong>——<span class="math-inline">M<sub>1</sub></span> 左对齐 <span class="math-inline">d<sub>cQ</sub></span>、右对齐 <span class="math-inline">d<sub>cKV</sub></span>，天然充当两个不同压缩空间的维度桥梁。每个头 <span class="math-inline">i</span> 拥有各自独立的 <span class="math-inline">M<sub>i</sub></span>，各头独立算出不同的 <span class="math-inline">(L × L)</span> 注意力矩阵 <span class="math-inline">A<sub>i</sub></span>。
+            </p>
+          </div>
+
+          <div class="open-col">
+            <div class="open-col-title">路径二：A · V · W<sub>O</sub> 离线提前融合</div>
+            <div class="eq-block alt">
+              O'<sub>1</sub> = A<sub>1</sub> · V<sub>1</sub> · W<sub>O,1</sub> = A<sub>1</sub> · (C<sub>KV</sub> · W<sub>UV,1</sub>) · W<sub>O,1</sub><br />
+              = (A<sub>1</sub> · C<sub>KV</sub>) · (W<sub>UV,1</sub> · W<sub>O,1</sub>)
+            </div>
+            <p>
+              标准多头输出是将各头 <span class="math-inline">O<sub>i</sub></span> 横向拼接后右乘整个 <span class="math-inline">W<sub>O</sub></span>；按分块矩阵乘法，这完全等价于把 <span class="math-inline">W<sub>O</sub></span> 按行切为 <span class="math-inline">n<sub>h</sub></span> 块 <span class="math-inline">W<sub>O,i</sub> ∈ ℝ<sup>d<sub>k</sub> × d<sub>model</sub></sup></span>，逐头算 <span class="math-inline">O'<sub>i</sub></span> 再<strong>求和</strong>。将静态权重 <span class="math-inline">W<sub>UV,i</sub> · W<sub>O,i</sub></span> <strong>离线提前融合</strong>成 <span class="math-inline">(d<sub>cKV</sub> × d<sub>model</sub>)</span>，推理时直接算 <span class="math-inline">A<sub>i</sub> · C<sub>KV</sub></span>，全程无需生成 <span class="math-inline">V<sub>i</sub></span>。
+            </p>
+          </div>
+        </div>
+
+        <!-- Inline SVG 1: Abstract geometric flow of MLA absorption -->
+        <figure>
+          <div class="fig-title">两次权重吸收均直接消去单头维度 d<sub>k</sub>，推理期仅需缓存 C<sub>KV</sub></div>
+          <svg viewBox="0 0 700 250" width="100%" role="img" aria-label="MLA 权重吸收路径与 Shape 变化图">
+            <!-- Row 1: QK path -->
+            <text x="12" y="28" font-size="14" font-weight="600" fill="#1E40AF">Q · Kᵀ 吸收路径</text>
+            <g class="svg-hover-group">
+              <title>压缩查询 C_Q: Shape L × d_cQ</title>
+              <rect x="12" y="42" width="110" height="52" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+              <text x="67" y="65" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">C_Q</text>
+              <text x="67" y="83" text-anchor="middle" font-size="13" fill="#4B5563">L × d_cQ</text>
+            </g>
+            <text x="136" y="73" text-anchor="middle" font-size="16" fill="#4B5563">×</text>
+            <g class="svg-hover-group">
+              <title>吸收矩阵 W_UQ1 · W_UK1ᵀ: 消去 d_k，桥接 d_cQ 与 d_cKV</title>
+              <rect x="150" y="42" width="204" height="52" fill="#ECFDF5" stroke="#047857" stroke-width="1.8" />
+              <text x="252" y="64" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">(W_UQ1 · W_UK1ᵀ)</text>
+              <text x="252" y="83" text-anchor="middle" font-size="13" fill="#065F46">d_cQ × d_cKV (消去 d_k)</text>
+            </g>
+            <text x="368" y="73" text-anchor="middle" font-size="16" fill="#4B5563">×</text>
+            <g class="svg-hover-group">
+              <title>压缩 KV 缓存转置 C_KVᵀ: Shape d_cKV × L</title>
+              <rect x="382" y="42" width="122" height="52" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8" />
+              <text x="443" y="65" text-anchor="middle" font-size="14" font-weight="600" fill="#9A3412">C_KVᵀ</text>
+              <text x="443" y="83" text-anchor="middle" font-size="13" fill="#9A3412">d_cKV × L</text>
+            </g>
+            <text x="520" y="73" text-anchor="middle" font-size="16" fill="#4B5563">=</text>
+            <g class="svg-hover-group">
+              <title>单头注意力分数 A_1: Shape L × L</title>
+              <rect x="536" y="42" width="150" height="52" fill="#F3F4F6" stroke="#374151" stroke-width="1.5" />
+              <text x="611" y="65" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">A_1 (各头独立)</text>
+              <text x="611" y="83" text-anchor="middle" font-size="13" fill="#4B5563">L × L</text>
+            </g>
+
+            <!-- Divider -->
+            <line x1="12" y1="122" x2="686" y2="122" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 4" />
+
+            <!-- Row 2: VO path -->
+            <text x="12" y="152" font-size="14" font-weight="600" fill="#065F46">A · V · W_O 离线融合路径</text>
+            <g class="svg-hover-group">
+              <title>压缩态加权结果 (A_1 · C_KV): Shape L × d_cKV，免解压 V</title>
+              <rect x="12" y="166" width="184" height="52" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8" />
+              <text x="104" y="189" text-anchor="middle" font-size="14" font-weight="600" fill="#9A3412">(A_1 · C_KV)</text>
+              <text x="104" y="207" text-anchor="middle" font-size="13" fill="#9A3412">L × d_cKV (不生成 V_1)</text>
+            </g>
+            <text x="210" y="197" text-anchor="middle" font-size="16" fill="#4B5563">×</text>
+            <g class="svg-hover-group">
+              <title>离线融合权重 W_UV,1 · W_O,1: 消去 d_k</title>
+              <rect x="224" y="166" width="222" height="52" fill="#ECFDF5" stroke="#047857" stroke-width="1.8" />
+              <text x="335" y="189" text-anchor="middle" font-size="14" font-weight="600" fill="#065F46">(W_UV,1 · W_O,1) 离线融合</text>
+              <text x="335" y="207" text-anchor="middle" font-size="13" fill="#065F46">d_cKV × d_model (消去 d_k)</text>
+            </g>
+            <text x="462" y="197" text-anchor="middle" font-size="16" fill="#4B5563">=</text>
+            <g class="svg-hover-group">
+              <title>单头输出贡献 O'_1，所有头求和得到最终输出</title>
+              <rect x="478" y="166" width="208" height="52" fill="#F3F4F6" stroke="#374151" stroke-width="1.5" />
+              <text x="582" y="189" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">O'_1 → ∑ 各头求和</text>
+              <text x="582" y="207" text-anchor="middle" font-size="13" fill="#4B5563">L × d_model</text>
+            </g>
+          </svg>
+          <figcaption>图 1：MLA 单头（以第 1 头为例）矩阵吸收与离线融合的 Shape 流向，橙色框为全局共享的唯一压缩缓存 C<sub>KV</sub>。</figcaption>
+        </figure>
+
+        <!-- Table 1: MLA Shape Reference -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>矩阵符号</th>
+                <th>含义</th>
+                <th>Shape</th>
+                <th>推理期角色</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono-val">C<sub>Q</sub> / C<sub>KV</sub></td>
+                <td>压缩后的 Query 与共享 KV 潜在向量</td>
+                <td class="mono-val">(L, d<sub>cQ</sub>) / (L, d<sub>cKV</sub>)</td>
+                <td>两者维度可不同；仅 C<sub>KV</sub> 存入 KV Cache</td>
+              </tr>
+              <tr>
+                <td class="mono-val">W<sub>UQ,i</sub> · W<sub>UK,i</sub><sup>T</sup></td>
+                <td>第 i 头 Q-K 吸收合并矩阵</td>
+                <td class="mono-val">(d<sub>cQ</sub>, d<sub>cKV</sub>)</td>
+                <td>消去 d<sub>k</sub>，各头独立，充当维度桥梁</td>
+              </tr>
+              <tr>
+                <td class="mono-val">W<sub>UV,i</sub> · W<sub>O,i</sub></td>
+                <td>第 i 头 V-O 离线融合矩阵</td>
+                <td class="mono-val">(d<sub>cKV</sub>, d<sub>model</sub>)</td>
+                <td>部署前离线算好，推理时直接跳过 V<sub>i</sub></td>
+              </tr>
+              <tr>
+                <td class="mono-val">[K<sub>all</sub>, V<sub>all</sub>]</td>
+                <td>全部 n<sub>h</sub> 个头的 K 和 V 横向拼接大矩阵</td>
+                <td class="mono-val">(L, 2n<sub>h</sub>d<sub>k</sub>)</td>
+                <td>理论合并形态，总秩被卡死在 ≤ d<sub>cKV</sub></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>低秩压缩的几何本质与可能丢失的 4 类信息</h3>
+        <p class="measure">
+          <strong>合并形态是一个“平直超平面”，不是曲面：</strong>如果把所有头的 <span class="math-inline">K</span> 和 <span class="math-inline">V</span> 横向拼成一张大表 <span class="math-inline">Z = [K<sub>1</sub>…K<sub>n<sub>h</sub></sub>, V<sub>1</sub>…V<sub>n<sub>h</sub></sub>] ∈ ℝ<sup>L × 2n<sub>h</sub>d<sub>k</sub></sup></span>（例如 128 头、每头 128 维时宽达 32,768 列），它等价于 <span class="math-inline">C<sub>KV</sub> · [W<sub>UK</sub>, W<sub>UV</sub>]</span>。由秩不等式 <span class="math-inline">rank(Z) ≤ d<sub>cKV</sub></span>，这 32,768 列里的每一列都只是 <span class="math-inline">C<sub>KV</sub></span> 那 <span class="math-inline">d<sub>cKV</sub></span> 根基础列的线性组合；每个 token 的完整 <span class="math-inline">(K, V)</span> 向量都死死落在一个<strong>过原点的 <span class="math-inline">d<sub>cKV</sub></span> 维平直线性子空间</strong>里。
+        </p>
+        <p class="measure">
+          需要分清：<strong>矩阵吸收本身 100% 数学无损</strong>，真正可能丢信息的是前面的低秩瓶颈 <span class="math-inline">C<sub>KV</sub></span>：
+        </p>
+        <ol class="clean-list measure">
+          <li><strong>长尾与细粒度细节：</strong>落在 <span class="math-inline">d<sub>cKV</sub></span> 维子空间之外的高频、罕见差异会被直接投影抹零，极端压缩下容易在超长上下文精确检索（如随机 ID/哈希）中发生特征混叠。</li>
+          <li><strong>寻址信息（K）与内容载荷（V）的解耦度受限：</strong>两者被迫共用同一份 <span class="math-inline">d<sub>cKV</sub></span> 维度预算，互相竞争表达带宽。</li>
+          <li><strong>跨头表示多样性上限：</strong>当任务同时需要的独立特征方向超过 <span class="math-inline">d<sub>cKV</sub></span> 时，次要头不得不与主要头共享基底。</li>
+          <li><strong>主干分支不含原生位置编码：</strong>为维持结合律，主干 <span class="math-inline">C<sub>KV</sub></span> 必须位置无关，因此需额外拆分一条极小的 Decoupled RoPE 分支补回位置感知。</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Section 3: Sigmoid & Nonlinearity -->
+    <section id="sec-sigmoid" class="sec grid-12">
+      <div class="col-full">
+        <h2>空间是如何被“掰弯”的？Sigmoid 公式、泰勒展开与几何真相</h2>
+        <p class="measure">
+          只要只做线性矩阵乘法，平面永远还是平面；只有经过<strong>非线性变换</strong>，空间才会真正弯成曲面。以最经典的 Sigmoid（Logistic）函数为例：
+        </p>
+
+        <div class="cols-2">
+          <div class="open-col">
+            <div class="open-col-title">公式与核心性质</div>
+            <div class="eq-block">
+              σ(x) = 1 / (1 + e<sup>−x</sup>) ∈ (0, 1)<br />
+              σ'(x) = σ(x)(1 − σ(x))，σ(−x) = 1 − σ(x)
+            </div>
+            <p>
+              在原点处 <span class="math-inline">σ(0) = 0.5</span> 且取得最大斜率 <span class="math-inline">0.25</span>；两端趋近 <span class="math-inline">0</span> 和 <span class="math-inline">1</span>，斜率衰减至 <span class="math-inline">0</span>。
+            </p>
+          </div>
+          <div class="open-col">
+            <div class="open-col-title">x = 0 处的麦克劳林泰勒展开</div>
+            <div class="eq-block alt">
+              σ(x) = 1/2 + (1/4)x − (1/48)x<sup>3</sup> + (1/480)x<sup>5</sup> − (17/80640)x<sup>7</sup> + …<br />
+              通项：1/2 + ∑ [(2<sup>2n</sup> − 1) B<sub>2n</sub> / (2n)!] x<sup>2n−1</sup>  (|x| &lt; π)
+            </div>
+            <p>
+              因 <span class="math-inline">σ(x) − 1/2 = 1/2 · tanh(x/2)</span> 是奇函数，展开式<strong>不含任何偶次项（二次项系数为 0）</strong>；复平面最近奇点在 <span class="math-inline">±iπ</span>，故收敛半径为 <span class="math-inline">|x| &lt; π</span>。
+            </p>
+          </div>
+        </div>
+
+        <!-- Inline SVG 2: Sigmoid vs Linear Tangent vs 3rd-order Taylor -->
+        <figure>
+          <div class="fig-title">Sigmoid 在原点附近几乎贴合直线，超出 |x| ≈ 2 后迅速折弯并贴近 0 与 1 边界</div>
+          <svg viewBox="0 0 680 390" width="100%" role="img" aria-label="Sigmoid 函数与一阶切线及三阶泰勒展开对比曲线">
+            <!-- Plot area: x in [-5, 5] -> px [70, 630] (scale 56px/unit, center 350); y in [-0.15, 1.15] -> py [330, 44] (scale 220px/unit, y=0 at 297, y=1 at 77) -->
+            <!-- Gridlines -->
+            <line x1="70" y1="77" x2="630" y2="77" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 4" />
+            <line x1="70" y1="187" x2="630" y2="187" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="70" y1="297" x2="630" y2="297" stroke="#374151" stroke-width="1.2" />
+            <line x1="350" y1="44" x2="350" y2="330" stroke="#374151" stroke-width="1.2" />
+
+            <!-- Convergence radius shading |x| < pi (350 ± 175.9) -->
+            <rect x="174.1" y="44" width="351.8" height="286" fill="#1D4ED8" fill-opacity="0.045" />
+            <line x1="174.1" y1="44" x2="174.1" y2="330" stroke="#1D4ED8" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.45" />
+            <line x1="525.9" y1="44" x2="525.9" y2="330" stroke="#1D4ED8" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.45" />
+            <text x="520" y="60" text-anchor="end" font-size="13" fill="#1E40AF">收敛边界 x = +π</text>
+            <text x="180" y="60" text-anchor="start" font-size="13" fill="#1E40AF">x = −π</text>
+
+            <!-- Y ticks -->
+            <text x="58" y="81" text-anchor="end" font-size="13" fill="#4B5563">1.0</text>
+            <text x="58" y="191" text-anchor="end" font-size="13" fill="#4B5563">0.5</text>
+            <text x="58" y="301" text-anchor="end" font-size="13" fill="#4B5563">0.0</text>
+
+            <!-- X ticks -->
+            <text x="126" y="348" text-anchor="middle" font-size="13" fill="#4B5563">−4</text>
+            <text x="238" y="348" text-anchor="middle" font-size="13" fill="#4B5563">−2</text>
+            <text x="350" y="348" text-anchor="middle" font-size="13" fill="#4B5563">0</text>
+            <text x="462" y="348" text-anchor="middle" font-size="13" fill="#4B5563">+2</text>
+            <text x="574" y="348" text-anchor="middle" font-size="13" fill="#4B5563">+4</text>
+            <text x="350" y="374" text-anchor="middle" font-size="13" fill="#4B5563">输入值 x</text>
+
+            <!-- Linear tangent: y = 0.5 + 0.25x from x=-2.4 (y=-0.1, py=319) to x=+2.4 (y=1.1, py=55) -->
+            <g class="svg-hover-group">
+              <title>一阶线性切线：0.5 + 0.25x</title>
+              <line x1="215.6" y1="319" x2="484.4" y2="55" stroke="#6B7280" stroke-width="1.8" stroke-dasharray="6 4" />
+              <text x="488" y="53" font-size="13" fill="#4B5563">一阶切线 0.5 + 0.25x</text>
+            </g>
+
+            <!-- 3rd order Taylor: y = 0.5 + 0.25x - x^3/48 for x in [-3.1, 3.1] -->
+            <g class="svg-hover-group">
+              <title>三阶泰勒近似：0.5 + x/4 - x³/48（无二次项）</title>
+              <path d="M 182.0 218.7 L 204.4 246.3 L 226.8 258.5 L 249.2 260.0 L 271.6 253.8 L 294.0 241.5 L 316.4 225.2 L 338.8 206.6 L 350.0 187.0 L 361.2 167.4 L 383.6 148.8 L 406.0 132.5 L 428.4 120.2 L 450.8 114.0 L 473.2 115.5 L 495.6 127.7 L 518.0 155.3"
+                fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="2 3" />
+              <text x="524" y="160" font-size="13" fill="#065F46">三阶展开（超过 |x|≈2 掉头）</text>
+            </g>
+
+            <!-- Exact Sigmoid curve: x from -5 to +5 step 0.5 -->
+            <g class="svg-hover-group">
+              <title>精确 Sigmoid 曲线 σ(x) = 1 / (1 + e⁻ˣ)</title>
+              <path d="M 70.0 295.5 L 98.0 294.6 L 126.0 293.0 L 154.0 290.6 L 182.0 286.6 L 210.0 280.3 L 238.0 270.8 L 266.0 256.9 L 294.0 237.8 L 322.0 214.0 L 350.0 187.0 L 378.0 160.0 L 406.0 136.2 L 434.0 117.1 L 462.0 103.2 L 490.0 93.7 L 518.0 87.4 L 546.0 83.4 L 574.0 81.0 L 602.0 79.4 L 630.0 78.5"
+                fill="none" stroke="#1D4ED8" stroke-width="3" />
+              <text x="580" y="99" text-anchor="middle" font-size="14" font-weight="600" fill="#1E40AF">σ(x)</text>
+            </g>
+
+            <!-- Center point (0, 0.5) -->
+            <circle cx="350" cy="187" r="4.5" fill="#1D4ED8" />
+          </svg>
+          <figcaption>图 2：σ(x) 及其原点一阶切线与三阶泰勒展开对比；蓝色阴影区为泰勒级数收敛域 |x| &lt; π。</figcaption>
+        </figure>
+
+        <div class="verdict-callout">
+          一个平面进去 Sigmoid 会出来什么？<strong>一张被硬塞进单位立方体 (0, 1)³ 内的 S 形弯曲曲面</strong>——中心近乎平直，四条边缘渐近贴平在盒壁上。并且它<strong>不是多个二次型拟合</strong>：纯 Sigmoid 偶次项为 0，没有二次型那种开口无限发散的抛物面特征，多层 Sigmoid 靠的是大量“光滑阶梯（软开关）”的平移与叠加来逼近任意曲面。
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: mHC (Full-Bleed Band) -->
+    <section id="sec-mhc" class="full-band">
+      <div class="grid-12">
+        <div class="col-full">
+          <h2>mHC（流形约束超连接）：作用在残差流之间的动态变换矩阵</h2>
+          <p class="measure">
+            在 <a href="https://arxiv.org/html/2512.24880v2" target="_blank" rel="noopener noreferrer">mHC 论文</a> 与 <a href="https://arxiv.org/html/2609.19969v1" target="_blank" rel="noopener noreferrer">DeepSeek-V4.1-Flash 技术报告</a> 中，每个 token 同时维护 <span class="math-inline">n = 4</span> 条并行残差流 <span class="math-inline">X<sub>l</sub> ∈ ℝ<sup>4 × d</sup></span>。变换矩阵不再作用于特征维度 <span class="math-inline">d</span>，而是作用于这 4 条流之间：
+          </p>
+
+          <div class="eq-block">
+            X<sub>l+1</sub> = B<sub>l</sub> · X<sub>l</sub> + C<sub>l</sub> · ℱ<sub>l</sub>(A<sub>l</sub> · X<sub>l</sub>), &nbsp;&nbsp; (A<sub>l</sub>, B<sub>l</sub>, C<sub>l</sub>) = ℋ(X<sub>l</sub>)
+          </div>
+
+          <div class="cols-3">
+            <div class="open-col">
+              <div class="open-col-title">A<sub>l</sub> ∈ ℝ<sup>1 × 4</sup>（输入汇聚）</div>
+              <p>左乘 <span class="math-inline">X<sub>l</sub></span>，将 4 条流加权压成 1 条向量送入本层计算。经 <strong>Sigmoid</strong> 约束在 <span class="math-inline">(0, 1)</span>，保证非负汇聚、避免正负抵消。</p>
+            </div>
+            <div class="open-col">
+              <div class="open-col-title">C<sub>l</sub> ∈ ℝ<sup>4 × 1</sup>（输出分发）</div>
+              <p>左乘本层输出，按权重写回 4 条流。经 <strong>2·Sigmoid</strong> 约束在 <span class="math-inline">(0, 2)</span>，既非负又允许在有上界的前提下适度放大新特征。</p>
+            </div>
+            <div class="open-col">
+              <div class="open-col-title">B<sub>l</sub> ∈ ℝ<sup>4 × 4</sup>（双随机流间混合）</div>
+              <p>先取 <span class="math-inline">exp</span> 再经 <strong>20 步 Sinkhorn-Knopp 迭代</strong>，投影到每行和、每列和均为 1 的<strong>双随机矩阵流形（Birkhoff 多胞体）</strong>。</p>
+            </div>
+          </div>
+
+          <h3>A、B、C 的三步生成规则与两重非线性机制</h3>
+          <p class="measure">
+            生成流程分为三步：（1）把 <span class="math-inline">X<sub>l</sub></span> 展平为 <span class="math-inline">1 × 4d</span> 向量并做 <strong>RMSNorm</strong>；（2）通过轻量线性投影 <span class="math-inline">φ</span> 乘可学习标量 <span class="math-inline">α</span> 再加静态偏置 <span class="math-inline">b</span>，得到未约束的 <span class="math-inline">Ã<sub>l</sub>, B̃<sub>l</sub>, C̃<sub>l</sub></span>；（3）分别施加 <span class="math-inline">σ</span>、<span class="math-inline">2σ</span> 与 <span class="math-inline">Sinkhorn(exp(·))</span> 约束。
+          </p>
+          <p class="measure">
+            <strong>输入 <span class="math-inline">X<sub>l</sub></span> 通过两重机制在此制造非线性：</strong>第一重是生成过程本身包含 RMSNorm、Sigmoid 和 Sinkhorn 等非线性算子；第二重（最本质）是<strong>输入依赖的乘性交互 <span class="math-inline">B(X<sub>l</sub>)·X<sub>l</sub></span></strong>——就像一维里 <span class="math-inline">(wx)·x = wx²</span> 会把直线变成曲线一样，不同位置的点各自触发不同的 <span class="math-inline">4×4</span> 混合矩阵，把空间柔和地折弯。由于双随机矩阵是置换矩阵的凸组合（谱范数 ≤ 1 且对乘法封闭），连乘 40 层也绝不爆炸。DeepSeek-V4.1-Flash 进一步提出 <strong>Single-Pass mHC</strong>，将 <span class="math-inline">A<sub>l</sub></span> 错后一层改用 <span class="math-inline">A<sub>l−1</sub></span>，配合 Mega-mHC 融合内核把残差读写流量从 <span class="math-inline">(4n+4)d</span> 砍半至 <span class="math-inline">(2n+2)d</span>。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: DeepSeek-V4.1 & MoE Panorama -->
+    <section id="sec-v41" class="sec grid-12">
+      <div class="col-full">
+        <h2>DeepSeek-V4.1-Flash 全景：0 层稠密层、MoE 分片曲面与几何归宿</h2>
+        <p class="measure">
+          在 <a href="https://arxiv.org/html/2609.19969v1" target="_blank" rel="noopener noreferrer">DeepSeek-V4.1-Flash</a> 中，全部 40 层 Transformer（20 层因果编码器 + 20 层解码器）均采用标准 DeepSeekMoE（每层 1 个共享专家 + 384 选 6 路由专家），彻底取消了前代常见的浅层稠密 FFN（0 层稠密层，<span class="math-inline">first_k_dense_replace = 0</span>），并移除了 <a href="https://arxiv.org/html/2606.19348v1" target="_blank" rel="noopener noreferrer">DeepSeek-V4</a> 前 3 层作为过渡的静态 Hash 路由。
+        </p>
+
+        <div class="cols-2">
+          <div class="open-col">
+            <div class="open-col-title">0 层稠密层带来的四大工程与算法收益</div>
+            <ul class="clean-list">
+              <li><strong>极致压低激活量：</strong>配合因果编码器-解码器（CED），552B 骨干参数在 Prefill 阶段仅激活 8B、Decode 阶段仅激活 16B。</li>
+              <li><strong>消除大规模并行异构瓶颈：</strong>全网 FFN 同构，专家并行（EP）不再需要为前几层稠密层维护特殊 TP/DP 切分分支，减少显存碎片与峰值抖动。</li>
+              <li><strong>浅层即具备多模态稀疏分化：</strong>结合多模态无辅助损失负载均衡（为图文 token 分别维护路由偏置），浅层即可让视觉与文本走向专精专家。</li>
+              <li><strong>极简化推理栈：</strong>彻底去掉稠密前缀与 Hash 路由特判，降低 vLLM / SGLang 等推理后端与融合内核的维护成本。</li>
+            </ul>
+          </div>
+
+          <div class="open-col">
+            <div class="open-col-title">MoE 多专家组合：为什么多个“平面”会拼成分片曲面？</div>
+            <p>
+              即便把单个专家 <span class="math-inline">E<sub>i</sub>(x)</span> 理想化为纯线性平面 <span class="math-inline">W<sub>i</sub>x</span>，按路由公式 <span class="math-inline">y(x) = ∑<sub>i ∈ Top-K(x)</sub> g<sub>i</sub>(x) E<sub>i</sub>(x)</span> 组合后，也会变成<strong>带折痕的分片弯曲曲面</strong>：
+            </p>
+            <ul class="clean-list">
+              <li><strong>区域内部变弯：</strong>门控权重 <span class="math-inline">g<sub>i</sub>(x)</span> 随输入 <span class="math-inline">x</span> 连续变化，乘性项 <span class="math-inline">g<sub>i</sub>(x)·(W<sub>i</sub>x)</span> 在多张平面间平滑过渡，弯成光滑曲面片。</li>
+              <li><strong>跨区域形成分片与折痕：</strong>Top-6 路由比较 <span class="math-inline">r<sub>a</sub><sup>T</sup>x &gt; r<sub>b</sub><sup>T</sup>x</span> 将输入空间切割为海量凸多面体区块；跨过边界替换专家时，曲面方向突变（出现折痕，若边界权重非零甚至产生微小阶跃）。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Top-K 路由组合的严格数学推演：权重锁死 vs. 权重随 x 变化</h3>
+        <p class="measure">
+          严格隔离在 <strong>Top-K 路由层本身</strong>（不混入 mHC 与 MLP 内部激活），将每个专家理想化为纯线性平面 <span class="math-inline">E<sub>i</sub>(x) = W<sub>i</sub>x</span>（<span class="math-inline">W<sub>i</sub> ∈ ℝ<sup>d × d</sup></span> 为常矩阵）。路由器按 <span class="math-inline">r(x) = W<sub>g</sub>x</span> 选出前 <span class="math-inline">K</span> 大专家集合 <span class="math-inline">S</span>，输出为：
+        </p>
+        <div class="eq-block">
+          y(x) = ∑<sub>i ∈ S</sub> g<sub>i</sub>(x) · W<sub>i</sub>x
+        </div>
+
+        <div class="cols-2">
+          <div class="open-col">
+            <div class="open-col-title">情况 A：Top-K 权重向量完全锁死（g<sub>i</sub>(x) ≡ c<sub>i</sub> 为常数）</div>
+            <div class="eq-block">
+              y(x) = (∑<sub>i ∈ S</sub> c<sub>i</sub> W<sub>i</sub>) x ≜ W<sub>eff</sub> x<br />
+              J<sub>y</sub>(x) = ∂y/∂x = W<sub>eff</sub>（常数）&nbsp;&nbsp;⇒&nbsp;&nbsp;∂²y<sub>m</sub> / (∂x<sub>j</sub>∂x<sub>k</sub>) = 0
+            </div>
+            <p>
+              满足严格线性性 <span class="math-inline">y(αx<sub>1</sub> + βx<sub>2</sub>) = αy(x<sub>1</sub>) + βy(x<sub>2</sub>)</span>，雅可比矩阵（切平面）处处相同、二阶曲率处处为 0。此时多个平面<strong>严格线性叠加为一个新的单一平直平面</strong>，维度满足 <span class="math-inline">rank(W<sub>eff</sub>) ≤ min(d, ∑<sub>i ∈ S</sub> rank(W<sub>i</sub>))</span>，不会产生任何弯曲。
+            </p>
+          </div>
+
+          <div class="open-col">
+            <div class="open-col-title">情况 B：仅专家集合 S 不变，但权重 g<sub>i</sub>(x) 随 x 变化</div>
+            <div class="eq-block alt">
+              J<sub>y</sub>(x) = ∑<sub>i ∈ S</sub> g<sub>i</sub>(x) W<sub>i</sub> + ∑<sub>i ∈ S</sub> (W<sub>i</sub>x)(∇<sub>x</sub> g<sub>i</sub>(x))<sup>T</sup><br />
+              原点展开：y(x) = (∑ g<sub>i</sub>(0) W<sub>i</sub>) x + ∑ (∇g<sub>i</sub>(0)<sup>T</sup>x) W<sub>i</sub>x + O(‖x‖³)
+            </div>
+            <p>
+              以 Softmax 门控 <span class="math-inline">g<sub>i</sub>(x) = e<sup>u<sub>i</sub><sup>T</sup>x</sup> / ∑<sub>j ∈ S</sub> e<sup>u<sub>j</sub><sup>T</sup>x</sup></span> 为例，其梯度 <span class="math-inline">∇<sub>x</sub> g<sub>i</sub>(x) = g<sub>i</sub>(x)(u<sub>i</sub> − ū(x)) ≠ 0</span>。一阶雅可比矩阵因额外外积项而随 <span class="math-inline">x</span> 连续偏转，泰勒展开直接出现<strong>非零二次弯曲项</strong> <span class="math-inline">(∇g<sub>i</sub>(0)<sup>T</sup>x) W<sub>i</sub>x</span>。即便没有切换专家，区域内部也已弯成<strong>光滑曲面</strong>；跨过 <span class="math-inline">u<sub>a</sub><sup>T</sup>x = u<sub>b</sub><sup>T</sup>x</span> 切换 <span class="math-inline">S</span> 时则拼接出折痕。
+            </p>
+          </div>
+        </div>
+
+        <div class="verdict-callout">
+          推演结论：在 Top-K 这一层，<strong>让平面变弯的充要推手不是“叠加了多个平面”，而是门控梯度 ∇<sub>x</sub> g<sub>i</sub>(x) ≠ 0</strong>。锁死权重向量（∇g<sub>i</sub> ≡ 0）时，叠加再多平面都只是合成一个新平面；一旦权重依赖 x，乘性耦合项 g<sub>i</sub>(x)·W<sub>i</sub>x 就会直接注入非零二阶曲率。
+        </div>
+
+        <!-- Table 2: Geometry of all transformations in DeepSeek-V4.1-Flash -->
+        <h3>DeepSeek-V4.1-Flash 全部核心变换的几何形态对照</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模块与变换操作</th>
+                <th>数学性质</th>
+                <th>几何结果</th>
+                <th>作用说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>CED 解码器跨层投影</strong> <span class="mono-val">C<sub>l</sub> = H<sub>L/2</sub>W<sub>l</sub><sup>KV</sup></span></td>
+                <td>纯线性矩阵乘法</td>
+                <td class="tag-flat">平直超平面</td>
+                <td>由第 20 层编码器输出直接线性投影出解码器全局 KV</td>
+              </tr>
+              <tr>
+                <td><strong>主 KV 路径 RMSNorm + RoPE</strong></td>
+                <td>归一化 + 位置旋转</td>
+                <td class="tag-curve">超球面 / 螺旋曲面</td>
+                <td>512 维 KV 范数压在 √512 内，不同位置按不同角度旋转</td>
+              </tr>
+              <tr>
+                <td><strong>Single-Pass mHC 混合</strong></td>
+                <td>动态双随机流形混合</td>
+                <td class="tag-curve">光滑非线性流形</td>
+                <td>4 条残差流动态重排融合，能量守恒且连乘不爆炸</td>
+              </tr>
+              <tr>
+                <td><strong>Engram 条件记忆门控</strong>（第 1、14 层）</td>
+                <td>查表 + 上下文乘性门控</td>
+                <td class="tag-curve">语境扭曲曲面</td>
+                <td>将 196B 条件记忆按上下文门控融入骨干残差流</td>
+              </tr>
+              <tr>
+                <td><strong>CSA2 Top-512 稀疏索引 + Softmax</strong></td>
+                <td>硬截断 + 动态加权</td>
+                <td class="tag-curve">分段弯曲曲面</td>
+                <td>分层稀疏索引器硬选 Top-512 压缩 KV，降低长上下文算力</td>
+              </tr>
+              <tr>
+                <td><strong>全层 MoE</strong>（384 选 6 + 阈值 10 截断 SwiGLU）</td>
+                <td>Top-K 切换 + 截断门控</td>
+                <td class="tag-curve">高维复杂分片曲面</td>
+                <td>将特征空间反复折叠弯折，提供核心非线性拟合能力</td>
+              </tr>
+              <tr>
+                <td><strong>FP4 Main KV Cache 量化</strong>（E2M1）</td>
+                <td>RoPE 后分段阶梯量化</td>
+                <td class="tag-curve">离散网格点集</td>
+                <td>每 16 通道共享 E4M3 scale，将连续曲面压成紧凑离散点</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section id="sec-sources" class="sec grid-12">
+      <div class="col-left">
+        <h2>参考资料</h2>
+      </div>
+      <div class="col-right measure">
+        <ol class="clean-list">
+          <li>DeepSeek-AI (2026). <a href="https://arxiv.org/html/2609.19969v1" target="_blank" rel="noopener noreferrer">DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression (arXiv:2609.19969v1)</a>.</li>
+          <li>DeepSeek-AI (2026). <a href="https://arxiv.org/html/2606.19348v1" target="_blank" rel="noopener noreferrer">DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence (arXiv:2606.19348v1)</a>.</li>
+          <li>Xie, Z. et al. / DeepSeek-AI (2026). <a href="https://arxiv.org/html/2512.24880v2" target="_blank" rel="noopener noreferrer">mHC: Manifold-Constrained Hyper-Connections (arXiv:2512.24880v2)</a>.</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

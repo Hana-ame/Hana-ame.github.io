@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主流大模型多模态引入与主线并入时间轴 (2023–2026)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .timeline-grid {
+      background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px);
+      background-size: 25% 100%;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+    }
+    .row-hover {
+      transition: background-color 150ms ease, transform 150ms ease;
+    }
+    .row-hover:hover {
+      background-color: #f1f5f9;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-medium mb-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+            <span>2023 — 2026 演进图谱</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            主流大模型多模态引入与主线并入时间轴
+          </h1>
+          <p class="mt-1.5 text-sm text-slate-600 max-w-2xl">
+            追踪 9 大主流模型家族从「独立视觉分支（-VL / -Vision）」到「原生并入主力旗舰线（Mainstream）」的关键节点与并行耗时。点击任意模型行查看架构演进详情与官方信源。
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm self-start sm:self-auto shrink-0" role="tablist" aria-label="视图切换">
+          <button id="btnViewGantt" type="button" role="tab" aria-selected="true"
+            class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-900 text-white shadow-sm">
+            双轨时间轴
+          </button>
+          <button id="btnViewTable" type="button" role="tab" aria-selected="false"
+            class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:text-slate-900 hover:bg-slate-50">
+            完整对比表
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6" aria-label="核心统计指标">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">收录模型家族</div>
+        <div id="kpiTotal" class="mt-1.5 text-2xl font-bold text-slate-900 whitespace-nowrap">9</div>
+        <div id="kpiBreakdown" class="mt-1 text-xs text-slate-500">4 闭源 · 5 开源</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">最早原生主线多模态</div>
+        <div class="mt-1.5 text-2xl font-bold text-emerald-600 whitespace-nowrap">Gemini 1.0</div>
+        <div class="mt-1 text-xs text-slate-500">2023年12月 · 一步到位</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">闭源平均并轨耗时</div>
+        <div id="kpiClosedLag" class="mt-1.5 text-2xl font-bold text-indigo-600 whitespace-nowrap">--</div>
+        <div class="mt-1 text-xs text-slate-500">从首推到并入主线</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500">开源平均并轨耗时</div>
+        <div id="kpiOpenLag" class="mt-1.5 text-2xl font-bold text-amber-600 whitespace-nowrap">--</div>
+        <div class="mt-1 text-xs text-slate-500">MoE + Early Fusion 加速</div>
+      </div>
+    </section>
+
+    <!-- Controls Toolbar -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm mb-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg" aria-label="生态筛选">
+            <button type="button" data-eco="all" class="eco-btn px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-sm">全部生态</button>
+            <button type="button" data-eco="closed" class="eco-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">闭源商业</button>
+            <button type="button" data-eco="open" class="eco-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">开源权重</button>
+          </div>
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg" aria-label="并轨状态筛选">
+            <button type="button" data-status="all" class="status-btn px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-sm">全部状态</button>
+            <button type="button" data-status="merged" class="status-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">已全线并入</button>
+            <button type="button" data-status="partial" class="status-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">部分并入</button>
+          </div>
+        </div>
+
+        <!-- Search & Sort -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div class="relative flex-1 sm:w-48">
+            <input id="searchInput" type="text" placeholder="搜索厂商或版本号..."
+              class="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs" aria-label="清空搜索">✕</button>
+          </div>
+          <select id="sortSelect" aria-label="排序方式"
+            class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+            <option value="mergeDate">按主线并入时间</option>
+            <option value="firstDate">按首次引入时间</option>
+            <option value="lagMonths">按分叉并行耗时</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main View: Dual-Track Gantt Timeline -->
+    <section id="ganttView" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <!-- Legend -->
+      <div class="px-4 sm:px-5 py-3 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 ring-2 ring-indigo-100"></span>
+            首次引入多模态
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-5 h-1.5 rounded-full bg-gradient-to-r from-indigo-400 to-emerald-400"></span>
+            独立分支并行期
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rotate-45 bg-emerald-500 ring-2 ring-emerald-100"></span>
+            全线并入主力主线
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rotate-45 bg-amber-500 ring-2 ring-amber-100"></span>
+            轻量主力部分并入
+          </span>
+        </div>
+        <span id="resultCountGantt" class="text-slate-500 font-medium">显示 9 / 9 项</span>
+      </div>
+
+      <!-- Timeline Header & Rows (horizontally scrollable on very narrow screens) -->
+      <div class="overflow-x-auto">
+        <div class="min-w-[680px]">
+          <!-- Year Scale Header -->
+          <div class="grid grid-cols-12 border-b border-slate-200 bg-white text-xs font-semibold text-slate-500">
+            <div class="col-span-4 px-4 sm:px-5 py-2.5 border-r border-slate-100">模型家族与生态</div>
+            <div class="col-span-8 grid grid-cols-4">
+              <div class="px-2 py-2.5 border-r border-slate-100">2023</div>
+              <div class="px-2 py-2.5 border-r border-slate-100">2024</div>
+              <div class="px-2 py-2.5 border-r border-slate-100">2025</div>
+              <div class="px-2 py-2.5">2026</div>
+            </div>
+          </div>
+
+          <!-- Dynamic Rows -->
+          <div id="ganttRows" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main View: Comparison Table -->
+    <section id="tableView" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
+        <span>点击任意行可展开完整架构演进说明与信源</span>
+        <span id="resultCountTable" class="text-slate-500 font-medium">显示 9 / 9 项</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead>
+            <tr class="border-b border-slate-200 bg-white text-xs font-semibold text-slate-500">
+              <th class="py-3 px-4">模型家族</th>
+              <th class="py-3 px-3">生态</th>
+              <th class="py-3 px-3">首次引入多模态</th>
+              <th class="py-3 px-3">并入主力主线</th>
+              <th class="py-3 px-3">并轨耗时</th>
+              <th class="py-3 px-4">演进特点</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Architecture Insight Footer Card -->
+    <section class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+          <h2 class="text-sm font-semibold text-slate-900">闭源主力线：2023—2024 率先统一</h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          Google（Gemini 1.0）与 Anthropic（Claude 3）在架构起步或大版本换代时直接一步到位；OpenAI 则在 2024 年 4 月通过 GPT-4 Turbo 合并视觉端点，并在 5 月以 GPT-4o 确立原生全模态路线。
+        </p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <h2 class="text-sm font-semibold text-slate-900">开源主力线：2025—2026 集中并轨</h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          Llama、Qwen 与 DeepSeek 早期均采用「纯文本主线 + 外挂视觉分支（-VL / Vision）」的双轨策略。随着稀疏 MoE 与早期融合（Early Fusion）架构成熟，三者分别在 2025—2026 年完成主力并轨。
+        </p>
+      </div>
+    </section>
+
+    <footer class="mt-6 text-center text-xs text-slate-400">
+      数据整理截至 2026 年 12 月 · 所有日期与版本均基于官方发布日志与公开技术文档核验
+    </footer>
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span id="modalVendor" class="text-xs font-semibold uppercase tracking-wider text-indigo-600"></span>
+            <span id="modalEcoBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium"></span>
+          </div>
+          <h3 id="modalTitle" class="text-xl font-bold text-slate-900"></h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="关闭弹窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-[11px] font-medium text-indigo-700">首次引入多模态</div>
+            <div id="modalFirstVer" class="mt-1 text-sm font-bold text-slate-900"></div>
+            <div id="modalFirstDate" class="mt-0.5 text-xs text-slate-600"></div>
+          </div>
+          <div id="modalMergeBox" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+            <div id="modalMergeLabel" class="text-[11px] font-medium text-emerald-700">并入主力主线</div>
+            <div id="modalMergeVer" class="mt-1 text-sm font-bold text-slate-900"></div>
+            <div id="modalMergeDate" class="mt-0.5 text-xs text-slate-600"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-slate-500">早期独立分支</div>
+            <div id="modalBranch" class="mt-1 font-semibold text-slate-800"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-slate-500">分叉并行时长</div>
+            <div id="modalLag" class="mt-1 font-semibold text-slate-800"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-1.5">演进说明</div>
+          <p id="modalNotes" class="text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-500 mb-1.5">参考信源</div>
+          <div id="modalSources" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODELS = [
+      {
+        id: 'gemini',
+        vendor: 'Google',
+        family: 'Gemini',
+        ecosystem: 'closed',
+        status: 'merged',
+        firstVersion: 'Gemini 1.0 (Ultra / Pro / Nano)',
+        firstDate: '2023-12-06',
+        firstDateLabel: '2023年12月6日',
+        earlyBranch: '无（原生统一架构）',
+        mergeVersion: 'Gemini 1.0',
+        mergeDate: '2023-12-06',
+        mergeDateLabel: '2023年12月6日',
+        shortNote: '出生即原生多模态，无独立 VL 分支',
+        notes: 'Google 从零开始采用原生多模态架构设计 Gemini 1.0，同步支持文本、图像、音频、视频与代码理解，从未拆分出独立的视觉子分支。',
+        sources: [
+          { label: 'Wikipedia: Gemini', url: 'https://en.wikipedia.org/wiki/Gemini_(language_model)' },
+          { label: 'Gemini Release Timeline', url: 'https://hidekazu-konishi.com/entry/google_gemini_model_release_timeline.html' }
+        ]
+      },
+      {
+        id: 'claude',
+        vendor: 'Anthropic',
+        family: 'Claude',
+        ecosystem: 'closed',
+        status: 'merged',
+        firstVersion: 'Claude 3 (Opus / Sonnet / Haiku)',
+        firstDate: '2024-03-04',
+        firstDateLabel: '2024年3月4日',
+        earlyBranch: '无（一步并入全系）',
+        mergeVersion: 'Claude 3',
+        mergeDate: '2024-03-04',
+        mergeDateLabel: '2024年3月4日',
+        shortNote: '全系默认支持视觉输入，一步并入主线',
+        notes: 'Anthropic 在 Claude 3 大版本换代时，直接为 Opus、Sonnet、Haiku 全系内置视觉理解能力（照片、图表、文档图像），未设置单独的视觉分支。',
+        sources: [
+          { label: 'Claude 3 Launch Overview', url: 'https://www.upmarket.co/blog/anthropics-claude-3-launch-brings-real-competition-to-the-ai-race/' }
+        ]
+      },
+      {
+        id: 'openai',
+        vendor: 'OpenAI',
+        family: 'GPT 系列',
+        ecosystem: 'closed',
+        status: 'merged',
+        firstVersion: 'GPT-4 / GPT-4V',
+        firstDate: '2023-03-14',
+        firstDateLabel: '2023年3月14日（公布）',
+        earlyBranch: 'gpt-4-vision-preview',
+        mergeVersion: 'GPT-4 Turbo (04-09) / GPT-4o',
+        mergeDate: '2024-04-09',
+        mergeDateLabel: '2024年4月9日 / 5月13日',
+        shortNote: '04-09 合并视觉端点，GPT-4o 确立全模态主线',
+        notes: 'GPT-4 于 2023年3月14日公布视觉能力（9月公测 GPT-4V、11月开放独立视觉 API）；2024年4月9日发布的 gpt-4-turbo-2024-04-09 正式将视觉合并回主力文本模型，5月13日的 GPT-4o 则进一步确立端到端音视频全模态主力线。',
+        sources: [
+          { label: 'Wikipedia: GPT-4', url: 'https://en.wikipedia.org/wiki/GPT-4' },
+          { label: 'Azure OpenAI 04-09 GA', url: 'https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/announcing-the-general-availability-of-gpt-4-turbo-with-vision-on-azure-openai-s/4127916' },
+          { label: 'GPT-4o Timeline', url: 'https://learn.aivoicepro.in/ai/tutorials/ai-model-release-timeline-october-2026' }
+        ]
+      },
+      {
+        id: 'mistral',
+        vendor: 'Mistral AI',
+        family: 'Mistral 系列',
+        ecosystem: 'open',
+        status: 'merged',
+        firstVersion: 'Pixtral 12B',
+        firstDate: '2024-09-17',
+        firstDateLabel: '2024年9月17日',
+        earlyBranch: 'Pixtral 12B / Pixtral Large',
+        mergeVersion: 'Mistral Small 3.1',
+        mergeDate: '2025-03-17',
+        mergeDateLabel: '2025年3月17日',
+        shortNote: '仅隔 6 个月即并入常规 Mistral 编号主线',
+        notes: 'Mistral 早期以 Pixtral 作为独立视觉系列；仅半年后的 2025年3月17日，Mistral Small 3.1 (mistral-small-2503) 首次将图像理解直接并入常规主力编号线，后续 Medium 3 / Large 3 延续统一架构。',
+        sources: [
+          { label: 'Pixtral 12B Release Notes', url: 'https://docs.mistral.ai/resources/release-note/2024-09-17-pixtral-12b-and-mistral-small-2409-release' },
+          { label: 'Mistral Small 3.1 Release Notes', url: 'https://docs.mistral.ai/resources/release-note/2025-03-17-mistral-small-3-1-release' }
+        ]
+      },
+      {
+        id: 'llama',
+        vendor: 'Meta',
+        family: 'Llama 系列',
+        ecosystem: 'open',
+        status: 'merged',
+        firstVersion: 'Llama 3.2 Vision (11B / 90B)',
+        firstDate: '2024-09-25',
+        firstDateLabel: '2024年9月25日',
+        earlyBranch: 'Llama 3.2 Vision',
+        mergeVersion: 'Llama 4 (Scout / Maverick)',
+        mergeDate: '2025-04-05',
+        mergeDateLabel: '2025年4月5日',
+        shortNote: '改用 Early Fusion 原生多模态 MoE 架构',
+        notes: 'Llama 3.2 通过在 Llama 3.1 上外挂视觉适配器引入图像能力；2025年4月5日发布的 Llama 4（Scout / Maverick）全面转向早期融合（Early Fusion）原生多模态 MoE 架构，彻底并入主线。',
+        sources: [
+          { label: 'NVIDIA NIM Llama 3.2', url: 'https://docs.nvidia.com/nim/vision-language-models/1.2.0/examples/llama3-2/overview.html' },
+          { label: 'Meta AI: The Llama 4 Herd', url: 'https://ai.meta.com/blog/llama-4-multimodal-intelligence/' }
+        ]
+      },
+      {
+        id: 'grok',
+        vendor: 'xAI',
+        family: 'Grok 系列',
+        ecosystem: 'closed',
+        status: 'merged',
+        firstVersion: 'Grok-1.5V (Preview)',
+        firstDate: '2024-04-12',
+        firstDateLabel: '2024年4月12日',
+        earlyBranch: 'Grok-1.5V / 独立视觉端点',
+        mergeVersion: 'Grok 4',
+        mergeDate: '2025-07-09',
+        mergeDateLabel: '2025年7月9日',
+        shortNote: '旗舰主力 API 内置图文多模态推理',
+        notes: 'Grok-1.5V 早期仅为受限预览版，Grok 2/3 时期主力 API 仍以文本或独立视觉端点为主；2025年7月9日发布的 Grok 4 将图文多模态输入与推理直接整合进旗舰主力模型。',
+        sources: [
+          { label: 'Grok-1.5V Specs', url: 'https://vandatateam.com/ai-model-benchmarks/grok-1-5v' },
+          { label: 'OpenRouter: Grok 4', url: 'https://openrouter.ai/x-ai/grok-4' },
+          { label: 'Roboflow: Grok 4', url: 'https://playground.roboflow.com/models/spacexai/grok-4' }
+        ]
+      },
+      {
+        id: 'qwen',
+        vendor: '阿里巴巴',
+        family: '通义千问 Qwen',
+        ecosystem: 'open',
+        status: 'merged',
+        firstVersion: 'Qwen-VL / Qwen-VL-Chat',
+        firstDate: '2023-08-25',
+        firstDateLabel: '2023年8月下旬',
+        earlyBranch: 'Qwen-VL / Qwen2-VL / Qwen3-VL',
+        mergeVersion: 'Qwen3.5 (397B-A17B / Plus)',
+        mergeDate: '2026-02-15',
+        mergeDateLabel: '2026年2月15日',
+        shortNote: '历经两年半双轨并行，Qwen3.5 主力基座原生统一',
+        notes: '从 Qwen 1 到 Qwen 3 长期并行维护纯文本与 Qwen-VL 两条线；2026年2月15日发布的 Qwen3.5 首次在主力 MoE 基座上从头联合训练文本、图像与视频，实现原生多模态 Agent 化。',
+        sources: [
+          { label: 'Alibaba Cloud Open-Source Journey', url: 'https://www.alibabacloud.com/blog/602026' },
+          { label: 'Qwen3.5 Official Blog', url: 'https://qwen.ai/blog?id=qwen3.5' }
+        ]
+      },
+      {
+        id: 'deepseek',
+        vendor: '深度求索',
+        family: 'DeepSeek',
+        ecosystem: 'open',
+        status: 'merged',
+        firstVersion: 'DeepSeek-VL (1.3B / 7B)',
+        firstDate: '2024-03-11',
+        firstDateLabel: '2024年3月11日',
+        earlyBranch: 'DeepSeek-VL / Janus',
+        mergeVersion: 'DeepSeek-V4 / V4.1-Flash',
+        mergeDate: '2026-04-22',
+        mergeDateLabel: '2026年4月22日 / 9月10日',
+        shortNote: 'V4 引入多模态架构，V4.1-Flash 彻底下线独立视觉端点',
+        notes: 'DeepSeek-V2、V3、R1 时期主力线均为纯文本，视觉由 DeepSeek-VL 与 Janus 承担；2026年4月22日发布的 DeepSeek-V4 首次将多模态带入 V 系列主线，9月10日的 V4.1-Flash 则彻底退役独立的 v4-flash-vision-exp 端点，统一至主力 API。',
+        sources: [
+          { label: 'DeepSeek-VL GitHub', url: 'https://github.com/deepseek-ai/deepseek-vl' },
+          { label: 'DeepSeek-V4 Guide', url: 'https://docs.clore.ai/guides/language-models/deepseek-v4' },
+          { label: 'DeepSeek API Change Log', url: 'https://api-docs.deepseek.com/updates/' }
+        ]
+      },
+      {
+        id: 'glm',
+        vendor: '智谱 AI (Z.ai)',
+        family: 'GLM 系列',
+        ecosystem: 'open',
+        status: 'partial',
+        firstVersion: 'GLM-4V-9B',
+        firstDate: '2024-06-05',
+        firstDateLabel: '2024年6月',
+        earlyBranch: 'GLM-4V / GLM-4.5V / GLM-4.6V',
+        mergeVersion: 'GLM-5.3-Flash（轻量主力）',
+        mergeDate: '2026-08-26',
+        mergeDateLabel: '2026年8月26日（部分并入）',
+        shortNote: '超大旗舰仍偏纯文本代码，轻量主力 Flash 已去 V 并入',
+        notes: 'GLM-4 至 4.6 长期维持独立 V 后缀视觉分支；2026 年的旗舰 GLM-5 与 GLM-5.3 仍聚焦纯文本软件工程与 Agent，而 2026年8月26日发布的轻量主力 GLM-5.3-Flash 已去掉 V 后缀直接作为多模态兄弟模型并入主命名线。',
+        sources: [
+          { label: 'NeurIPS Benchmark Paper', url: 'https://arxiv.org/html/2501.01243v1' },
+          { label: 'GLM Model Lineage 2026', url: 'https://presenc.ai/research/zhipu-glm-model-lineage-2026' },
+          { label: 'GLM-5.3 & Flash Profile', url: 'https://nhimg.org/glm-5-3-model-profile' }
+        ]
+      }
+    ];
+
+    // Compute exact lag in months for each model
+    function diffMonths(startStr, endStr) {
+      const s = new Date(startStr + 'T00:00:00Z');
+      const e = new Date(endStr + 'T00:00:00Z');
+      const days = Math.max(0, (e - s) / (1000 * 60 * 60 * 24));
+      return Math.round((days / 30.4375) * 10) / 10;
+    }
+
+    MODELS.forEach((m) => {
+      m.lagMonths = diffMonths(m.firstDate, m.mergeDate);
+    });
+
+    // Timeline bounds: 2023-01-01 to 2026-12-31
+    const RANGE_START = new Date('2023-01-01T00:00:00Z').getTime();
+    const RANGE_END = new Date('2026-12-31T00:00:00Z').getTime();
+
+    function dateToPercent(dateStr) {
+      const t = new Date(dateStr + 'T00:00:00Z').getTime();
+      const pct = ((t - RANGE_START) / (RANGE_END - RANGE_START)) * 100;
+      return Math.max(1.5, Math.min(98.5, pct));
+    }
+
+    function formatLag(months) {
+      if (months === 0) return '0 个月（一步到位）';
+      return `${months} 个月`;
+    }
+
+    // State
+    const state = {
+      activeView: 'gantt',
+      ecosystemFilter: 'all',
+      statusFilter: 'all',
+      sortBy: 'mergeDate',
+      searchQuery: '',
+      selectedId: null
+    };
+
+    // Compute KPIs once from grounded dataset
+    function initKPIs() {
+      const closed = MODELS.filter((m) => m.ecosystem === 'closed');
+      const open = MODELS.filter((m) => m.ecosystem === 'open');
+      const avgClosed = closed.length ? (closed.reduce((a, b) => a + b.lagMonths, 0) / closed.length).toFixed(1) : '0';
+      const avgOpen = open.length ? (open.reduce((a, b) => a + b.lagMonths, 0) / open.length).toFixed(1) : '0';
+
+      document.getElementById('kpiTotal').textContent = String(MODELS.length);
+      document.getElementById('kpiBreakdown').textContent = `${closed.length} 闭源 · ${open.length} 开源`;
+      document.getElementById('kpiClosedLag').textContent = `${avgClosed} 个月`;
+      document.getElementById('kpiOpenLag').textContent = `${avgOpen} 个月`;
+    }
+
+    function getFilteredModels() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return MODELS
+        .filter((m) => {
+          if (state.ecosystemFilter !== 'all' && m.ecosystem !== state.ecosystemFilter) return false;
+          if (state.statusFilter !== 'all' && m.status !== state.statusFilter) return false;
+          if (q) {
+            const hay = `${m.vendor} ${m.family} ${m.firstVersion} ${m.mergeVersion} ${m.earlyBranch}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          if (state.sortBy === 'firstDate') return a.firstDate.localeCompare(b.firstDate);
+          if (state.sortBy === 'lagMonths') return a.lagMonths - b.lagMonths;
+          return a.mergeDate.localeCompare(b.mergeDate);
+        });
+    }
+
+    function renderGantt(items) {
+      const container = document.getElementById('ganttRows');
+      document.getElementById('resultCountGantt').textContent = `显示 ${items.length} / ${MODELS.length} 项`;
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="py-12 text-center text-sm text-slate-400">没有符合筛选条件的模型记录</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map((m) => {
+        const p1 = dateToPercent(m.firstDate);
+        const p2 = dateToPercent(m.mergeDate);
+        const isInstant = m.lagMonths === 0;
+        const isPartial = m.status === 'partial';
+        const ecoBadge = m.ecosystem === 'closed'
+          ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">闭源</span>'
+          : '<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 text-sky-700">开源</span>';
+
+        const barColor = isPartial
+          ? 'from-indigo-400 to-amber-400'
+          : 'from-indigo-400 to-emerald-400';
+        const endDotColor = isPartial
+          ? 'bg-amber-500 ring-amber-100'
+          : 'bg-emerald-500 ring-emerald-100';
+
+        // Place label smartly so it doesn't clip on the right edge
+        const labelOnLeft = p2 > 76;
+        const mergeLabelPos = labelOnLeft
+          ? `right: calc(${100 - p2}% + 10px); text-align: right;`
+          : `left: calc(${p2}% + 10px); text-align: left;`;
+
+        let trackHtml = '';
+        if (isInstant) {
+          trackHtml = `
+            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-emerald-500 ring-4 ring-emerald-100 shadow-sm z-10"
+                 style="left: ${p2}%;" title="${m.mergeVersion} (${m.mergeDateLabel})"></div>
+            <div class="absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-semibold text-emerald-700"
+                 style="left: calc(${p2}% + 16px);">
+              ${m.mergeVersion} · ${m.mergeDate.slice(0, 7)}（一步到位）
+            </div>
+          `;
+        } else {
+          const widthPct = Math.max(1, p2 - p1);
+          trackHtml = `
+            <div class="absolute top-1/2 -translate-y-1/2 h-2 rounded-full bg-gradient-to-r ${barColor} opacity-85"
+                 style="left: ${p1}%; width: ${widthPct}%;"></div>
+            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-indigo-500 ring-4 ring-indigo-100 shadow-sm z-10"
+                 style="left: ${p1}%;" title="首次引入: ${m.firstVersion} (${m.firstDateLabel})"></div>
+            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rotate-45 ${endDotColor} ring-4 shadow-sm z-10"
+                 style="left: ${p2}%;" title="并入主线: ${m.mergeVersion} (${m.mergeDateLabel})"></div>
+            <div class="absolute top-1.5 whitespace-nowrap text-[10px] font-medium text-indigo-600"
+                 style="left: ${Math.min(p1, 78)}%;">
+              ${m.firstDate.slice(0, 7)}
+            </div>
+            <div class="absolute bottom-1 whitespace-nowrap text-[11px] font-semibold ${isPartial ? 'text-amber-700' : 'text-emerald-700'}"
+                 style="${mergeLabelPos}">
+              ${m.mergeVersion.split('(')[0].split('/')[0].trim()} · ${m.mergeDate.slice(0, 7)} (${m.lagMonths}月)
+            </div>
+          `;
+        }
+
+        return `
+          <div data-id="${m.id}" tabindex="0" role="button"
+               class="model-row row-hover grid grid-cols-12 items-center cursor-pointer focus:outline-none focus:bg-indigo-50/40">
+            <div class="col-span-4 px-4 sm:px-5 py-3.5 border-r border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-slate-900">${m.family}</span>
+                ${ecoBadge}
+              </div>
+              <div class="mt-0.5 text-xs text-slate-500 truncate">${m.vendor} · ${m.firstVersion.split('(')[0].trim()}</div>
+            </div>
+            <div class="col-span-8 relative h-16 timeline-grid">
+              ${trackHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById('tableBody');
+      document.getElementById('resultCountTable').textContent = `显示 ${items.length} / ${MODELS.length} 项`;
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-sm text-slate-400">没有符合筛选条件的模型记录</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map((m) => {
+        const ecoBadge = m.ecosystem === 'closed'
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">闭源</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700">开源</span>';
+
+        const lagBadge = m.lagMonths === 0
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">0 个月（一步到位）</span>'
+          : m.status === 'partial'
+            ? `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">${m.lagMonths} 个月（部分）</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">${m.lagMonths} 个月</span>`;
+
+        return `
+          <tr data-id="${m.id}" tabindex="0" class="model-row row-hover cursor-pointer focus:outline-none focus:bg-indigo-50/40">
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900">${m.family}</div>
+              <div class="text-xs text-slate-500">${m.vendor}</div>
+            </td>
+            <td class="py-3.5 px-3">${ecoBadge}</td>
+            <td class="py-3.5 px-3">
+              <div class="font-medium text-slate-800">${m.firstVersion}</div>
+              <div class="text-xs text-slate-500">${m.firstDateLabel}</div>
+            </td>
+            <td class="py-3.5 px-3">
+              <div class="font-medium text-slate-800">${m.mergeVersion}</div>
+              <div class="text-xs text-slate-500">${m.mergeDateLabel}</div>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${lagBadge}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 max-w-xs">${m.shortNote}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openModal(id) {
+      const m = MODELS.find((x) => x.id === id);
+      if (!m) return;
+      state.selectedId = id;
+
+      document.getElementById('modalVendor').textContent = m.vendor;
+      document.getElementById('modalTitle').textContent = m.family;
+
+      const ecoEl = document.getElementById('modalEcoBadge');
+      if (m.ecosystem === 'closed') {
+        ecoEl.textContent = '闭源商业';
+        ecoEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700';
+      } else {
+        ecoEl.textContent = '开源权重';
+        ecoEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-50 text-sky-700';
+      }
+
+      document.getElementById('modalFirstVer').textContent = m.firstVersion;
+      document.getElementById('modalFirstDate').textContent = m.firstDateLabel;
+      document.getElementById('modalMergeVer').textContent = m.mergeVersion;
+      document.getElementById('modalMergeDate').textContent = m.mergeDateLabel;
+
+      const mergeBox = document.getElementById('modalMergeBox');
+      const mergeLabel = document.getElementById('modalMergeLabel');
+      if (m.status === 'partial') {
+        mergeBox.className = 'p-3 rounded-xl bg-amber-50/70 border border-amber-100';
+        mergeLabel.className = 'text-[11px] font-medium text-amber-700';
+        mergeLabel.textContent = '轻量主力部分并入';
+      } else {
+        mergeBox.className = 'p-3 rounded-xl bg-emerald-50/70 border border-emerald-100';
+        mergeLabel.className = 'text-[11px] font-medium text-emerald-700';
+        mergeLabel.textContent = '并入主力主线';
+      }
+
+      document.getElementById('modalBranch').textContent = m.earlyBranch;
+      document.getElementById('modalLag').textContent = formatLag(m.lagMonths);
+      document.getElementById('modalNotes').textContent = m.notes;
+
+      const sourcesEl = document.getElementById('modalSources');
+      sourcesEl.innerHTML = m.sources.map((s) => `
+        <a href="${s.url}" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-xs font-medium text-slate-700 hover:text-indigo-700 transition">
+          <span>${s.label}</span>
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      `).join('');
+
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      state.selectedId = null;
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function render() {
+      const items = getFilteredModels();
+      const ganttEl = document.getElementById('ganttView');
+      const tableEl = document.getElementById('tableView');
+      const btnGantt = document.getElementById('btnViewGantt');
+      const btnTable = document.getElementById('btnViewTable');
+
+      if (state.activeView === 'gantt') {
+        ganttEl.classList.remove('hidden');
+        tableEl.classList.add('hidden');
+        btnGantt.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-900 text-white shadow-sm';
+        btnGantt.setAttribute('aria-selected', 'true');
+        btnTable.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+        btnTable.setAttribute('aria-selected', 'false');
+        renderGantt(items);
+      } else {
+        ganttEl.classList.add('hidden');
+        tableEl.classList.remove('hidden');
+        btnTable.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-900 text-white shadow-sm';
+        btnTable.setAttribute('aria-selected', 'true');
+        btnGantt.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:text-slate-900 hover:bg-slate-50';
+        btnGantt.setAttribute('aria-selected', 'false');
+        renderTable(items);
+      }
+
+      // Sync filter buttons
+      document.querySelectorAll('.eco-btn').forEach((btn) => {
+        const active = btn.dataset.eco === state.ecosystemFilter;
+        btn.className = active
+          ? 'eco-btn px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-sm'
+          : 'eco-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+      });
+      document.querySelectorAll('.status-btn').forEach((btn) => {
+        const active = btn.dataset.status === state.statusFilter;
+        btn.className = active
+          ? 'status-btn px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-900 shadow-sm'
+          : 'status-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+      });
+    }
+
+    // Event bindings
+    document.getElementById('btnViewGantt').addEventListener('click', () => {
+      state.activeView = 'gantt';
+      render();
+    });
+    document.getElementById('btnViewTable').addEventListener('click', () => {
+      state.activeView = 'table';
+      render();
+    });
+
+    document.querySelectorAll('.eco-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.ecosystemFilter = btn.dataset.eco;
+        render();
+      });
+    });
+
+    document.querySelectorAll('.status-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.statusFilter = btn.dataset.status;
+        render();
+      });
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      state.sortBy = e.target.value;
+      render();
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      render();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      render();
+    });
+
+    // Event delegation for clicking rows in both views
+    function handleRowActivate(e) {
+      const row = e.target.closest('.model-row');
+      if (row && row.dataset.id) {
+        openModal(row.dataset.id);
+      }
+    }
+    document.getElementById('ganttRows').addEventListener('click', handleRowActivate);
+    document.getElementById('tableBody').addEventListener('click', handleRowActivate);
+    document.getElementById('ganttRows').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleRowActivate(e);
+      }
+    });
+    document.getElementById('tableBody').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleRowActivate(e);
+      }
+    });
+
+    // Modal closing
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.selectedId) closeModal();
+    });
+
+    // Initial render
+    initKPIs();
+    render();
+  </script>
+</body>
+</html>
