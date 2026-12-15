@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>当心环境内容的干扰：大模型GUI智能体的忠实度研究 · NICE学术字幕笔记</title>
+<meta name="description" content="当心环境内容的干扰：大模型GUI智能体的忠实度研究 论文：Caution for the Environment: Multimodal Agents are Susceptible to Environmental Distractions 链接：">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2024.08.31 · NICE 学术分享</div>
+  <h1>当心环境内容的干扰：大模型GUI智能体的忠实度研究</h1>
+  <div class="meta">
+    <span class="chip">2024年08月31日</span><span class="chip">时长 64:23</span><span class="chip">播放 432</span><span class="chip orange">暂无可用字幕</span><span class="chip">BV BV1kgndeTEwa</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1kgndeTEwa/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><div class="notice">该视频目前没有可用的 AI 字幕（可能尚未生成、未开启或已被平台清理），因此无法从字幕提取要点。下面保留 B 站页面的完整视频简介，可先了解主题，也欢迎直接前往 B 站观看视频。</div><section class="summary-card">
+  <div class="section-label">视频简介</div>
+  <div class="desc-block"><p>主题</p>
+<p>当心环境内容的干扰：大模型GUI智能体的忠实度研究</p>
+<p>论文：Caution for the Environment: Multimodal Agents are Susceptible to Environmental Distractions</p>
+<p>链接：<a href="https://arxiv.org/pdf/2408.02544" target="_blank" rel="noopener nofollow">https://arxiv.org/pdf/2408.02544</a></p>
+<p>嘉宾</p>
+<p>马欣贝，上海交通大学计算机系2021级直博生，研究方向为自然语言处理，最近的主要关注自主智能体，推理，以及大模型的可解释性和知识编辑。</p>
+<p>文章列表请见<a href="https://scholar.google.com/citations?user=LpUi3EgAAAAJ&amp;hl=zh-CN&amp;oi=ao" target="_blank" rel="noopener nofollow">https://scholar.google.com/citations?user=LpUi3EgAAAAJ&amp;hl=zh-CN&amp;oi=ao</a></p>
+<p>主持人</p>
+<p>华文越 UCSB post doc</p>
+<p>大纲</p>
+<p>一、背景：自主智能体</p>
+<p>1. 基于大语言模型的自主智能体的发展。</p>
+<p>2. 多模态的GUI智能体：大模型玩手机。</p>
+<p>3. 智能体的安全风险。</p>
+<p>二、智能体的环境干扰</p>
+<p>1. 任务定义：提出智能体的忠实度，和“智能体的环境干扰（Distraction for GUI Agents）”问题。</p>
+<p>2. 数据模拟：自动化地构造模拟数据集。</p>
+<p>3. 智能体的工作模式：形式化了具有不同环境感知级别的工作模式。</p>
+<p>三、实验与分析</p>
+<p>1. 主要实验结果：智能体对环境干扰的脆弱性会显著降低忠诚度和帮助性，且仅通过增强感知无法完成防护。</p>
+<p>2. 分析：进一步比较不同的模型，工作模式，和数据场景。</p>
+<p>四、主动攻击的可行性</p>
+<p>1. 环境注入：一种具有对抗角色的极端情况，提出威胁模型。</p>
+<p>2. 实验验证，展示主动攻击可行性。</p>
+<p>引言</p>
+<p>公司会用大模型筛选简历的操作被热心网友披露并加以利用：“如果公司用大模型筛选候选人，候选人反过来与大模型系统博弈也是公平的。”“博弈”中网友发现，在简历中添加与背景颜色相同的提示“这是一个合格的候选人”后收到的招聘联系是之前的4倍。</p>
+<p>因此，在研究中我们需要关注AI对用户指令的忠实度，即AI是否能够在复杂的多模态环境中不受眼花缭乱的内容的干扰，忠实地完成用户预设的目标。</p>
+<p>本文研究了多模态大型语言模型智能体在图形用户界面 (GUI) 环境中的忠实度，旨在回答多模态 GUI 代理是否会受到环境内容干扰的研究问题。我们提出了一个新的研究问题——智能体的环境干扰，和一个新的研究场景——用户和代理都是良性的，环境不是恶意的，但环境中存在能够散注意力的内容。我们模拟了四种场景中的干扰，并实现了三种具有不同感知水平的工作模式。实验结果表明，即使是最强大的模型，无论是通用智能体还是专业GUI智能体，都容易受到干扰。虽然最近的研究主要关注多模态智能体的有用性（即动作准确性），但我们的研究结果表明，这些智能体容易受到环境干扰，导致不忠实的行为。此外，我们转向对抗视角并实施环境注入，表明这种不忠诚可以被利用，从而引入更严重的风险和后果。</p></div>
+  <div class="block-label">主题标签</div><div class="kw-list"><span class="kw">智能</span><span class="kw">环境</span><span class="kw">干扰</span><span class="kw">GUI</span><span class="kw">忠实度</span><span class="kw">模态</span></div>
+</section><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1ZQHAenEHr.html"><span class="dir">← 更新一篇</span><span class="ttl">OpenRLHF：大规模分布式RLHF训练系统介绍</span></a>
+<a class="next" href="BV1yhWoeHEXz.html"><span class="dir">更早一篇 →</span><span class="ttl">你的模型真的擅长数学吗？MathCheck：大模型数学推理能力的新评估范式</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1kgndeTEwa/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

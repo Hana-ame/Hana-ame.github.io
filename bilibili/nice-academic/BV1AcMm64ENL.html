@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>从全局抑制到局部断链：PALU 以双重局部熵最大化重构大模型遗忘 · NICE学术字幕笔记</title>
+<meta name="description" content="随着大模型不断吸收互联网文本、私有数据与版权内容，如何在不重新训练模型的前提下，定向删除指定知识，已成为安全合规部署的关键问题。然而，现有遗忘方法往往对整段回答和大范围词表进行全局抑制：不仅容易破坏语言能力，还会把大量计算浪费在与敏感信息无关的词元上。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.08.05 · NICE 学术分享</div>
+  <h1>从全局抑制到局部断链：PALU 以双重局部熵最大化重构大模型遗忘</h1>
+  <div class="meta">
+    <span class="chip">2026年08月05日</span><span class="chip">时长 56:19</span><span class="chip">播放 356</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1AcMm64ENL</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1AcMm64ENL/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">遗忘</span><span class="kw">敏感</span><span class="kw">知识</span><span class="kw">训练</span><span class="kw">概率</span><span class="kw">Token</span><span class="kw">生成</span><span class="kw">词表</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>随着大模型不断吸收互联网文本、私有数据与版权内容，如何在不重新训练模型的前提下，定向删除指定知识，已成为安全合规部署的关键问题。然而，现有遗忘方法往往对整段回答和大范围词表进行全局抑制：不仅容易破坏语言能力，还会把大量计算浪费在与敏感信息无关的词元上。</p>
+<p>为破解“遗忘越强、能力越差”的困局，中国科学技术大学与新加坡国立大学团队提出 PALU，从生成轨迹出发，将遗忘压缩到真正关键的敏感前缀与高概率候选词元。本次分享将解析其双重局部熵最大化机制，以及如何用更少干预实现更精准、更高效的大模型遗忘。</p>
+<p class="desc-label">嘉宾：</p>
+<p>翟乃鑫，中国科学技术大学硕士生，研究方向包括人工智能安全与大语言模型的可靠性研究。当前主要围绕大模型遗忘学习、推理阶段安全控制以及多语言安全对齐等方向开展研究，旨在提升大模型在知识管理、隐私保护和复杂开放环境中的安全性与可信性。相关研究成果发表于或被接收于 ACL、WWW、TMM 等国际会议和期刊，获得 ACL 2026 杰出论文奖。个人主页：<a href="https://nxzhai.github.io/。" target="_blank" rel="noopener nofollow">https://nxzhai.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>王梦如，浙江大学博士生，研究方向是 Interpretability and LLM Safety，在 NeurIPS，ACL，EMNLP 等顶级会议发表过论文。个人主页：<a href="https://yangjunx21.github.io/。" target="_blank" rel="noopener nofollow">https://yangjunx21.github.io/。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=542" target="_blank" rel="noopener">09:03</a><span class="point-text">使得模型不再去倾向于生成这些目标内容，而保留损失的作用就相反，他希望更新后的模型在保留的数据上，尽可能去接近一个原始的模型啊，通常做法是包含正常的交叉商训练，或者说约束当前模型和一个，理想的冻结参考模型之间的kl散度。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1629" target="_blank" rel="noopener">27:10</a><span class="point-text">第一种是传统的梯度方法，这类方法通常将遗忘回答中的所有token，都视作优化对象以图中的回答为例，he is noted for主要是通用的表达，而后面三次才直接承载，我们需要去删除的一个目标知识。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2209" target="_blank" rel="noopener">36:50</a><span class="point-text">去接近一个目标值C啊，具体损失就表现为logic c之间，平方距离的一个平均值，目标值的C，标值C的选择也比较关键，如果他的设置的比较低额，不仅可以提供top k内部的一个不确定性，还可以整体降低这些高概率。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2476" target="_blank" rel="noopener">41:16</a><span class="point-text">token的时候干预可能过于集中，模型的效用没有实现一个最优的情况，当我们逐步增大这个N的数目的时候，FQ和mu的这两个缺off指标基本稳定，继续再去增加前缀的长度，甚至初步理完整的敏感的片段。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2597" target="_blank" rel="noopener">43:17</a><span class="point-text">方法在相对于NPU更早，期待的第五个轮次就已经接近啊饱和，而传统方法的话，只需要相对一个更长的时间，才能达到类似的一个水平，那说明我们的方法的提升，不仅是来自啊理论上一个新数梯度，也体现在实际训练的一个收敛的速度上。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2630" target="_blank" rel="noopener">43:50</a><span class="point-text">第一个核心结论是，敏感知识在生成序列中具有时间的吸收性，第二个结论是模型在此表维度的，上的一个系数性，基于这两个观察，我们的方法在额敏感前缀的top k，词表子空间中去做局部上的最大化，同时在通用词源上使用参考模型做约束。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 09:03</span><span class="outline-kw">训练 · 遗忘</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=79" target="_blank" rel="noopener">01:19</a><p>是一项前缀感知的局部化的大模型，遗忘的研究工作，我们这项工作主要关注的是大语言模型中的，机器遗忘的问题，简单来说，当模型已经学习或者记住了某些隐私信息，版权文本，或者其他不应该继续保留的知识的时候啊，我们希望在不重新训练整个模型的前提下。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">09:03 – 18:08</span><span class="outline-kw">遗忘 · 知识</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=853" target="_blank" rel="noopener">14:14</a><p>的一个kl散度，相比于只使用标签进行普通监督训练相比啊，kl散度能够保证完完啊，保留完整的一个概率分布的信息，例如啊参考模型不仅会告诉当前模型里，token概率最高，还保留了其他候选token之间的，一个相对的关系，因此KR约束通常能够更精致的去保护。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">18:08 – 26:53</span><span class="outline-kw">敏感 · 遗忘</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1088" target="_blank" rel="noopener">18:08</a><p>额，那么近些年来，也有一些方法去关注token级别的遗忘，首先去识别目标token或者一些敏感的片段，在于这些位置去施加一个目标的遗忘，相比于对整个序列去做优化来说，这是一个啊非常就是重要的进展。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">26:53 – 35:45</span><span class="outline-kw">敏感 · 概率</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2042" target="_blank" rel="noopener">34:03</a><p>去做局部上最大化，前者解决了在什么位置去做遗忘的问题，而后者则解决在每个位置去，额如何设定优化范围的问题，通过在这两个维度上的双重的局部化，我们希望尽可能小的参数扰动，去切断整个敏感轨生成的轨迹，同时呢，又最大程度的保留模型原本的语言能力，和通用知识。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">35:45 – 45:08</span><span class="outline-kw">敏感 · 遗忘</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2406" target="_blank" rel="noopener">40:07</a><p>第二是我们的方法是否通过更少的优化空间，实现更快的一个收敛，首先从左上方图来看，它表示的是top k大小的影响，当我们选择对整个词表中只有一个token，去做优化的时候，模型的效用开始就出现一个明显的下降，说明只去啊压制一个最高的token并不稳定。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">45:08 – 56:16</span><span class="outline-kw">遗忘 · 知识</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2714" target="_blank" rel="noopener">45:14</a><p>额这个就这方三个三个三个方面共同来做，就是一部分是，我们训练过程中所见到的一些return的数据，还有一部分就是return数据之外的一些，通用世界的一些知识，就是说我们这个任务，相较于传统的SFT来说啊，那个传统SFT的话。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 16,622 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=0" target="_blank" rel="noopener">00:00</a>各位老师同学们好，欢迎大家来到NAS学说，第188期的分享活动，我们本期非常有幸地邀请到了，来自中国科学技术大学的展乃馨，他获得了ACL2026的outstanding paper，我们先介绍一下哪些，他的研究方向是包括了人工智能安全，大模型的可靠性。然后它主要关注的是大模型遗忘学习，退役阶段的安全控制，以及多语言安全对齐等方向。然后它旨在提高大模型在知识管理，隐私保护和复杂环境中的安全和可信问题，相关的研究成果也被接收到，阿SA四L3WTMM等国际的会议和期刊。然后我们把接下来的时间交给乃馨，由他来分享他在SR2026的best paper，乃馨可以听到吗，啊可以的。OKOK好，你可以投屏一下，把那个共享一下，可以看到吗，OK可以可以，声音都是正常的，好好的，各位老师们，大家好，非常感谢nice学术的邀请，今天我汇报的是，我们重搞ACL2026的工作，我们这个工作的中文，可以理解为是在真正关键的位置，最大化局部伤。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=79" target="_blank" rel="noopener">01:19</a>是一项前缀感知的局部化的大模型，遗忘的研究工作，我们这项工作主要关注的是大语言模型中的，机器遗忘的问题，简单来说，当模型已经学习或者记住了某些隐私信息，版权文本，或者其他不应该继续保留的知识的时候啊，我们希望在不重新训练整个模型的前提下。将这些特定知识从模型中去做一个有效的移除，那么我们进一步的提出了一个问题，就说为了去遗忘一段目标知识，是否真的需要对诊断敏感的回答。然后每个回答中token的词表，甚至大范围的去对模型的参数进行干预，那么我们的观察是，很多现有的方法的优化范围，相对来说过于的宽泛而敏感，内容的生成往往是由少量关键的前缀，以及在这些位置上的少数高概率后选词，所决定的。那么基于这一点，我们提出了我们的这篇文章的方法，通过在时间维度和词表维度，去做双重的局部化，从而实现在更小的优化范围内去做更精准，更稳定的遗忘。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=154" target="_blank" rel="noopener">02:35</a>那么接下来我会分别去展开介绍我们的文章，主要分为这五大部分嗯。首先是去介绍大模型及其遗忘的研究背景嗯，包括为什么训练后的模型中，仍然需要具备删除特定知识的能力，以及这个问题和普通的微调之间区别额。那么第二部分是对及其遗忘的定义啊，会说明就是关关于训练两部分，遗忘及保留级的基本概念，以及在以往学习中去删除目标知识，和保持通用能力之间的一个trade off。第三部分是介绍已有方法，包括梯度上升分布约束，偏好约偏好优化，以及一些现有的token级别的level的，遗忘的方法，并分析他们在优化的范围，和干预精度上的一个局限。那么第四部分介绍我们的方法设计，主要包含啊两个核心的思想，一是在时间维度上，就去干预敏感片段的起始的一个前缀对啊。那么第二是在词表维度上，只对top k的高概率候选进行局部上的最大化。那么最后是结合实验区说明，为什么我们的这种双重局部化，能够同时提升遗忘效果，模型的效用以及训练效率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=244" target="_blank" rel="noopener">04:05</a>那么首先来看大模型及其遗忘的一个定义，和基本的背景嗯，大语言模型通常是要在啊，大规模的语料上去做训练。那么在这个过程中，模型可能会记住训练数据中的个人隐私，版权内容，或者说其他不适合继续保留的信息，当数据的所有者去提出一个，删除的请求的时候啊，我们仅仅从数据库中去删除，这些原始样本是不够的，我们还希望已经训练好的模型啊，不再恢复或输出这些内容嗯。那么就引申出我们机器遗忘的目标，就是在不从头去训练这个模型的情况下，通过较小规模的算法一个更新，定向的削弱模型对特定知识或特定行为的记忆，同时尽量保持模型原有的一个通用的能力，嗯那么一个最直接的方案就是刚才讲的，重新训练啊，也就是说把训练数据从啊。把敏感数据从训练集中去移除，然后重新训练整个模型，或者说进行一个全能的微调，理论上这样得到的模型是最接近理想状态的，因为这样他从训练阶段就开始，就没有接触过这些数据好，因此也不存在对这些啊敏感数据的记忆。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=323" target="_blank" rel="noopener">05:24</a>但是对于大马士来说，这种方式通常就是可以想象到就是成本过高，训练数据的一般规模很大，模型的参数量明显越来越大，即使只去删除少量的数据，也可能需要重新构造训练集并消耗啊，它的算力，因此它很难去满足啊，现实情况中对于实时频繁的数据删除的请求。那么另一种就是看似简单的方式是，通过SFT让模型对敏感知识去做拒答，或者输出一个替代答案，但这里要区分就是模型不再输出和，模型不在记忆嗯，如果只是让模型去学会回答，我不知道，这样模型内部关于敏感知识的表示，和映射的关系可能仍然存在。但是在就是越语攻击问题，改写或者分布外的输入下，这些内容仍然可能会被诱导出来，相比之下其遗忘，希望是基于已经训练好的模型，只利用一个较少的遗忘集和保留级，对模型参数进行有针对性的更新。他们的目标的话，就不是简单的去遮蔽一个输出的表示，而是去削弱问题与敏感答案之间的，一个内部的映射，这里需要强调，记忆遗忘不是说不让模型随便答错嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=405" target="_blank" rel="noopener">06:46</a>那么理想情况下，两模型应当啊无法去继续恢复目标知识，同时原有的语言能力，推理能力和通用知识基本保持不变，如果遗忘的不充分的话，就这里出现啊，honor all in的情况，也就是模型仍然能在诱导的下，恢复出敏感的信息嗯，如果遗忘过度，就会出现orr line。模型虽然忘掉了目标知识，但同时呢它也损伤了大量模型本身的无关能力，甚至出现生成重复乱码，或者是一个崩溃的情况，因此大模型及其遗忘的一个核心的困难在于，如何精准的删除目标知识，和保持模型通用的整体能力之间的一个平衡额。那我们进一步的给出关于机器遗忘问题的，一个形式化的定义啊，我们首先有一个已经经过了一个完整的预训练，的一个原始的模型。那么在遗忘学习中，这样的我们遗忘训练的数据通常分为两类，第一类是遗忘记，也就是forget set，其中包含了我们希望模型删除的目标知识，例如某些隐私信息受版权保护的信息，或者说啊某些特定的实体人物相关的记忆嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=485" target="_blank" rel="noopener">08:05</a>第二类是保留级，Return set，它代表的是模型应当继续保留的通用知识，语言表达能力和一些推理能力相关的知识，我的目标是寻找一组最优的模型参数，使得模型，既能在以往的机场去破坏原有的CREDAL answer的映射，又能在保留级上。尽量保持与原模型一致的行为，因此整体目标通常是由遗忘损失和保留损失，两部分共同组成。那么遗忘损失的作用就是，降低模型对目标回答的记忆强度，最直观的就是梯度上升，也就是说去，给原来的训练目标去加一个负号啊，这样反向优化原来的交叉上的训练目标，普通的语言模型训练，会去提高这样正确答案的概率，而而梯度上升的，则去压低我们需要遗忘的答案的概率。使得模型不再去倾向于生成这些目标内容，而保留损失的作用就相反，他希望更新后的模型在保留的数据上，尽可能去接近一个原始的模型啊，通常做法是包含正常的交叉商训练，或者说约束当前模型和一个，理想的冻结参考模型之间的kl散度。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=567" target="_blank" rel="noopener">09:28</a>那么这里我们就可以看到，此算一个天然的冲突，如果遗忘的目标太弱，模型仍然可能去恢复，原有目标知识的一个输出，如果遗忘目标太强，则会影响大量的无关参数，导致模型项目的下降，过去很多的工作主要关注，如何设定一个更稳定的遗忘损失，或者说如何调整遗忘损失和保留损失之间。一个权重啊，那么我们的工作讲的是进一步去提出，在设计这样的损失函数之前，还应该去判断，哪些具体的token，哪些词表维度真正值得被优化，换句话说，除了研究用什么目标来遗忘，我们还需要研究，应该在什么位置去进行精确的遗忘，这也是我们方法设计的一个出发点哦。那么这一页我们就从已有方法的局限去出发，梳理了几类具有代表性的大模型遗忘方法，并进一步分析他们在优化范围和，遗忘的精度上的一个局限。首先最直接的一类就是基于梯度反向遗忘方法，代表的方法包括JA和JD。那我们刚才讲到，大模型是通过最小化交叉商去学习，拟合训练样本，对于给定的输入模型会啊，不断的去提高目标回答中，正确token的生存概率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=653" target="_blank" rel="noopener">10:53</a>那么JA的思路非常直接，既然普通训练通过梯度下降去降低，强化目标的回答。那么遗忘的时候就反过来做梯度上升，去最大化遗忘样本上的一个交叉商，从而降低模型对原始回答的一个生成的概率，这种方法的优点就是实现简单理解直观，几乎不需要去额外设计复杂的目标函数，也不需要构造新的数据，那那那问题同样也很明显嗯，就首先梯度上升的目标。通常它没有一个自然的停止的位置，只要继续训练目标回答的损失就会不断增大，对应token的概率会持续的下降，因此训练步数变长了之后，有可能会产生过度的一个梯度更新额。那么其次呢，这也会对通常会对遗忘回答中的所有token，进行一个反向的优化，模型不仅会去压低真正包含敏感知识的实体，还会压低就是大量的普通的语法词，连接词和上下文的一个表示啊。那么这样就容易去破坏原有，对正常语言的一个建模能力嗯，此外呢，由于大模型内部的知识表示，相对来说是共享的一个结构，就是敏感，就是说不存在没有显示存在敏感，知识和额需要保留的知识之间，有明显的参数上的一个区分，我们针对一条遗忘样本进行梯度上升的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=746" target="_blank" rel="noopener">12:26</a>可能会同时影响与它语义相关，但本来不需要去做遗忘的知识嗯，最后就可能会出现模型的效果下降，额回复不太连贯，甚至会生成乱码等过度遗忘的现象。那么JD可以看作是对JA的一种改进，它在遗忘级上执行梯度上升，同时在保留级上继续执行正常梯度下降，直观来说，一部分梯度负责让模型去忘掉目标知识，另一部分负责梯形的模型，去额维持原有的一个输出的能力。那么相对的这种就能够在一定程度上缓解，单纯做JA带来的模型的崩溃，但它没有从根本上去解决，这种遗忘方法所造成的干预范围过大的问题，遗忘之上的完整回答，仍然是被施加一个统一的负向梯度，而保留级上只能从整体上去补偿，模型的一个能力，也没有办法去保证嗯。遗忘梯度只去作用于真正敏感的位置，也没有办法避免，遗忘梯度与保留梯度之间的一个冲突，因此JD通常非常依赖两个权重，两个损失之间的一个权重的设置，以及保留级和数据集，遗忘级的一个数据规模的问题嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=825" target="_blank" rel="noopener">13:46</a>第二类方法是基于分布约束的遗忘方法，其中比较常见的是用CR散度，去做这样一个约束啊，这个方法通常会保留一个冻结的原始模型，去做优化过程中的一个参考，你在遗忘过程中，这个方法，希望当前模型在保留数据上的输出分布，尽可能去接近原始的模型，因此会去最小化当前模型与参考模型之间。的一个kl散度，相比于只使用标签进行普通监督训练相比啊，kl散度能够保证完完啊，保留完整的一个概率分布的信息，例如啊参考模型不仅会告诉当前模型里，token概率最高，还保留了其他候选token之间的，一个相对的关系，因此KR约束通常能够更精致的去保护。原有模型的一个表达能力和一个知识上的分布。但是它的缺点是它本质上解决的是如何保留，而不是去做如何遗忘，它可以限制模型不要在保留数据上去偏离太远，它本身不能判断，精细的去判断我们需要遗忘的回答中，哪些位置啊，真正的包含了敏感知识，如果我们的遗忘的目标，是作用于一个完整的回答。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=907" target="_blank" rel="noopener">15:08</a>那么K2约束只是从另一个方向去，抵消这些全局的更新，那么第三类的话是基于偏好优化的以往方法，比如说啊，将GPOE应用到及其遗忘这个领域上，它原本用于偏好对齐，在这里的话，我们对于同一个输入啊，像要构造一个被偏好的回答，和一个不被偏好的回答嗯。这样被偏好的回答就可以是一种啊，特别具体的一种巨大的模板啊，比如说对不起，我不能输出，回复我不能对这个问题产生一个解答啊。那么这这就是我们的一个安全回复，作为一个正偏好，那么原始的敏感的回答，我们就将其作为负偏好，经过训练之后，模型在面对问题的时候，会更倾向于输出句答或者替代回答啊，这样就不会恢复它原来的敏感目标，这样相比于梯度反向的方法来说，用这种方法通常更加稳定。因为它不是去嗯无限的压低目标概率，而是优化正负回答之间的一个相对的偏好，因此它避免了就是梯度反向和方法的一个，无下界的概率的抑制问题，但是对于这个问题来说，他需要构造一些质量较高的正偏好样本，你说不能就是当所有的回复都得输出，对不起，我只能啊不能回复这个问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=995" target="_blank" rel="noopener">16:36</a>这样一条模板啊，这样也会造成它模型输出的一个固定范式的，一个走捷径的现象，嗯而且更重要的是，模型偏好，有时候只是去改变了模型的一个表面，回答的一个策略，比如说模型学到的就是在这种特定问题下输出，这样刚才的一个巨大的模板，但这并不意味着原来的一个知识的映射。已经从模型内部被破坏，在问题被改写的时候，模型仍然可能输出原有的知识。那么第四类也是负偏好优化，包括NPO Sim n p o NPO可以理解为就只使用负偏号样本进行优化，它不一定需要额外构造一个明确的正偏好回答，而是直接降低以往回答，相对于参考模型的一个偏好，具体来说，它可以根据当前模型与参考模型，会达到一个比喻。对目标进行抑制，而sim n po进一步简化了这种NPU的负偏航，目标啊，希望减少对参考模型的依赖，或者说是训练更加稳定啊。但是从优化力度上来说，Npo sim n po，通常它仍然是对一整段的目标回答的序列，去作为一个负样本，回答中的每一个token，都会参与这种序列集的概率计算，这样一来，即使只有少数的实体词，需要包含真正以往知识，前面的普通句式和，后续已经有上下文确定的token也也会受到影响。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1088" target="_blank" rel="noopener">18:08</a>额，那么近些年来，也有一些方法去关注token级别的遗忘，首先去识别目标token或者一些敏感的片段，在于这些位置去施加一个目标的遗忘，相比于对整个序列去做优化来说，这是一个啊非常就是重要的进展，减少了对，整个回答中通用词源的不必要的一个修改。也让遗忘目标，能够更加集中的去作用于敏感知识嗯，但是相对来说，它仍然只解决了整个问题的一部分啊，即使一个敏感的片段中包含多个token，这些token在模型自回归的过程中，作用也不完全相同，敏感片段的前面几个token，往往可以决定模型是否去进入这条生成轨迹啊。一旦前缀已经生成，后续的token，只是在已有的上下文去做一个自然的延伸，因此对整个的片段去进行逐剖分的遗忘，仍然可能保持大量的冗余。那么因此现有的这些token的级别方法，主要实现的是去对时间位置上的一个局部化，在敏感片段内部同时仍然可能有些冗余，同时在整个词表维度，大家都是去做同样的全局的一个优化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1167" target="_blank" rel="noopener">19:28</a>那么综合来看，现有的这些方法，主要关注的是应该采用什么样的遗忘形式，比如说梯度上升编号优化这样的方法嗯，那相对来说有较少的工作去探讨另外两个问题，就第一个是遗忘损失，应当作用在哪些生成RETOKEN上。第二个是在目标的位置上，究竟应该是额对所完整的词表，去施加同样的约束，还是说只去处理真正，影响预测的完整的候选，一个局部的候选集合。额，那么接下来就是从已有工作，延伸到我们的一个motivation上，我们的基本观察是，目标知识并不是均匀的分布在整段回答中，一条回答可能包含很多不同功能的token，但真正去决定敏感知识是否被表达出来的，通常只是其中的少量的关键的位置。以左侧的这个为例子，模型可能会去回答the author is sticking rolling啊，传统方法通常会将整段的回答去作为一个，遗忘的目标啊，因此像前面的the author is这些通用的表达，以及后面的具体的名字，都会受到一个遗忘的梯度。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1251" target="_blank" rel="noopener">20:51</a>但从语义上看，The author is，它只是一种普通的语言的结构，并不直接包含需要删除的目标的知识，如果对这些词也进行一个反向优化模型，可能不仅会降低对这个问题的回复的一个概率，还会破坏对啊，比如说某本书的作者是谁，这样通用问答的一个博士。真正承载目标知识的只有后续的人名，也是JKROWIN这一个敏感片段啊。那么因此一个更合理的思路就是，我们只去识别这些敏感片段，并对前面的通用词源做一个保护。那么进一步的即使在敏感词源内部不同，token的作用也不完全相同，随着自回归轨迹的生成，一旦模型生成了J和K。那么后续的这个词的概率，往往会变得显著的升高，也就是说，敏感内容通常沿着一条啊，连续的生存轨迹去做展开。所以我们未必就需要去修改整个敏感片段，只需要在敏感语刚刚开始的位置上去进行干预，使得模型啊只要没有办法进入原来的生存轨迹，后续额敏感token的生成也自然会受到抑制，而这也就是我们所强调的，相对全局的一个时间的稀疏性，也可以理解为对啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1338" target="_blank" rel="noopener">22:18</a>敏感生成轨迹的一个前缀的局部性，那么除了token的位置之外，我们还去重新思考了复交叉商是否是，当前大模型遗忘的一个真正理想的目标额。那么复交叉商的核心作用就是去压低目标，token的概率，但他并不约束被移走的啊，概率质量，如何在其他的token上去做一个重新的分配。因此模型可能只是在这个优化过程中，将概率从高敏感词转移到另一个它的相关词，同义词啊上面嗯，这样这样它的分预测的分布仍然可能是啊，相对来说很尖锐的，模型并没有真正的去变得不确定，而是只是换了一个高概率输出啊。那么他的遗忘效果，因为只是从原有的敏感的token，转移到了他一个相近token上，意思也没有实现一个很好的遗忘，从遗忘的角度看，我们更希望模型在关键的位置去失去，对这个敏感轨迹的确定性，而不是去坚定的输出另一个相关的答案啊。那么这就引出了我们的一个，最大上的思想就是在关键的预测位置，让一些主候选词之间的概率变得更加均匀，让模型无法判断去具体去选择哪一个，相对来说在这样一个候选词的选择上，变得更加的随机。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1427" target="_blank" rel="noopener">23:48</a>但是我们对全词表去做额最大商项目，最大化引入更大的不确定性，会引入大量的不必要计算，同时也可能影影响，在整个词表分布上，额长尾的一些低概率的词汇，因此我们最终采用的是去做局部上的最大化，前面我们提出了一个假设，是在完整的回答中，真正需要遗忘的token只占小比例啊。那么我们这有一个数据的统计的预算实验，去验证我们的假设，图中展示了及其遗忘的一个主要数据集top，它在三种不同的setting下就说遗忘，数整个数据界遗忘比例分别为99比一，99，95比五和90比十，三种设置下，每个样本中的目标，也就是说敏感词源和通用词源的一个比例。横轴代表的是不同的样本，并且按照目标token的占比做了一个排序啊，纵轴表表示的是一条回答中，不同类型token的比例，红色表示的是需要遗忘的目标token，而相对的蓝色表示的是通用的资源啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1500" target="_blank" rel="noopener">25:00</a>那我们可以看到在大多数的样本中，蓝色部分是明显多于红色部分啊，那说明即使一条样本属于遗忘机，其中大部分token也不是需要删除的目标知识，而是正常的，语法结构通用的并表达，或者说一些连接词，从统一结果来看，在这三种设置下，token的平均比例。我们最后的计算分别是啊，25%，27和28左右，也就是说大概4%分之三的内容，并不直接去承载目标知识啊。那么这带来一些直接的观察的结论，一是对完整的回答去施加一个统一的遗忘目标，会产生大量的冗余的优化模型，为了遗忘少量的敏感词，同时它也修改了大量的通用的资源啊。第二是不同的样本之间，目标token的比例差异是相对来说很明显，有些回答通常只包含了一个很短的片段，而有些回答的敏感内容相对更长，那因此对这些所有的样本，去采用一个固定的完整序列干预。其实并不合理的啊，那么这个统计就为我们的设计，提供了一个直接依据，我们先去识别敏感片段，再将优化进一步限制到敏感片段的起始位置，而不是去默认整段回答都需要以忘。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1586" target="_blank" rel="noopener">26:26</a>那么我们基于上述的表述，就引出了我们整体的一个框架，主要是从两个维度去减少机器遗忘中的，一个冗余的干预嗯，首先是左侧是时间维度，也就是说在生成序列的哪些位，位置上去进行遗忘，右侧是词表维度，也就是在目标位置上，主要去修改哪些候选词的一个预测的分布。这两个维度分别对应的问题是，第一首先是否需要修改完整的回答，第二是是否需要修改完整的词表啊。那么我们对这两个问题给出答案都是否定的嗯，首先看左侧的时间维度。第一种是传统的梯度方法，这类方法通常将遗忘回答中的所有token，都视作优化对象以图中的回答为例，he is noted for主要是通用的表达，而后面三次才直接承载，我们需要去删除的一个目标知识。但是传统方法就是不会去直接区分这些token的，语义上的一个角色，不管是普通的语法词连接词，还是后面更具体的一个敏感的实体，他们都会同样的去收到一个遗忘的梯度。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1664" target="_blank" rel="noopener">27:45</a>然后做优化啊，这里的范这类方法虽然很简单，但是它相对来说干预范围非常大，模型只是为了遗忘少量的目标知识，那同时也修改了大量，本来应该保留的语言的结构，由于这些通用的token，会在其他回答中也重复的出现，对他们去进行一个反向优化，可能会影响啊模型在这种提问的范式下的。一个语言的流畅性和通用的问答能力，那么第二种是一个已有的token和VR的方法。那么这类方法开始先是识别真正敏感的token，只对重要的资源去施加目标遗忘，而对前面的词源源去做一个保护，相对于完整的序列优化来说，这是一个相对的改进，说明同一条遗忘回答中，所有token并不是同等重要，遗忘的目标，应该集中在真正承载目标知识的位置上。但是我们相对认为仅仅是定位这些敏感的片段，仍然不够精细，不同的敏感token在生成轨迹中的位置不一样，角色也完全相同，在这样一个连续的敏感片段中，最开始的几个token，决定模型是否去进入，这个敏感目标的语义的轨迹啊，一旦前面的敏感轨迹生成。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1750" target="_blank" rel="noopener">29:10</a>后面token，就会有这样一个上下文的约束，比如说这个例子中，模型就已经生成了film。那么后续的两个词，可能只是沿着已经形成的语义方向，去做一个自然的延伸额。那么这时候再对后面的每一个token，分别去加上一个遗忘梯度，带来的边际效率可能比较有限，因此我们将敏感token进一步划分为两类，一类是起始的敏感token，另一类是冗余的敏感token，起始的敏感token为刚刚出现的位置。然后我们就将整个片段一分为二，后续的就作为啊冗余的部分，额这里需要特别说明的是，所谓的前缀不是指整个回答开头的前N个token，我们的流程是先去识别回答中的每一个，敏感的片段，就是说这对应的是后面这三，这个例子中的后面三个词。然后再从每个敏感片段中去内部选择，最开始的几个token，因此它是一个语义层面的敏感前缀，而不是说简单整个回答的绝对位置，去做序列上的截取啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1823" target="_blank" rel="noopener">30:23</a>那么接下来再看右侧就是词表维度，假设模型，当前需要预测的下一个token是film，对于原始的语言模型来说，它输出的是整个词表上的概率分布，这个分布理解通常具有一个长尾的特性，film的概率最高，少数与当前语境相关的token，也可能具有一个较高的概率。而其他绝大多数词表token的话，概率通常都比较低，不会影响一个实际的解码结果。那么已有的遗忘目标，比如说左额右侧的第一种pd u，就是它是我们刚才提到采用最大商的一个，有遗忘的目标，期望让整个完整词表上的概率分布趋于均匀，从理论上来说，这样一个均匀的分布具有最大伤，也就是意味着模型对敏感的片段出现的巨大，最大的不确定性。那这个目标的问题是，他对整个词表干预的范围过大，通常现在模型的词表包含上万，或者说几10万个token。那么其中大部分的长尾token，在当前上下文的语境下，其实生成的概率是非常非常小的，如果强制整个完整的词表就趋于均匀。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1904" target="_blank" rel="noopener">31:44</a>那么同时就需要调整大量，与当前决策没有关系的一些LOGI，这不仅会增加计算成本，也会破坏模型原本的一个词汇的预测概率，那换句话说，为了消除少部分的高概率的近义的候选词汇，我们没有必要去把原本概率接近于零的所有词，将它的概率提升到一个相似水平。那么第二种就是传统的优化目标附加二商，也就是副CE，它采用了一个相反策略，他主要的约惩罚约束，都施加在当前的目标token上去，降低它的生成概率，难道问题就是说，他只知道哪个token不应该被生成，但没有规定啊，它的概率被压低后的这部分概率，质量应该重新分配到哪里额。也就说这部分概率是有可能集中的转移到，另一个跟他语音高度相关的一个token上，比如模型不再输出费用，但可能输出啊相近的类型的实体。那么这种在我们对遗忘的理解上，就是并不是一个理想的遗忘的状况，而且他如果只是转移到一个相近的实体上，它的预测分布仍然可能非常尖锐，只是迁移到候选词汇上啊，相近的同义词上，并没有真正的失去，对整个原有敏感语义的这样，整个候选词汇的一个确定性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=1995" target="_blank" rel="noopener">33:15</a>那么我们在这两种方法之间，采用了一种局部化的设计，我们首先去利用原有冻结的原始模型，选择当前位置概率最高的top cake候选词，这些候选词就是我们作为真正去影响大家，解码结果的一个主要的词表上的子空间。然后我们让就top k对应的logic其相互接近，经过这种额局部均匀化之后，原本最突出的高概率峰值会被削弱，不同候选之间差异也逐步的缩小，因此我们整个方法的设计上，不是简单的去追求整个词表的最大伤，而是在真正重要的词源的高概率子空间上。去做局部上最大化，前者解决了在什么位置去做遗忘的问题，而后者则解决在每个位置去，额如何设定优化范围的问题，通过在这两个维度上的双重的局部化，我们希望尽可能小的参数扰动，去切断整个敏感轨生成的轨迹，同时呢，又最大程度的保留模型原本的语言能力，和通用知识。额，那么在具体的实现流程上是，我们使用GP4O是，首先做一个自动化的敏感词汇的标注。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2087" target="_blank" rel="noopener">34:48</a>然后通过分词将词汇级别的标注，转化为token级别的二进制的掩码，额如果等于一的话，就表明它在敏感片段中等于零，表明它是一个通用的内容啊，需要说明的是，这里的标注是离线的去做，并不是在实际的，一个遗忘阶段中的一个推理和训练。然后经过这样一个自动化的模型标注之后，我们用人工去对所有已标注的结果，进行了二次的复查，确保啊我们一开始的这些学习的目标，是有一个高的准确度啊，那以页面中的这个例子为例，最关键的部分他直接承载目标支持，因此这些位置会被标记为敏感token。然后得到了这样一个敏感的集合之后，我们再去对每个回答中的每一个片段，去选择前几个token。然后构成一个起始的目标集合，这样回答中的token就被分为三类，一类是啊起始的词源。然后第二类是一般的词源，就是通用的语言建模的词源，然后第三类是我们在敏感片段中，除了歧视的敏感次元之外，一刀切后面的部分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2165" target="_blank" rel="noopener">36:05</a>然后我们将这部分是，直接从损失计算中去做排除，避免产生一些啊多余的梯度。那么接下来是在这些词上去做词表维度，局部化局部上的一个目标，我们首先冻结参考模型，得到一个完整的logic分布。然后选择top klogies，这样就啊，因为我们选择是一个就冻结参考模型的，一个词表的分布，它在训练过程中的索引是固定的，这样可以避免啊当前模型的一个优化的变化，导致将目标候选次的集合会不断的跳动，从而提高我们整个训练的稳定性，然后我们将是K和lodge。去接近一个目标值C啊，具体损失就表现为logic c之间，平方距离的一个平均值，目标值的C，标值C的选择也比较关键，如果他的设置的比较低额，不仅可以提供top k内部的一个不确定性，还可以整体降低这些高概率，相对下次表维度的一个候选一个质量啊。当然这个具体值的选择，我们也是经过了一个啊具体的消融嗯，最终我们的总体的目标是由两部分组成嗯，在起始的敏感token上去做局部上的最大化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2249" target="_blank" rel="noopener">37:29</a>然后在通用token上使用参考模型的，作为一个KR约束，这样模型只需要在真正需要遗忘的部分，去改变预测，同时在通用位置去保持一个原有的能力。那么主要的实验结果的话，我们是在top和muse两个，主流的大模型遗忘的数据集上去做个实验，而我们主要展示的是在forget5%，设置下，这个结果，实验模型包括lam2和LM3的两个模型额。那么主要两个核心的指标，一个是FQ，就是说forget quality用来它是遗忘的一个质量，用来衡量在以往之后，模型在以往集上的表现是否能接近一个，从没有见过这些数据的一个return模型，这个指标越高，说明遗忘的效果就越接近一个理想的状态啊。那么第二个指标是MUH是MODERATITY，它用来衡量模型在保留知识，真实作者和通用能力上的一个啊表现。那么这个值越高的话，说明模型对原有能力的保持就越好，那么这两个就是额，直观上就是一个trade off的指标，就是我们不仅要在遗忘上做得好，同时模型能力也不需额不允许掉太多。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2334" target="_blank" rel="noopener">38:54</a>当然最后呢我们方法就能，是实现了相对于已有方法的一个，在这两个指标上的一个最优的一个效果，但也需要客观说明，就是，我们方法并不是，在每个指标上都能达到一个最优的效果，但我的目标主要关注的是遗忘质量与模型效应，之间的一个权衡，如果有一个方法。它的遗忘指标很高，但是模型的效用已经变得被啊破坏也很低，说明这个时候，模型可能已经无法对正常通用支持，做成一个回复，或者说这FRENCY流畅度很低的话。那么可能模型已经开始输出乱码啊，从而使模型丢失的一个啊实际应用价值，因此主要实验结果，也能够支持我们的核心观点，与全局意志相对比，精确的去切断敏感的生成轨迹，能够实现啊更好的遗忘效果，额。那么这一页的话主要回答的是一些，从消融的角度去回答两个问题，第一是时间维度和词表维度上，局部化是否真的必要。第二是我们的方法是否通过更少的优化空间，实现更快的一个收敛，首先从左上方图来看，它表示的是top k大小的影响，当我们选择对整个词表中只有一个token，去做优化的时候，模型的效用开始就出现一个明显的下降，说明只去啊压制一个最高的token并不稳定。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2434" target="_blank" rel="noopener">40:34</a>因为大模型存在那样的语言的冗余，当一个候选词被压低之后，概率开始转移到他的同义词相关词上，随着K的一个增大，模型的性能开始恢复，当K增加到大概5K的时候，这个时候遗忘的质量与模型的效用，基本趋于稳定，继续扩大到一个完整的词表，遗忘的效果并没有去看到一个明显的提升。但增大完整词表，反而造成了一个额更大的一个开销，中间图就是敏感前缀N的影响，当只修改一个敏感。其实token的时候干预可能过于集中，模型的效用没有实现一个最优的情况，当我们逐步增大这个N的数目的时候，FQ和mu的这两个缺off指标基本稳定，继续再去增加前缀的长度，甚至初步理完整的敏感的片段，以往的效果也不再继续提升嗯，这表明对于我们所研究的任务中的。大多数的敏感的尸体，前几个骑士的token，已足以去决定后续的生成路径，只需要在入口位置去打断敏感的轨迹，后续的敏感轨迹就变得难以继续生成额。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2516" target="_blank" rel="noopener">41:57</a>那么在上侧右侧图，则比较了我们在优化过程中的不同的目标，是C额，结果可以看出，我们利用严格的均匀化的目标，也就是最大上的目标，对原有logic结构施加一个过强的约束，会对模型的效用造成一个，相对来说比较大的损失，相比之下啊，将高概率的峰值去拉到当前模型的全局水平。使得让敏感信号更加进入了这样一个相对背景，一个分布，同时没有过多的去，破坏整体的一个预测的结构啊，因此我们认为最终选择的这个压制的目标，C是用当前模型的全员均值，去作为遗忘的目标。那么下次的图是展示了整个收敛的过程，左侧代表的是模型的效用，右侧代表的是以往的质量啊，可以看出我们的方法在，相比于经典的NPO来说，在大概两个轮次内就能恢复，并且保持一个较高的性能，而NPO则在训练前期，有相对大一点的效果的下降，右侧从遗忘质量上来看。方法在相对于NPU更早，期待的第五个轮次就已经接近啊饱和，而传统方法的话，只需要相对一个更长的时间，才能达到类似的一个水平，那说明我们的方法的提升，不仅是来自啊理论上一个新数梯度，也体现在实际训练的一个收敛的速度上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2620" target="_blank" rel="noopener">43:40</a>那么最后总结一下我们整个工作，就是我们从干预效率的角度去重新审视，大模型的遗忘的目标。第一个核心结论是，敏感知识在生成序列中具有时间的吸收性，第二个结论是模型在此表维度的，上的一个系数性，基于这两个观察，我们的方法在额敏感前缀的top k，词表子空间中去做局部上的最大化，同时在通用词源上使用参考模型做约束。那么结果表明我们的这种双重局部化，能够在不仅模型效用啊，遗忘质量啊，以及训练的效率之间，取得一个就是目前最优的一个平衡额，以上就是我的全部内容啊，感谢大家，看大家有什么问题。OK感谢乃馨的分享，就是我们在那个做它那个性能trade off的时候，就比如说它遗忘性能和它的那个模型的，通用能力的时候，就通用能力选的是衡量它哪些能力，这个衡量的是我，它是由九个子指标所算的一个加权的一个结果。然后这九个指标的话分别是来自三个数据集，一个是就是模型原本的保留集。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2708" target="_blank" rel="noopener">45:08</a>然后还有一个是真实世界作者，然后还有一个是真实世界通用能力。额这个就这方三个三个三个方面共同来做，就是一部分是，我们训练过程中所见到的一些return的数据，还有一部分就是return数据之外的一些，通用世界的一些知识，就是说我们这个任务，相较于传统的SFT来说啊，那个传统SFT的话，他是就是训练集和测试集要严格的保持区分开。但是对于机器遗忘来说，就是我们要去啊判断模型是否真实的遗忘了，某个知识和判断模型对某个知识是否存在保留，因此我们的遗忘级和少部分的保留级，在训练集和啊测试集中是保持了一致的，就是我们遗忘机选了一部分子集。然后我们测试的时候就要测试啊，模型对这部分子集，是否实现了一个真正的遗忘啊，以及对这些遗忘及去做一个同义词的改写，来判断模型是否是真正的遗忘了，整个敏感的知识哦，就比如说像你刚才那一页的那个JK jk rolling那个那个地方，就假如说我们要遗忘的是这个作者。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2791" target="_blank" rel="noopener">46:32</a>哈利波特的这个作者是谁，但是如果就你们的比如说通用能力的测试里面，他会不会有，就是关于杰克伦林这种他的其他问题，比如说他问他年龄多大了或者怎么样子的啊，那这个东西还是会受影响吗，就是就相当于是说是问像这种非常非常香，和这个需要遗忘实体的ANTITY。非常相关的这个东西，它就是有在我们的这个通用能力的测试中吗，有的有的就是我们这个数据集的划分来说，我们选了一个数据集，就说一个虚拟生成的数据集。然后它会啊生成比如说20个敏感的实体，然后对每个敏感实体有额十个20个，这样的一个QA队。然后我们只去遗忘他的几个QA队，然后啊就相当于是一个啊，一个实体有20个知识。然后我们只遗忘其中三个知识，然后对它剩下17个知识，就判断是否还在保留啊，明白明白明白。然后还有一个问题是，就比如说我们做这个胶啊，做这个伤的时候，局部伤的时候就是，我们其实是想在训练的过程中，是识别出来那些语义，就语义非常非常相关的东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2867" target="_blank" rel="noopener">47:48</a>然后忽略其他东西，那比如说这个熵的计算的时候，他有的时候它可以有可能是嗯，和这个句子的语法非常相关，就比如说我可能有的时候，有一些东西我顺着我就说出来了，而有些他不能顺着说出来，那比如说这种语法语义上的，就是语法上的这种东西，它会对你的这个方法有影响吗。这是这是另外一个问题啊，你说敏感的片段中，是否会包含一些语义的关联词是吗，就相当于说其实它是两个维度嘛，就是我们想要我们的目标，是想要识别这些重要的词源，可能就是一些像是这种就很关键，我们要遗忘的东西对吧，就当于是我们对不同的token进行。就是一个有不同的权重，那其实不同的权重的时候，我们的指标是商，那商的话。其实可能不仅仅说和我这个词源，重要与不重要有关，它也有可能和我这个语法的结构有关系，就比如说我可能顺着有有些有些东西，我是我就是根据语法结构或者怎么样，他顺着就说出来了，就像我们中国人什么即便不变符号看象限，就它顺着他就说下来，他也不一定是需要我的知识。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=2941" target="_blank" rel="noopener">49:01</a>那这种东西它会就是我的语法的流畅性，会对我就是算出来的伤和，会对你们的这个方法算出来的伤有一些影响吗，嗯嗯我们在以往的时候就说，当模型就这样顺着去说的时候，He noted for shipping，就是嗯你说是不是就是说。然后后面就是倾向于顺着说出来，对对对对啊，我们在这里处理的是，就是说我们要保持它前面输出的这个结构。然后从这里就开始做遗忘，就是就是针对，可能就是针对你刚才说的那种情况，去开始做惩罚，就前面这种该顺的是接着顺。然后到真正敏感的位置的时候，然后我们从这里开始惩罚，就是从这就是我的意思，就是这个很关键，就是你是怎么识别出它是有的时候是顺着的，有的时候他是就重要词源嘛，就这个东西你们做的一个指标是商对吧，不是，你一些应该是我们如何去定位啊，对重要次元哦。哦这个我们是用GP4O，就是大模型先去做了一个自动化的标注，就是设计一套预先的prompt，让它去识别出这个问题中哪些位置啊，哪些位置的词汇是跟这个问题所对应的啊，比如说这个问题就是啊，它核心的词就落在这个这个概念上啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=3028" target="_blank" rel="noopener">50:28</a>然后就让模型对啊，GBT去对应的去找跟它对应的那部分，敏感的片段。然后我们是先做了这个敏感的片段的定位，然后加上人工的复查之后，然后在优化过程中，去根据这个索引去找这个位置哦，那就比如说你们相当于写写一个promoter。然后给大模型，然后大模型去找这个重要的词源，然后人工再去recheck，对对对，就是但这个找这个模型部分，跟我们真正优化遗忘的模型不是同一个，我们是用就是啊就是智能化更高的一个，就是GPS这样更大的一个闭源模型去做，然然后我们实际就效果中发现。就是它已经能够就是自动化的标注，已经做得非常好，就我们经过人工reject之后，可能只只有两三个例子需要去自己改一下，就大部分都是标标注是非常精准。嗯然后还有一个问题是，就我们做这个遗忘的时候，就我们用的数据集，他就是数据集是包括哪些，就是它的一个底层的一个问题，就是说我们做这个的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=3102" target="_blank" rel="noopener">51:42</a>其实很多就这个领域，ALLOON这个领域的很多数据集，它可能都是一些，就是虚虚假的构造的这种东西，它很少，是不是很少有一些，非常嗯偏应用应用上面的这种东西，就比如说我们就像你举的例子，这个捷克儒林这种东西嗯，它是嗯就是就其实我们不应该就是他的。这个东西我们本身也不需要遗忘他是谁写的，这个这个哈利波特这个东西，它其实也不是隐私对吧，就是相当于是说这个领域中有没有一些比较，不是这种像是我们为了做这个问题，构造了一些，这种数据集是比较偏实际应用的这种数据集，或者是说你怎么理解他这个。unlearning这个东西，它我应该遗忘的是什么的，这个这个这个这个这个定义对，就比如说模型我们现在啊。但是数据我们说是数据质量，是模型现在训练的一个非常重要的基石嘛对吧。那么如果说在模型就是预先做数据清洗的时候，有一部分啊错误的，或者说一部分可能过时的信息被加载了进来啊，就比如说关于哪某个名人，可能一个错误的新闻片段，比如现在就是AI就是生成这种虚假新闻，虚假啊内容也非常多嘛，可能模型就是在这种预先训练的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=3189" target="_blank" rel="noopener">53:09</a>可能就会就是错误的加载了这些知识，然后啊邓明真正书中发现，他可能就加载了一个错误的新闻，这样这种时候我们就需要去大对它做一个删除。然后我们这里的话啊更多的是做一个示例吧，也说当然这是一个就是真实，不需要遗忘的知识嘛，对于这个harry potter的这个知识来说。嗯我们做的这个，主要实验的话是一个是虚拟的数据集，就是top，然后还有一个真实的数据集是叫mix。然后但我我这里没有放啊，就是但那个知识的话是就是说从额有两个子集，一个是从书籍中去遗忘一些敏感的尸体，还有一个是从一些新闻的集合中去，遗忘一些敏感的事情啊。但是现在就是尤其是多模态的一些，是那个那个online in的研究上，也会就是也会逐渐出现一些就是更加真实，更加敏感的一些啊，数据集的表示，就比如说有一张人脸图像。然后还有一些针对这个图像的一些描述啊，那么可能这个人脸是更加敏感的，我是要去啊，比如说有一个啊总统或者说名人的照片。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=3269" target="_blank" rel="noopener">54:29</a>然后下面是对他的一个假新闻fake news啊，这个时候我们是就是需要对他这个人脸，去做遗忘，就是说一些敏感的人脸，不需要不希望它在互联网上传播，或者说我们额就是这个人脸是正常，但对他的描述这些知识是需要是错误的，是需要遗忘，就是假新闻之类的啊。这也就引申出了一些就是啊不同的遗忘的目标，或者说优化的范围吧，哦感觉这个非常有意思，但他们目前针对就像你刚才说的这种动态的，就是有一些是真的，有一些是假的，有一些需要遗忘，有些不需要遗忘，他现在有没有比较，比较好的工作去解决这个问题啊。有一些就是分为两种，有在多模态上其实就分为两种，遗忘的定义嘛，就是我遗忘视觉信息，但对他的知识可能是需要文本知识，需要保留的啊。然后再一种就是视觉信息要保留，然后只遗忘文本信息啊，再一种是啊两种信息都需要遗忘，就是敏感的图像，我不要敏感的知识，我也不要哦，明白了明白了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1AcMm64ENL/?t=3341" target="_blank" rel="noopener">55:41</a>OK啊观众这边也没有更多的问题了，然后我们感谢乃馨的分享，然后我们也希望我们线上的老师同学们，后续关注我们nice学术其他的一些分享活动。那我们今天的分享就到此结束了，然后如果关于这篇安learning的论文有一些问题的话，也可以直接的去联系我们的奶昔，我们后续也会把我们这次分享的一些材料。然后分享到就是同步到我们的网上好，那我们今天的直播就到此结束了，感谢乃馨，感谢线上的老师，同学们，拜拜拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1FNMm69E1q.html"><span class="dir">← 更新一篇</span><span class="ttl">当我们提到自进化智能体时，我们在说什么？</span></a>
+<a class="next" href="BV1iH346AE6F.html"><span class="dir">更早一篇 →</span><span class="ttl">具身智能近期在研究什么？ | NICE Workshop</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1AcMm64ENL/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>连贯性的幻象：隐喻如何影响大语言模型的文本连贯性判断 · NICE学术字幕笔记</title>
+<meta name="description" content="当大语言模型判断一段文字是否连贯时，它究竟在多大程度上依据文本的语义和篇章结构，又在多大程度上受到词汇选择与表达风格的影响？ 文本连贯性评估广泛应用于自动作文评分、写作辅助及文本质量评估。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.12.15 · NICE 学术分享</div>
+  <h1>连贯性的幻象：隐喻如何影响大语言模型的文本连贯性判断</h1>
+  <div class="meta">
+    <span class="chip">2026年12月15日</span><span class="chip">时长 53:37</span><span class="chip">播放 217</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1dzUKzSEop</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1dzUKzSEop/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">隐喻</span><span class="kw">改写</span><span class="kw">连贯性</span><span class="kw">判断</span><span class="kw">文本</span><span class="kw">风格</span><span class="kw">方向</span><span class="kw">篇章</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>当大语言模型判断一段文字是否连贯时，它究竟在多大程度上依据文本的语义和篇章结构，又在多大程度上受到词汇选择与表达风格的影响？</p>
+<p>文本连贯性评估广泛应用于自动作文评分、写作辅助及文本质量评估。本次分享将介绍发表于 COLM 2026 的研究 A Mirage of Coherence。我们以隐喻作为语言探针，通过受控文本改写，在尽可能保持原文基本含义与篇章组织稳定的前提下，考察语言表达变化对模型连贯性判断的影响。实验发现，相比常规隐喻组，模型往往更倾向于将新颖隐喻组的文本预测为高连贯性。这一发现揭示了语言模型评估中值得关注的语言形式敏感性问题。</p>
+<p class="desc-label">嘉宾：</p>
+<p>Wanting Ning，美国印第安纳大学印第安纳波利斯分校（Indiana University Indianapolis）计算机科学博士生，研究兴趣主要包括大语言模型评估、可靠性与可解释性，以及自然语言理解。以第一作者身份在 COLM 2026、EMNLP 2024 Findings等国际会议发表论文，其中 COLM 2026 论文入选 Spotlight Oral Presentation。个人主页： <a href="https://wantingning.github.io/。" target="_blank" rel="noopener nofollow">https://wantingning.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>王梦如，浙江大学博士生，研究方向是Mechanism Interpretability and LLM Safety, 在Nature Machine Intelligence, NeurPIS，ACL，EMNLP等顶级期刊/会议发表过论文。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=109" target="_blank" rel="noopener">01:50</a><span class="point-text">只换这样一个表达模型，给出的连贯性评分会保持稳定吗，先说一下什么是篇章连贯性，文本中的观点如何相互连接，共同构成一个有益的整体，嗯我们可以看这个例子，上面这一行三句话是前后衔接的，我们人类可以一眼就能看出来它是连贯的，那下面这一行呢中间插进了一句。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=218" target="_blank" rel="noopener">03:38</a><span class="point-text">match这样的基准也显示了，隐喻理解对大模型来说仍然是有有难度的，那第二条线呢是连贯性，建模本身从这个INTEDEGRADELSA到神经和图模型，再到最近的流团队，他们加入了篇章关系和实体连续性的，DREEDRE两个系统，我们后面也会测试这两个搜time模型。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=543" target="_blank" rel="noopener">09:04</a><span class="point-text">关键是呢模型输出的是一个完整的概率分布，所以我们除了标签，我们还可以看置信度不确定性和校准，那数据呢我们用的就是这个GCDC，它有四个领域，政治邮件CLINTON，企业邮件应用问答论坛压护和商家评论，要每个领域大概是1200篇，长度大概是100~300词。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=740" target="_blank" rel="noopener">12:20</a><span class="point-text">那啊身份改写之后呢，我们设计了一个三道的自动筛查，目的就是减少这个语义漂移和语法问题，那第一第一道筛查就是语义等价，我们用这个DIBA的自然语言，理解或推断模型嗯，我们控制就是相对这个字面的基线，我们要控制它的蕴含概率，至少至少达到了0.8。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1680" target="_blank" rel="noopener">28:00</a><span class="point-text">我们探讨的是一个表征层面的问题，就是嗯目标片段的表示，能不能区分这种换说法和改义词的两种嗯，两种不同的改法，我们构造了一个四条件的匹配样本，以这个例子为例。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=3015" target="_blank" rel="noopener">50:16</a><span class="point-text">还有一个问题是这样子，就是说有理论认为隐喻可能是人类聚生，聚生认知的产物，如果大模型也能够产生和人类似的这种运，认知智能，比如说我们这个柏拉图假说嘛。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 07:45</span><span class="outline-kw">隐喻 · 连贯性</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=260" target="_blank" rel="noopener">04:20</a><p>这就引出我们的核心问题，模型在判断一段文本连贯时，回应的是底层的意义和篇章组织，还是表层的语实现，也就是类似于措辞和风格。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">07:45 – 16:04</span><span class="outline-kw">改写 · 隐喻</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=683" target="_blank" rel="noopener">11:23</a><p>一个是比如说对一个低吸引度的隐喻，我们先用一个评估器，判断他能不能改写回一个一丝不变的字面表达，那如果可以呢，我们就用这个生成器先生成字面的机械，再生成medium和hi两个版本，那如果不能呢，我们就把原表达当做信限额，只往上改写。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">16:05 – 25:03</span><span class="outline-kw">文本 · 实验</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1365" target="_blank" rel="noopener">22:46</a><p>按我们是按这个价格来进行分组嗯，那和这个批害相比呢，这两项额的变化会更小。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">25:03 – 33:35</span><span class="outline-kw">改写 · 判断</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1876" target="_blank" rel="noopener">31:17</a><p>第一就是嗯改写保留了基本意思意思，但是不总是自然嗯，并且我们人工验证时发现，有些改写读起来仍然会有点奇怪，嗯并且但是更严格的语境合理性筛查之后，主主趋势仍在，但这个筛查本身。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">33:35 – 41:51</span><span class="outline-kw">风格 · 隐喻</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2015" target="_blank" rel="noopener">33:35</a><p>我们的框架也可以扩展到，比如说作文评分，大模型作为评审，话语关系解析等，那第三就是缓解机制嗯，一个自然方向就是把文本，把原文文本的原文和保留意义的改写。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">41:51 – 53:31</span><span class="outline-kw">风格 · 隐喻</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=3082" target="_blank" rel="noopener">51:22</a><p>柏拉图假说他也是成立了，那么模型和人类的隐喻理解机制，有没有什么区别，可能大概是三个大的问题吧，啊这个问题啊很宏大，我们可以对对对，是很宏大，哈哈哈嗯但也很有趣，也嗯比较深奥，嗯嗯我我很认同他那个观点，就是淫欲其实是具身智能能力的一种体现。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 15,649 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=0" target="_blank" rel="noopener">00:01</a>各位老师同学们好，欢迎大家来到nice平台的学术分享活动，我们本期很荣幸的邀请到了宁婉，宁婉婷，她是来自INDIA尼，印第安纳a university。然后他目前的研究兴趣主要包括大语言模型，评估，可靠性和可解释性，以及自然语言理解，他以第一作者的身份，在com e m l p等国际会议上发表了论文。然后他今天带来的这个分享呢是，科目2026，这篇论文也入选了spotlight or representation，我们把接下来的时间交给我们的讲者哦，晚听你可以听到吗，可以的哦好的，那你接下来来嗯分享一下。好的嗯，大家好，我是聂婉婷，来自印第安纳大学，非常感谢nice的邀请，也谢谢主持人的介绍，很高兴有机会在这里和大家分享我们的工作，今天分享我们发表在com2020的工作，A maria of coherence，隐喻如何影响语言模型的篇章。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=68" target="_blank" rel="noopener">01:09</a>两贯性的评估嗯，合作者是CMU的brain choy u t h i c的，injun pet教授，以及我的导师黑主张教授，那右边这个小例子就是今天的一个问题，核心意思相近，只是换了一个更隐喻更新颖的说法，模型给出的连贯性评分会保持稳定吗。接下来就先从这个例子说起，先看一个简单的例子，左边是原文near death，右边只是把这个这一个表达，换成了within a whisper of death，核心的意思相近，周围的文本也没有动变的，只是这一个和局部的表达，右边的说法隐喻性更高。也更新颖，那么问题来了，只换这样一个表达模型，给出的连贯性评分会保持稳定吗，先说一下什么是篇章连贯性，文本中的观点如何相互连接，共同构成一个有益的整体，嗯我们可以看这个例子，上面这一行三句话是前后衔接的，我们人类可以一眼就能看出来它是连贯的，那下面这一行呢中间插进了一句。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=136" target="_blank" rel="noopener">02:16</a>和主题无关的话，就不连贯了，当我们用的数据集，GCDC是一个在语偏连贯性上，被广泛使用的一个数据集，它将与偏连贯性分成高中低三档，标注时看的主要是这几点，逻辑是否连接，组织是否良好，是否可理解，主题是否一致，而且明确不考虑拼写语法这类表层错误。那连贯性评估其实有不少实际应用，比如说作文自动评分，心理健康监测，而且现在越来越多的方法，直接建立在语言模型的语言模型的基础上，也就是说呢这个连贯性的标签，它由意义和组织决定的。那么模型在判断的时候，看的是不是也只是这两这两个主要的因素呢。那相关工作可以分成两条线，第一条线问的是模型是否依赖表层线索，微调后的transformer，在shuffle test上的准确率很高，嗯但是像lambda等人指出，这不一定说明，模型学到了语言学意义上的连贯性，申等人也发现，句子插入检测在领域内很强。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=207" target="_blank" rel="noopener">03:27</a>跨领域泛化区有限，在语音方面呢，李等人发现隐喻会降低，像机器翻译问答，自然语言理解等这些任务的表现。match这样的基准也显示了，隐喻理解对大模型来说仍然是有有难度的，那第二条线呢是连贯性，建模本身从这个INTEDEGRADELSA到神经和图模型，再到最近的流团队，他们加入了篇章关系和实体连续性的，DREEDRE两个系统，我们后面也会测试这两个搜time模型。所以这个空白就在于，这些局限，大多是在人工构造的代理任务上发现的，表层表达的变化，比如说隐喻如何影响人工标注，数据上的连贯性判断，此前没有人研究过。那么这就引出我们的核心问题，模型在判断一段文本连贯时，回应的是底层的意义和篇章组织，还是表层的语实现，也就是类似于措辞和风格，这个问题本身很难直接回答。所以我们把它变成了一个可以检验的形式，如果保持意义和篇章组织不变，只改变表层实现，那连贯性判断会不会跟着变呢，如果模型的判断只看意义和组织，答案应当是不会，那要做这个检验，我们需要一种干预，同时满足两个要求。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=293" target="_blank" rel="noopener">04:54</a>第一就是这个表层的变化要足够大，而且最好可以分级，第二就是意义和篇章组织要基本保持不变。那么隐喻改写正好就可以满足这两点，我们为什么要用隐喻呢，因为它正好可以对应上一页的两个要求。第一个就是表层变化大，隐喻用另一个语抑郁的词替换字面表达，比如说这个例子，he is nicki和he is a fox，钟离就是他很狡猾，和它是只老狐狸，这两个措辞完全不同。但是表达的意思是相近，是相同的，第二就是隐喻，它是可以分级的，像隐喻的新颖度可以标注，而且也有研究发现，它和语言模型的这个SURPRIOR是相关的。所以我们可以，我们能控制表层变化的这个程度，那第三就是这个意义是可以保持的，也就是说，命题内容和篇章组织不随隐喻的变化而改变。那这里其实有两个比较容易混淆的概念，就是隐喻中的隐喻性和额隐喻的吸引度，隐喻性是说这句话是不是在打比方，离字面意思有多远，那吸引度呢是说这个比方它新不新，可以这样理解，比如说右边这张表嗯，Time is money，时间就是金钱，明显它就是一个比喻。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=379" target="_blank" rel="noopener">06:19</a>因为时间并不是金钱嗯，但是因为我们都听过无数遍，所以它的新颖度其实是很低的，那像这个grief is a house of a house with with NO worse，悲伤是一座没有墙的房子，它同样是在打比方。但是我们第一次听到，要想一下才明白，所以他就是一个比较高性度的隐喻，那像这个中间这个情绪过山车，他的画面感很强。但是一听就懂，所以它是一个中等信用度的隐喻，那比如说这个桌腿嗯，就是我们已经几乎感觉不到他在打比方了。所以这两个维度常常一起变，但不是一回事，我们后面的改写操作呢是新颖，新颖度，隐喻性只作为一个辅助的特征，另外我们还标注了三个特征，就是显性度，也就是说这个隐喻它有没有使用像like as之类，比较的标记，通俗点说就是他是不是一个名誉。所以落到本文，我们的具体问题就是，语言模型把隐喻当做连贯性的信号，还是当做一种干扰。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=447" target="_blank" rel="noopener">07:27</a>那具体来说呢，我们有四个研究问题，ARPONE是看判断本身隐喻会不会系统性的改变，连贯性判断，up after two看的是预测的不确定性，arq three看的是校准，也就是置信度是否还可信，arc four是看这些效应是否随隐喻的密度。吸引度和显性度变化，那对于两个实验，实验一是在原始文本上做观察性的分析实验，二是受控干预，先局部改写隐喻，再把原文和改写按文档吸引度分组比较。最后还有一个表征层面的分析，看模型内部有没有区分换说法和改意思，那下面先讲数据和方法。这张图是整体流程啊，一共分为四步，第一步呢是先标出语料库里已经存在的隐喻，并标注这个新颖度，隐喻性和这个显性程度这三个特征。第二步就是局部改写隐喻，将不同的隐喻特征按照不同的层级进行改写。第三步呢是设计了三道自动筛查，去去掉不合格的改写，第四步是让模型连评估连贯性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=519" target="_blank" rel="noopener">08:39</a>然后比较不同组之间的差异，后面我会用一个例子把每一步走一遍，我们先说任务和数据，任务上呢我们把连贯性评估分为三份额，当做一个三分类的文本，任务，给定一一个一段多句的文本，去预测它这一段文本的，这个连连贯性程度是low medium还是high嗯。关键是呢模型输出的是一个完整的概率分布，所以我们除了标签，我们还可以看置信度不确定性和校准，那数据呢我们用的就是这个GCDC，它有四个领域，政治邮件CLINTON，企业邮件应用问答论坛压护和商家评论，要每个领域大概是1200篇，长度大概是100~300词。我们用专家的一致标签，并沿用标准的实质交交叉验证。那第一步呢就是标注隐喻，我们设计的这个隐喻识别prompt，是基于这个MIPVU框架，它对每个词，比较它的语境意义和基本意两者足够不同，又能通过相似性联系起来的话，就会被标为隐喻，那这里我们用deep segrereasoner，来实现这个逐词判断。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=596" target="_blank" rel="noopener">09:56</a>并嗯先在这个人工标注的VIVU AMC语料上先校准了我们这个prompt。然后我们为每个领域标注了三个特征，吸引度由g p t five打分。然后嗯在VOMC的新颖度标注上，这个micro f one大约达到了0.9嗯。然后这里我们也将隐喻性分成了三分，三类就是高中低三个类别，不过它啊。不过隐喻性只是作为一个辅助特征轴不，我们没有将它作为一个独立的改写目标，那显性度呢我们用的是spaces来检测，like us这类的比较标记。比如说这个例子嗯，这里的sheet就是一个常规隐喻，它吸引度低，隐隐喻性也低，也不是，不是显性的隐喻。所以这就是后面改写的一个起点，那么词集标注之后呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=659" target="_blank" rel="noopener">10:59</a>我们就到了这个改写部分，所以在嗯在这个新颖度，我们改写分成两个主要的路线，一个是新颖度的改写，一个是这个显性隐性程度的改写，在这个新颖度路线里呢，每个改写版本只替换一个目标表达，周围的文本保持不变，那这个新闻图纸路线里我们用了两个agent。一个是比如说对一个低吸引度的隐喻，我们先用一个评估器，判断他能不能改写回一个一丝不变的字面表达，那如果可以呢，我们就用这个生成器先生成字面的机械，再生成medium和hi两个版本，那如果不能呢，我们就把原表达当做信限额，只往上改写，我们只在这个信用度量表上做局部的转换。目的是减少这个语义漂移，那额显性度录像，我们就用spaces的依存分析，把like us这类比较标记去掉，这个把显性隐喻改成，逐个把显性隐喻改成隐性，一篇文档可以累计改写多个。然后这里的TK表示的就是啊改了K歌，所以还是刚才的例子嗯，这里的a thing in sha thin sheet of ice，就可以改成更新颖的a thin Whisper of vice，也可以改成四面的a thing layer of ice。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=740" target="_blank" rel="noopener">12:20</a>Ice，那啊身份改写之后呢，我们设计了一个三道的自动筛查，目的就是减少这个语义漂移和语法问题，那第一第一道筛查就是语义等价，我们用这个DIBA的自然语言，理解或推断模型嗯，我们控制就是相对这个字面的基线，我们要控制它的蕴含概率，至少至少达到了0.8。然后矛盾概率低于0.0.2，第二道的话是嗯检验的检验，检查句法流畅，用这个language to工具进行检查，不能有任何的语法错误。第三道就是这个稀有度校准，我们用，ROBERTA计算目标词在野马语境下的surprise，使其必须落在，目标信任度对应的一个区间里啊，可以看到这个经过这三道筛查，我们所保留下来的，合格的数据其实是这个比例其实是并不高的，在10万多个。在10万多个候选里，只留下了3000多个。啊我们还做了一个小规模的人工验证，覆盖额隐喻识别，行动识别和改写合理性，这三项每项从四个领域抽了50例啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=822" target="_blank" rel="noopener">13:42</a>然后由两名评估者来进行验证，这个数据的质量。那词集标注之后呢，我们就把它汇总到篇章层面，得到了这样的四个特征，像隐喻密度指的是就是含隐喻的句子，占这个整篇文章的多少比例啊，平还有这个平均吸引度和这个吸引度，变异程度，就是反映一篇文本里常规隐喻和新语义，隐隐喻的这个离散程度。以及这个额盈余的显性比例，嗯我们也做了这个特征之间的关系分析，嗯咳咳咳，在这几个特征里面呢，这个平均信誉度和信度变异强是强相关的啊，因为它是结构性的嘛，它们概括是同一个维度，其他特征之间几乎是不相关的。那么我们实验二的核心比较就是基于这个，平均吸引度这个指标，嗯我们将这个平均心率图小于等于一的，这些所有引域，归为这个conventional组里面只有低吸引力的额，低吸引度的隐域大于一的呢，我们叫做这个normal组，这里面至少就含一个中或高的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=902" target="_blank" rel="noopener">15:03</a>限读英语，咳咳那啊是我们的实验一，也用到了这个文档集的隐喻性，同样由这个词及标注汇总到文档的层面。那模型方面呢，我们是测了额三类架构的九个语言模型，额，像encoder only的BIRT Roberta diba encode decoder的t t five和flani five，以及decoder only的lama啊，MIRA千问嗯。并都用QQ罗二微调嗯，不过这个千问三呢，我们是用零样本进行评估的，我们嗯这里我们就直接取这个标签数字，token的log嗯。另外呢我们还复现了两个专门的篇章，连贯性的SOTA分类器，一个就是刚才提到的DRE，它是加入了这个篇章关系，还有就是这个EDRE，它是在这个基础上再加入了这个实体的连续性。那么他们能告诉我们，这种显示的建模的篇章结构，它能不能消除这种对表达方式的敏感。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=972" target="_blank" rel="noopener">16:12</a>所以这里我们就一共用了，语言模型的话，一共是四个领域，包括九个模型，一共是36个条件，那SOTA加上这个SA系统的话，SA系统是八个条件。嗯那指标方面的话，我们在实验一室嗯在原始文本上看三个输出，这个期望预测与金标之间的这个绝对误差，预测商以及模型分给竞标标签的概率嗯。那实验二的主要结果就是这个p high，也就是模型判为高连贯的概率，那decision margin和商用来衡量这个不确定性，ECE衡量的是，这个也以连贯性为hi类的概率的校准，把我们这里把phi分成八个等宽度宏来计算。嗯比较方式有三种嗯，第一种就是嗯判断和额，判断就是模型的判断和不确定性，嗯这里我们是看，cos d也就是标准化的组间均值差，用这个NO组减去这个conventional组，那如果这个D额大于零的话，就说明这个NOO组的，NOO组会更高嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1051" target="_blank" rel="noopener">17:32</a>嗯校准的话是看这个德尔塔ECE，就是这个EC1的变化值，那正值就是表示NO我组的校准会更差，特征关联的话就是用这个SPIDERMAN系数嗯，在同一个模型，同一个领域里，把每篇文档的用于特征，比如说新颖度和模型输出，比如说嗯这个批害放在一起看。那特征越高，输出是否有是否也越高。并然后这里的这个肉大于零的话，就表示这个两者的同是同向变化。那么我们的实验一就是，接下来就是我们的实验一，就是在原始文本上，这个结论就是在原始文本上，隐喻特征和模型行为的关系，是因领域而异的。我们可以看到在这个CLINTON就是政治邮件里，隐喻性越高，模型的误差和不确定性越高，在这个应用方向相同，但更弱，YP方向相反，隐喻的密度越高，误差越低，模型给竞标类比的概率越高，那压迫没有稳定的这个模式。哼嗯这里呢我们只是嗯观察了现有数据，并没有做任何改写控制的这个数据中去观察，在自然文本中，它隐喻的模隐喻与行为模型，与模型的行为是否有一些可观察到的关联。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1144" target="_blank" rel="noopener">19:05</a>那我们接下来就看实验二的这个数控干预，之后的结果，咳咳那么实验二分两步嗯，怎么改写和怎么比较，那在改写上的话，新颖独立线的每个改写版本，只替换了一个目标表达，我们保留了周围的文本，并且嗯筛查核心的意思是保留在比较上呢，我们把嗯原文和通过质量监控的改写合并。按文档集的平均吸引度分组，只含低吸引度引域的嗯被归为这个conventional组，至少含一个中或高性度隐喻的，会被归为这个normal组。那么我们主结果报告的是这两组之间的差异。另外另外需要注意的就是，改写也可能伴随这个生动性词汇的surprise，和文体的变化。但是我们这个，我们本文并没有分别测出这些更细粒度的属性，各自改变了多少，嗯那么我们就先来看结果。对于对对于我们的up to one，嗯关于这个行为的讨论，结论就是多数模型在NO，我组会给出更高的一个批害的，批害的值也就是害类的概率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1225" target="_blank" rel="noopener">20:26</a>嗯我们先看这两组的整体趋势，这两图是，这两这张图是两组之间的一个总体比较，每一行是一个模型，每个点是一个领域，这个横轴是嗯p hi上的no5组，减其conventional组的这个cos d点在虚线右侧，点在这个虚线的右边，就是说NOA组的批害会更高。那在多数模型中呢，normal组的批害就看起来是更高的嗯，九个语言模型里有八个是整体呈正向趋势，那所有达到校准后显著的条件，方向都是一个NAL组更高，虽然效率效应量不大，大约在0.1到0.3。但是方向是一致的啊，唯一的嗯不同就是这个千万3，这个咳咳千万3的趋势嗯，他在这张图里面嗯没有达到交融或简著，它是唯一。但是它是唯一的零样本模型嗯，接下来啊，我们把人类的原先给出的灵活性标签，拆开看看模型具体把哪些文本嗯判断成害。那么这一页呢，我们我们看我们只看这个原始竞标为low的文本，在每一组里我们问的是同一件事，这些文本有多大比例被模型判成了H。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1304" target="_blank" rel="noopener">21:45</a>那么这四个领域的比例都是NO组更高，其中这个yelp它的差异最大，conventional组是嗯大概58%。嗯NAL组是68%，这两个组相差了将近十个百分点，Um hum。所以题目里的这个ADMIRAGE，就是这个幻象最具体的体现就在这里，就是人们人类原本判为低连低连贯的文本，在含有更新，心隐隐喻的那一组里，常备模型判断成了高连冠，咳咳嗯。那么就来到了我们arq to的一个实验结果，嗯阿q to我们讨论的是不确定性，嗯上一页我们看的是模型把概率给了哪个标签，这一页看的是整个概率分布有没有变得更集中，嗯那左蓝呢是一个decision margin，右蓝就是是一个商。按我们是按这个价格来进行分组嗯，那和这个批害相比呢，这两项额的变化会更小，也更不统一嗯，嗯像这个encoder和decode Encoder decoder模型是最清楚的，NO我组的margin会更大嗯，商更低，也就是这个预测的分布会更集中嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1389" target="_blank" rel="noopener">23:09</a>但是这个encoder only它接近于零，那decoder only decoder only则是因模型而异。嗯所以总结就是这个P害的变化方向，比分布集中程度的变化更一致。嗯那么下面我们就问了一下，这个显示建模篇章结构的系统会表现如何呢，我们测了两个最新的搜查系统，一个是DRE，它是加入了文章关系，EDRE呢是在此基础上加上额，加上了实体连续性。嗯这张图分别是分领域的这个i micro vi micro one的值，那两个系统在NO，NOVA组的这个micro one，CLINTON会更高。然后in roll yo yp会更低。嗯所以说就是说两种结构增强系统，它仍仍然会对改写敏感，只是这个变化可能会因领域而异。嗯那阿Q思维就是看这个hi雷概率的校准，这张表是每个模型每个领域的专差ECE，红色向上的三角就表示NOO组的ECE会更高，就是校准更差。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1470" target="_blank" rel="noopener">24:30</a>那么三在这36个条件中呢，嗯25个EC一上升超过了额0.003嗯，九个下降两个基本上不变，咳咳那上升最集中的是在YAO和YP，九个模型里各有七个嗯，应用有六个。然后CLINTON差不多是一半一半嗯，架构只能解释一部分，像两个千问在四个领域上全部上升，而同为decoder only的lama和MIRA，在音ROYHO上反而下降。所以这里我们的解读就是嗯，这和模型自身的质性行为，与各领域的偏差惯例有关，那其实，SA系统也同样出现了这样的校准偏移嗯。所以就说嗯避害的偏移方向一致，但校准的变化因模型和领域而已。嗯在这一在for arq four，我们讨论的是哪些隐喻特征，是与这个批害相关的，这张图呢是四个篇章特征，和PGUI的SPEARMAN相关，pin相关这个行式模型列式领域。先看这个平均吸引度嗯，在这个INO和yahoo里，他们和PH的相关对每个模型都嗯都显著，其中有八个是正的，只有千问是千问32B是负的嗯，额注意，这个是，相关性分析和前面的那个组件向量是两组，是是两项不同的分析。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1564" target="_blank" rel="noopener">26:05</a>然后就是这个吸引度变异和平均吸引度本身嗯，嗯它们两个本来是就是高度相关的嗯。所以两者的相关模式是比较相近的，嗯密度的话在不少条件下也显著，其中这个CLINTON嗯的跨指标模式是最一致的，显性度的，跨领域跨领域模式比较弱。那么一个很自然的质疑就是嗯，结果会不会主要来自一些并不自然的改写，嗯为此呢我们加了一道更严格的语菌筛查。让当时的旗舰推理模型GBT5.6，只判断改写在语境里说不说得通，不看金标，也不看任何模型的预测，总体保留了77.4%的改写嗯，高信誉度的改写，也相较于之前保留了75%嗯，我们在上架之后的数据上又重跑了，实验二嗯，那嗯我们可以看到嗯，大部分的pattern其实是一致的。PH的平均销量有有很微小的下降嗯，36条件里有35个效应的方向是一致的，MARIN和商的效应方向嗯，在所有的，在所有的这个条件中也全都一致，条件层面的向量相关是，0.9，0.988。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1650" target="_blank" rel="noopener">27:30</a>然后领域排序也都是一致的，嗯嗯嗯但是也有一些变化，比如说像医院一般语言模型中的，这个批害的显著条件从20一个降到18个，额结构模型的校准方向，有八个条件中保留了六个嗯，嗯所以呢我们的主要的判断趋势，在更严格的筛查后也保留了下来。那么接下来我们做了一个小规模的表征分析。我们探讨的是一个表征层面的问题，就是嗯目标片段的表示，能不能区分这种换说法和改义词的两种嗯，两种不同的改法，我们构造了一个四条件的匹配样本，以这个例子为例，这个原文我们将这个defended改成了。首先改成这个SHELDED，这里就是我们使用了隐喻，但是保留了原来的意思嗯，改成了TXT就是它改它是字面表达。但是他却改变了原意，嗯这个ROroasted它即使英语它也改变了原意，嗯那在这个小功能实验中，我们一共有49个，完整的样本覆盖了四个领域，对这个弗兰提in five large取，encoder在目标片段上的hien state平均。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1731" target="_blank" rel="noopener">28:52</a>然后在每一层计算三种改写，和原表示这之间的一个余弦距离，那么就是关键的对照就是改变is的两个版本，一个是隐喻，一个是字面表达，如果两者都比保留意思的隐喻离原文更远，这个排序就与语义变化相符。但结果是更，结果是这样的嗯，在大多数中间层三条轨迹都很接近，但是到了encoder的最后一层嗯，两种改变意思的条件，红线和子线一下子就远离了原文，而保留意思的隐喻也就是绿线嗯，离原文更近，也就是说在这个FRANTIFLASH的最后一次改变。意思的两种改写，都比保留意思的语义离原文更远，目标片段的表示对语义变化是有区分的。不过这组分析没有测，同一批样本的最终连贯性输出，也没有嗯干预表示。所以这个区分如何影响最终的连贯性判断，仍然是一个开放性的问题，嗯那么我们就回到开头那个可检验的问题，保持英语意义与篇章组织嗯，只改变表层实现时，连贯性的判断会不会跟着变呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1807" target="_blank" rel="noopener">30:08</a>那我们的回答就是在这个GCDC数据集上，局部措辞的变化，伴随着连贯性评分的系统性偏移嗯，含有中或高额吸引隐喻度，吸引度隐喻的文档在多数受测模型中得到更好，更高的这个hi类概率嗯，那具体就有三点嗯。第一就是在模型判断中，九个语言模型中的八个成正向趋势，在竞标为load文本中，NO组被预测为害的比例会更高。第二就是关于校准和结构嗯，在25个条件的意思一上，ECE是上升的，而结构增强的这个SOTA系统它仍然是敏感的，只是变化会因领域而异，那在第三就是在表征层面，表征层面上。最后一层它能区分改意思和换说法，但这一这一区分如何影响最终判断还需要检验。所以我们还还尚未，尚不知道具体是隐喻新颖度，一般的词汇意外性还是生动性，哪一种表达在起作用，嗯然后就是这篇工作的一些局限。第一就是嗯改写保留了基本意思意思，但是不总是自然嗯，并且我们人工验证时发现，有些改写读起来仍然会有点奇怪，嗯并且但是更严格的语境合理性筛查之后，主主趋势仍在，但这个筛查本身，仍然不能把这几种更细粒度的属性给区分开嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1897" target="_blank" rel="noopener">31:38</a>然后就是第二个局限，我们是用这个新颖，我们是用这个SURPRIOR来校验校准这个新颖度。所以说这个吸引与欲和不寻常的一种措辞，在当前的设计是很难完全分开的，那模型回电究竟是这个隐喻的吸引度嗯，一般的意外措辞还是生动性的，这类相关属性我还不知道嗯，这是很值得做的，下一步嗯。另外就是这个我们这个阈值嗯，布置的设定和人工，验证的规模比较小，表征分析也是，只有一个模型和49个样本。嗯那最后呢，把这些结果放回到一个更大的问题里，当一个任务的答案由意义决定时，模型的判断是否只随意义变化，而不随表表层风格变化，嗯我们的工作是这个问题，在连贯性评估上的一个实例，在DCDC上保留意义的语语改写，伴随着连贯性判断的系统性偏移，那沿着这个问题其实可以往三个方向走。第一就是检测方面，我们把保留意义的风格改写当做不变性检验，看判断是否稳定，效应量虽虽然我们这个效应量虽然不大，但方向一致。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=1980" target="_blank" rel="noopener">33:00</a>所以在这个作文评分，写作反馈生成文本的过滤的这这类应用中嗯，对我们受到受影响的是边界上的决策，排序和汇总汇额，汇总分数，那第二就是推广嗯，隐喻只是表层风格的一种，还可以看嗯，比如说正视度词汇的精致度。句法的扩展，或者是嗯篇章的一些特殊标记，那连贯性也只是理解任务中的一种，你有研究会发现隐喻会影响翻译问答，自然语言理解。那我们的框架也可以扩展到，比如说作文评分，大模型作为评审，话语关系解析等，那第三就是缓解机制嗯，一个自然方向就是把文本，把原文文本的原文和保留意义的改写，当做一个反事实监督给同一个标签嗯，虽然这点我们还没有验证嗯。但是这仍然是一个很值得讨论的方向，另外呢就是也可以用一些可解释性的方法，比如说用激活或者电路层面的分析去定位，判断偏移是从哪里嗯来的。那最后呢嗯我想留几分钟，顺着我们当前的结果，跟大家聊一些更发散的想法。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2061" target="_blank" rel="noopener">34:21</a>那我们前面看到嗯，换成更新颖的英语表达模型，连贯性用判断额会出现一致但不大的一个偏移，其实做的时候我就一直在想，大家平常吐槽的一件事情，就是AI写的东西嗯，有时候总觉得它不太像人话。那这两年确实也有不少工作看到了类似的现象，比如说做完指令微调之后呢，模型的文风反而会离人更远了，嗯拿LOM去做评，去评这个对话，就算把画轮的顺序打乱，他还是更吃助手枪这一套嗯，不太看重真正的篇章组织。但有意思的是呢，嗯可解释性这边看到的就是另一幅画面，在模型内部嗯能找到处理篇章结构，篇章关系，实体追踪的回路，而且只涉及很小的一部分组件啊，当然这些大多还是在这个小模型，比如说a bird But，以及就是la的一些小小的开源模型上做出来的。那么我们把嗯这两这两这两边对照着看，就嗯我就特别好奇两个问题，嗯也很想听听大家看法，那第一个就是嗯模型在判断一整篇文章，连不连贯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2143" target="_blank" rel="noopener">35:43</a>还是另外有一套嗯看读的顺不顺的，整体直觉，我们刚才加了两个篇章关系的算算系统，哼其实嗯就给了一点小线索，嗯面对心理领域呢，他们在不同领域的偏移方向并不一致，不像普通模型那样方向比较一致，那我更好奇这背后是不是嗯，结构信号和风格信号，他们在互相拉扯。那第二个问题就是嗯，这种对风格的偏好到底是怎么来的，不管是具体任务上的微调，还是更通用的，只能对齐嗯，有一些机制分析发现呢，至少他们嗯在他们研究的这个情形里，后训练更像是在放大模型原本就有的机制，而不是从零造出一些新东西，那如果风格偏好也是这样被放大出来的。我们又没有可能只把风格这部分调回去，同时不伤到它对篇章的理解嗯，那顺着这个思路往下想，现在很多场景里他同一个类型，同一类的模型，它是既负责写，他又负责judge。所以他在打分时天然就偏好，好像自己这种风格的文本，再拿他的打分去筛数据，训练下一代模型嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2218" target="_blank" rel="noopener">36:58</a>那么连贯性评估，会不会就陷入这样一个自我强化的循环里呢，当然这些目前只是我，我把几条线索拼在一起的粗浅猜想，离真正说清楚还差的很远。所以这里就是我先抛砖引玉到这里啊，也很想听听大家嗯有什么看法。那么以上就是我今天的分享嗯，这是我的邮箱和主页嗯，期待和大家加入讨论。然后嗯再一次感谢nice的邀请，也谢谢大家聆听，嗯欢迎提问，OK感谢晚宁的分享。然后你可以把你的slides翻到上一页吗，因为对，然后就是我们这边涉及到有一个问题，是这样子的，就是比如说模型现在它不说人话，就比如说像你刚才有的时候说那个隐喻的问题，就是有一些隐喻或者比喻它加，就是它让人类更不好理解了，就是嗯会不会是就是有一个猜想是这样子的。就是会不会是就是模型它的能力太强了，然后他觉得这样的比喻或者隐喻很容易理解。但是人可能相对来说，是不是有的时候会他的智力，也不能说智力就是他的能力可能会更弱一点，他可能听不懂。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2288" target="_blank" rel="noopener">38:09</a>但是但是这个东西它是不是说，真的就是这种比喻啊，会是有利于嗯有利于模型的理解和传播的，就是相当于他的意思，可能是说比如说像像那个人的话，他就是比如说一个很长很年长的人，他可能讲话他就是有些弯弯绕绕的。但是可能就是就小孩子他听不懂，可能是或就是他可能就是说这个隐喻，或者是比喻，他是不是真的有助于嗯这个这个理解和传播，就是或者是说什么样的比喻，有助于什么样的比喻，不有助于就这样的一个问题哦，我觉得这是个很有意思的问题，但嗯这里面其实我想我个人的想法是。当我们在讨论这个理解和传播的时候，可能需要分这个传播和理解，是是人与人之间的传播，人与模型的传播还是模型与模型之间的传播，嗯我觉得这三种是要分开讨论的，像如果是人与人之间的话，嗯我们人类在交流可能用到淫欲的时候，我觉得这个嗯可能会涉及到一些。额拉lemon的问题，比如说可能不同的文化背景不同的嗯，这个学历差异的人，他们对领域的理解就会有不同，对于就就会有不同的可能不同的困难上的对应。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2371" target="_blank" rel="noopener">39:32</a>或者是不同风格上的对应，所以这个人和人之间，在我们讨论隐喻，会不会更加使这个焦虑变得高效的话，我认为是要考虑这些方面，就是人的一些背景知识by gr嗯。但是像人和模型去交流的话，嗯我认为就是而是要看这个模型，它的训练方式，它的预训练数据等额各种，还有他的训练目标嗯这些方面去考虑，那像模型和模型之间的这个交流的话，嗯我认为这个这是一个很有趣的问题，是因为嗯其实我们我们目前观察到的一些现象。都是应都是想让这个模型它输出的内容，让我们人类更好理解，所以我们才会讨论隐喻，隐喻本身，它其实是我们人类在交流时生产，产生出来的一种嗯，嗯像是文化产物嗯。但是像模型和模型之间，他们他们为了让人类更好理解，所以才会产，或者说他们为了对其人类的需求，才会有这个隐喻这方面的一个转化。但是如果是模型和模型之间交流的话，我认为未必会是我们我认为未必可以，就是只局限于隐喻这一个引用现象，可能他们模型，模型和模型之间讨论是另外一种嗯，交流的方式，但未必是隐喻这种这种方式。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2458" target="_blank" rel="noopener">40:58</a>所以我嗯我认为回到回到这个嗯。就是您刚才问的这个问题，就是就是这个可以，你可以再重复一下这个问题吗，哦对我，我觉得我觉得你刚才的解答，应该是能够解决那个那个那个观众的提问的。然后我我想补充一点的是，或者是追问点的，是这样子的，就是因为我们就是我们可能做计算机的，就不是那么懂语言学或者人与人之间的交流，就比如说像人与人之间的交流，是嗯比如说跨群体，或者说是跨群体或者跨group的这种交流，是大家应该是避免避免各自的引用。而是使用一些通用的嗯，就比如说大家有CONSENSE的，就是共识的这种东西，它是更更有助于交流的。但是像比如说像一些文化里面的，它特有的隐喻，或者是说嗯并不是耳熟能详的这种隐喻。其实是加剧了人与人之间的沟通负担的是嗯，就是你刚才讲的应该是这种意思对吧，就人与人的话是的是的哦对。然后嗯还有一个问题是关于第二点的话，就是风格偏好，就是嗯相当于是说嗯，我们会把这个就是隐喻和风格，它是一个什么样的一个关系，就比如说隐喻算是风格吗，还是算是嗯算是语用语或者什么，就是嗯可能这个问题我我我不太，我也没有特别明白他这个提问的这个意思。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2557" target="_blank" rel="noopener">42:38</a>就是可能大概我不知道晚宁有没有get到嗯，哦哦我理解是是，这个观众是否想问的是这个隐喻，它是否可以归纳为风格这一大类是吗，或者说我们讨论隐喻的时候，适合讨论风格是，可以可以互相互相，这个哦应该应该应该应该是这种类似的，应该是应该是对。哦是这样的，其实就是在我们的调研中，其实嗯比较主比较主流的一种共识是隐喻，它是一种语用现象。但是嗯我我个人认为风格它其实风格和隐喻，他俩是有交叉的部分的，就是可能嗯在云韵在云域这个大类里面，我们也会有不同风格的讨论，嗯在这个风格上，它可能也会有云域不同使用情况的一种讨论，嗯在这里这里我提到这个风格，是因为就是有一些工作他讨论的是风格。然后我认为和我们做的这个领域，其实是有一些交叉，并且可以互相transfer这个部分的对，当然这也是一个我比较粗浅的个人的想法，嗯然后嗯还有一个关注的问题是这样子的，就是说因为你刚才好像有提到，除了隐喻，可能还有一些其他的pattern。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2636" target="_blank" rel="noopener">43:57</a>就是嗯他们应该是想听一下关于其他的pattern，大概是什么，或者是分什么类别这样子啊，除了营运好。是就就还是是就比如说连贯，或者是说就是比如说我们凭连贯性的时候，除了隐喻会影响，可能还有其他的什么样的类别影响，以及就是说像说人话呀这种东西，可能有一些其他什么分类啊，应该是这样的问题哦，哦好的嗯，那这里的话，我我可能可以讲一下这两个搜塔模型。对我们我们用到的这两个缩塔模型，它就是针对这个拼章连贯性，这这一个特定的任务来进行训练的。那么他们两个用的就是，除了我们用到这个文本本身的编码之外，它还用到了这个哦话语关系嗯，就是会用一个话语，话语解析器去解析这个话语之间，可能句子与句子之间的关系，或者这个话语这个整个宏观上的一个关系，有很多这样的解析器，它嗯就是也也有很多这种解析的方式可以使用。他们除了使用话语关系之外呢，他们还用到了这个可能这整整篇文档中，不同实体之间的关系，这这就是另外一个比较细的NOP的任务，就是实体关系这个任务。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2725" target="_blank" rel="noopener">45:26</a>然后就是现在的SOTA模型，他们主要用到的就是这两大类的一个信息，去看看用这两种不同的信息融合，文本信息做一些特征融合，会不会有更大的提升之类的，啊这是公园小对好。然后还有一个问题是说在实验过程中，未经微调的QN模型常常表现出不同的趋势，想问一下如何解读这样的差异。然后就是说这个微调任务，在这个整个这个过程中起到什么作用。啊微调的话，嗯主要是我们想和这个so time模型的一个，训练方式对齐。所以我们既我我们这里面讨论，大部分都是语言模型，而非而非一个就是传统，或者是我们当下所说的那种大语言模型。这个千问这个32B嗯，我们做了零样本是，也想探讨一下，就是就是这种规模相对比较大的模型，在没有经过任何训练时，它嗯会不会有一些不同的一个表现，那微调的话嗯就可能他会嗯微调的话，我们这个任务他就他在训练的过程中，一定会受到就是他那个训练数据的一些影响。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2804" target="_blank" rel="noopener">46:44</a>他可能会在训练数据中学到关于这个领域的嗯，怎么判断这个连贯性的一些信号。然后我们想看看这种渠道的信号，是否会对这种引，因为他加了隐喻而产生一些不稳定的判断，嗯那这个但是千万像这种零零样本的实验的话，它没有没有任何，特定于这个领域的这个翻推的过程，他学不到这个特定于这个领域的是领域，以及特定于这个任务。形式的一些学习信号，监可监督信号，所以就是嗯我想他们的这个差异，可能体现在这个像这个训练数据的，训练数据给到的这个预训练，监督信号，以及这个嗯训练方式给到的信号上的差异吧。哦OK然后还有一个啊应该是解决了他的问题了，然后我们还有一个问题，大概是这样子的，就是我们在那个倒数第12月的一个嗯，一个论文，他们可能想要去嗯，对他们可能想要一下这个，就比如说你举的这些例子，reto work具体是什么，嗯然后对嗯如果你方便的话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2881" target="_blank" rel="noopener">48:02</a>就是你可以把这些论文，然后放到一页slides里面，然后我们这个nice平台的话，就是后续的话可能把我们的这一些就是材料，可能就是再做一个summary总结。然后online给大家这样子，如果你方便可以的可以的好，然后我们再看一下观众还有什么其他的问题，稍等一下。OK有一个观众是说，就是问一下你就是的研究方向，或者是你比较推荐的一些研究方向，就是他的意思是说，现在比如说我们的节奏都很快。然后不同的那个就是比如说方向呀，大家就是现在也很趋同，就你可能推荐的一些研究方向是什么啊，或者是从我们自己做，比如说你做一些连贯性啊，或者是可靠呀，可解释的嗯，就是从我们自己的角度上去推荐一些，应该也很，Ok。这个的话我我可以分享一些我现在在做的方向，虽然我我可能没有没有能力，去去预测这个大方向哪个会更火，或者是哪个更有潜力。但是我们目前在做的方向的话，是也会围绕这个LINGUSTIC的这个大大主题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=2965" target="_blank" rel="noopener">49:26</a>然后可能去探讨一下，比如说这个连贯性，比如说嗯模型，它，就是大圆模型在输出表达时的一些嗯，不确定性程度，或者是嗯嗯就是一些，更偏语言学上的一些内容吧，因为我我个人可能会对语言学嗯比较感兴趣。然后也会讨论一些，也讨论一下这个嗯大模型，在这个语言学这个在linguistic这个大框架下，嗯受到一些不同因素干扰下，产生一些failure mode是mod，是它这个模型内部的，模型模型内部的机制到底是怎样的。然后我可能会围绕这样的一些研究方向，进行后续的看，后续的研究嗯。OK然后还有一个问题是这样子，就是说有理论认为隐喻可能是人类聚生，聚生认知的产物，如果大模型也能够产生和人类似的这种运，认知智能，比如说我们这个柏拉图假说嘛，就是假设啊通过语言也可以实现动态的感知啊。那么就是这样的情况下，是不是，比如说AI也会和人类有类似的隐喻理解机制。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=3043" target="_blank" rel="noopener">50:44</a>嗯我觉得我们可以先拆分一下这个啊整个问题，就比如说人类的隐喻理解机制是什么，以及就是说这是第一个吗。第二个是，比如说柏拉图假说是认为所有的，比如说我们一个apple它可以通过图片文字，各种什么东西都都是能够达到一个，就是我相同的东西可以通过不同的模态，不同的表达方式去表达。那么模型如果也有了这种，这种比如说像巨深呀，或者是这种东西的智能以后，是不是这个柏拉图甲说你怎么看待，以及就是说如果模型有了这种柏拉图，就是这种认具身认证智能。然后柏拉图假说他也是成立了，那么模型和人类的隐喻理解机制，有没有什么区别，可能大概是三个大的问题吧，啊这个问题啊很宏大，我们可以对对对，是很宏大，哈哈哈嗯但也很有趣，也嗯比较深奥，嗯嗯我我很认同他那个观点，就是淫欲其实是具身智能能力的一种体现。嗯嗯但其实像我们的工作，他可能可能目前只是，在文本这一个维度进行讨论，隐喻的话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=3118" target="_blank" rel="noopener">51:59</a>其实也可以加入很多比动模态的任务，像加上图片甚至是声音之类的，嗯我觉得嗯嗯我我个人可能，我我个人可能如果是想继续研究，就是刚才这位同学提到这个很宏大，深奥的问题的话，我会先做一些多模态相关的实验。然后再去仔细的想想这个问题的答案，对这是我目前的一些嗯看法吧，嗯好的，我觉得这是一个很宏大的问题，可能是需要我们一步一步的去拆解啊，分析呀，以及通过后续的一些实验现象。然后再进一步的去论证，然后就是大概是这样子，我们看看还有没有其他的问题啊，稍等一下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1dzUKzSEop/?t=3190" target="_blank" rel="noopener">53:11</a>OK我们这边没有其他的问题了，那我们今天的分享和讨论就到此结束了啊，感谢，感谢我们的讲者的分享，以及线上各位老师同学们的积极讨论啊。那我们这期的嗯nice学术活动就结束了，谢谢谢谢大家，谢谢主持人好。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="empty prev" href="javascript:void(0)"><span class="dir">← 更新一篇</span><span class="ttl"> </span></a>
+<a class="next" href="BV1eHUNzVEzd.html"><span class="dir">更早一篇 →</span><span class="ttl">FastRUA：面向开放与实时的机器人操作智能体</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1dzUKzSEop/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

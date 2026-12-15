@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>MobileGym：面向移动 GUI 智能体研究的可验证、高并发仿真平台 · NICE学术字幕笔记</title>
+<meta name="description" content="本次分享将介绍 MobileGym：一个浏览器端、轻量级、状态完全可控的移动 GUI Agent 仿真平台。MobileGym 将 App 数据、系统设置和运行时状态统一表示为结构化 JSON，使环境能够被程序读取、配置、恢复、复制和比较，支持确定性评测、大规…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.06.16 · NICE 学术分享</div>
+  <h1>MobileGym：面向移动 GUI 智能体研究的可验证、高并发仿真平台</h1>
+  <div class="meta">
+    <span class="chip">2026年06月16日</span><span class="chip">时长 47:26</span><span class="chip">播放 508</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1NLj36SEaU</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1NLj36SEaU/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">任务</span><span class="kw">App</span><span class="kw">Agent</span><span class="kw">环境</span><span class="kw">训练</span><span class="kw">状态</span><span class="kw">真实</span><span class="kw">评测</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>本次分享将介绍 MobileGym：一个浏览器端、轻量级、状态完全可控的移动 GUI Agent 仿真平台。MobileGym 将 App 数据、系统设置和运行时状态统一表示为结构化 JSON，使环境能够被程序读取、配置、恢复、复制和比较，支持确定性评测、大规模并行 rollout、在线强化学习训练和无真实后果的安全沙箱实验。</p>
+<p>用结构化状态解决移动应用中的可控性问题。 平台将 App 数据、系统设置、设备信息和运行时上下文统一表示为结构化 JSON，并采用分层状态模型：大规模内容数据作为只读 world data 共享，智能体可能修改的账号状态、设置、订单、消息、收藏、点赞等作为 runtime state 单独保存，系统层面的任务栈、通知、权限、键盘状态也被纳入统一管理。这样，环境可以被程序读取、配置、恢复、复制和比较。任务前后还可以进行全环境状态对比，发现目标之外的意外改动。</p>
+<p>让任务判定从“看截图判断”走向基于状态的确定性验证。 许多现有评测需要依赖 VLM 根据截图判断任务是否完成，但截图只能提供部分证据，大模型裁判也会出现主观误判。论文在真实手机轨迹上发现，大模型裁判误判率达到 10.2%。MobileGym 则通过程序化 judge 直接检查结构化状态，例如余额是否变化、订单是否生成、设置是否修改、消息是否发送，从而给出可验证的确定性结果。同一套验证机制既可以用于 benchmark 评测，也可以转化为强化学习奖励。</p>
+<p>...</p>
+<p class="desc-label">嘉宾：</p>
+<p>吴定邦，中国科学院自动化所博士研究生，研究方向为 LLM Agent、GUI Agent。</p>
+<p class="desc-label">主持人：</p>
+<p>王鸿儒，爱丁堡大学博士后研究员，于香港中文大学获博士学位，研究方向主要包括对话系统，工具学习以及大语言模型智能体等，英国爱丁堡大学和美国伊利诺伊大学香槟分校(UIUC)访问学者，在国际顶级会议如NeurIPS, ACL, EMNLP, NAACL, COLING等发表30余篇相关论文，其中包括10多篇一作或共一论文，代表工作有Cue-CoT, SAFARI, AppBench, Self-DC, OTC, Theory of Agent等，谷歌学术引用超2000次，NeurIPS Area Chair以及多个国际顶级会议审稿人，NICE社区初创成员，曾获得国际博士生论坛最佳论文奖，ACL 2024@SIGHAN 最佳论文奖，WWW2024 Online Safety Prize Challenge冠军等多项荣誉，并在SIGIR 2024组织第一届Tool Learning研讨会，研究获得过TBF, OSCP等多项研究基金支撑。个人主页：<a href="https://hrwise-nlp.github.io/。" target="_blank" rel="noopener nofollow">https://hrwise-nlp.github.io/。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=495" target="_blank" rel="noopener">08:15</a><span class="point-text">当然如果有KVM的话，这个数值可能会小一点，但是也是也是很慢嗯，相比之下，我们提出的这个mobile gm，是在浏览器端做了一个仿真啊，我们的状态验证是基于编程的，编程的状态直接读取内部状态，可以做到确定啊，确定并且可靠。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1319" target="_blank" rel="noopener">22:00</a><span class="point-text">简单的任务你就没必要不需要写这个判定函数，必须要写它怎么完成，而你只需要写一句话，也就是说额只需要定义这个目标状态啊，这就够了，我们最短可以就是通过三行代码，就是实现了一个完整的一个task啊，这个是包括一个task，包括就是一个templates。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1542" target="_blank" rel="noopener">25:42</a><span class="point-text">action呢通过提通过这个动作来提交这个回答，然后我们现在不这样做了，我们现在做的是直接让a int去操作，这个GUI界面，因为一些小模型啊，他虽然可能未必会执行这个S2任务。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1603" target="_blank" rel="noopener">26:44</a><span class="point-text">其次呢这也规避了假阴性假阳性的问题，嗯就是这个格式啊，就像人前表达一样，都会给一个给一个格式的一个提示，如果他不遵守这个格式，那就说明这个A它的能力不到位。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2100" target="_blank" rel="noopener">35:00</a><span class="point-text">我们就认为他是在真机上面，也会稳定失败的，当然我们还额外选了十六十五个任务嗯，进行实际测试，不出意外啊，也确实都失败了，跟在模拟器的表现上一致，这个af lift就是在比如你的，比如我们训练的base模型表现很差。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2494" target="_blank" rel="noopener">41:35</a><span class="point-text">提供了一个仿真的环境，然后也做了一些评测，但我其实想比较好奇的点，一个是数据这一块，你们在训练数据和测试数据上的分布，是什么样子的，以及有没有一些对应哪些错误分析，那举个例子就是现在的智能体，或者说现在的模型。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 08:15</span><span class="outline-kw">本次 · Agent</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=315" target="_blank" rel="noopener">05:15</a><p>此外此外呢在模拟器上嗯，真实app，比如说像微信啊，美团啊这些东西，你在模拟器上运行，你可能是比如说你新注册一个账号，在模拟器登录一下，他很快就会给你封号封控嗯，就是这个两难问题，我们把它归成真加app。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:15 – 17:18</span><span class="outline-kw">App · 状态</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=673" target="_blank" rel="noopener">11:14</a><p>以及系统运行，然后以及训练和评测整个一套完整的机制嗯，这个可以简单说一下，就是说他首先是有一个任务实例化的过程，每个任务他都会有多个一个模板。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">17:18 – 26:24</span><span class="outline-kw">任务 · Agent</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1037" target="_blank" rel="noopener">17:18</a><p>而每个事例都有一套自己的内部可修改的状态，比如这个account，比如你的个人信息，个人资料啊，一个app的一个设置的啊，或者说爱int发了什么帖子嗯，嗯确实你当前用户发了什么帖子嗯，给谁点了赞，发了什么评论啊，下了什么订单等等。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">26:24 – 35:49</span><span class="outline-kw">任务 · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2047" target="_blank" rel="noopener">34:07</a><p>没什么变化，嗯在在这个模拟器上进行了啊评估之后，我们就会想知道这个模拟器啊，这个agent在真机上到底能不能有一样好的表现，于是我们嗯把这个训练好的模型在真集啊，在真机上进行了一个评估啊，在真实上进行了一个评估。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">35:50 – 47:23</span><span class="outline-kw">任务 · App</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2680" target="_blank" rel="noopener">44:41</a><p>不过在我们的训练和评测场景中，都是固定的这个场景，然后以及对于你说的各个app的布局的话，都是按照这个分辨率，这个分辨率来对真机进行复刻的哦，也就是说你们手动的截取了每一个app的一些操，作的这种截图是吧啊，对手动截取了一些截图。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 14,200 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=0" target="_blank" rel="noopener">00:00</a>欢迎大家来到本次由nice，举办的第181期啊学术分享，本次的学术分享的主题是关于mobile gm，面向移动GOI智能体研究的可验证，高并发仿真平台啊，本次分享我们非常有幸邀请到了。吴林芳同学，来给我们分享他们在mobile jin这个方向啊，前沿的一些探索和最近的一些发现。那我们知道mobile近或者说GUI agent，现在是一个特别特别火热的一个方向啊，就open i最近也出了一个，让嗯A键自动去渲染这种GUI界面。然后去形成这种现在的非啊，非现在的这种人跟这种图形用户界面交互，这种方式，这是一种新型的啊，可能跟啊人跟A键交互的方式，那我是本次分享的主持人。然后首先呢，我来简单介绍一下本次分享的嘉宾啊，武林帮同学，他是啊中国自科学院自动化所的博士研究生，目前是博士3年级。然后他的导师是张兆祥研究员，然后他的主要研究方向就是在L l m agents和ji agents。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=70" target="_blank" rel="noopener">01:11</a>然后我是本次分享的主啊，主持人也是nice的co founder。然后本次分享呢，我们前半截将由定邦同学来给我们进行，学术的talk大概是30到40分钟。然后我们后面会有统一的一个QA环节，那大家有任何问题呢，可以在聊天框或者是啊啊评论区去啊提出。然后我们最后在统一的QA环节里面去，给到地方同学们进行一个讨论。OK那接下来我们把时间交给啊。吴定邦同学啊，定帮你可以共享你的屏幕来进啊，来进行一下talk。哦好的好的嗯，非常感谢nice的邀请，嗯今天我来啊向大家分享一下，我们最新的这一个mobile gm这个工作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=125" target="_blank" rel="noopener">02:05</a>首先我想啊想要说一下做这个工作的intuition，就是我大概是从嗯从去年底开开始，接触这个GI进程的方向的。但是刚上手我就遇到了一些问题，首先呢就是我们实验室的服务器，它不支持这个KVM，就是说支持这个K源，不支持这个虚拟化的话，它就是没法运行这个安卓模拟器。然后像现在一些常用的嗯，之前常用的那一些就是JI进程的运行环境，比如android word android lab的就没法运行。然后其次呢嗯之后我又在真机上嗯，真机上进行采数据，然后在嗯在微信首先是用尝试在微信上做的，做了一些数据采集工作。但是发现很快又遇到了问题，我我我的微信被封号了，就是说他可能检测到嗯，嗯我在就是在这个嗯，我主要是在设置上做了一些一些频繁的操作，比如说打开关闭某项设置，经常嗯频繁操作某个页面。然后可能是被他后台风控检测到了，于是啊我的我的微信就被封号，不能使用了，于是就是出于出于这个这个这个inclusion嘛，后面就是考虑做转向这个仿真环境，就是来做一个完全可控的，完全可控的一个一个仿真环境，来来支持这个ji agent特的这个评测和训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=216" target="_blank" rel="noopener">03:36</a>首先我们嗯就是这个有嗯就是every day app，就是我们日常使用的app，就是是这个天然的，就是一个ji agent的使用的一个场景，就是我们。但是呢，就是说如果想要在这个日常app上进行评，测和训练，实际上是非常困难的，因为首先呢嗯日常app它不会暴露它内部的这个，数据状态啊，而且你也没法很容易的把这些app进行，重置或者复制，比如说你的嗯嗯比如说你的一个账号，你的账号数据全部存在服务器端的。你想要进行，你想要进行一个进行一个重置，就是不太可能，如果你想要复制，比如说用多个相同的账号，这也是不太现实的事情，因此这个outcome就是说你这个，比如说你让agent他执行了一个任务之后，他这个结果就会很难验证，要么就依赖于这个嗯，比如说屏幕的可反卫星数。我们知道这个是，可以通过ADB就是安卓debug桥，来获取这个手机上面屏幕上的一些元素，从而提取其中的一些文字嗯来进行验证，或者说就是借用LM还是agent，就是把这个截图位给大模型，让它来进行这个判断。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=296" target="_blank" rel="noopener">04:56</a>但是这些都是很很脆弱不可靠的，后面我们会会看到嗯，嗯然后呢还有一个问题就是说，因此就是现在的真机和模拟器路线，就是他们嗯首先呢没法可靠的评测，也无法无法训练。此外此外呢在模拟器上嗯，真实app，比如说像微信啊，美团啊这些东西，你在模拟器上运行，你可能是比如说你新注册一个账号，在模拟器登录一下，他很快就会给你封号封控嗯，就是这个两难问题，我们把它归成真加app。首先是不可读它的数据你没法获，没法直接获取，不可写，就是说你没法修改它的内部的状态，也没法把它配置到一个初始状态，或者说没法进行一个reset啊，Not forkable，就是你说无法复制嗯，你不可能用多个账号啊，来复制一份同一份的状态，比如说你需要进行一个加RPO的ROOU。你需要让A键它从同一个初始状态出发进行，然后进行多个roll out，这个也是不太现实的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=363" target="_blank" rel="noopener">06:04</a>然后这个不可逆，也就是说你做了一些操作嗯，首先是一些其实有些操作可逆的操作，比如说你修改了一下设置的状态。但是这个你想要把它给改回来是很困难的，要么你就用人手动手动一个个改回去，要么就用用一个agent a来做反向操作。但是这些都是既繁琐又不可靠，要么就是真实的在服务器上进行，执行了一些操作，比如说你给某个人发了消息，那就到了他的账户，他的账号里面，你进行转账，就钱就到了别人的账户里面，或者你做了下下单购物。那么这个操作也是真实执行的，啊这个图是和现有的一些benchmark，一些环境的对比，像android android word reward，这是经典的一个benchmark。嗯还有android lab这个以及mobile word这些都是模拟器的，模拟器的路线。然后mobile bench online这个是real real device的路线，它是采用这个x pass，就是之前我们说的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=431" target="_blank" rel="noopener">07:11</a>然后用ADB获取屏幕的一个可访问性数额，就是获取屏幕上的这些元元素进行匹配判断。但是我们知道啊，你的屏幕可能和真实的这些app，可能随时给你弹一个广告弹窗。那么就是这种基于x pass的这种写死的，这写死的这个规则就是相当不可靠，相当就是brittle。然后如果是依赖啊，如果是依赖这个大的模型就是LMI在agent，你想读读就是读截图来进行判断的话，后面我们会看到我们真实真机在实测上，他们有超过10%的幻觉率。此外呢嗯在作为模拟器来说的话，它还是相当重量级的，像这个模拟器，我们实测的android word额就是占用了4.5G的内存。然后这android word根据他的specification，上面写的是大约有6G的内存，mobile word我们没有进行实测，但它是基于android word，而且比它更重量级啊，冷启动时间在我们自己的服务器上进行实测，是78秒。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=495" target="_blank" rel="noopener">08:15</a>当然如果有KVM的话，这个数值可能会小一点，但是也是也是很慢嗯，相比之下，我们提出的这个mobile gm，是在浏览器端做了一个仿真啊，我们的状态验证是基于编程的，编程的状态直接读取内部状态，可以做到确定啊，确定并且可靠。然后这个恢复和这个snap shot都可以，是都是通过一个JASON的保存，就是把内部状态序列化成一个JSON，就是毫秒级别就可以完成。然后这个内存占用经过我们的实测是大概是，一个实例大概是400兆。然后冷启动大概是三秒钟，这里有一个这个insight，就是说我们做这个环境的考虑，就是说你这个仿真你想要完全的嗯复刻每个环，每个app包括复刻的所有功能，复刻他的啊，他的后真实的后端那些操那些操作，这是不太不太现实的。但是我们考虑到这个agent，首先它是嗯只看到这个屏幕截图。并且它会发出这个离散的动作，因此我们我们也并不需要复刻这个真实的后端，而仅仅只需要嗯，这里我们称其为interaction fidelity，就是一个交互保证，也就是说在这个a agent行动之后。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=583" target="_blank" rel="noopener">09:44</a>在这个A键课行动之后，这个界面给出它一个，看起来比较真实的一个反馈。然后相关的状态也会随之被更新，那么这其实对于目A镜，对于GUI进特，起码是目前的GOA进塔来说就足够了，因为我们知道目前的ji agent，它都是啊通过看离散的截图。然后进行一个操作，这样如此往复迭代，然后这因此这个内部的机机制，也不必完整复刻一个真实手真实手机，而只需要复刻它的整个一个关于任务的一个，交互的过程。嗯基于此，我们在这个浏览器端首先是复刻了啊，真实安卓的一个RUNTIME的运行机制。然后做了28款的app，包括12个日常app，还有16个系统app啊，日常这个日常app包括微信，支付宝，小红书，哔哩哔哩啊，XRREIT等等。嗯经过我们实测，一台服务器就可以运行嗯，成百甚至上千个实例嗯，这是整个性的一个额一个运行的pipeline，就是说。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=659" target="_blank" rel="noopener">11:00</a>首先嗯对我们这个，我们这个我们这个我们称其为一，称其为一个platform，而不仅仅是一个问题，因为是我们构建了一个从这个任务框架，任务框架。然后以及系统运行，然后以及训练和评测整个一套完整的机制嗯，这个可以简单说一下，就是说他首先是有一个任务实例化的过程，每个任务他都会有多个一个模板。首先是从这个多个的模板，统一的模板里面，比如说相同的一个任务，其实我可以有多种不同的自然语言的表达。然后从这个多个模板里面选一个，然后每个模板还得有相，还都有一个参数位置，就是参数的salt，这个参数也是这个参数也是从随机嗯，是从预先设置或者从环境中随机采样的之后呢，这个我或任务set up的时候，你还可以对环境进行一个数据的注入，比如说你可以预设一个不存在的联系人。比如说比如说你的微信里面，目前我们环境的基础数据里面没有这个类型，比如没有mom，那我可以给它添加一个mom。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=733" target="_blank" rel="noopener">12:14</a>然后并且添加相应的一个比如聊天记录。就是说我们可以为任意的任务自定义一个嗯，自定义自定义一个他需要的环境。然后呢这之后在评测或者说在训练的时候，当然评测的时候我们也可以用有多有多，多多个任务实例，同时评测在训练的时候，就是说直接把这份状态进行一个fork嗯，可以由多个变形的实例进行一个同时的ROOU。然后之后呢就是说之后呢这个是运行结束之后，我们额额就是通过程序化的判定，来验证这个最后的产出嗯，比如说这个看判断这个是否打定了，成了预设目标，以及是否出现了一些意外的状况。然后最后相同的这个这个outcome，可以同时作为一个评测的啊，评测的指标也可以作为一个训练的一个reward。这是我们实现了一个嗯，交互相关的一个系统机制，包括这个任务站就是实现了多任务，这个就是android的一个activity。然后实现了一个键盘输入法，包括中英文的输入，然后这个通知啊快捷设置一个权限，这个intent writing就是跨app的一个，比如说跨app的一个分项等。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=821" target="_blank" rel="noopener">13:41</a>然后一个内容content的提供嗯，一个back返回键返回机制。然后以及等等这个主题啊，启动器等，像我们这个主题是其实是可以兼容一些嗯，手机主题，比如说可以兼容小米的主题，你可以把它导入进来，或者说这些小组件也都是可以，可以直接直接导入进来，就是说你可以自定义自己想要的，任何任何的这个环境啊，这个小组件也是支持动态变化等等嗯。然后我们实现了这个12款日常app，加16款系统app啊，everyday app就是包括SPOTIFY等等，这个是我们真实的一个模拟器的一个界面嗯。然后这个是我们预设了一些数据，就是就是说用AI合成的一些数据，其实包括了超过19万个entity哦，超过35万个结构化的一个记录。嗯这里要介绍一下这个app的分成状态建模机制，嗯这个东西嗯，可能是对于我们这个系统的实践，还是比较重要的，哎因为它首先它赋予了嗯，就是说我们这个模拟器状态，这个是完全的环境比较的能力，像我们之前提到的，比如android world mobile word这些。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=911" target="_blank" rel="noopener">15:11</a>他们每一个task其实都是一个预定的一个啊，预定的一个任务状态，比如说就是说如果agent在操作过程中，他不小心改了某一项设置，比如你的任务目标是给妈妈发消息，但他可能不小心给爸爸发消息，给奶奶发消息，那其实你没有一套机制能保，保证检测出A镜头的任何意外情况。甚至他可能嗯你让他去给，比如说关注一个人，他可能关注了另一个人，虽然他把你的任务标你的任务正确做对了，但他会可能会随手修改了，你修改了你的手机状态，或者说给你随手修改了一个设置，这种情况，这可能比如说对于手机操作的心态来说，这是十分重要的，它在你不知情的情况下改修改了你的手机。是是是个很严重的问题，但是目前的，目前的奔驰马尔克，比如说嗯目前的benchmark或者说这些环境都没有，没有办法很好的解决这个问题，而我们就是用这个分成建模机制。首先是就是说我们注意到这个情况，就是拿小红书举例子啊，拿小红书举个例子，我们是合成了大概几千个帖子，几万个用户。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=986" target="_blank" rel="noopener">16:26</a>但是实际上这些这些数据对AHS来说啊，对恩尼亚来说，他们的用其实是用处不大的，就说他们比如说只能啊充实这个环境，让他学学的真实。但是说环境的多样性，但是但是呢这这些数据，比如说这个环境里面有多少用户啊，这个用户他做了什么。这个用户有的发了多少帖子，这些东西其实其实跟AG有关，于他没法改变它。所以说我们就是把额采用这个分层分层建模的，这这个做法，把agent可能够改变的这些状态和他无法改变，这个word data就是read only的这个公开数据，比如帖子啊，产品啊，用户啊，地点这些东西给它分离开来啊，这些word data就是说为所有实力共享的。而每个事例都有一套自己的内部可修改的状态，比如这个account，比如你的个人信息，个人资料啊，一个app的一个设置的啊，或者说爱int发了什么帖子嗯，嗯确实你当前用户发了什么帖子嗯，给谁点了赞，发了什么评论啊，下了什么订单等等，嗯这些是一个random overlay。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1061" target="_blank" rel="noopener">17:41</a>这个overlay呢会叠加在这个word data之上，就是通过一个这个view lower，就是实施了一个渲染引擎。然后之后啊，那最后渲染出这个屏幕上的一个一，屏幕上的一个一个画面啊，这套机制可以保证，这个我们最终的环境状态是相当清亮，也就是能够做到最后的一个全环境的一个比较。嗯这个是我们把这个就是在做嗯，在实现app的过程中，我们对app做了一个标准化的一个建模，就是每个app还有一些pages，一些就是一些页面，每个页面其实都对应一个前端端，react的一个文件。还有一个导航，就是说我们有一个导航文件，也能能够指定这个啊，就是app哪些页面可达它们之间的，联通关系是怎么样的。然后还有一个可替换的一个默认数据，这个默认数据就是指定了一些基础状态，比如说你的一些一些个人设置，个人信息等存在的，这里面以及有一个word public data，就是这个啊之前说过的，只读的一些公开数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1142" target="_blank" rel="noopener">19:02</a>嗯这里是我们在每个app中，是设计了一个这个导航图的机制，这个导航图是可以被建模了，一个扩展的有限状态机，它用于支持运行时的一个导航，就是嗯比如嗯agent点哪一个页面，点了哪一个操，做了哪一个操作，他会进行怎么一个跳状态的跳转，这都是被显示的建模在了这个导航文件当中。它可以用来支持我们这个静态分析或者，轨迹的枚举，嗯比如说我们比如说我们现在有了这个导航图，就是说嗯A键呢所有可达的页面，我们都可以从这个图上得到，我们可以直接通过最短路径枚举可以知道，A进程当前所处的页面，到达它目标页面之间的一个一个最佳路径扩展。还能用来生成用于自动化的一个task generation，就是你可以可以对做，简单的生成一些在原子级别的，自动的生成一些原子级别的动作，比如说哪些操作，一些设置更改等等。这之前说过的这个是可编程的一个状态，同时用于啊，同时因为evaluation和LL的一个reward，以及这个我们特别的之前嗯做了一个诊断指标，就是这个意外的副作用，就是完全环境的一个状态对比，能够捕获这个脱离目标之外的一个变动。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1245" target="_blank" rel="noopener">20:45</a>嗯这是嗯就是我们这个任务框架，我们为了结合，就是为了能把各个不同的agent，放在统一框架上评估，就是做了一些特别的设计，嗯首先是每个agent是解耦的，就是也就是说它是一个，也就是说一个文件插件，你可以通过继承这个base agent，来进行一个一个是任意的添加。然后此外呢我们知道，不同的agent呢它可以可能有不同的这个action，它有不同的动作空间，以他动作的不同的空间，他可能还有不同的命名，比如这个click有的有的agent呢可能叫tape，这个awake，有的可能叫浪起等等。然后我们把它进行统一了一个抽象映射，就是把不同的A镜头的一个动作，映射到一个统一的空间当中。嗯啊对于这个任务框架来设计啊，我们称它为声明式的任务框架，为什么这么说呢，因为啊因为因为我们实现了一些，就是一些比较复杂的一些运行运行机制，像你做一个简单的任务，比如说你想要定义一个一定一个任务，让agent帮你修改一个设置，就定义它的完成这个这种情况下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1319" target="_blank" rel="noopener">22:00</a>简单的任务你就没必要不需要写这个判定函数，必须要写它怎么完成，而你只需要写一句话，也就是说额只需要定义这个目标状态啊，这就够了，我们最短可以就是通过三行代码，就是实现了一个完整的一个task啊，这个是包括一个task，包括就是一个templates。就是之前提到过的，不同同意的一个任务的一个表述，然后首先通过这个TTEMPUS进行一个采样，比如说你有五个TEMPUS统统采样一个。然后再从然后一个templates可能有多个参数，这个参数也可以是预先设定，或者从环境中提取的，比如说一个任务是要给某个联系人发消息，这个联系人你可以手动指定，也可以直接从环境，直接从环境中提取。直接从环境中进行采样，然后这个进行初始状态，最后通过一个加加基MENT的一个函数规则。然后嗯在A进塔执行之后，就能得到最后的一个判定结果。嗯这里要讲一下我们这个answer 的设计，就是说你嗯这个设计的考虑是什么呢，是我们在之前判定的，在就是做任务半期半期评估的时候，发现了一个问题，额我们拿一个模型举个例子，比如auto gm，嗯像是嗯怎么说呢，他如果对他如我如果是嗯啊，我举一个简单的例子。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1415" target="_blank" rel="noopener">23:35</a>比如说是两个任务，我让他比较啊，比较两个结果，比比如最简单的例子，比如上海和北京啊，哪个哪个天气天气更热是多少度，像这种这种简单的回答任务，那实际上你要用程序判定是非常困难的，嗯之前的之前的一些做法，比如android word moby word的啊。他们都是用的一个就是字符匹配，字符匹配就是用字符的一个一个相似度，设置一个阈值，比如说超过90%的相似度，就认为它通过，要么就是直接的用一个用一个判定，比如说任务这个目标答案是否在int输出当中，但这也会存在一个问题，像比如比如一个一个小模型。它可能嗯啊被训练的不太遵守这个输出格式，可能把他的思考过程嗯，思考过程就是放到了他最后的answer当中，比如他会想嗯啊用户问我北京和上海哪个热，我要先去看一下，北京好像更热，上海好像更热。然后最后我确定了啊，北京更热，但是如果这个过程嗯是多少度，如果这个过程你有他，他如果是不小心把这个东西啊，放到了你的回答当中，那就出问题了，你这个判定函数就是直接失效了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1500" target="_blank" rel="noopener">25:00</a>于是我们我们想到了，就是嗯把这个嗯嗯额这个就是这个查询，我们称其为查询类任务，query就是目标就是用户问A景台一个问题。然后他去收集信息来回答答案，我们把这个问题，把它把它给转化为一个嗯啊GUI操作的任务，就是说我们不在直接让AINT提交这个答案，嗯这里就这里交代一下，就是像在android word中嗯，他们对于这种任务是额外给了一个answer，这个action就是这个answer的action。action呢通过提通过这个动作来提交这个回答，然后我们现在不这样做了，我们现在做的是直接让a int去操作，这个GUI界面，因为一些小模型啊，他虽然可能未必会执行这个S2任务。但是对于GOIS操作来说，这对所有模型都是很公平的，对于这个JI表单，我们可以提示这个格式，比如额像这个发一个example，让他输入25，或者就是jack，或者就是给几个选项，这种转换是很容易的，嗯就是你想把一个之前写好的判定函数，就是转换成这个实。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1583" target="_blank" rel="noopener">26:24</a>实际上只需要是很很简单的一个改动，然后这样的话我们就能得到一个。首先是第一，是能够公平的比较所有A进程的能力啊，即使他不会用answer回答任务，没关系，他可以操作这个表单，所有的爱进程都是在同一个场，在同一个场景下来进行比较的。其次呢这也规避了假阴性假阳性的问题，嗯就是这个格式啊，就像人前表达一样，都会给一个给一个格式的一个提示，如果他不遵守这个格式，那就说明这个A它的能力不到位。然后嗯这里我们其实是我们没有完全正，正式通过我们之后的一个结果的一个判断，发现这个answer，这个就是把这个回问题回答转化为填表达能力，就是这项操作实际上是一个嗯，而且他能力的下界。我们可以看到，就是后面后后面是在真机上进行评，评估的话，对于对线能力弱的模型啊，嗯他可能不会继续执行这样的操作，也就是说它可能会降低它的它的降低他的分数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1658" target="_blank" rel="noopener">27:38</a>嗯就是基于以上这些机制，我们实现了一个这个mobile gm的B起嗯，这个奔起是包含了256 256个测试任务和166。放含了28个app，然后能够进行实例化，为超过2万7000个任务实例。然后这还不包括那些，比如说一些连续的数值范围，那就是那就是一个无限多的一个任务了啊，这个问题的设计我们把它分为嗯，把这个任务给它分为四个正交的维度啊，scope也就是说每个任务包含了多少个app。然后这个任务的目标是什么，就是这个包括一个操作任务，像啊修改你手机的某项设置，这一个操作任务，让他回答一个问题，这是一个query任务或者一个混合任务，就是hybrid的，两者都有，Composition，就是任务的一个组合，目标任务的一个结构。它可能是一个一个一个原子的，比如说就是简单的执行一项操作，可能是一个顺序的，就是多项操作组合起来，也可能是一个cross，就是前一个任务需要给后一个任务的产，后一个任务需要依赖前一个任务的产出，或者是一个就是deep dive，需要做一个深度推理。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1743" target="_blank" rel="noopener">29:03</a>然后难度维度是L1到L4，这个难度是经过我们一些参考模型校准的，难度嗯，并非是人为给定的。除此之外，在这个四个正交维度之外，我们还给每个任务额分配了13个能力标签嗯，包括导航设置的搜索啊，create编辑删除嗯等等。这个是之前交代过的，我们这个任务有三重的一个变体，包括指令变体，就是有多个模板参数变体，就是有多个嗯，可以进行不同的参数采样以及环境配置的变体，你可以任意定制这个环境的状态。最后我们可以得到2万7000个不同的任务，并且可以相当容易的进行拓展，只需要简单的添加一些数据，就可以无限的增长这个任务实例。我们对这个笨请设计了一些啊magic啊，主要的magic就是这个成功率。此外还有一些诊断指标，比如这个过程啊，过程成功率就是一个任务，它可能有几个SUBTASK，这个SUBTASK，这个SUBTASK每完成一个SUBTASK，它的过程proclass rate就会增加一点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1832" target="_blank" rel="noopener">30:32</a>还有这个F啊，False compilation，就是嗯agent特他可能会宣称自己完成了任务。但是实际上他没有完成，这个USE是这个UI副作用，就是之前说过的，在目标之任务目标之外的任何改动都会被记录，还有一个overtime等termination，就是咳OVERDUPULATION，就是说你的任务完成了。但是agent的他不知道，他还一直在执行下去，直到被这个预设的这个步长预算给截断。我们给每一个任务预设了一个，就是step的一个预算啊，就是让他能最多能够执行多少步，这个是进行一个手动的一个一个考虑。嗯这个任务是难度，是经验校准的，就是我们用了八个参考模型，通过这个S2，就是成功率和这个过程成功率进行一个校准。大概就是SR大于75%，只需L1，然后剩余一次，这个类推L1其实只有20个任务。然后主要L2有73个任务，L三八十三个，L4有80个任务，啊这里我们可以看到，这个是我们本期的一个评测结果啊，在我们这个bench当中嗯，我们目前表现最好的是杰mi3.1pro，它的成功率达到58.8。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=1931" target="_blank" rel="noopener">32:12</a>但是他的L4级成功率也仅仅只有21.9，可以看出目前的先进模型啊，仍然是在这方面存在很大的一个瓶颈，嗯我们评测了三个专用模型，包括TOBC的，还有这个提问，看到他们嗯嗯跟这些js s specialist的小模型，他们的差距还是十分明显的啊。虽然这些小模型在过去的一些啊benchmark，比如说android world能取得很啊比较好的表现，甚至能接近这些专有大模型。但是在我们这个问题上，他们表现就是骤降。嗯对于这个意外的副作用，嗯这个需要说一下，就是嗯对于现对于现，对于这个表现接近的一个模型。但是他们的这个意外副作用的比例，可能差别很大，最大可以能超过两倍，也就是说这个东西它他可能跟A跟a int的能力，起码跟起码是现有的agent，特duo i进程的那个能力啊，并不是很相关，即使他能力很强，他可能也有更高的这个意外的副作用，就是说它可能会意外修改你手机的设置。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2019" target="_blank" rel="noopener">33:40</a>嗯之后我们在，就是因为我们之前做了一个训练测试集的划分，我们在这个训练集上做了一个GPU的训练，我使用了33张RTX pro 6000就是用了96个并运行的环境嗯，训练了大概十步。最后啊，这个成功准确率提高了12.8%啊，主要集中在L一L二LL3L四。其实没什么变化，嗯在在这个模拟器上进行了啊评估之后，我们就会想知道这个模拟器啊，这个agent在真机上到底能不能有一样好的表现，于是我们嗯把这个训练好的模型在真集啊，在真机上进行了一个评估啊，在真实上进行了一个评估。但是啊我们对这个任务进行了一个挑选，这个挑选不是说我们特意，cherry pick了一些一些任务，而是通过这个四次route来决定的啊，像这种40out他都稳定失败的任务，我们就不考虑了，因为在真机上进行评估非常繁琐，非常繁琐，耗时。然后我们就认为他是在真机上面，也会稳定失败的，当然我们还额外选了十六十五个任务嗯，进行实际测试，不出意外啊，也确实都失败了，跟在模拟器的表现上一致，这个af lift就是在比如你的，比如我们训练的base模型表现很差。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2120" target="_blank" rel="noopener">35:21</a>但是我们训练后的模型表现很好，这有26个任务，然后这个贝斯模型和这个训练后的模型，都能稳定通过的20一个任务。然后这个MAD就是那就是他可能通过，可能也不通过，四次中能通过两次的啊，有20个任务以及regression，就是训练之前能通过，训练之后不能通过的，这个是一个也没有的。然后在我们进行的评实际评测当中，就是这个symmetry real的一个评测，在真机上，这就是在我们这个任务指集上，真的是从32.2增加到72.9%，几乎匹配这个simulation测的结果，大概是95%以上的收益，都能迁移到真机环境。嗯这里要说一下真机环境，实际上跟我们模拟器不太一样，因为真机有这个弹窗，可能有弹窗广告。而且真机比如嗯比如你的环境数据不太一样，像微信联系人嗯，嗯数量不同。然后那个不同的账号也不一样，或者而且我们还对一些任务的一些entity，也做了一些改变。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2198" target="_blank" rel="noopener">36:39</a>所以说这是这是学到了一个真实的一个，泛化能力啊，这有一个例子就是这不是精挑细选的说的例子，就是随便选了一个能能看到的一个例子，就是说我们在训练之前确认之前呢，这个base model在真机上，这是REDIS发贴的一个例子，让它进行发帖，他会直接卡在这里。用这个艾艾特这个社区发帖之前，需要添加一个标记标志，这有一个啊星红色的星号，它就会一直卡在卡发帖这里，直到他的部属预算耗尽。但是训练后的模型他点了两次发贴之后，他突然就意识到了哦，我需要先添加这个标记，我需要先添加这个标记。然后才能成功发帖嗯，然后最后就成功完成了这个任务，这个需要注意的是，这个这个任务数据就是这个这个这个场景，我们模拟器并没有这个训练，数据中并没有这种任务。然后我们经过我们手动对在真机上，因为没法进行这个程序化的评估，我们用的是MI的价值，我们分别用了QN3.6 plus和GPT5.4这一个评估。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2274" target="_blank" rel="noopener">37:54</a>然后在评估之后，我们人工进行复核，发现了他们都有啊超过10%的一个误判率，就是对他们这个结果是差不多的。但是嗯就是误判的任务不太一样。另外我们还发现这个事情，虽然这个是不太足以证明，但是从直觉上来看，这个是是可以说一下的，就是说在base model上的误判率，比这个train的MOL更低，因为我们发现这个train训练后的模型，它可能对一个任务更自信，他认为自己完成了。然后这就会误导这个大模型，那误导和这个价级也会，认为他他就是我成功完成这个任务，但实际上他并没有成功完成嗯，这是我们做了一个效率上的一个对比分析，就是我们这个最快并行256个实例来跑，这个256个任务的问题的，大约就是最快我们实测是6分钟就能跑完。然后占用了大概100G内存，小于10%的CPU啊，以及这个硬盘，硬盘和这个内存的占用分别是1/10，乃至于1%更小，相比之下，比如这个这个是MAIUI的一个方案，他们用了十台裸金属服务器，超过960个CPU核。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2357" target="_blank" rel="noopener">39:17</a>然后3000多G内存，另外这个是程序化的评估，是不需要打模型LA架几这个cost的，像我们用这个奔驰，如果用GPT作为这个嫁接的话，额完成一次评估，大概需要158元。但是用程序化的评估就是零，我们还就是额外做了一个安全的评估，就是说这个模拟器是无任何真实后果的，天然的可以被用来做安全的，对齐一个训练。嗯当然这个任务就是也存在一些局限性啊，比如说嗯比如说这个视觉细节像是一些图标的，或者说一些细微的布局差异。或者是一些功能的覆盖也不太完全，我们每个任务，就是每个app只选了他的一些主要的一些功能，像那些超级app，我知道这个现在的比如支付宝啊，相当多的功能，这个是不太可能完全的进行建，于是只挑选了一些主要的主要的功能来覆盖，还有这个后端的动态内容。比如说一些推荐流啊哈广告弹窗啊，这些这些也都没有，但是这可以说用于稳定的评测和训练，当然对于模拟真实环境，可能也是一个是一个trade off。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2446" target="_blank" rel="noopener">40:47</a>嗯这是有嗯，可以用于自定义的一些一些benchmark，或者是安全评估，对其数据生成等操作。嗯我今天的分享就是这样啊，感谢大家的收，感谢大家的观看啊，有什么问题啊，可以欢迎大家交流好，非常感谢定帮带来的精彩的分享，我感觉这是一个非常非常工程量非常非常大，而且有非常非常多INSIZE的一个工作。然后大家如果有任何问题，可以在聊天框或者评论区指出，然后其实我这边，因为我也是做智能体相关的工作嘛，那其实我这边比较好奇的问题是，因为我留意到你们既做了。其实提供了一个仿真的环境，然后也做了一些评测，但我其实想比较好奇的点，一个是数据这一块，你们在训练数据和测试数据上的分布，是什么样子的，以及有没有一些对应哪些错误分析，那举个例子就是现在的智能体，或者说现在的模型，在哪些任务上会比较难以完成，或者说哪些a app上会比较难以完成。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2521" target="_blank" rel="noopener">42:02</a>它的主要的一个瓶颈是什么，然后这个跟你所用的训练数据的分布，以及测试数据的分布有没有一个关系，对没有这方面的关于数据的啊，一些一些一些分析。这个是我们有一些相关的，指相关的诊断指标的啊，但是没有做一些没有做一些针对性的分析，这对我没有准备。但是但是比如说像这种这个compilation这种，cross app以及deep type这种这种任务，它的完成率是相对更低的，嗯也就是说长首先是长城任务啊，这个肯定的成功率低很多。然后其次呢就是需要一些深度推理的，或者说一些结合多模态的，比如说我让他去相册中啊，找一些照片，像这种任务是即使JMN他都很难完成的任务。然后另外的话，这个是你之前提到的这个任务划分，就是这个任务分布的问题嗯。主要是L1和L2，这里我没有列举出来，主要是嗯主要是L1和L2这些简单任，简单任务，并且绝大部分是单app的任务，我印象中有7878十%都是单app任务，跨app任务很少嗯，并且绝绝大部分是嗯L1和L2相关。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2609" target="_blank" rel="noopener">43:30</a>但是我们可以看到后续提升是，其实并不限于L1L2 L3也有一些一些能力的提升，嗯然后。哦我想想诶，那你们这块是只做了RL呢，还是说在RL的前置位也做了一些SFT呢，嗯对我们只做了一个在线的RL，并没有做SFT。OK然后对我这边第二个问题是，因为你们这边其实主要用的是浏览器嘛，那你们其实浏览器上的这个界面啊，大小是跟安卓的APP是完全一模一样的吗，还是说怎么样去具具体是怎么实现的呢，界面大小嗯，我们使用的分辨率是嗯是应该是皮克赛L7的，皮克赛L7的分辨率。分辨率是1080×2400，也是最近两年算是比较主流的手机分辨率。然后这个额界面大小是就是这个固定的，当然这个模拟器提供了一些机制，你可以可以任意调节。不过在我们的训练和评测场景中，都是固定的这个场景，然后以及对于你说的各个app的布局的话，都是按照这个分辨率，这个分辨率来对真机进行复刻的哦，也就是说你们手动的截取了每一个app的一些操，作的这种截图是吧啊，对手动截取了一些截图，当然这个也可以交由AGINT来完成。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2710" target="_blank" rel="noopener">45:10</a>OKOK行，那我最后一个问题就比较开放式的，我其实蛮好奇，就是说从你个人的视角来看，你觉得GUI agent跟CLI agent或者是这种function call base的agent，它们之间的关系，和未来的一个演变会是什么样子的。我觉得现在的大趋势肯定是GOI和CLI，协同嘛，因为GOI的局限很多，比如额效率低嘛，像像很多任务，你用COI可能一两步就完成了，用GOI可能十几步甚至几十步。但是也有一些任务实际上是你非得joy不可的，我们拿更广义的来看，比如说啊比如说让一个A进塔来做PPT。首先他必须得看这个截图，然后他根据这个截图来调整它下一步状态，我们其实可以，这个就可以把它认为是一种更广义的，GUI agent的。然后另外的话在GOI其实有一些好处，比如说嗯它更可审计，更透明，更像人的操作，也就是说在比如真实用户推广，起码在我个人看来可能更容易接受，因为你可以直接的看到，爱int到底一步步做了什么，而不是而不是面对他的那一些数据日志。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1NLj36SEaU/?t=2789" target="_blank" rel="noopener">46:29</a>另外呢对于GUIA这个操作，其实你可以可以把它想象成就是一个巨深的，A j i，在数字二维世界中，嗯就是把它把它限制在这个数字的二维世界中，这个可能也是一个嗯怎么说呢，是一个A加I的一个嗯，这是别人的观点，一个A加A的等价物对吧。嗯嗯嗯OK行，那我们今天的QQ环节就到此结束。那如果没有的话，我们今天的环节就到此结束，然后非常感谢啊，大家一起定帮，来进行本次nice的第181期的分享。然后我们期待大家和包括丁邦，如果后续有更多的好，有优秀的工作，也欢迎再次来到nice进行分享对。然后谢谢大家行，谢谢定邦，嗯嗯拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1P4LX68EcS.html"><span class="dir">← 更新一篇</span><span class="ttl">全球嘉宾共话 Self-Evolving Agents：从学术前沿到产业落地</span></a>
+<a class="next" href="BV1mXj36WE8N.html"><span class="dir">更早一篇 →</span><span class="ttl">从思考到行动：具身智能发展脉络与前沿进展</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1NLj36SEaU/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

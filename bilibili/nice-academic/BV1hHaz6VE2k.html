@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>LEGO-RL：带你一起“庖丁解牛”代码智能体强化学习 · NICE学术字幕笔记</title>
+<meta name="description" content="随着 Coding Agent 走向真实软件工程，强化学习也变得越来越“重”：一次 rollout 往往持续几十分钟；训练需要同时调度模型、Sandbox、Harness 和 Verifier；一旦结果异常，还很难快速判断问题究竟来自模型、环境，还是验证流程。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.10.01 · NICE 学术分享</div>
+  <h1>LEGO-RL：带你一起“庖丁解牛”代码智能体强化学习</h1>
+  <div class="meta">
+    <span class="chip">2026年10月01日</span><span class="chip">时长 62:21</span><span class="chip">播放 765</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1hHaz6VE2k</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1hHaz6VE2k/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">训练</span><span class="kw">Agent</span><span class="kw">Harness</span><span class="kw">环境</span><span class="kw">reward</span><span class="kw">分析</span><span class="kw">Code</span><span class="kw">当中</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>随着 Coding Agent 走向真实软件工程，强化学习也变得越来越“重”：一次 rollout 往往持续几十分钟；训练需要同时调度模型、Sandbox、Harness 和 Verifier；一旦结果异常，还很难快速判断问题究竟来自模型、环境，还是验证流程。 当训练进一步扩展到数百个任务、多个 Harness 和长程软件工程环境后，真正困难的已经不只是“怎么做 RL”，而是： 环境怎么稳定启动？训练成本怎么控制？Verifier 出错怎么办？Rollout 和 Training 是否真正一致？模型为什么会在某些任务上突然退化？这些问题正在成为 Coding Agent RL 从实验走向规模化训练的现实门槛。</p>
+<p>为此，我们提出 LEGO-RL —— 一个面向真实 Coding Agent 的 Harness-Native 强化学习框架。LEGO-RL 希望让 Claude Code、OpenHands、OpenCode 等原生 Coding Agent Harness 能够直接进入强化学习训练，并进一步把数据准备、环境检查、训练、验证、监控和任务级分析串成一套完整工作流，让 Agent RL 变得：更平价、更易用、更自动化，也更可验证、更可观测。更重要的是，Lego-RL直接公开了真实训练 Dashboard。从 training reward、validation reward，到单个 task、单次 trial 和完整 Agent trajectory，都可以直接查看。</p>
+<p>本次分享，我们将从这些真实训练现场出发，拆解一场 Coding Agent RL 到底是怎么跑起来、怎么失败，又是怎么一步步变强的。</p>
+<p class="desc-label">嘉宾：</p>
+<p>杜一鸣，LEGO-RL 核心贡献者，华为香港研究所研究员，LegoX团队成员。主要研究方向包括 Coding Agent、Agentic Reinforcement Learning 及大语言模型智能体。近期主要关注真实软件工程环境中的长程 Agent RL、Harness-Native Training、训练与推理一致性等问题。他已在ICLR, AAAI, EMNLP，ACM Computing Survey等顶级会议和期刊发表多篇论文。个人主页：<a href="https://elvin-yiming-du.github.io/。" target="_blank" rel="noopener nofollow">https://elvin-yiming-du.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>苏振峰，香港中文大学（深圳）博士一年级学生，师从贺品嘉教授。在 ICML、ICS 等国际顶级会议发表多篇论文，并担任多个国际会议审稿人。研究兴趣聚焦于智能体系统的优化及其应用，主要关注复杂环境下的高效推理、系统可靠性以及智能体技术在真实场景中的应用与落地。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=39" target="_blank" rel="noopener">00:39</a><span class="point-text">但当coding agent走进真实的软件工程，强化学学习也随之变重了，一次low out可能持续几10分钟，一次训练需要同时协调模型，Send box honeys和VERIFIRE，而当实验结果出现异常时。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=56" target="_blank" rel="noopener">00:57</a><span class="point-text">还是环环境没有正确启动，还是验证流程给出了错误的奖励，所以今天问题不只是用强化学习训练啊，Coding agent，而是如何让这样一一套复杂的训练系统，真正跑起来能够规模化运行，并且做到稳定可验证，可观测，这也是今天分享的主角legal i l。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=552" target="_blank" rel="noopener">09:12</a><span class="point-text">主要是帮助我们分析，我们训练前的这个机器是否处于一个健康，ready的状态，参数是否匹配，我们当时使用的top passer，是否跟我们的模型是否是匹配的，那这个是i&#x27;ll check可以提供的一系列的功能。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1842" target="_blank" rel="noopener">30:42</a><span class="point-text">分析完之后呢，我们会啊把反馈的这个经验跟结果，调整一个新的策略，然后再进行第下一轮的一个训练，当然第五部的human review呢，现在慢慢的也有大家去工作，想要那啊用agent的来去做替代，那这个也是一个一一种趋势。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1889" target="_blank" rel="noopener">31:30</a><span class="point-text">首先第一大特性呢是faithful optimization，就是说我们希望做一个哎忠实的这种啊，优化它的主要的特点，就是说我们在推理的边界来捕获原始的token，来对其被改写的历史，还有回放MOE的专家路由，那首先介绍一下啊。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2775" target="_blank" rel="noopener">46:15</a><span class="point-text">都相较于贝斯line来讲，取得了一个比较大的一个提升，这也有启发我们在单一harness斯上训练，可以在跨行业上会有一个比较好的一个泛化性，除此之外，我们又在sw bench pro和sw bench multilingo。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 08:28</span><span class="outline-kw">Agent · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=76" target="_blank" rel="noopener">01:17</a><p>试图回答的问题，legal isle是一个面向真实coding agent的honeys native强化学框架，他希望让cloud code Open hand open code等原生agent的honeys直接进入强化学习训练，再尽可能保留原有工具。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:28 – 16:45</span><span class="outline-kw">Harness · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=600" target="_blank" rel="noopener">10:00</a><p>是否处于一个健康的一个状态等等，那除此之外还有就是l dashboard，就是看板的功能，就是把我们刚才所展示的life ui的功能，给启动起来，比如说经过这次四个比较简单的skill呢，就可以帮助我们把整个的L的运训练过程，给它启动起来。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">16:45 – 24:53</span><span class="outline-kw">Harness · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1081" target="_blank" rel="noopener">18:01</a><p>很不等于部署哈尼斯的上下文构建，是这样的话，会导致下游应用的时候呢，不同哈尼斯下，它的performance是具有一定差异性的，那这样的话会天然引出来，那大家就会说，那我直接使用真实的哈尼斯来去做训练，不就好了，那就引发嗯这个引出了这个方式。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">24:53 – 33:26</span><span class="outline-kw">训练 · validation</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1513" target="_blank" rel="noopener">25:14</a><p>我们可能都直接去mask掉，或者是说有一些轨迹呢是一个，由于基建失败导致的是这种reward等于零，那这些轨迹作为一种噪声呢，我们不希望它进入到真正的训练过程当中。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">33:26 – 41:44</span><span class="outline-kw">训练 · 当中</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2130" target="_blank" rel="noopener">35:30</a><p>第二个点的话呢，实际上是一个可靠可靠的一个执行，它主要是来保证奖励的可靠，数据的可靠，环境的可靠以及训练效率的提升，还有这个基建啊，噪声如何去做剔除。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">41:44 – 50:01</span><span class="outline-kw">训练 · Harness</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2686" target="_blank" rel="noopener">44:46</a><p>首先就是说我们在三种不同的harness上，得到了一个训练，结果，分别在open哈SDK COCODE以及open code上，都取得了一个比较稳定的一个增长。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">50:01 – 1:02:17</span><span class="outline-kw">训练 · reward</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3356" target="_blank" rel="noopener">55:56</a><p>下一个问题一个问题，就想问问一鸣师兄，一鸣师兄，认为coda h和LL当前最大的瓶颈是啥，是啥，是机模呢，还是reward Reward，还是算算力，算力，又或者是真实环境，真实环境。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 20,436 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=0" target="_blank" rel="noopener">00:01</a>OK那咱们开始嗯，各位线上的老师同学，还有业绩的小伙伴们，大家晚上好，我是今天的主持人苏振峰，来自香港中文大学深圳数据科学学院，很荣幸今天为大家带来nice第206期的分享，Legal isle，带你一起抱丁解牛代码智能体强化学习。然后今天很高兴能跟大家一起聊，一个前沿又很工程的一个topic coding agent的强化学习，过去一段时间，coding action agent的能力进步非常快，他现在已经开始进入真实的软件仓库，开始完成代码搜索，文件修改，测试执行和任问题验证等一系列长城任务。但当coding agent走进真实的软件工程，强化学学习也随之变重了，一次low out可能持续几10分钟，一次训练需要同时协调模型，Send box honeys和VERIFIRE，而当实验结果出现异常时，我们还要分析究竟是模型没有学会。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=56" target="_blank" rel="noopener">00:57</a>还是环环境没有正确启动，还是验证流程给出了错误的奖励，所以今天问题不只是用强化学习训练啊，Coding agent，而是如何让这样一一套复杂的训练系统，真正跑起来能够规模化运行，并且做到稳定可验证，可观测，这也是今天分享的主角legal i l。试图回答的问题，legal isle是一个面向真实coding agent的honeys native强化学框架，他希望让cloud code Open hand open code等原生agent的honeys直接进入强化学习训练，再尽可能保留原有工具。把数据准备，环境检查训练，验证，监控以及任务及分析，连接成一套完整的工作理由。额，今天我们非常荣幸邀请到LEOILL，核心贡献者，华为香港研究所研究员，legal x团队成员杜一鸣老师，一名师兄主要研究coding agent agent agent tic remorse for the band learning和大圆模型软件。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=124" target="_blank" rel="noopener">02:04</a>智能体，近期重点关注真实软件工程环境中的长长城，agent的l l honey native training，以及训练与推理的一致性等问题。接下来让我们把时间交给一鸣师兄，那欢迎一鸣师兄好，谢谢振峰的精彩的介绍。然后我非常荣幸能够被nice邀请，然后给大家带来这样的一个，Legal i l，这样一个强化学习的智能体的训练框架，那嗯这风可以看到这个屏幕吧，嗯没问题的，没问题的啊，啊稍等这边放一下投影好，大家好啊，我叫杜一鸣。然后今天我来给大家介绍一个legal isle Harness Native reinforcement learning for recording agents啊，主要是面向强化学习的代码智能体训练框架，嗯首先呢我们是来自于legal s。华为legal s团队，然后我们其实也是面向与整个的这个，代码智能体的一系列的啊流程，都会做相关的探索，那今天主要是面向于IO方向，那首先带大家来了解一下legal IO能做什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=196" target="_blank" rel="noopener">03:17</a>首先我们的legal i l呢，本质上来说是一个面形，面向coding agent的一个agent til训练框架，它可以支持训推一致性全异步训练，还有混合脚手架训练，还可以支持各种啊多强化学习的算法，那他的训练后端呢也支持FSDP view mini跟Mac tron。然后我们的训练呢其实主要是基于，vio mini去做验证，但是FSDP跟Mac tro，也我们这个训练框架也是支持的，还有就是多种的环境策略，比如说啊K8s docker跟ECS等等。然后除此之外呢，还有这个支持多脚手架，包含了这个包含了这个open hs Dk Cocode Open code。那我们近期也在支持codex也马上上线啊，还有就是我们支持了多语言的训练，比如说LRL训练不只是面向于嗯，比如说我们主要面向于这种，基于Python类的这种编程语言，还会面向于这种java c加加等语言，那在此基础上呢，我们其实还提供了agent plugin的功能。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=264" target="_blank" rel="noopener">04:24</a>大家近期也可能会比较关注，RSI的一个相关的方向，实际上我们在早期也进行了一个探索，我们实际上就可以通过设计不种啊，不同种的这种skill，来去帮助我们去完成这种自动化的L训练，那让我繁重的LO训练变得更加的，易操作和易使用，那在此基础上。我们又提供了一个实时的看板，这样的实时看板可以覆盖，从环境监测到训练一致检测，一直到轨迹的实时的分析，这样的一个全流程的一个过程。那我们从右侧可以清晰地看出来，我们legal爱好在不同的实验的设定下，在不同的哈尼斯下，在不同的算法下，都取得了一个比较稳定的一个增长的一个结果，那在此呢我们啊可以给大家看一下，在训练过程当中，我们会实时展示的一个训练的一个看板。我们打开一个网页，稍等一下，我们切换下屏幕，稍等一下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=360" target="_blank" rel="noopener">06:00</a>好主持人可以看到吗，啊现在展示的看web的界面，现在好像还在看不到，现在可以，现在可以啊。好的啊，下面的话呢实际上是一个真实的，LEGLEGALL的训练的一个啊实施这个界面，那这个界面呢实际上在我们的训练过程当中，可以实时的查看。我们可以看到其实在训练的过程当中，对于强化学习训练过程当中，我们需要去实时的监测整个的训练的一个状态，那近期大家可能也会关注到啊，小米的MIMODEL的训练的过程，实际上我们在早期也去支持了这样的一个功能。我们可以看到，实际上我们不仅可以对整个训练状态的，总体会有一个关注，我们对实时的这些啊训练曲线呢，我们实际上也有啊动态的一个监测，那这个功能呢其实大家也不陌生了，这种one dB的，这个功能其实也也也有过这个支持啊，对稍微网络可能有一点卡顿。但我们可以看到，其实在整个的训练过程当中，我们可以实时查看reward的一个增长的一个趋势，那其实除此之外，这种基础的功能我们其实还提供了一些比较啊，可以利于我们观察的一些功能，比如说ROU的一个结果的分析，我们实际上可以通过观测它整体训练过程当中。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=444" target="_blank" rel="noopener">07:24</a>route每个batch内如他的这个，他的这个答对一到，比如说我们rotN等于八的时候，我们答对一次到七次，这样的一个分布的一个比例。然后也可以看到大概答对1~7次的，这样的一个比例，可以帮助我们去反映出来，大概有多少的比例，去参与到这样的一个训练过程当中，那除此之外呢，我们还可以去分析出来不同的task级别当中的，它的具体的一个行为表现，比如说从第一轮到第三轮，他具体的一个turns的一个变化。还有就是COT的一个比例的一个变化，除此之外，我们还更加去关注一下他的这个，具体的一个轨迹。那我们可以看到我们随便点开一个轨迹呢，我们进行加载，我们就可以实时的去观测IO训练过程当中，它的轨迹的啊，具体的一个case。那我们也通过可以下载去分析，那除此之外，其实我们还提供了AI分析对比等多种这个功能。所以这里呢其实主要是想跟大家介绍一下，这种live ui的这种功能，可以让我们更加清楚的去分析出来，整个IO训练过程当中，它的整个训练状态是如何被监测的，那这个也是这个整个life ui的一个功能。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=530" target="_blank" rel="noopener">08:51</a>那在整个L训练的过程当中，我们刚才已经介绍了，我们可以通过agh and plugin，提供不同的skill来去完成一次训练，那在LEOIL当中。其实主要就四种比较简单的一个命令，就可以帮助我们跑起一次比较，长城的这种训练任务，比如说l o check，这个功能。其实主要是帮助我们分析，我们训练前的这个机器是否处于一个健康，ready的状态，参数是否匹配，我们当时使用的top passer，是否跟我们的模型是否是匹配的，那这个是i&#x27;ll check可以提供的一系列的功能。那我们还提供了I/O run，来帮助我们一键去启动整个的训练任务，在训练前的话也会啊，告诉我们当前的这个训练，是否处于一个ready的一个状态。然后else status，实际上是在监测我们在跑的过程当中，我们的运行状态是否健康，比如说可以帮助我们去监测我们的learning rate，是否处于一个啊有效的学习，是否有一个有效的学习率，或者是说我们的event environment。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=600" target="_blank" rel="noopener">10:01</a>是否处于一个健康的一个状态等等，那除此之外还有就是l dashboard，就是看板的功能，就是把我们刚才所展示的life ui的功能，给启动起来，比如说经过这次四个比较简单的skill呢，就可以帮助我们把整个的L的运训练过程，给它启动起来。那在训练的过程当中呢，我们刚才已经介绍了整个的看板，实际上我们提供了从整体的训练状态，一直到每一步的训练状态，一直到每一个任务的解决率，再到最后的轨迹查看。其实都提供一个比较细致的一个啊啊，比较一个层层递进的这样的一个呈现，比如说在整个的训练状态当中，我们可以观察到每个batch内的reward，一个分布变化。然后对于每一个step呢，我们又可以分析出来每一步它终止元音的分布，比如说它有可能是环境失败时导致的，也有可能是因为time out时间啊，这个时间啊到到了他们out的时间导致的，还有对于每个task来讲，我们可以分析第一个approach到第二个approach。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=668" target="_blank" rel="noopener">11:09</a>这个同样的任务，他的行为发生了怎样的一个变化，除此之外呢，我们还可以再从轨迹级别上来看具体的轨迹，它的轮数还有COT，还有他的行为具体发生了怎样的一个变化，也就是从通过这样的层层递进的方式呢，legal i l其实提供了一个啊可观测的这样的。IL的一个过程，那除此之外呢，我们在整个的训练过程当中，也得到了这种多样化的benchmark评测，我们实际上给出来了从single harness到miss harneys，到啊不同的强化学习算法，再到多语言的这样的实验的一个验证的性能。首先我们在这种single honeys上，就是说在单一脚手架的训练上，可以取得一个比较稳定的一个提升，那除此之外呢，我们在单一的哈里斯上，在其就是，比如说我们在open hans的这个harness上去做评测，在啊啊open hans这上去做训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=734" target="_blank" rel="noopener">12:14</a>在这个call code或open code上去做评测，这种跨哈尼斯上的这种评测的能力呢，我们也做了一个评测。其实它具有一个比较跨harness斯的一个泛化性，那除此之外呢，我们又展示了这个混合哈尼斯训练，大概意思是指在每个batch内，对于每个sample我们会随机选取一种hone。最后在策略更新的时候呢，会对不同哈里斯提供的这个策略信号呢，都会做统一的梯度更新，那这样的混合训练呢，我们也提供了这样的一个特性，那也可以发发现，就是整个的这个性能，也会取得一个比较稳步的一个提升，那除此之外我们还会跟这种model merge去做。就是模型就前三个哈尼斯训练好的模型，去做merge之后的一个性能的一个比较。然后除此之外呢，我们还会去做这个多语言的训练，以及不同强化学习算法的一个训练，整体而言我们从不同的维度来验证出来，我们的legal i在啊各个这种特性上啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=798" target="_blank" rel="noopener">13:19</a>其实是具有一个非常solid的一个performance的，那这样的话也是，希望大家能够基于这样的solid performance，来去认可我们的工作，来使用我们的整个legal i的这样一个，强化学习的训练框架，那前边几大概我们过了一下legal i l嗯。具体包含了哪些内容，那首先就具体介啊，解剖一下，就是legal i l啊，为什么说我们需要去做这种coding agent的，IO需要这种啊harness的native的这种结构呢。首先，首先我们来以一个比较简单的一个例子，就是s w bench的这种代码智能体的一个task，为例。啊稍等啊，PPT稍微有一点卡顿。嗯好，当前的界面应该是一个task instance的一个例子，也就是说我们给定的一个issue，那代码的ISSU给定一个代码的一个仓库。然后呢，我们会使用语言模型来去生成它具体的pr内容，那生成的pr呢会apply到具体的这个，代码仓库当中。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=887" target="_blank" rel="noopener">14:47</a>然后我们进会进行一系列的这种单元测试。我们会认为当前的问题是被解决的，那这是一个非常传统的bug fixed类的一个任务，那代码智能体呢除了解决bug face类的任务，也会有其他各种其他类型的任务。那我们以此为例呢来解说，介绍一下这个代码智能体嗯，它具体是怎么去运作的，那实际上它本质上来说大概是由两种啊，两个模块来组成，一个就是大模型本身。另外一个就是honeys，而大模型本身呢实际上是给定它的上下文报，比如说就是它的issue，还有就是代码仓库的位置。然后还有他的这个它的具体的一些啊，具体issue跟代码的一个位置。然后我们会根据他的上下文呢，会逐token的去生成下一个动作，那它生成下一个动作呢，它实际上我们需要一个harness，来去控制整个一个过程，比如说在什么样的环境状态下，我们执行什么样的一个动作，那这个harness呢是完成了这个model。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=954" target="_blank" rel="noopener">15:54</a>跟environment之间交互的一个连接，也就是说给定啊给定这个code，还有这个co给定这个code report，还有就是对应的一些network resources，那在这种环境的状态下呢，我们会嗯啊harness呢会在这个环境的状态下呢。根据模型生成的结果，来给出下一阶段模型所需要的一个啊啊啊，需要的一个反馈。然后从而来完成这种代码智能体的一个交互，那整个的智能体的控制流呢会包含啊，system prompt或system reminder，还包含工具，包含历史管理，还还涉及到这个sub agent，还有轮数上限等一系列的一个设定。那我们常见的哈尼斯包括call code Open hans SDK跟open code等等。所以我们可以看到整个代码智能体呢，实际上是由这种model加harness的一个完整的过，这两部分来去主要的去构成，那如果我们想要做这种coding agent的IO训练呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1018" target="_blank" rel="noopener">16:59</a>其实现有的早期其实主要有两种方式，第一种的话呢就是在训练的框架内，在trainer内内建一个简易的harness，或者我们自研一个harness。然后自己写一套这种哈尼斯的一个控制逻辑，但是这里有一个问题，就是基于这种简易的harness斯训练好的模型，它在部署的时候，会部署到其他的类型的harness斯下，比如说在cod code，在open hans SDK或open code这种HAR尼斯下。那它的性能表现趋势区是具有一定差异的，比如说我们可以看到open house SDK，哈尼式上的结果是64分，在open code上却只有57.2分，在不同的实验的setting下啊，比如说我们这里是在两前面3.5 35比A三B200k temperature。0.7的情况下，只有哈尼斯不同，但是他们的评分却具有显著的一个差异，那其实这里也提醒了我们，这里有一个局限性，就是说训练哈尼斯的上下文构件。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1081" target="_blank" rel="noopener">18:01</a>其实很不等于部署哈尼斯的上下文构建，是这样的话，会导致下游应用的时候呢，不同哈尼斯下，它的performance是具有一定差异性的，那这样的话会天然引出来，那大家就会说，那我直接使用真实的哈尼斯来去做训练，不就好了，那就引发嗯这个引出了这个方式。二就是使用真实的harness斯来回放归档对话，也就是说我们在训练的时候，就用这个真实的honeys，但它有一个难点，就是说真实的honeys呢，会在操作历史的message的时候呢，会对一些历史的message做做一些重构，或者说对一些错误的名字做一个改变。或者是对一些失败的错误message做一个丢弃，然后只保留有效的错误message，那这一系列的操作呢会引发一个问题，就是我们在记录的时候得到的这些message，跟真正我们训练的时候在RT啊，就是我们推理的时候的这个message，跟训练时候的这个message就天然产生了一定差异性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1146" target="_blank" rel="noopener">19:06</a>那这样的话呢，我们实际上on policy的IO需要的是就是推理侧，跟训练册它的采样应该是一致的，但刚才所讲的真实的harness斯，对历史message的一些操作呢，会天然引发这种不一致现象的一个产生。所以为了解决这样一个问题呢，我们其实就需要在真实的哈尼斯的上啊进行啊，原声的推理的时候呢，就是我们在做训练的时候呢，我们把在生成册要把这些token，还有这个law prom，或者是一些专家路由给它记录下来，这样的话才能会保证原生的harness。的一个存在，那就引是引发了一个下面的这个问题，就是原生的哈尼斯，是如何进入IO的训练过程当中的，那首先我们就给出来我们的这个，legal i的一个训练的框架。legal l的训练的框架，我们可以看到整个的模块，我们从上到下的一个解读。第一个部分呢叫environment，我们刚刚已经介绍过了，就这个环境测呢，实际上我们可以理解为它是一个，类似于有一个沙箱的环境，这些沙箱环境我们可以理解为一个，类似于这种虚拟机，它里边有一个完整的一些啊网络的setting，有它具体的自己的内存。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1227" target="_blank" rel="noopener">20:28</a>然后有它具体的CPU的核，甚至还有它的这个GPU，那他的管理方式呢，现有的做AI训练当中，大家用的最多的呢可能就是K8S，就是规模较大一点的K8S。然后也可以用规模小一点的，可能用一些docker哦，或者是说有使用一些云的服务器，那在环境侧呢，我们会把具体的这个环境测呢，我们会将具体的这几个agent e s DK的形式，安装到具体的这种沙箱环境当中，这样的话呢，外界的就是模型，只需要通过API的形式来去给这个agent work worker。来提供给他所需要的这个啊上下文，就可以跟环境完成自然的一个交互。所以这就引引出了这个下面的第二层，send send box的execution java fire，那在具体的模型在执行完之后呢，它会生成一个具体的PR。然后apply到整个的代码仓库当中，然后最后再在整个的这个沙箱环境当中呢，我们还会有一个WIFI，就是一个评测的一个过程，比如说我们会有专门的一个离线男装包了啊，这个评测评测的一个工具，来去对我们啊已经修改后的代码去做这种unit test。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1314" target="_blank" rel="noopener">21:54</a>然后来评测得到的一个分数，那刚才我们已经讲了，就是它会通过API的这种形式，那中间它会涉及到一个咳中间层呢，这里边的话呢是我们提出来，improcess proxy的一个过程，那有其他的这种开源的IO框架。其实也有提过类似的一个思想，其实这个中央中间层的一个主要作用其实是啊，主要是用来去做轨迹的真实轨迹的一些捕捉，还有就是token in token out的这些捕捉，有时我们在推理侧，可以直接把这些token的id给他记录下来，他们一般都是通过一个统一的unified的。OpenAI的API，或者是COCODE这些API的一个形式，来去做的一个捕捉，那然后我们会在后面再做一部这种啊，global的load balancer，就是一个负载均衡，那整个的这些轨迹呢，是都通过一个WRT引擎来去做的一个推理，在ROOU的引擎当中呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1375" target="_blank" rel="noopener">22:56</a>我们会推理出来它具体的啊，它的这个轨迹，这个轨迹，然后以及还有就是我们会推理的轨迹，以及它我们会从环境测得返回的这个reward，那拿到了轨迹跟reward之后呢，我们会把它输入给trainer来去做训练训练，trainer测呢其实含有不同的训练的引擎。还有不同的feature，有权嗯同步啊，异步啊，或者是partial rout或者是R3等等，那训练的引擎在训练的过程当中，会根据route这边得到的一些啊，轨迹跟REVOLDS呢。然后来去完成训练，训练好的模型呢，会在以这种权重同同步的形式呢，去同步这个RT engine，那在下一次去做这种啊，下一轮去做推理的时候呢，会以新的policy去做route ng，那通过这样的一个过程呢，来完成整个的LO的一个训练，那这个是整个LEL的。legal的一个训练的一个框架，那后边下边的话，其实给出来的是一个形式化定义跟优化目标。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1450" target="_blank" rel="noopener">24:11</a>其实我们这里主要用的是JSPO作为目标函数，那这个目标函数呢大家可能已经比较熟悉了，那其实这里我们主要关注三点。第一点就是啊就是基于上下文呢，其实是由harness斯来构建的，而不是由trainer构建的。所以所以说我们如何去保证啊，harness斯构建出来的这个上下文，真正去用去做训练的时候，它这个上下文的这个轨迹，跟推理时候的轨迹如何是保持一致的，如果这harness式在啊，会对这个是推理出来的，商学文会做一些修改的时候，我们应该如何去做处理。去来保证跟训练的时候的一致性，那这个是第一点我们要关注的，第二点就是说我们在做真正的policy更新的时候，实际上我们只对一些啊这种response lungs啊，response的一些token去做啊更新，而一些环境测的一些啊内容呢。我们可能都直接去mask掉，或者是说有一些轨迹呢是一个，由于基建失败导致的是这种reward等于零，那这些轨迹作为一种噪声呢，我们不希望它进入到真正的训练过程当中。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1529" target="_blank" rel="noopener">25:30</a>那我们这时候就需要一个啊W套，就是说做一个啊轨迹的一个标注，就说这个轨迹当如果不是我们需要的话。那我们就给他啊踢掉，第三个的话就是我们在做啊更新的时候，我们需要关注序列集的重要性，采样比啊，这个是我们做IO过程当中，是必须要关注的一点。那上面的话呢实际上我们给出来了，形式化定义跟优化目标，就是我们着重去关注的几个点，那想要跑起一个IO的过程，实际上单纯有训练的框架是不够的，我们需要了解整个L训练的一个过程，实际上这里我们总共分为了五步。第一步的话解释大家近期最关注的一点，就是数据侧数据如何准备，对R的训练过程当中来说至关重要，这里的话我们主要是从现有的一些公开的，数据仓库当中去收集的一些啊，coding a等的一些任务，那这些任务呢我们转换成了harbor的任务形式。因为我们整个的训练呢，实际上啊融合了HARBB的这种啊task instance，那接下来其实有一步是比较重要的，就是我们拿到的这些数据是否是真的可用的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1611" target="_blank" rel="noopener">26:52</a>所以我们需要在一个真实的这种啊环境侧，去做一个具体的一个验证，那验证什么呢，比如说我们需要验证这个提供的这个数据的，Instance，就是它啊，会以一种镜像的形式会安装到这个环境里，那这个镜像当中所需要的一些依赖的包，是否是可以啊去在这个环境侧正正常的安装。还有就是说这个instance是否是不是啊，他已经含他的这个所有的unit test，是否已经全部通过了啊，那这样的这样的case呢，就并不是我们所需要真正训练当中，所需要的一些case，那也就是说经过真实的环境的这种，静态的一个验证，我们就可以把一些不符合我们要求的一些例子。给它剔除掉，那除此之外呢，我们还会根据多样性跟任务的难度，去做对应的一个过滤，这样这一步呢其实都是做的静态过滤。然后真正的比较消耗资源的，就是说我们需要去做一些动态的过滤，也就是说我们真正使用一个RT engine来去过一遍，整体的这个数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1686" target="_blank" rel="noopener">28:06</a>那我们会把这些啊答对全部答对的，跟全部答错的这部分数据给它剔除掉，因为这部分数据在计算啊相对奖励信号的时候，是没有提供任何有效的这种奖励信号的啊，有效的这种梯度更新信号的，那所以我们会保留部分做对的这样的case，来进入到我们IO的训练过程当中。那基于第一步的这样的一个过程呢，我们得到一些有效的数据啊，训练数据，那第二步的话，我们实际上进行的一个啊，运行前的一个validation，这个validation是我们在做IO训练过程当中，会经常碰到的一个问题，就是我日常去做训练的时候也会碰到。比如说有些啊参数配错了，或者是batch size在我当前的这个机器上啊，设置的过大啊，还有就是说我的托passer，就是和我当前的模型不匹配，比如说我用了一个其他类型的to passer，但并不一定符合啊，我当前训练的这个模型啊，还有就是说啊我的这个端口是否有占用的情况。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1755" target="_blank" rel="noopener">29:16</a>我的网络是否稳定，所以这种一系列的这种环境的问题，我们需要在训练前去做排查，那这个时候我们就用到了我们的agent plug in当中的这些skill，来去帮助我们去做这个run validation，当这个one validation做完之后。我们才会进入到真正的训练过程当中，也就是第三部，也是刚才我介绍的这个训练框架的那个部分，那这个这个时候呢，我们在训练的过程当中，会去想要去做状态的监测，那状态的监测呢，我们传统是嗯做法呢是用one dB，或者是配合一个log日志，来帮助我们去监测整个的训练状态。但是这个对RL的训练过程当中是不够的，我们需要对整个训练过程当中啊，每一步他的失败的一个分布比例，还有就是它的每个batch内，它的reward reward的一个分布的一个变化，还有它的轨迹如何去变化，轨迹在不同的epoch之间是如何变化的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1821" target="_blank" rel="noopener">30:21</a>当我们对这些指标都有一个清晰的分析之后，我们才能分析出来整个L的训练过程当中，是否处于一个比较健康的一个状态，那当训练完之后呢，我们会去做一个啊human的review，就是做人类的这种反馈，就是当我们拿到这些结果之后呢，我们会进行分析。分析完之后呢，我们会啊把反馈的这个经验跟结果，调整一个新的策略，然后再进行第下一轮的一个训练，当然第五部的human review呢，现在慢慢的也有大家去工作，想要那啊用agent的来去做替代，那这个也是一个一一种趋势。那经过这样的一个舞步的步骤呢，其实整个的力构，然后我们可以看到，实际上它是完全有可能去端到端的去跑通的，而且整个的过程当中，人参与的部分其实变得越来越少啊。那我们讲了legal l，整个端到端的这个运行的一个闭环，那我们就介绍一下LEGGOIL它几大特性。首先第一大特性呢是faithful optimization，就是说我们希望做一个哎忠实的这种啊，优化它的主要的特点，就是说我们在推理的边界来捕获原始的token，来对其被改写的历史，还有回放MOE的专家路由，那首先介绍一下啊，他的常见的失败类型就是unfaithful operating。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1912" target="_blank" rel="noopener">31:52</a>Optimization，具体是啊怎么样的，首先不忠实的优化呢，其实就是说我们在训练的过程当中，基于honeys的这些历史的message是有可能被改写的。那我们在训练的时候，如果进行重新的RETALIZE呢，会造成这种啊训推不一致。然后还有就是说专家路由的非确定性，也会引发讯推不一致的一个情况，那举个例子来说，这里边的例子就是，我们拿COCODE的这个脚手架为例，它在推理的过程当中，他在回放的历史当中，回放历史的时候呢，他把工具改了个名，也就说推力引擎推理出来它的，action的名字可能叫q shell。那在他CROCO的SDK当中，它把q shell变成了tt stop，那把他stop它会存到他自己的history message里。然后再返回给这个外侧的这个，a agent loop的这样的一个框架当中，那这个时候他的token i d其实已经发生了变化，那这种token i d的不匹配呢，就会进一步导致在训练的时候，这个训退不一致的这样的一个问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=1987" target="_blank" rel="noopener">33:07</a>所以这个是比较常发生的，unfaithful optimization的一个过程啊，啊这个典型的一个case，那其实除了这个case之外呢，还有其他几种case，比如刚才讲的是token不一致的一个case，还有就是第二种就是轮次对不上的一种case。轮次对不上的意思就是说，我们可能在agent的执行过程当中某些错误失败了，那他需要进行从事，那他在agent，在哈利斯啊管理的过程当中，会把错误的这种从事的tool message给它扔掉。然后只保留正确的to message，那这样的话返回给外侧的这个这个agent loop的话呢，就会引发整个的这个轮次的对不上，也就是说他本来应该是第NN轮。然后结果因为他的重视，它把它变成了N减一轮，那这个轮次对不上，那也会导致一个训退不一致。第三个的话就是专家路由不一致，这也是大家RR3的这种R3，最最关注的一个点，就是说我们VM在采样时的路由可能到37，这两个专家，那训练前项的时候呢去选了三四十一，那这种不一致的话呢，就会导致整个你选的专家路由就不一致了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2064" target="_blank" rel="noopener">34:24</a>所以我们在做训练的过程当中，需要保证在在这三点，那也有也有可能有更多的情况下的一个，训推一致的啊保障。所以为了做到这种保真呢，token对于token这种保真呢，我们实际上统一做了这种IMPROCESS的proxy，也就是说在推理阶段来记录这种token id response掩码对数概率以及MOE专家路由等，那刚刚我们已经有过介绍了。然后第二个的话就是轨迹的保真，就是我们要做到工具匹配message匹配片段的匹配，跟子智能的匹配，那这个我们一般是通过这种基于前缀的方式，来去完成这样的一个对齐。然后第三个的话就是路由的保证，路由保证，其实就是我们在in process proxy当中来记录，具体的一个专家路由，这样的话在训练的前的时候呢，就可以恢复相同的路由，来保证它的这个训退的一个一致性。所以我们这里讲了这个FACEBOOK的optimization，是如何去保证啊训退一致性的一个问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2130" target="_blank" rel="noopener">35:30</a>第二个点的话呢，实际上是一个可靠可靠的一个执行，它主要是来保证奖励的可靠，数据的可靠，环境的可靠以及训练效率的提升，还有这个基建啊，噪声如何去做剔除，那不可靠的执行呢，我们举个例子来说。其实就是说我们真正的去在解决一个代码，任务的时候，它有可能通过联网的操作来去找到，真正这个issue的一个问题，那他就不会以自己的行为来去解决这个问题，而是以啊他拿到的这种啊，就是答案来去去去做这种作弊的行为，比如说右侧这个例子来说，他通过get log这种行为直接拿到了具体的commit的。commit的对应的一个答案，然后直接去运用到了这个啊应用到了，做一个pr。然后以应用到了这个ISSUU当当中，然后最后呢reward就等于一了，但这种并不是，而真正的去让模型获得解决问题的能力，而是通过一种hack的方式来去解决这种问题，那为了避免这种问题呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2197" target="_blank" rel="noopener">36:38</a>其实我们的整体的经验就是说，我们针对不同的问题，我们会有不同的这种防止骇客的方式，比如说刚才从git历史当中来读取，修复的这类的问题，我们会把这个仓库呢只保留了，就是说我当前存在问题，这个commit把之前的这些历史的，有带有答案的commit给他踢掉。那只有在评分的时候，我们才回复对应的这个访问权限，第二点的话，就是他有可能在训练过程当中去改测试，改测就是它不是通过改代码来去解决问题，而是通过把这个测试的，还测试的这些unit test给改改掉。然后来达到这个，revolt等于一的这样的一个效果，但这种结果呢我们也要做到，就是测试跟执行的一个隔离，这样呢会会防止奖励的一个hack，那除此之外呢还有下载参考的补丁，还有直接参考篡改评分器。那我们都可以通过不同A证的执行过程当中，从环境安装到环嗯，A真的执行，再到最后的评测，不同阶段赋予不同的网络权限来。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2268" target="_blank" rel="noopener">37:48</a>然后来去隔离，不同的啊这个作弊的手法，这样的话会达到一个更加稳定的，一个防止骇客的一个方式。然后第二点的话，实际上我们前面已经介绍了，就是如何保证数据的一个可靠，数据的可靠。其实我们要，基于刚才的一系列的静态跟动态的一个，过滤的方式，然后来进行一个过滤。最后把难度适中的问题选做啊，整个L训练过程当中的一个task pool，来进行训练，那在此基础上呢，我们其实做了一个消融，主要来对比就是不同难度的数据，在这对于RL的训练过程当中，具体起到了怎样的一个作用，那这里边列了三种区间，也就是说那我们roll out的四次。再答对1~3次的，我们筛选出来九百五十五十一条数据，跟啊robot4次我们答对2~3次的这些数据，我就外51条，还有就是随机选择，还有就是答对一到两次的去做了一个对比，发现答对1~3次的这一类的数据呢，实际上最后在验证集的评分上是最高的，也就是说这类数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2334" target="_blank" rel="noopener">38:55</a>它有一个非常显著的一个特点，就是它具有一个比较均匀的完整的一个难度带，那对于整个的训练过程当中，它的收益也是相对来说是最大的，那这边的话也是啊，给了一个具体的一个销售实验的一个图啊，表格啊。然后第三点的话呢，实际上是环境优化，就是如何去做缓存加速跟评测稳定，就是我们如果做一个reliable the execution的话。其实我们可以发现环境的稳定，其实对整个L的训练过程当中是非常重要的。我们可以看到整个的执行过程当中，大概有920秒，有占到91.3%的时间，都花在agent的执行过程当中啊。然后还有小于10%的时间，用来做沙箱的启动，还有就是做这种啊评分，那实际上呢我们在执行的过程当中，我们需要去保证整个A真的执行过程当中，以及啊执行过程当中，它具有一个高效的，那为了达到这种环境的啊高效执行呢，我们做了不同的优化，包括这个啊镜像的提前加载。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2405" target="_blank" rel="noopener">40:05</a>然后评测器的挂载，还有就是预构件加挂载，运行时等一系列的优化操作，主要是来保证训练的过程当中可以更高效，更稳定，更安全的去执行。然后第四个的话就是主要去对比的是啊，我们做同步跟异步训练，当当中的时间的一个对比。其实可以发现啊，异步训练其实对于我们整个的啊，训练的效率的提升来说，是具有非常显著的一个作用的，那这个可能也是业界的一个共识，我们就不做过多解释。然后E点的话主要是讲的是基础设施故障，不应该参与到策略更新当中，也就是说我们在训练过程当中，有很多的case是因为基础设施的故障导致的，而这部分基础设施故障导致的case嗯，是尽量要避免进入到真正的policy的更新的，进入到真正的梯度更新的过程当中的。因为这部分会去影响本来就比较稀疏的奖励，这样的话呢，如果把这部分基础设施踢掉的话呢，对整个的训练过程当中训练来说是更加保真的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2482" target="_blank" rel="noopener">41:22</a>最后一点，其实我们之前在前面已经介绍了，就是他的训练的可观测性上啊，因为我们在训练的过程当中，经常会发现一个非常典型的情况，就是这个reward他其实掉点掉的非常多，或者是reward没有提升，但很多时候我们就对着这样的一个图，我们就不知道该如何去分析。其实我早自习在做训练的时候，也遇到了这样的一个情况，实际上这种情况的解决方法也很简单，就是我们可以把我们可以观测到的这些指标，可以拿到的这些轨迹给它做成可视化，从不同的角度来去做成可视化，这样的话可以帮助我们从不同的维度去分，析出来整个训练过程当中到底有哪些问题。可能会引发整个LO训练过程的崩溃，那这边的话呢就是，然后呢嗯为了让整个AI的训练过程当中，我们已经讲过了，It and plugin，这里就不做介绍了，那整个在做训练过程当中，我们提供了web ui，我们从四个角度，比如说从运行状态优化是否健康执行。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2555" target="_blank" rel="noopener">42:35</a>发生了什么以及任务与行为，就是从从从这四个大部分，每个大部分呢，我们又都给了具体的一个监测的一个指标，也就是说从这不同的角度来去做监测，才可以帮助我们去综合的去分析，整个二训练过程当中，是否处于一个健康的一个状态，那这边我们都是给了具体的一个案例。比如说我们可以根据轨迹，终止的原因的分布监测，我们可以看到整个的轨迹的执行，是否处于一个健康的状态，之前我的训练的过程当中呢，就会发现这个绿色部分突然被黄色的部分，或者是被红色部分所占领，这个黄色和红色分别就代表着超时，或者是环境安装失败，那我可以立刻的就知道。那整个训练过程其实已经崩溃了，那发生的原因呢主要是因为环境侧导致的，那这样的话我可以快速的去定位问题，来去解决这样的一个问题，那除此之外呢也就是rule out，还有就是ROOUT与训练的a prom的，比尔森系数的一个监测，这也是我们前面所讲的这个啊保真度怎么样。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2625" target="_blank" rel="noopener">43:45</a>如果发现他在这个啊皮尔森系数变得非常低，那说明你的讯推已经发生了不一致，那这种训练其实也是没有什么参考价值的，也是需要我们立刻终止训练的，那下边的话还有就是主任务，分析不同与POCH之间的变化，以及单个轨迹来去分析，单个sample在指嗯。比如说执行八次之后，他的行为分析有哪些具体的一个差异，那整个的话其实都可以通过web ui来去帮助，我们去做执行，那这里其实也就是给了一个case，也就是说有的时候reward的下降或者是不变，它并不是说模型能力的退化，也有可能就是我们的环境测出现了问题。或者是镜像出现了故故障，那这个的话呢都可以通过我们前面所讲的web ui，来去帮我们去做实现。那最后一部分呢，我们来介绍一下整体的一个实验结果，其实我们早刚才已经给整体的结果，已经介绍过了。首先就是说我们在三种不同的harness上，得到了一个训练，结果，分别在open哈SDK COCODE以及open code上，都取得了一个比较稳定的一个增长。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2697" target="_blank" rel="noopener">44:57</a>那我们可以看到对于不同的脚手架来讲，它的响应的上下文长度，它有一个不同的一个变化，比如说我们还按HANSSDK，它的这个脚手架，它的response lss其实增长的会更加多一点，那cloud code跟open code呢，实际上是在啊相对来说增长的。相对来说是比较缓慢的，这也就给我们带来一个启发，就是不同的harness在训练的过程当中，它的这个长度的差异变化。其实是有可能是在来来源于它的这个错误的，组合策略上的，所以这个可以去给我们带来一些启发。第二个的话呢，实际上我们是跟已有的一些baseline，来去做了一个对比，我们实际上相对于这些baseline，我们都取得了一个比较大的一个提升。其实这一点主要是为了验证，legal i l其实是一个非常，solid的一个infra来可以帮助我们去提高，这可以帮助我们实现一个比较健康的，L的一个训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2755" target="_blank" rel="noopener">45:56</a>然后下边这一点呢实际上我们前面已经介绍了，就是跨harness斯的一个泛化性，跟多语言的泛化性啊。我们可以看到实际上在训练好的SDK的模型上，在s w bench Wi-Fi上做评测，使用cod code评测和使用open code评测。其实都相较于贝斯line来讲，取得了一个比较大的一个提升，这也有启发我们在单一harness斯上训练，可以在跨行业上会有一个比较好的一个泛化性，除此之外，我们又在sw bench pro和sw bench multilingo，就是多元的这种benchmark上去做评分。比如说我们使用了这种以Python为主的，数据去做训练，在其他的这种被诶多元的奔驰ml上，也去有了一个比较大的一个提升。所以说这个泛化能力也是啊，我们之前其实也没有去啊，发现的也就说做完这个实验之后，我们其实啊，可以比较清晰的去看出来这样的一个趋势啊，除此之外呢，我们又做了一个混合哈尼斯训练，混合哈尼斯训练其实就是指在具体三啊，某一个sample去做推理的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2829" target="_blank" rel="noopener">47:10</a>我们可以选随机选择不同的HAE，那在这种训练下呢，我们希望提高的是在不同哈尼斯上，整体的一个稳定性以及泛化，泛化性，我们可以跟最强的哈尼斯模型去做对比，经过混合汉斯训练之后呢。其实它在SRV奔驰WIFI上，还有IW bench multingo上，都有一个比较大的一个提升。然后呢，还有就是说我们还跟这种权重模型的权重平均，还有就是增量求和的形式，都这这种合并的方式都做了一个对比，实际上做混合哈尼斯训练的话呢，实际上他表现来说是相较来说比较稳定的，那后边两个其实性能也有提升。但是我们还有个意外的发现，就是说后边两种合并方式，尤其是最后一种做增量求和的方式，它的response lds将，会提升1.5到两倍的这样的一个区间。所以对于而且它还需要嗯分别三次训练，整个的这个哈里斯训练，所以它的成本会更高一点，而混合harness斯训练，他的response l长度相较于单个汉尼斯，以及相较于这种合并的汉字来讲，它的response l长度是更可控的，而且也是啊更更更短一点的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=2912" target="_blank" rel="noopener">48:32</a>那除此之外呢，我们也在不同的强化学习算法上，比如说我们主主实验用的JSPO，我们在SAO上也用个，也进行了验证，实际上SO相较于GSPO来讲，它的训练效果上可能没有特别多的突出的表现。但是他在训练的时长上却可以有一个，更快的一个训练速度，因为毕竟他每次root，可能我我们这边的setting只有一次。所以他整个step整个也就rt64次，所以他的训练时长肯定会相对来说会更短一点，除此之外呢，我们还会基于整个我们的legal s下项目下的。另外一个legal flow的这个项开源项目，来去使用我们制造的数据。然后依旧可以在w bench multilingo上，可以取得一个比较大的一个提升。其实这一个项目呢，主要是面向于数据生产的这个方向，然后在我们的I整个列L IL的info上进行了一个验证。其实也取得了一个比较大的一个一个提升，也就是说整个的这个额数据的合成的啊，结果也是啊比较solid，那后边的话其实就是一些啊具体的一些啊，行为上的一个表现跟分析，那这里我可能就不做过多的讲解了，因为因为这些分析呢，实际上大家都必须要去做的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3000" target="_blank" rel="noopener">50:01</a>比如说对于整个L训练过程当中，他具体的训练前跟训练后的一个，行为的一个变化，我们都要去做一个比较系统的一个分析，这样的话才能对我们接下来的啊IO的训练啊，会有一个比较清晰的一个指引。嗯LEOL的话与现有的智能体LH框架，其实能力比较，近期其实有非常多优秀的工作，也提出了这种，基于这种黑盒的训练的一个方式。然后还有就是啊一些沙箱的一些优化，包括前两天deep seek提出来一些啊l info，一些send boss上的INFA的一些啊，非常优秀的一些工作，那这也进一步的证实了这个方向上。其实我们对于不止要对于算法上有一个侧重，还要对于整体的工程，还有就是整体的INFA，还有就是整体训练的可观测性上，都要投入更多的一些关注。最后的话会讲一下我们的这个局限性，就是说我们的训练呢，实际上目前来说还是在单一的模型上，当然我们也其实也在做，也做过三识别A3B的这种模型的训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3080" target="_blank" rel="noopener">51:20</a>但是系统化的对比，我们还是以前入3.5 35BA3B来做对比的。所以这个分析上呢可能还是有一点局限的，然后还有就是说我们可能有些超参啊，可能都是以一些经验来去设置的。然后中值的奖励信号呢还是二值的嗯，然后我们后期肯定也会做，在啊奖励信号上会做更多的探索啊，还有就是一个有些收益呢。其实是依赖于我们整个的比较稳定的一个，Infrared，结论的话呢，这边就是说我们整个采用了原声哈尼斯的训练。然后分为visible reliable跟observable，来去来介绍了我们这个legal i的一个工作。然后我们会发现，其实IO的训练呢，在啊，不同的哈迪斯，是哈哈尼斯上是有一个可迁移性的，嗯然后与此同时呢，我们也发现混合训练对于这种啊，就是不同哈尼斯上的这个稳定性来讲，还是啊更好的后续的研究方向的话，我们也会在更稠密的信用分配更多基座，还有这个更多基座模型上进行验证。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3154" target="_blank" rel="noopener">52:34</a>还有就是说啊DOH尼斯上如何去做，做成配方会变得更加solid，还自动化诊诊断，还有就是布置bug fist这类任务啊等等，这都是我们后续的一些探索的一个方向，那最后呢感谢大家的聆听。然后后面是QA的过程，然后有大家感兴趣的话也可以观看啊，也可以看我们的论文。然后我们把论文博客代码数据文档模型啊，全部都已经开源了，然后大家感兴趣的话，也可以加入我们的legal l的交流群，好谢谢大家。哦那个好好感谢那个一鸣师兄精彩的分享，精彩的分享，然后整体感受下来，就是LEOIL是一个非常工作量非常大的work，靠呵呵对，涉及数据啊。然后本来in infi啊，然后又涉及模型训练，还有各种reward的设计，对还有各种破解分析，还做了很多那个UI上面的一些优化对对。然后现在就是到了我们这个QA的环节，那我看下评论区有几个问题啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3222" target="_blank" rel="noopener">53:43</a>首先第一个问题呢，我误认为啊他应该问的是数据相关的问题，就是因为看到那个一鸣师兄也做了一些，数据上的一些work嘛。然后这个同学应该想问，就是一鸣师兄认为呢agent的时代，什么样的数据是对于训练来说是重要的，就说不管是后训练还是预训练，就从你们这个数据工程的角度上来说，有什么启发吗。啊从数据的角度来讲，其实我认为在当前的这个时代，真我认为真实的数据其实是最重要的。所以说现在大部分的大部分的，其实做IO的工作的厂商，其实大部大家都想去拿一些这种真实的回流，用户的回流数据来去做这样的一个训练啊，这个部分数据其实是对真实的这种，模型的能力的提升是非常重要的。第二点的话就是未来的话，因为早期的这种agent的的这种循环，还是相对来说比较简单的，那近期的话随着coding agent的比较火爆，大家对于A真的的依赖变得越来越多，那他的任务长度也会变得越来越长，难度也会变得越难，那这种对这种长城的较难的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3303" target="_blank" rel="noopener">55:03</a>真实的这种用户数数据来讲，其实是啊我是是非常重要的，嗯这个是从大的一个方向上来看。然后第二点的话，真正去用作训练的这部分数据来讲，我们需要做好非常多的这种质量的控制，质量控制包含几个方面。第一个就是环境测，就是说现在的数据一般都会，比如说对于coding agent来讲，那它的数据不仅仅是早期的这种，QA的这种形式，而它会搭配一个完整的一个环境。然后在环境下呢会有一个具体的一个问题，然后具体的问题还会搭配一个啊叫验证器，那这三者的质量来说，对于整个的啊啊。最后的训练的能力的提升来讲都是非常重要的，嗯好那个感谢一鸣师兄解答师兄解答。然后下一个问题一个问题，就想问问一鸣师兄，一鸣师兄，认为coda h和LL当前最大的瓶颈是啥，是啥，是机模呢，还是reward Reward，还是算算力，算力，又或者是真实环境，真实环境，我觉得这个问题挺关键的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3375" target="_blank" rel="noopener">56:15</a>其实我觉得现在最主要的问题还是，数据的问题嗯，数据嗯其实在这里边发挥着非常大的一个作用，因为我们早期在做训练的时候，大部分的时间其实在一个比较，已经被大家所训练的一个数据集上去做训练。其实怎么训都没有去很work，但后来之后呢我们训练了一个，在我们训练的模型之后，提出的这种open s w e这个数据，去做相应的筛选的时候。其实对整个的reward的提升，还有validation的提升。其实是一个非常显著的，所以对于整个L训练过程当中，数据其实是占非常大的一个比例对。然后还有你刚才所说的算力，其实算力对于当前的这个场景下，其实算力确实是非非非常有非常高的要求的，包括前两天大家也会关注小小米的这个训练，他们这一天就几百万进去了。所以对算力的挑战还是挺大的，我们的立高IL其实也是为了，就是说让广大的就是说学术界的啊同学。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3442" target="_blank" rel="noopener">57:23</a>然后还有就是尽量的可以在一些小的规模下，也可以很轻松的去跑起来，好好训练，那这也是我们的一个目标。然后这是关于算力测，第三点就是revolt测，revolt测其实是对于不同的任务来讲。其实它的reward还是比较重要的，比如说对于整个代码任务来讲，它的奖励其实是相对来说比较稀疏的，实际上我们应该针对这种bug fist类的任务，我们可以设计更多的这种dance的一些reward，比如说对不同的过程，不同的具体的关键步骤来去设计一些reward啊。甚至于不同的任务呢，我们可以设计一些group wise的这种rev。所以奖励的信号的设计也是比较重要的，当然我上面介绍的三点，也是按照优先级来去介绍的，对其他的相关的，这个也可考虑的因素也也有挺多的，对嗯好。然后下一个问题好像是一个比较细节的问题，就是刚才训有一个评测，不同honeys的训练结果的图好像有一个对对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3524" target="_blank" rel="noopener">58:44</a>嗯是是这样吗，应该是有一个图，它应该有提到个上下文长度增长的比较快，就有一个有一个哈里斯，他上下文长度增长比较快，这个是吧。嗯嗯对，然后对嗯对，然后这个对，然后嗯观众问的是，就是这个有排除偶然性的分析吗，就是这个测我们多次测试，排除偶然性。就是他想分析下这个问题，可对这个线哦，这个我们其实在这个脚手架上，做的实验是最多的。然后每次发现，其实他的response lance长度也是，一直都是这个趋势的。然后他的行为变化其实我们也有过分析，然后我们其实刚才有一页没有讲嗯，他的行为其实啊我们看一下他的行为。其实在open s DK上，其实他会做一个什么事情呢，它会在编辑文件的前后，它会重新读一遍。然后或者是说在做更多的查看，也就是说这个模型变得越来越谨慎，在每做一步操作或修改的时候，它会都会做去做一步验证，就是这种行为。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3601" target="_blank" rel="noopener">1:00:01</a>其实在我们要训练的过程当中，我会其实在不同的脚手架当中，都或多或少发现了这样的一个行为。所以对open house SDK上来讲啊，这个长度的增长是必然的，因为它的这种对话的轮数增加了，它整体的response lance长度也就跟随着增加了。好然后呢，因为时间关系就在最后，最后一个问题就是有关有粉丝问，就你们的工作计划投稿在哪。然后有关工作呢如果想要做一些复线，或者想要自己做一些实验，大概需要准备多少算力。啊我们的工作其实我们首先就发了ICP，然后投稿的话呢是嗯投了i care，但我们也不是以这个为出发点的，我们还是想给社区提供一套比较好用的info，我们也在不断的去更新啊。然后呢我们这个算力的话，要求是取决于你模型的size，我可以给一个具体的一个嗯我们训练的一个case，比如说我们如果训练一个30BA3B的话呢，如果你的response lance长长度，如果要求不会很长的话，那其实一个节点的H20是啊可以训起来的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1hHaz6VE2k/?t=3681" target="_blank" rel="noopener">1:01:22</a>当然如果说你如果是学术界的话，在9B或4B的这种模型上去做AI训练的话，那一个H20节点那肯定是够了的，对大概是这样的一个算力，那如果说是在我们的这个赛制下，大概需要到到3~6个节点，这样会训练起来对嗯了解，那主要还是看具体需求，具体需求啊。对对对对，我们其实提这个其实嗯对对，小模型大模型都可以去用嘛，所以大家只是封建游人嘛，根据大家的需求来对嗯好嗯，时间也差不多。然后感谢一鸣师兄弟分享，一名师兄弟分享，也感谢线上小伙伴的聆听，好那我们今天就到这边，欢迎下大家来常来nice做客，好好拜拜好，谢谢谢谢振峰，谢谢大家好拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1dDpw6xEqR.html"><span class="dir">← 更新一篇</span><span class="ttl">从通信十年、阿里八年，到辞职创业：他想做 AI 时代的 HTTP</span></a>
+<a class="next" href="BV1BKaz6WEyi.html"><span class="dir">更早一篇 →</span><span class="ttl">斯坦福、MIT等发布全球最大系统提示词库</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1hHaz6VE2k/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

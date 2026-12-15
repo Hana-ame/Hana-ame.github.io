@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>K-means聚类，就是这么简单~ · NICE学术字幕笔记</title>
+<meta name="description" content="已做中英字幕，请放心食用~ 链接：">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2023.03.13 · NICE 学术分享</div>
+  <h1>K-means聚类，就是这么简单~</h1>
+  <div class="meta">
+    <span class="chip">2023年03月13日</span><span class="chip">时长 08:09</span><span class="chip">播放 2673</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1CT411r7sW</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1CT411r7sW/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">聚类</span><span class="kw">集群</span><span class="kw">平方</span><span class="kw">等于</span><span class="kw">距离</span><span class="kw">每个</span><span class="kw">选择</span><span class="kw">群集</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>已做中英字幕，请放心食用~</p>
+<p>链接：<a href="https://www.youtube.com/watch?v=4b5d3muPQmA" target="_blank" rel="noopener nofollow">https://www.youtube.com/watch?v=4b5d3muPQmA</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=20" target="_blank" rel="noopener">00:21</a><span class="point-text">假设你有一些数据，你可以在一条线上画出来，你知道你需要把它分成三个集群，也许它们是来自三种不同类型的肿瘤或其他细胞类型的测量。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=173" target="_blank" rel="noopener">02:54</a><span class="point-text">K表示群集与我们通过I所做的相比是相当可怕的，我们可以评估聚类的质量，通过将每个集群内的变化相加。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=337" target="_blank" rel="noopener">05:37</a><span class="point-text">当k等于3时，变差会大大减少，但在那之后，变异就没有那么快下降了，这叫做肘部图，你可以通过在情节问题中找到肘部来选择K k意味着聚类与分层聚类有何不同。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=359" target="_blank" rel="noopener">06:00</a><span class="point-text">k表示聚类专门试图将数据放入聚类的数量中，你告诉它分层聚类，只是两两告诉你什么是最相似的问题，如果我们的数据没有绘制在数字线上怎么办。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 03:50</span><span class="outline-kw">聚类 · 集群</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=102" target="_blank" rel="noopener">01:43</a><p>这是从第一个点到橙色星团的距离，它有点黄，但我们就叫它橙色吧，就目前而言，第四步将第一个点分配给最近的群集，在本例中，最近的群集是蓝色群集。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">03:51 – 08:07</span><span class="outline-kw">聚类 · 平方</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=313" target="_blank" rel="noopener">05:13</a><p>当k等于3时，每个簇内的总变差小于，每次我们添加新群集时，每个集群内的总变化比以前小，当每个集群只有一个点时，变化等于零。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 1,798 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=0" target="_blank" rel="noopener">00:01</a>你好，我是乔希·斯托默，欢迎来到今天的统计探索，我们将要讨论k的意思是聚类，我们将学习如何对可以放在一条线上的样本进行聚类，在x y图上，甚至在热图上。最后我们还将讨论如何为K选择最佳值。假设你有一些数据，你可以在一条线上画出来，你知道你需要把它分成三个集群，也许它们是来自三种不同类型的肿瘤或其他细胞类型的测量。在这种情况下，数据形成了三个相对明显的集群，而不是依靠我们的眼睛。让我们看看我们是否能让一台计算机识别出相同的三个集群，做这个，我们将使用K表示聚类。我们将从尚未聚集的原始数据开始。第一步，选择要在数据中标识的群集数，这是k中的k表示聚类，在这种情况下，我们选择k等于三，也就是说，我们想确定三个集群。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=70" target="_blank" rel="noopener">01:11</a>有一种更漂亮的方法来为k选择一个值，但我们以后再谈，第二步随机选择三个不同的数据点。这些是最初的集群，第三步测量第一个点和三个初始簇之间的距离。这是从第一个点到蓝色星团的距离，这是从第一个点到绿色集群的距离。这是从第一个点到橙色星团的距离，它有点黄，但我们就叫它橙色吧，就目前而言，第四步将第一个点分配给最近的群集，在本例中，最近的群集是蓝色群集。现在我们对下一个点做同样的事情，我们测量距离，然后将点分配给最近的集群。现在我们知道哪个集群，第三点属于。我们测量距离，然后将点分配给最近的集群，这些点的其余部分最接近橙色星团。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=144" target="_blank" rel="noopener">02:25</a>所以他们也会去那个，现在所有的点都在集群中，我们继续第五步，计算每个簇的平均值。然后我们重复我们刚才测量的，并使用平均值进行聚类。因为群集在上次迭代期间根本没有改变，我们结束了。K表示群集与我们通过I所做的相比是相当可怕的，我们可以评估聚类的质量，通过将每个集群内的变化相加。这是星系团内的总变化，因为k表示聚类不能看到最好的聚类，它唯一的选择是跟踪这些集群及其总方差。然后用不同的起点重新做一遍，所以我们又回到了开始，k表示聚类选择三个初始聚类。然后对所有剩余的点进行聚类，计算每个集群的平均值，然后基于新的方法重新聚类，它重复直到集群不再改变，比比比比波普波普。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=224" target="_blank" rel="noopener">03:45</a>既然数据已经聚集在一起，我们求和每个集群内的变化。然后我们再做一次，在这一点上，k表示聚类，知道第二个聚类是迄今为止最好的聚类，但它不知道它是不是整体上最好的。所以它会再做几个集群，你叫它做多少它就做多少，然后回来把那个还回去，如果这仍然是最好的问题，如何计算K在这个数据中使用什么值，很明显我们应该把k设为3，但其他时候就不那么清楚了。一种方法是尝试k的不同值，我们从k=1开始。k等于1是最坏的情况，我们可以用总变差来量化它的坏处现在试试k等于2。k等于2比较好，我们可以量化有多好，通过将两个簇内的总变化比较为k等于1，现在试试k等于三。k等于3就更好了，我们可以量化有多好，通过比较三个集群内的总变化k等于2，现在试试k等于4。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=313" target="_blank" rel="noopener">05:13</a>当k等于3时，每个簇内的总变差小于，每次我们添加新群集时，每个集群内的总变化比以前小，当每个集群只有一个点时，变化等于零，然而，如果我们绘制k的每个值的方差的减少。当k等于3时，变差会大大减少，但在那之后，变异就没有那么快下降了，这叫做肘部图，你可以通过在情节问题中找到肘部来选择K k意味着聚类与分层聚类有何不同。k表示聚类专门试图将数据放入聚类的数量中，你告诉它分层聚类，只是两两告诉你什么是最相似的问题，如果我们的数据没有绘制在数字线上怎么办。就像你随机挑三个点之前，我们用二维的欧几里得距离，欧几里得距离和毕达哥拉斯定理是一回事。就像我们把点分配给最近的群集之前一样，就像之前一样，我们计算每个集群和集群的中心。虽然这个看起来不错，计算机不知道，直到它做了几次聚类。如果我的数据是热图怎么办，如果我们只有两个样本，我们可以把它们改名为x和y。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1CT411r7sW/?t=425" target="_blank" rel="noopener">07:06</a>然后我们可以把数据绘制成x-y图。然后我们就可以像前面的音符一样聚类，我们实际上不需要绘制数据来对其进行聚类，我们只需要计算事物之间的距离。当我们有两个样本或两个轴，欧几里得距离是x的平方加y的平方的平方根，当我们有三个样品或三个轴，欧几里得距离是x的平方加y的平方的平方根，加z的平方。当我们有四个样本或四个轴，欧几里得距离是x的平方加y的平方的平方根，加z的平方加a的平方。我们已经完成了另一个令人兴奋的统计任务，如果你喜欢这个统计任务，并想看到更多，请订阅好的，下次收听另一个令人兴奋的统计任务。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1W24y1t72z.html"><span class="dir">← 更新一篇</span><span class="ttl">ROC和AUC，非常清晰的解释 ~</span></a>
+<a class="next" href="BV1k24y1g7qt.html"><span class="dir">更早一篇 →</span><span class="ttl">逻辑回归，清晰明了~</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1CT411r7sW/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

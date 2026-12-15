@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>大语言模型编辑中的崩溃研究 · NICE学术字幕笔记</title>
+<meta name="description" content="大语言模型编辑中的崩溃研究 分享内容 论文1：The Butterfly Effect of Model Editing: Few Edits Can Trigger Large Language Models Collapse 链接：">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2024.11.17 · NICE 学术分享</div>
+  <h1>大语言模型编辑中的崩溃研究</h1>
+  <div class="meta">
+    <span class="chip">2024年11月17日</span><span class="chip">时长 48:49</span><span class="chip">播放 858</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1BUUBYeEYK</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1BUUBYeEYK/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">编辑</span><span class="kw">Editing</span><span class="kw">崩溃</span><span class="kw">困惑</span><span class="kw">导致</span><span class="kw">Token</span><span class="kw">知识</span><span class="kw">key</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>主题</p>
+<p>大语言模型编辑中的崩溃研究</p>
+<p>分享内容</p>
+<p>论文1：The Butterfly Effect of Model Editing: Few Edits Can Trigger Large Language Models Collapse</p>
+<p>链接：<a href="https://aclanthology.org/2024.findings-acl.322.pdf" target="_blank" rel="noopener nofollow">https://aclanthology.org/2024.findings-acl.322.pdf</a></p>
+<p>论文2：The Fall of ROME: Understanding the Collapse of LLMs in Model Editing</p>
+<p>链接：<a href="https://aclanthology.org/2024.findings-emnlp.236.pdf代码：https://github.com/WLYangICT/Collapse-in-Model-Editing" target="_blank" rel="noopener nofollow">https://aclanthology.org/2024.findings-emnlp.236.pdf代码：https://github.com/WLYangICT/Collapse-in-Model-Editing</a></p>
+<p>项目主页：<a href="https://yangwl.site/collapse-in-model-editing" target="_blank" rel="noopener nofollow">https://yangwl.site/collapse-in-model-editing</a></p>
+<p>引言</p>
+<p>模型编辑（Model Editing）技术在修正大语言模型的知识中展现出极大的潜力。然而，现有工作却忽视了它对语言模型固有能力的影响。我们深入研究了这一问题，并产出了两篇论文。第一篇论文揭示了少量编辑即可能导致语言模型崩溃的现象，并提出采用困惑度（Perplexity）作为诊断工具。该工作已被ACL2024 Findings收录。第二篇论文探讨了由最先进的编辑方法ROME触发的语言模型崩溃的根本原因，并提出了一个简单有效的解决方案。该工作已被EMNLP2024 Findings收录。</p>
+<p>嘉宾</p>
+<p>杨万里，本科毕业于南开大学，现为中国科学院计算技术研究所一年级博士生，由刘欣然教授和孙飞副研究员共同指导。研究兴趣包括：自然语言处理，知识编辑，可信AI等。在ACL和EMNLP上发表论文3篇，其中2篇作为第一作者发表。个人主页：<a href="https://yangwl.site" target="_blank" rel="noopener nofollow">https://yangwl.site</a></p>
+<p>主持人</p>
+<p>华文越 UCSB博后</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=167" target="_blank" rel="noopener">02:48</a><span class="point-text">我们怎么样去修改它呢，啊有三种很常见的手段，第一种就是retraining嘛，就是从从头开始训练，这个也是比如说OpenAI，它隔一段时间，可能重新推出一个版本的这个GPT模型。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=383" target="_blank" rel="noopener">06:24</a><span class="point-text">我们首先是做了一个初步的探索，就是说啊其实有个很直观的想法，就是我我们能不能每一次编辑之后，我们就去多对它做一个这个综合的基准测试，就benchmark的这个这个这些任务去全部去测一遍，但这样很直接却不是很现实。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1306" target="_blank" rel="noopener">21:46</a><span class="point-text">这部分呢我们其实是一个层层追问的模式，就是为什么ROM会导致模型崩溃呢，我们从表面的原因，逐步的挖掘到了更深层的原因，就首先呢我们上一篇工作关注到了，就是这个啊更新矩阵为什么会这么大。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1520" target="_blank" rel="noopener">25:20</a><span class="point-text">让我们的实现只会在少量的崩溃，样本上出现问题呢，如果他是一个错误的时间，为什么不是在所有样本上都有问题，而它在大量的样本上，他表现是非常正常的，只有在就2万条数据当中的100条数据，会出现啊这样的异常。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1537" target="_blank" rel="noopener">25:37</a><span class="point-text">我们希望解释的是这样一个问题，就是说为什么这不一致的key，它只会在collapse cake上失败，那已经把目标定位到了这个分母上，我们就可以可以做进一步的分析了，因为分母实际上就是啊，两个元素做的一个点集嘛。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2557" target="_blank" rel="noopener">42:37</a><span class="point-text">这个这个问题其实也问了很很很有见地，而且其实是一个很常见的问题，就是包括我其实看了很多edit点的talk，都会有人问这样的问题，就就是啊真正来说呢在实际的应用场景中，在工业界或者落地的时候。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:02 – 08:07</span><span class="outline-kw">编辑 · 知识</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=304" target="_blank" rel="noopener">05:04</a><p>也是去支撑我们ACL这篇工作的，几个问题，就是对于这些要训练好的模型，这样的编辑操作去修改它的参数，会不会伤害到他的现有任务能力，因为这是我们最关心的东西。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:07 – 15:44</span><span class="outline-kw">编辑 · 困惑</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=781" target="_blank" rel="noopener">13:01</a><p>做的非常好，但在我们的实验当中，他一次编辑就可能导致模型的困惑度啊，急剧升高，甚至说到了一种啊崩溃的状态。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">15:44 – 23:21</span><span class="outline-kw">编辑 · 崩溃</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1086" target="_blank" rel="noopener">18:07</a><p>希望他能更加的稳定一些，减少对模型的伤害，然后这篇文章其实做一个总结，就是我们主要的贡献是啊，接受了一个这样非常严重的现象，就是单次编辑就有可能导致模型崩溃。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">23:21 – 30:45</span><span class="outline-kw">Token · key</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1676" target="_blank" rel="noopener">27:56</a><p>而且放在这个句子的开头，那这个这个就提醒我们好像就是崩溃的样本，因为他的subject在第一个token，而没有前缀的subject，那它对应的key就肯定就是在第一个token的位置，那如果我们有加上前缀的话，有不同的上下文，那即使它是单个token。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">30:45 – 38:04</span><span class="outline-kw">Editing · 编辑</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2017" target="_blank" rel="noopener">33:38</a><p>但是它的泛化性会差一些，就是它在正常样本上也有的问题，所以呢这篇文章我们其实主要就是发现ROM，导致模型崩溃的两个factor，一个就是它不一致的key实现，一个就是这个first token表示问题。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">38:04 – 48:49</span><span class="outline-kw">Editing · 知识</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2327" target="_blank" rel="noopener">38:47</a><p>比如说美国总统是谁这件事情，我们在editing的领域，他只有一句话，就是啊美国总统是川普这样这样的这样的描述，而不会有比较丰富的语言，就是从不同的角度去说这件事情，或者有一个document。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 18,796 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1" target="_blank" rel="noopener">00:02</a>哈喽现在是北京时间早上10:30，我们今天的这个直播分享现在开始。然后嗯欢迎来到nice第33期论文分享，然后我们今天的邀邀请到的嘉宾是杨万里，来自中科院计算所博一的学生，导师是孙飞老师。然后他的研究方向是大语言模型的知识，记忆与更新，然后这次的分享其实主要是探讨一个问题，就是大语言模型编辑为什么会导致模型崩溃。然后杨万里同学在这个方向上有两篇文章，今天和我们分享，一篇是今年A4L的the butterfly effect of model editing Few edits Can trigger large language models to collapse。然后第二篇是今年email peter刚刚新出的文章是，The fall of rome Understanding the collapse of lms in model editing，好现在嗯把这个时间交给杨万里哦。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=58" target="_blank" rel="noopener">00:58</a>好的，我看一下视频，然后共享一下屏幕，这样我可以看清楚视频。可以都没问题吧，好嘞，我先，翻译一下，Hello，大家好，我是杨万里，是中科院计算所的博士一年级学生。然后非常荣幸和高兴，就是nice平台邀请我来做这个分享，然后我今天想要，分享的是我们近期做的两个工作。然后也是我个人学术生涯的前两个工作，主要这个工作的主题，或者说我们今天天分享的主题，就是大圆模型编辑当中的崩溃研究，我们首先呢是有一个工作啊，发现了这个大圆模型编辑，导致这个模型崩溃这个现象。然后做了一些初步的分析和探索，然后被ACL2024的findings收录了。然后接着呢我们对其中最关键的问题，做一些背后根本原因的探索，然后被EMLP2024的findings给收录了啊，今天就是想分享这两个工作，看看能不能给大家带来一些insight，如果啊有什么说的不对的地方，也欢迎大家批评指正啊，我就直接开始我们这个分享吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=140" target="_blank" rel="noopener">02:20</a>首先第一个工作就是啊，前面主持人已经介绍了，Butterfly effects of model editing，就模型编辑的蝴蝶效应啊，我们首先先初步的介绍一下model editing这个概念，就虽然现在的原模型发展非常快，但即使是最新的预训练模型。它可能也会包含一些过时或者错误的信息，然后随着这个时间呢推移，它的这个错误和过时的信息就会越来越多。那我们怎么样去修改它呢，啊有三种很常见的手段，第一种就是retraining嘛，就是从从头开始训练，这个也是比如说OpenAI，它隔一段时间，可能重新推出一个版本的这个GPT模型。但这样的问题就是它可能非常的耗时间，然后还有就是FTUNING也是一个很常见的手段。然后这样的手段问题是，它会带来灾难性的遗忘，那那在这两个的基础上。然后model editing其实是近几年发展出来的一个概念，它是希望能够精确地去修改模型的部分知识啊，比如说某些层或者某些模块的少量的知识。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=207" target="_blank" rel="noopener">03:27</a>然后就能达到这个精确的修改一些具体的知识，三元组这样的一个效果，比如说这个是啊，浙大他们EMP2023那篇论文的这个图，我觉得很好，就在这里借用了一下，就比如说问那个who is the president of the u s。然后他可能就要从啊donald trump到JOEBIDEN，或者说现在要从JOEBIDEN又换回到dont trump，那他就要去修改这个局部的参数。然后让他回答正确这个问题，那现在呢常见的就去修改模型，参数的方法有三类，一种就是基于这个FTUNING这个范式去做，那主要他做的改进，就是把这个编辑的范围给它缩小，就局部化。然后同时呢这个参数的变化呢，也要给它去加上限制，就变化幅度不能太大。然后还有一种呢就是这个meta learning的这个思思路，就是我们去训练一个happy network。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=257" target="_blank" rel="noopener">04:17</a>然后用这个happy network去预测就给定一个知识，它要做怎样的这个模型参数的变化，德尔塔。然后才能把模型正确的编辑，然后让它输出正确的知识，然后还有呢一种就是现在比较火的方法，就是基于可解释的方法去做叫locate the edit，就我们通过去定位这个大于模型中局部的知识，就他为这个啊只局部的参数为这个知识负责。然后呢我们再去啊去修改这部分的参数，它修改的参数量会比较少，然后也比较的明确一些。然后他这样的效果也挺好的，而且不需要就像meta learning这样的思路，去训练一些happy network，也比较省时啊。所以现在是有这样的三种范式，然后在这样的这个研究基础上哦，我当时就想了一个想了一些问题。然后也是去支撑我们ACL这篇工作的，几个问题，就是对于这些要训练好的模型，这样的编辑操作去修改它的参数，会不会伤害到他的现有任务能力，因为这是我们最关心的东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=317" target="_blank" rel="noopener">05:17</a>然后如果会伤害这个下游任务能力的话，那他的伤害的程度是什么样的，是几乎没有影响的，还是说它可能会比较严重的伤害啊，这个模型的能力。然后还有第三点就是啊，如果我们发现有这样的危害了，我们要如何去及时的发现它呢，如何及时的去判别是这样的这个危害。然后基于这三个问题，我们就开始我们的探索，那这个我们所涉及到的这个研究范围，或者这个实验的设定，是从三个三类这个基础的方法当中，选了四个比较流行的方法，就是这个啊基于fighting用的。然后meta learning的这个land的，然后ERROMANI这两个，SOTA的method。然后还有还有就是这个原模型，我们从也是用的经典的g p two Gb t jack unta two。然后编辑数据集也是啊，这是编辑领域最常用的这两个，然后就用于判断这个模型能力变化的下条任务，我们选择了六个，就一类是生成式的任务，就不啊，拉姆达natural question这些。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=375" target="_blank" rel="noopener">06:15</a>然后还有一个是判别的任务，比如说MMLU这这样的任务，然后主要其实就是去判断模型能力，是否发生了变化。嗯然后我们首先是做了一个初步的探索，就是说啊其实有个很直观的想法，就是我我们能不能每一次编辑之后，我们就去多对它做一个这个综合的基准测试，就benchmark的这个这个这些任务去全部去测一遍，但这样很直接却不是很现实。然后我们当时的一个想法其实受到了，复旦大学一个工作的启发，就是他今也是今年ACL 2024oral的一个文章，它其实是用PAPLEXI这个东西，来衡量语言模型能力的变化，这其实也是一个很传统的想法吧，就是模型对这个人类句子的困惑度，能够反映这个模型建模人类语言的这个能力。所以我当时有个初步的想法，就是我们能不能用正常的文本去计算这个，括弧度。然后来衡量啊原模型的这个状态呢，那要做这个事情呢，首先是要有一批语料来计算这个模型的困惑度。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=439" target="_blank" rel="noopener">07:20</a>所以我当时就收集了这个语料，这个语料其实应该是要从模型的这个，预训练的语料当中去抽取的。所以我当时就是从常用的这些预训练语料，按照语言模型继续训练的时候，常见的这个比例去抽取。然后做了不同size的这个数据集，然后可以啊以提供不同的精度和不同成本下的，这个模型困惑度的计算啊。然后其实就可以看到这个现象了，我们也是选择了一个非常经典的组合，就是ROME这个很经典的方法去编辑JPG。然后他在这个COUNTERFEAT，数据集上做做一个初步的测试，它具体实验是什么样的呢，就嗯每一次编辑，我们拿一条数据去编辑这个原模型啊，编辑完呢我们就去计算一下这个语言模型，对于这些正常文本，也就前面收集到的这些文本的这个困惑度。然后我们这里是画了一个散点图，我们这边有2万多次的编辑，这编辑之间都是独立的。然后每一次编辑完，我们算的这个困惑度就反映出来，好像有一些case，它编辑之后模型的困惑度异常的高，比如说到这个最多可能到了8万多，但正常这边可能是接近零啊，实际上它的数值大概是60多。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=509" target="_blank" rel="noopener">08:30</a>然后也就是说从一个60多的困惑度，然后突然飙升到8万多，这模型应该是有发生比较大的变化的。所以我们当时为了求证这个事情呢，我们就把困惑度最高的30个边结构模型，去做了一个初入的啊，下游任务测试，就PIQA这几个啊，benchmark去测了一下，我们发现编辑之前模型的这个能力还挺好的，但这这几个编辑后的困惑度异常大的模型呢，它几乎接近了这个随机猜测的这个情况了。比如说这个拉姆达这个数据集，它是一个生成式的任务，所以他最低的啊，最低的界就是0.0嘛。然后我们这个结果确实也是和它接近了，然后比如说PIQA这个双选的人物。然后其实最坏也就随机猜测就是50%嘛，然后编辑完的模型，其实也差不多接近这个下界了。然后这个时候我们其实就可以发现，确实啊这个模型编辑会导致啊语言模型，下游任务能力的丧失，甚至严重的会让模型陷入崩溃状态。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=565" target="_blank" rel="noopener">09:26</a>然后这是一个初步的观察，我们还没有进行全面的测试，然后但是呢我们用PAPY作为一个代理指标啊，就是我们避免了这个直接对语言模型去做，大规模的benchmark测试，但这样合不合理呢，因为我们作为一个初步探索，PERPLEXI是没什么问题的。但是它能不能作为一个综合的，在实际应用当中去作为一个代理呢，我们希望对这一点先进行验证。然后再开始这个大规模的分析，那从理论的角度啊，PERPLEY它和啊预训练的时候的这个next token prediction的这个loss。其实是有一个指数的关系呢，我们这里可以看得出来，当然这是啊，就撇开这个预训练语料的这个差异啊，就就单纯从这个公式上看，他们两个是非常接近的，就是它有一个啊相关关系。其实我换一个角度来说，我没有PERPLEXI来衡量额这个原模型的状态，就相当于是用loss来衡量一个原模型的状态，那其实也是挺合理的，那当然这个观光从理论上分析也不是很够啊，我们从这个empirical这个这样的角度去分析，就我们的做法是。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=634" target="_blank" rel="noopener">10:34</a>把一个语言模型给它编辑，到了这个不同的困惑度，因为编辑可能会不同程度的伤害语言模型嘛。然后我们去精心的挑选了一些这样的模型，就是它可能编辑之后，他的困惑度是250或者是550，不是之类的，当然这边是几个点，实际上我们这个图里面画的是有，应该是有20多个模，20多个模型。然后我们可以发现它的相关性是很强的，也就是说当模型的这个困惑度到了非常高的，这个值，比如4万多，那它下游任务其实也就接近了一个崩溃的状态，而且这个相关性是很强的，嗯然后这样从这两个角度，我们就我就觉得啊，用困惑度来作为一个代理指标，评估模型的状态其实是挺合理的。当然我们这边希望强调，包括我们在论文当中也强调的一点是，我们希望用困惑度来大致的反映，这个语言模型的状态，而不是很精确的反应，就我们不在不不是在说啊，比如说400的困惑度和401的困惑度，哪一个语言模型的这个能力更好，而我们希望反映的是正常模型的困惑度。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=697" target="_blank" rel="noopener">11:37</a>比如说是60，那边界完模型的困惑度是1万，那可能反映出这个模型的状态，发生了很大的改变，是一个相对比较粗粒度的这个代理指标。然后有了这个PAPYSIS作为代理指标，我们就开始做了很多的分析。首先呢是在一个single editing的这个场景下，single editing其实就是在模型编辑提出以来，一个比较常见的设置，因为他可能做的还不是那么好。所以每一次编辑都是独立的，就从头拿一个原始的这个语言模型，我们做单个case的编辑，得到一个模型。然后接着下一次编辑的时候，我们把这个模型复原，然后这样的好处是，我们可以观察到每一个case，对这个原模型的影响啊。然后在这里呢因为要做的实验比较多，所以我们做选择PPPL的这个预预训练，语料的这个数据集其实比较小的。然后就希望能够加快这个分析的速度，然后我们做了分析实验，这里是取了其中一个表，我们实际上是有很多张表的，在我们的PANDEX里面有详细的展示，这里其实只是啊其中的一个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=759" target="_blank" rel="noopener">12:40</a>然后我们就会发现其实像啊fine tuning啊，闷的之类的这样的这些这些方法，他们虽然说在这个指标上做的没有，ARROM那么好，但他们不会导致模型的困惑度，有非常明显的变化，但ROM这样的一个方法其实是做模型编辑的，同学可能会比较熟悉他的平常的指标。做的非常好，但在我们的实验当中，他一次编辑就可能导致模型的困惑度啊，急剧升高，甚至说到了一种啊崩溃的状态。然后在这里呢我为了这个验证，就是我困惑度确实还是有效的，我们还是选择了一些困惑度特别高的模型，去做这个下游任务的测试。然后证明这个高混合度和这个啊非常低的，这个下游任务表现是相关的，嗯然后在这里面呢ROM它单次编辑会导致崩溃。然后我们就把这些，这个sample给它收集了一下嘛，然后我们就会发现啊，他们好像有一些特定的pattern在里面啊，比如说这里的MINECRAFT什么CANADA。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=821" target="_blank" rel="noopener">13:42</a>然后我们当时的想法是，好像是一些很常见的概念，就当时的一个猜测是啊，是不是因为这些subject或者这些概念，它涉及到的知识关联比较多。然后我们去把它做了一个更改，就导致这个触发这个比如说这个蝴蝶效应啊，这样的结果。然后就把这个模型给搞崩溃了，当然这是我们的一个猜测，事实我们后面的工作证明，这个猜测不是不是完全正确的，但这里只就是一个特点嘛，就是其实Python也比较明显了。然后这里我们其实当时还想做一个初步的测试，因为大家可能就会想问，为什么模型会崩溃。但是因为当时篇幅不够，然后探索时间也不不是很充分，我们其实只做了一个初步的测试，就是去看了这个模型编辑的参数的变化幅度。然后这个这个热力图其实能够很充分的反应，就是编辑的崩啊，这个崩溃的编辑，它是让模型的参数变化非常大的，就是它的颜色特别的深。然后如果是正常的编辑，它其实是没有很明显的参数变化的，嗯然后在单次编辑的基础上，我们其实收集到了一部分的这个hard sample，或者说collapse sample。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=888" target="_blank" rel="noopener">14:49</a>然后我们呢就去做一个连续编辑的测试，为什么要测连续编辑呢，因为连续编辑其实才反映了一个，真实世界的需求，就我们希望每一次的编辑，都建立在此前编辑的基础上，比如说我们不能说啊把英国的首相改了。然后我们独立的再去改，美国的总统应该是连续的，这两个都得改，当每一个请求来的时候，都建立在之前的请求完成的基础上，去做这个测试。然后我们把这个hard的case，就是之前的崩溃的case以及作作为对比的，一些normal的case就是随机采样的一些case。然后做了一个对比，然后会发现那个红色的线，就其实就是啊我们的这个hard case，它编辑之后模型的困惑度确实非常的高啊。然后这前面两个方法呢，它这个绿色线和红色线这个效果差异不是很大。其实也正常，因为这两个贝斯拉也比较弱，它在连续变界的场景下，很快就会失去他们的能力了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=944" target="_blank" rel="noopener">15:44</a>所以就区分不出来，但是在ROM和MEI这两个非常强的baseline，这个场景下呢，这个绿色的线也就这些normal case，它其实编辑完它的供货度差异并没有很大，这其实也反映了这两个啊，这个算法的厉害的地之处啊，啊但是他们在这个HOLK上都啊同时陷入了崩溃。但这里需要有个注意的点，就是这个MAI的编辑，这个GB two，它的困惑度，好像虽然相比这个normal case上升的比较多。但是实际上好像也没超过100，但是我我当时其实对这个现象也比较好奇，我去观察了一下，实际上是因为他根本没有把这些case改对，也就是说他并没有实际成功的编辑这些case。所以他的困惑度没有上传的那么厉害，然后这边我们同样还是，就我们每一步实验都会再去验证一下，这个perplexity的啊，有效性，这边同样也是选择了这些编辑完的模型，去做一个下游任务的测试。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=995" target="_blank" rel="noopener">16:36</a>然后可以发现在normal case上，ROM和MEI，确实一定程度上，保留了这个模型的下游任务能力。但是到了这个hard的case上，它就都陷入了这个不随机猜测的状态，比如说啊双选题啊，或者四选一的题。然后其实这边一方面也是证明了这个，崩溃的存在性，而且是非常广泛存在的，而另一方面也再次验证了，我们用困惑度作为一个指标，这样的一个合理性嗯。然后基于这个分析，现在我们就在单次编辑和连续编辑的情况下，我们都发现了模型崩溃的状态啊。然后其实这里面也反映出一批非常有，特殊性的样本，我们当时想的是，如果我们只有100多个，从现有数据中挖掘出来的样本，如果有的方法能在连续编辑100次的情况下，保证模型啊状态的稳定。但是其实它比如说编辑到了500次，它就不行了，那那要怎么办呢，所以我们就去做，就仿照这个pattern去生成了一些这样的男样本，或者说难数据集，我们就叫hard的CF。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1055" target="_blank" rel="noopener">17:35</a>然后同时我们用这个ROM去编辑gpa two，作为一个代理，然后希望就是每一个生成的样本，都确实能导致模型崩溃的啊，这样的样本。然后证明它的有效性，然后我们最终呢是做了这样一个实验，就是在这个难样本上做了一个连续编辑，确实都啊困惑度上升的比较明显。然后也充分的就揭示了，就现在模型编辑方法的这样的一个风险，那此后呢其实现在的方法也会更加侧重于，就是在life long的场景下，或者说连续编辑的场景下去做editing。然后希望他能更加的稳定一些，减少对模型的伤害，然后这篇文章其实做一个总结，就是我们主要的贡献是啊，接受了一个这样非常严重的现象，就是单次编辑就有可能导致模型崩溃，那连续编辑导致模型崩溃就更是普遍存在的。然后呢，我们其才提出了，用困惑度作为一个代理指标来检测这个崩溃，这样可以避免就我们做大规模的下游任务测试，带来一个时间的额损耗嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1114" target="_blank" rel="noopener">18:34</a>然后我们就系统的去分析了，这个单次编辑和连续编辑的场景下，这样模型编辑会带来的一些伤害，以及这个方法本身的脆弱性。然后最后是啊开发一个数据集，然后去同样也去验证了一下它的有效性，那其实这就是我们第一篇的论文了，但但是呢啊其实做完这篇论文之后，就遗留下来的一个问题，当然这个谱连续编辑导致模型崩溃，可能是一个持续学习方面的问题，就是没有办法，就也就比较难避免嘛。那但这其中有个很典型的现象，是ROM这样一个非常好的这个方法，为什么会一次编译就导致这个模型崩溃呢，那呢然后我们第二天工作，我们就希望把这个问题给他解释清楚。然后就产生了这样一篇论文，就understanding the collapse of large language Models in model editing。然后其实也取这个名字，也是借用一下这个罗马的陷落嘛，然后其实也是ROM的一个小问题嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1171" target="_blank" rel="noopener">19:32</a>然后这个背景因为前面已经介绍过了，然后我这边主要讲的就是ROM，它会在一次编辑当中导致模型崩溃，这也是我们当时的一个图，就比如说我想要编辑的一个请求是，Twitter was acquired by your mask，这样是一个非常正常的请求。但编辑之后模型却崩溃了，嗯那为什么会导致模型崩溃，以及为什么ROM会导致模型崩溃呢，我们需要去理解一下啊，ROM这个方法。其实我们当时也花了比较多的精力，在把这个方法写的比较通俗易懂，因为可能看过ram原论文的，研究者都会知道，这个方法其实是本身他的分析工作是比较长的。然后他也是相对没有那么容易懂的，然后我们希望能够相对通俗易懂的，给大家介绍一下啊，这个方法。然后它总体上呢它是以一种key value的这个方范式，去建模或者说编辑模型的，我们以这个图为例，我们画的这个图，假如说这是一个简化的这个transformer的架构，我们输入的一个prom是the president of the united states is。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1233" target="_blank" rel="noopener">20:33</a>然后这个它会经过比如position encoding啊，然后多头注意力啊。然后还有FFN啊，这样逐层的处理，然后ROM呢它就会发现，而在某一层啊，在特定的层的这个MLP，或者说FAFN的这个模块，比如说state这个token，他对这个最终结果的预测，是起到了至关重要的作用的，也就是说我们如果把states它传入啊。在这个MLP做处理的时候，它输出的这个值，最终输出的这个值我们称为value，如果把这个value改了，它就能很大程度上去影响。最后对于这个结果的预测，所以他做的做法就是state传进来，它会形成一个key，原来的key呢它对应的可能是donald trump，我们把这个这个W矩阵做一个小小的修改，让它输出的key，而让它输出的value会对应到这个JOEBIDEN。然后就这样，他就这个其实就是这个方法基本的思路了，他首先要定位这个啊这个MRP模块。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1290" target="_blank" rel="noopener">21:31</a>然后把这个它last token of subject，也就是这个states，它对应的这个key对应的value给它改了。然后最终引导这个模型输出正确的答案，这是一个ROM的基本介绍嗯，那现在我们就可以开始探索。然后这部分呢我们其实是一个层层追问的模式，就是为什么ROM会导致模型崩溃呢，我们从表面的原因，逐步的挖掘到了更深层的原因，就首先呢我们上一篇工作关注到了，就是这个啊更新矩阵为什么会这么大。当时是没有解决这个问题的，然后我们去看这个更新，Update matrix，就这个更新的矩阵啊。然后因为他涉及到的变量比较多嘛，我们其实不知道是哪一部分出现了问题，我们就初步的把它做了一个划分，就把它划分成了这个分子和分母两两个模块。然后去观察在崩溃的情况下，到底是哪一部分出了问题，然后其实这个表就反映出来，就在这个这个分子上呢，他们其实没有很明显的差异，比如说有的时候是这个collapse的大，有的时候呢是normal的大。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1351" target="_blank" rel="noopener">22:32</a>其实没有很明显的问题，但在分母上呢，这个collapse the case，它是始终都比这个NOVA case更小的，而且小了啊，两个数量级，也就是说啊这个分母特别的小。然后导致他最后的更新参数特别的大，然后所以我们找到了第一步的这个原因，也就是我们把问题聚焦在这个分母的异常上，比如说在崩溃的情况下，这分母特别的特别的小，那就为什么这个分母会特别的小呢。然后我们去仔细的去啊观察了一下这个ROM，它的这个实现啊，实际上呢它采用了两种不同的key的实现，就我们前文说了，就ROM其实是根据key6的范范式，去建模和更新知识的，那这个key其实是很重要的，那他是怎么建模key的呢，就是理想上呢它这个key应该是同一个subject。在不同的上下文当中去获得的一个，表示的平均值，这里的xi就是它不同的这个上下文，也可以说是前缀。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1409" target="_blank" rel="noopener">23:30</a>然后这个S就是subject，然后他根据这个东西啊在MLP层的中间表示。然后获得了这个key的表示，但实际上呢在这个分母当中，除了在这个啊CDK8的这个转制当中，另一个的这个key他用的是一种直接用subject的，也就是说没有上下文，单纯这个subject本身，他去给它形成一个key的表示，那这两个表示肯定会有差异。所以说它最终的这个更新矩阵是这样的，就我们这里会发现，它这个更新矩阵中用了两种不同的，这个key的实现，就一种是有前缀的，一种是subject本身得到的这个表示，那这样这样一种这个实现呢，肯定是和他的这个思想是有一，有一定的冲突和矛盾的地方在的。那我们首先希望验证的是，我们找到的这个不一致的key的时间，到底是不是问题的所在。所以我们就把这个on prefixx，就没有前缀的这个key给它先替换掉啊，形成了一个aligned implementation，就是这个啊一致的表，一致的key的实现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1470" target="_blank" rel="noopener">24:31</a>然后呢这样的一种方法确实能够避免崩溃，像我们之前单字编辑导致一些编辑后的模型，它的困惑度是特别高的。那我们这样啊给他修正之后呢，它的这个困惑度就降下来了，和普通的这个困惑度是接近一个水一个水准了。所以也就是说我们至少目前能够解释啊，ROM崩溃的直接原因，就是这个啊这个不一致的key的实现。然后导致了这个分母特别的小，然后整个数值特别的大，更新数值特别大。然后就导致了模型崩溃，然后其实呢和我们同期有个工作，叫rebuild the room，他这个可能啊知知名度会比我们广一些啊，他其实也是做类似的工作，但他们到这里就停了，但我们觉得，到这里，好像其实并没有完全把这个问题回答清楚，因为为什么不一致的这样一个啊。让我们的实现只会在少量的崩溃，样本上出现问题呢，如果他是一个错误的时间，为什么不是在所有样本上都有问题，而它在大量的样本上，他表现是非常正常的，只有在就2万条数据当中的100条数据，会出现啊这样的异常。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1537" target="_blank" rel="noopener">25:37</a>所以我们希望解释的是这样一个问题，就是说为什么这不一致的key，它只会在collapse cake上失败，那已经把目标定位到了这个分母上，我们就可以可以做进一步的分析了，因为分母实际上就是啊，两个元素做的一个点集嘛。然后我们其实就可以看这两个元素，它在空间当中的分布，这里我们是给它降到二维去进行了一个分析，我们会发现在崩溃的样本当中呢，这个红色的点很异常啊，这个红色点是什么，它是崩溃样本的unprefix key，也就是说我们采取了一个unprefix key。而这个unprefix key在崩溃样本中，它是比是个分布，或者说它的表示是特别离群的，而在正常样本中，它是黄色的点，是和这个prefix key，或者说即使乘上这样一个C矩阵，它的表示都是非常接近的，那只有在崩溃样本上，它才出现了一个偏移，而且因为这个C矩阵实际上是一个常数矩阵。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1594" target="_blank" rel="noopener">26:35</a>那这这个差异实际就是源于这个prefix key和，Unprefix key，就是这个K8和KU了，我们这个右边这个图就反映了这个问题，就仍然是这个红色的啊，这些点特别的离群，也就是说啊，这个没有前缀的这个key，它在崩溃样本上是离群的，这是我们这一部分探索得到的结果。也就是说啊，我们虽然采取了这个不一致的key的实现，但是在大量的正常样本上，这两者并没有分布上的差异。所以没有问题，但在在正常样本上没有问题，在崩溃样本上，这两者有明显的差异。所以有问题啊，这是我们的解答啊，然后但是为什么这个K有这unprefix key，它在崩溃样本上就会和正常人有前缀的key，会有分布的差异，在正常样本上没有呢，啊我们当时其实一时间也没有得到这个答案的，我就回头去想，从能不能从他们表面的Python出发。因为我们之前收集这个数据，是观察到他有一个PYTHN，就是他的这个subject实际上是第一个词吗，而且这个好像很常见的词。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1658" target="_blank" rel="noopener">27:39</a>然后我们具体分析发现，这些subject实际上是给定的，prompt的第一个token就常见，是因为常见的单词会被编码成一个token，如果是不常见的词，它会被编码成两个token，像twitter england这样的词，它会编码成一个token。而且放在这个句子的开头，那这个这个就提醒我们好像就是崩溃的样本，因为他的subject在第一个token，而没有前缀的subject，那它对应的key就肯定就是在第一个token的位置，那如果我们有加上前缀的话，有不同的上下文，那即使它是单个token。它也不会在第一个位置，所以这让我注意到了，就是好像输入的第一个token是一个很关键的点。然后我就在想，是不是说啊，第一个token的表示就会存在一些问题呢。然后我们就去做了两方面的探索，一方面就是在normal case当中，它的first token是不是有不一样的地方呢，我们就看了这个normal case。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1718" target="_blank" rel="noopener">28:38</a>然后我们取它啊，这个第一个token，这个紫色的这个点了，确实也是一样的离群了，那如果我们把这个没有前缀的prompt，给它加上前缀。然后把第一个token给它移到中间的位置去呢，那我们就会发现这个红色的点，它就啊移入到了正常的表示当中。然后这样两个角度一对比，我我就发现啊，这个first token好像确实是啊不太一样的，就是他的表示可能会有一些问题。然后就是说这个，那这个first token为什么会有问题呢，这其实是一个很，就不只是局限于model editing这个问题，而我们其实呢也只是做了一些初步的探索，也没有说给这个东西盖棺定论。然后我们这个这里呢我是提供了啊，我们部分的实验的结果啊，首先第一个我们的猜测是啊，因为我们设研究的都是这些自回归的模型嘛，那自回归模型有个特点，我就想他的first token实际上是不能和后续的，token交互的，也就是说他只能自己交互。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1778" target="_blank" rel="noopener">29:38</a>自己只能和自己的信息不断的交互，随着这个transformer layer的推进，他还是只能看到自己。所以我觉得他可能这种不断自交互的过程，导致他的表示和其他的啊token不一样了。然后我们确实从另一个角度来证明了这件事情，那就是在T53B，它的encoder作为一个双下边双向编码的架构，那他的first token和subsequent token，也就后续的token是没有啊明显的分布的差异的，这里我们是取了其中一层。实际上对于它的20多层的这个encoder，我们是啊隔了五层就选选择一些，选了一层。然后去观察它这个表示，然后会发现确实没什么问题，那这两个角度一印证就有可能是自回归模型，当first token的这个自交互，导致他们陷入了一个啊相对异常的这个表示。然后还有当时其实这个这一部分的实验呢是啊，我们的review提供的一个inside的，他当时就说，有没有可能是position encode in embedding，这样带来的影响，就是他第一个位置的位置编码会有一定的啊，这个问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1845" target="_blank" rel="noopener">30:45</a>那我们其实当时做做了一个简单的分析实验，就是我们把啊比如说崩溃样本，我们把第二个token的position embedding给他，放到第一个token去。然后发现这其实并不能完全解决问题，就是它最终还是会导致这个模型陷入崩溃，虽然说它的PY相对下降了，另一个角度，我们就把正常样本第一个token给它，放到他的第二个token去，就如果他subject位于第二个token的话，那这样他有是这边我们没有空间去放它。但实际上它是有的情况下会导致崩溃，有的情况下不会，所以我们这边得出一个结论是啊，就position embedding可能会有一些的影响，但它不是决定性的影响。所以当然这只是我们初步的一个探索，其实在ACL开会的时候，也有一些研究者来交流，说他们做做实验好像确实发现first token不太一样。所以到了后后续的一些，其实啊像拉玛三这些模型，他们会加上一个就是一个S这样的一个开头，这样一个特殊的token作为他的first token，而不是正常的文本作为first token，当然我对这个不是特别的了解。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1908" target="_blank" rel="noopener">31:49</a>所以我也没有发表过多的啊见解了，然后到这里其实这个问题就解决的比较清楚了，就是虽然探索过程比较长。但是梳理一下，就是ROM它本身采用了一种就不一致的啊，key的实现，但这个key的实现，在正常情况下是不会发生问题的。但是呢在它的subject是first token的时候，这个这个由于transformer啊，这次回归的transformer，它自己的一些表示的特性。然后就会把上面这个问题给它显现出来，暴露出来啊，然后到这里我们就，因为是我们第二篇文章是一个短文嘛，我们就希望能提出一个简单的方法去避免，这样的崩溃现象。所以呢我们当时就是首先第一步，那就是像前文说的，我们把两个key给它对齐，全部都采用一致的这个key的实现，但其实这样的实现效果并不好，也就是说rebuild room其实我去测试了，它也会存在这样问题，是它编辑的时候用了就有前缀的，这样的key的表示。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=1967" target="_blank" rel="noopener">32:48</a>但我们在实际使用这个编辑后模型的时候，我们是不会为它加上下文的，比如说我们就直接加一个twitter was acquired，没有前面的上下文。这时候两个key就会出现一个测啊，编辑和测试阶段的不一致，实际上它的成功率是非常低的，就在这里，它的成功率就正常，应该是就95%到100%吧，但实际上他的这个成功率是非常低的，只是因为被大量的样本掩盖了。所以没有暴露出这个问题，所以需要进一步的对齐，就是我们在测试的时候，对于这样的特殊的样本，应该给它人为的加上一个prefix，当然没有那么优美，只是一个简单的修正的方法，但这样加上一个prefix之后，他的这个成功率就上来了，不管是在正常样本上。还是在这个公会样本上，他的这个成功率都非常的高，其实这也反映了这个ROM，这个方法确实是挺厉害的。但是它的泛化性会差一些，就是它在正常样本上也有的问题，所以呢这篇文章我们其实主要就是发现ROM，导致模型崩溃的两个factor，一个就是它不一致的key实现，一个就是这个first token表示问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2033" target="_blank" rel="noopener">33:54</a>然后还提出了一个简单，但是比较有效的方法来防止这个崩溃溃啊，但是这个这个之后可能还有更好的方法，来解决这样的问题，因为我们这个方法其实也不是啊非常的优美。然后其实在大量的连续编辑的情况下，这个崩溃的问题还是存在的，即使是啊最新的模型编辑方法，应该也是没有办法实现一个life long model editing的，它也只能是扩大这个编辑的上限，就比如说到千千这个量级的编辑次数，就差不多了啊。然后这就是我们以上的分享，然后大家感感兴趣的话，其实可以扫这个码，就是啊看我们这project page，我把这两篇论文都做了一个网页。然后以及他们的代码，其实我也是整理到了一起去，然后两个都是共用的一个网址的。然后这是我个人的主页以及我的联系方式啊，如果有一些意见或者说想交流的，也可以联系我，非常欢迎大家批评指正和来交流嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2088" target="_blank" rel="noopener">34:49</a>然后我这边分享应该也差不多，时间好像也差不多，然后有什么问题可以交流一下，嗯好的，非常感谢杨万宇同学这次的分享，非常有意思。然后，我们今天是邀请了几个听众，加入我们这个直播平台，然后你们有什么问题的话呢，就可以直接问哦。然后这里就是问题是我这边有，就是有点好奇啊，就是因为你提到这个lifelong这个editing的问题。然后你之前也测了这个MEI的方法，所以哦就是ROME，它的问题跟这个MEMEAT的问题是是类似的吗，就是说如果我们比如说在MEMOR编辑的时候，也是去fix一下这个key。然后然后把比如说在这个send前面加一些，对是的，因为我们发现MEI的它虽然不会就单次编辑，导致模型崩溃，因为他的实现稍微有了一些改变。然后他他的实现方式和让我们不太一致了，他更啊倾向于是采用一种，就是都在加前缀的这个key的这个表示，去编辑啊，他确实不会在单次边界的情况下导致模型崩溃。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2158" target="_blank" rel="noopener">35:58</a>但是实际我们测试的时候，它便利成功率很低吗，前面也有提到过，然后这个时候可能直观的解决方式，还是去给它加一个前缀对，但这个东西对于lifelong的editing，可能没有什么太大帮助，主要是针对性的去解决它，他们的一个这个key的问题，ICIC嗯嗯对。因为我刚刚想到这个问题，是因为就是我在想，就是这个这种同时的massive editing，和这个live one editing是之间，就是说如果效果上会不会有一些就是trade off，就是啊，就比如说我们可就是当然当然就说massive editor。他不可能说完全取代掉这个left alone editing的方式。但是他如果说能够引起的这种model class，可以少一点的话。那么就像于是大家去挨着这个模型的间隔，可以可以就是可以控制一下，做一个吹导对，就就文月姐这个说这个其实想法是是确实是的，因为我之前参加了一些talk，有听就他们有讨论过啊，这个massive editing或者说batch的editing嘛。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2218" target="_blank" rel="noopener">36:58</a>就我们一次给他编辑大量的这个事实，然后可能会一定程度上能够减少这个lifelong的，editing的一些这个需求。然后他确实会更好的，因为batch edit的时候，他是啊，所有的这个更新都是基于模型，当下的状态去计算的，就这个可能会涉及到ROM和MEI的这样的，一个方法，就我们前面提到的那个C矩阵，那个C矩阵。其实对于评估模型的知识和状态是非常重要的，如果我们在massive editing的时候呢，他那个C都是固定的C。然后他们也都能反映模型当下的状态，所以我们同时去做编辑，它对模型的伤害会更小，但如果是在连续编辑的场景下，这个C它是固定的。但是模型的状态却是在一步一步的变化的，这个时候C和模型状态匹配不上了。然后这个再去编辑，就很容易导致模型就陷入崩溃的状态，所以就是啊文月姐说的massive editing，确实是一定程度上能够带来一些好处的，嗯好的好的嗯，Make sense，感谢，有一个问题是说一次如果改很多事实，这种这种massive或者batch editing。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2283" target="_blank" rel="noopener">38:04</a>那和持续训练就是这种continue pretrain什么的，是不是就很很类似了呢，就是比如说如果我们做这种bach editing的话。那我们是那那为什么不直接选择，比如说continue pretrain这种，对这个其实这个观点也非非常有inside的。其实可以分享下，就是我自己其实有尝试过，就用continue pretrain的这个方式去去做这个。但是我我当时就是啊受限，就是我们这个语料其实就是要编辑的，这个语料不够丰富，因为即使是batch的情况下，我们对于每个知识，也只有就一条这个句子的描述，这是editing和啊continue pretraining或者FTIN，会稍微有一些不一样的地方。比如说美国总统是谁这件事情，我们在editing的领域，他只有一句话，就是啊美国总统是川普这样这样的这样的描述，而不会有比较丰富的语言，就是从不同的角度去说这件事情，或者有一个document。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2339" target="_blank" rel="noopener">38:59</a>然后这样的一种就是语料上的差异，可能会导致它的效果其实支撑不起来，这个肯定有pre training，就是这个语料可能不太行，就如果你能根据每一个事实出去找一个document。然后给它全部混在一起，然后去做一个CONNEUPRETRAINING，我觉得可能会对模型的伤害会更小一些，当然这是我自己的一些想法。当时也是因为这个editing这个场景下，它的这个数据语料确实质量啊，没有那么丰，就是没有那么好，没有那么丰富。然后所以没有办法来做这个事情，ICIC嗯，对差异其实就是数这个啊，差异就是这个数据的这个数量和丰富程度，也就是现在的这种，这这些就是model i think的bench board的数据，还是太就是就不是特别大丑数据。其实也其实我觉得也不能说是这个数据质，是质量不不高，所以我前面说这个我这里稍微否定一下，就我觉得是反映了不同的需求吧，包括我其实看了一些综述论文。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2400" target="_blank" rel="noopener">40:01</a>其实也有提到，就是有时候可能我们只有少量的，就我就只知道这件事情，我也没有丰富的语料，那我就想实现一个精确的修改，那就可以选择用editing这样的技术，那如果说我有丰富的语料。然后我我有大量的这个数据，那我们就可以用continue pretraining，就可能反映了不同的需求吧，比如说有时候我真的就只有一个一个观点，一句话我就想把这句话给他改对了，那就啊可以用editing这样的技术，也不需要去收集语料，也不需要涉及比较费资源的这个APPRETRAINING。这样的过程就很快，我就一句话，然后给五秒的时间，我就把这个东西给它注入进去了，可以可以明白。所以其实还是一个类似使用场景的不一样，对对对，是使用场景的问题，我觉得嗯嗯makes sense Makes sense uh Okay。然后就是之前就是相当于你第二篇文章，其实是发现就是说而且就是first first talk，他的representation很不一样。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2461" target="_blank" rel="noopener">41:02</a>那么就是现在确实很，就是因为我记得就是大多数这个大模型，他们在预训练的时候，都会用一个类似于就是一个star token，就是一个类似于对对start token是会有的。其实我一开始我当时做的时候，我还就挺好奇，就是为什么开始用，因为早期像啊g b two gp这种。其实我观察到好像千问他的新模型，好像也没有用这个start token。其实我不是很清楚这个会带来多大的这个影响，这可能得就是如果有做预训练的，同学可能会更了解一些，我我其实不是很了解，就是就是这个它到底能带来多大的影响，i see i see嗯。OK因，因为我之前印象里是基本上都会有一个star token。但是现在可能对对，可能对我我的观察，就我我发现好像是gt gt系列的模型，还有千问的模型，它没有这个start token。然后拉玛和mr.的模型还是会有这样的，这个start token i c i c，那确实，那这边如果说有对PRETRAIN比较了解的同学的话，可以可以讲一讲，就是对对对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2531" target="_blank" rel="noopener">42:11</a>OK然后嗯我看看，OK然后有一个问题啊，也是刚刚问这个跟continue pretrain一样的，这个这个朋友的一个问题嗯，他说嗯用这个rag来，就是rag来缓解editing造成的负面影响，就是就是为为什么不呢，就是为什么不用rug呢。对这个这个问题其实也问了很很很有见地，而且其实是一个很常见的问题，就是包括我其实看了很多edit点的talk，都会有人问这样的问题，就就是啊真正来说呢在实际的应用场景中，在工业界或者落地的时候。其实大家目前都没有用editing这样的方法了，就是用rag，而且它的效果确实也很好。但是它其实更多是借助一种外部的知识，然后去以及模型的这个上下文的学习能力，去做一些改变嘛，那editing呢可能更还是更侧重于去理解模型，就是模型到底是怎么记忆这些知识的，以及我们从这个修改参数，从模型理解知识，记忆知识的这个角度去做一些修改。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2598" target="_blank" rel="noopener">43:19</a>就可能会更偏向于一种探索和解释的，解释性的工作，那如果说单纯从啊，单纯从这个效果的角度，和避免这个模型崩溃的角度来说的话，我我个人也是支持rag的，就是rag它的实际效果以及对模型的保护来说，确实很好，而且其实editing，就我们这边讨论的更偏向于model editing嘛。就是去改模型参数更大的一个概念，其实是knowledge editing，就是改知识，这里面的方法其实很多，就是用这个ICL的，rag这样的这些范式去做。然后现在其实包括我们这个直直播间里面，这个曾丽同学，他最新的em2P2014的论文。其实就已经就完全用一个rag的这个方法，来做这个啊，knowledge editing的问题。然后确实也效果挺好的，就是确实我也挺支持这种，只是可能对于模型的理解会稍微弱一些，就是不同的方向吧，嗯嗯嗯嗯OK嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2659" target="_blank" rel="noopener">44:19</a>可以的，然后有一个问题是说，这个跟解决大模型的幻觉也有关系吗，是的，就就是因为其实解决一些过失和错误的知识，相当于是解决这个大模型的幻觉嘛。然后最近其实有一篇论文，就是，就是讲，就是模型编辑是否能真正的解决大模型的幻觉，大家感兴趣的可以搜一下，应该是10月份出来的一个论文。然后我也我也读了，然后他其实就更侧重于把editing去运用到这个，幻觉的角度。然后去去纠正一些幻觉的问题，确实可以的，嗯OKOK对，好的嗯，然后我们看看其他朋友还有没有什么问题，确定。OK然后嗯对嗯好好有个新的问题。就是嗯，现有的模型这个定位的方法，比如说ROME通常为事后搜索。To the lo OK我觉得这个这个问题可能是跟这个嗯，locating有关系，就是knowledge editing里面这个location location有关系，就是我我记得这个ROM的方法，它是用这种causal intervention对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2747" target="_blank" rel="noopener">45:48</a>就是它其实方法是挺繁琐的，它相当于就是causal intervention。然后每每一层啊，然后每一个module基本上都是做了一个，就是coda的测试。然后去找到哦，不可能是这个模型的，前几层的这个MLP影响比较大，然后嗯就是关于这个。然后这个方法其实就是很有点怎么说呢，就是肯定是有有有一点慢吧，就尤其是说你模型大了之后，你做这个location的话应该也不是特别的容易。所以就是关于这个定位，就是这种locating的方法，有没有什么嗯其他的方法，或者有没有什么比较高效的方法嗯，这个其实我感觉就是这个定位啊，就是虽然说也有之前也有论文说，ARROM这样的定位不一定代表最佳的编辑效果，但单纯从这个效率的角度来说。我觉得就是locate和edit这种有两种的范式嘛，就一种是ROM为代表的，它是先进行先花费大量的资源，在这个前前面的这个分析的结果上，这样的坏处就是我们前面这个coal tracing啊，coal integration啊，这样的过程要花费很多的时间。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2816" target="_blank" rel="noopener">46:57</a>但这样的好处是对于特定的模型，我们一旦发现它在特定的位置存储知识之后，就比如说拉马这样的模型，或者各种各样的模型都好，我们先做了一个经验上的，统计上的一个分析之后呢，就每一次编辑我们就不需要再去定位了，就直接我们就知道就是在那个位置改。然后事实上效果确实也可以，那还有一种范式，就是KN就knowledge neural这样的这个范式，就是我们不需要前面去做分析，我们每一次根据输入的知识，看看哪一部分的激活值特别大，我们就去改那个部分的激活值啊，这样的好处就是避免了前面的cos trating的过程。的这个时间的成本，但是而且它会有啊一定的灵活性，就说知识不一定都存储在一个位置，有可能在比如说第三层，有可能在第五层或或者各种各样的可能性。然后更加灵活一些，但是可能也要付多付出一些，就是我们每一次编辑，都会有一定的时间上的成本，这样的代价就可能也是涉及到一个，二者权衡的问题吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1BUUBYeEYK/?t=2876" target="_blank" rel="noopener">47:56</a>嗯好的好的，嗯可以嗯好嗯，然后我看看这个我们直播间的这些朋友们，你们有什么想法或者问题吗。嗯就是如果没有的话呢，我们今天的这个直播就先到这里，然后大家如果有后续的问题啊，还有想法就可以这个扫码进群。然后可以嗯一个是可以获得这个PPT，二个是可以与大家持续的交流。然后今天就非常感谢杨万里同学带来的，这个presentation，非常有趣。然后今天的讨论也很有意思，感谢嗯大参嗯，感谢大家的参与，然后我们今天就到这里嗯感谢大家的参与，感谢nice平台和我月姐的邀请，嗯谢谢大家好，嗯好嘞好，那我这边介绍一下共享。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1SoBoYyEuP.html"><span class="dir">← 更新一篇</span><span class="ttl">信任密码：探索LLM文本的长远影响</span></a>
+<a class="next" href="BV1FsDQYjECy.html"><span class="dir">更早一篇 →</span><span class="ttl">迈向可信的AI：探索安全、负责的大语言模型</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1BUUBYeEYK/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

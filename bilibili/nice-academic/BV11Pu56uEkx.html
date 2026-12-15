@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Agent 如何学会训练模型？从数据研究到可验证的自我进化 · NICE学术字幕笔记</title>
+<meta name="description" content="当 Agent 不再只是完成任务，而是开始分析模型为何失败、设计训练数据、运行实验并决定下一轮方向，我们该如何判断它究竟是在“做研究”，还是只是在反复调用训练工具？">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.08.08 · NICE 学术分享</div>
+  <h1>Agent 如何学会训练模型？从数据研究到可验证的自我进化</h1>
+  <div class="meta">
+    <span class="chip">2026年08月08日</span><span class="chip">时长 55:14</span><span class="chip">播放 1106</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV11Pu56uEkx</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV11Pu56uEkx/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">Data</span><span class="kw">训练</span><span class="kw">Agent</span><span class="kw">RSI</span><span class="kw">相当于</span><span class="kw">bench</span><span class="kw">model</span><span class="kw">这边</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>当 Agent 不再只是完成任务，而是开始分析模型为何失败、设计训练数据、运行实验并决定下一轮方向，我们该如何判断它究竟是在“做研究”，还是只是在反复调用训练工具？现有自动后训练系统往往同时改变数据、超参数、推理配置与评测流程，分数上涨后很难解释真正的改进来自哪里。RSIBench-Data 将训练、推理与评测服务化，只把数据研究决策交给 Agent，尝试把递归自我改进中最关键的一段闭环变成可测量、可复现、可审计的研究问题。本次分享将介绍这一受控框架、24 条完整研究轨迹，以及当前前沿 Agent 距离稳定自我改进还有多远。</p>
+<p>真正的 RSI，不是让模型反复训练自己，而是让它从失败中设计出更好的下一次实验。</p>
+<p class="desc-label">嘉宾：</p>
+<p>孟繁青，新加坡国立大学（NUS）博士生、Evolvent AI 联合创始人，研究方向涵盖大语言模型、多模态大模型与 AI Agent。博士前两年，他已发表 20 余篇论文，其中 6 篇以第一作者身份发表于 ICLR、NeurIPS、ICML 等人工智能顶级会议，谷歌学术引用超过 2,500 次。</p>
+<p>他主导开发了开源项目 MM-Eureka，该项目已获得超过 1,000 个 GitHub Stars，相关论文引用超过 400 次；同时也是 Kimi Linear 和 Kimi K2.5 的贡献者。</p>
+<p>他的研究主要聚焦三个方向：以 MM-Eureka、CPGD 和 ChartAssistant 为代表的通用推理模型；以 MCPMark 和 ClawMark 为代表的 Agent 评测与奖励建模；以及以 Kimi Linear 和 Kimi K2.5 为代表的 Agent 强化学习基础设施。</p>
+<p class="desc-label">主持人：</p>
+<p>周恩宇，复旦大学博士生，研究方向为 Agentic AI， Responsible AI，LLM Alignment。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=47" target="_blank" rel="noopener">00:48</a><span class="point-text">当agent开始介入训练的时候，我们如何保证agent的真正的为系统实现的改进，R3bench data将训练推理与评测服务化，只把数据研究决策交给agent，尝试把递归自我改进中最关键的一段闭环，变成可测量，可复现，可审计的研究问题。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=68" target="_blank" rel="noopener">01:08</a><span class="point-text">我们将介绍这一受控框架，24条完整的研究轨迹，以及当前前沿的agent，距离稳定的自我改进还有多远。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=947" target="_blank" rel="noopener">15:47</a><span class="point-text">作为一个像这种提示吧，嗯类似这个hint一样东西，给他这个加到这个input里边，因为其实然，并且我们在prompt里面，也也鼓励模型去deep resource，因为就是因为就是嗯现实世界中这种研究员，他在做这种数据合成的时候。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1275" target="_blank" rel="noopener">21:15</a><span class="point-text">都是有额满拉不同的，并且事实上他最后微调得到这个结果，距离那个原始的，就是就这个东西对应的drag版本也也差不少，就说明就是知道从SI这个角度，现在模型其实还没有做到特别好。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2414" target="_blank" rel="noopener">40:15</a><span class="point-text">base model它容易说话特别长嘛，所以说他可能去设计的一些策略呢，就是说它会生成一些跟目标格式对齐的，这样一个数据。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2784" target="_blank" rel="noopener">46:25</a><span class="point-text">我就怎么设计算法，那么这块的话相当于我们就把这部分给它打开，然后把data啊，把还把那个把training啊，evil这其他的给固定住，像然后其实对于不管你说啊哈哈哈，那还是说算法啊，还是说那个那个那个arch它它都都类似。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 07:22</span><span class="outline-kw">Agent · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=203" target="_blank" rel="noopener">03:23</a><p>他并没有完成这样一件事，就是我们首先在这个落实到正儿八经生产时候，我们是怎么做后训练的啊，我们并不会像PTBS那样，就一开始是一个完全空的一个一个东西，就我们并不需要模型自己去写一堆训练代码，一堆以报代码，而是说就是在真正的工业生产中。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">07:22 – 14:34</span><span class="outline-kw">service · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=780" target="_blank" rel="noopener">13:00</a><p>他只要涉入到公网上，我这个我刚刚说的那个evil as a service里面，我们这个e to b3个boss啊，我们这个部署在远程那个服务器上，这样一个service就可以打到这个公网上拿请求嘛。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">14:34 – 22:30</span><span class="outline-kw">Agent · 这边</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=993" target="_blank" rel="noopener">16:33</a><p>产生了一些新的data factory，对然后输入这个吧，然后模型在里边干啥呢，就是他自己想的，我们只给他就是限定一条PYRA，就是说他需要先搞数据，搞完数据以后呢，走训练serve evil。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">22:30 – 29:55</span><span class="outline-kw">RSI · 不是</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1613" target="_blank" rel="noopener">26:53</a><p>最后他就提交了这个全放了，就他整个这个K26，他在训自己的一个过程中展现出来，这个轨迹还是非常非常非常有意思的，就是它它虽然它确实体现了这样一个，改进的一个过程，体现在这个数据主要是数据的一个格式，还有质量方面。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">29:55 – 37:40</span><span class="outline-kw">平台 · RSI</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1963" target="_blank" rel="noopener">32:43</a><p>我们把它扩大一下，就是其实很多东西我们都可以做成这种artifice，类似接口的形式给他介绍这个平台，比方说如果我们要去嗯，order search这个ASI的harness，或者说叫叫叫workflow。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">37:40 – 44:34</span><span class="outline-kw">Data · 拟合</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2487" target="_blank" rel="noopener">41:27</a><p>有些step它可能没有特别的影响，那我们怎么样能够最大化的去提高这个效率，比如说我们让模型去学习到什么样的，是有有利于更快的进化，更好的进化的，嗯OK嗯，对这个这个问题。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">44:34 – 55:12</span><span class="outline-kw">RSI · Data</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2817" target="_blank" rel="noopener">46:58</a><p>进一步来说，你有没有考虑过，就是我们应该在什么时候，选择哪一个维度的资金化，比如说什么任务我们应该去进化harness，什么时候我们要去动模型参数，这块这块我觉得这样了，就是对于额对于一些不追求模型绝对智力的，就是它，你只追求。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 19,298 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=0" target="_blank" rel="noopener">00:01</a>OK欢迎大家来到本次nice分享，本次分享是nice和AIETO联合举办的一次分享。来自复旦大学，今天我们邀请到了rsi bench的作者孟凡清，为我们分享，ri bench data与可验证的递归自我改进方法，樊金是新加坡国立大学的博士生，EVOLENTAI的联手联合创始人，他的研究主要聚焦三个方向，以m m eureka。CPGD和charts assistant为代表的通用图推理模型，以m cp Mark和CHMARK为代表的agent的评测与奖励建模，以及以kimi linear和KIMIK2.5为代表的agent，强化学基础设施，223半制讨论的主要是。当agent开始介入训练的时候，我们如何保证agent的真正的为系统实现的改进，R3bench data将训练推理与评测服务化，只把数据研究决策交给agent，尝试把递归自我改进中最关键的一段闭环，变成可测量，可复现，可审计的研究问题，本次分享。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=68" target="_blank" rel="noopener">01:08</a>我们将介绍这一受控框架，24条完整的研究轨迹，以及当前前沿的agent，距离稳定的自我改进还有多远，欢迎反清进行分享啊。OKOK嗯，非常高兴可以在这里，和这个nice，还有ETO社区，一起介绍一下我们最近的一个新的工作。然后就这个s bench杠data，那么嗯我觉得他应该是目前少数几个去度量，就SI能力嗯，之前试了一个一个班级啊。那么首先就是就是为啥要做这个bench Mark，就是现在agent的它的一个发展，就是基本上已经嗯过渡到大厂去做A镜训练，Harness。然后学术界去做半程马尔这样的事，那么其实bin mar就本身也是一件很重要的事。目前整个A镜的bad mar，他基本上可以嗯差不多分成两派，那一派就是说就是frontier，cs啊，或者frontier什么什么什么这样那个系列。然后包括agent last game exam也也是那一块的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=136" target="_blank" rel="noopener">02:17</a>那么他这块，基本上就是说他首先他会有比较重人劣势，相当于每每个人要去，在他们这个他们的这个research arv2里面，去贡献一个他遇到的比较难的，比较比较常用的样case。然后包括环境啊这样一个共演过去，然后相当于这这个方跳C，它主要作为一个社区去把这些给他结合起来。然后做出来一个非常高质量的这种batch，然后他相当于是一件比较重人烈士。然后还有一个是可以说跟我们这个比较像，就是那个putrain bench嗯，Pocbch，相当于就是一个典型的另外一种派系，就是他其实这里边没有啥人力嘛，因为它并不需要人在里面共建一个就是task，因为它的task说白了就是一件件事。就是put train啊，那么所谓所以他构造就比较简单，但是呢就他这样一个难度，就会在于你一开始怎么搭建这个平台。然后这个平台要向这个真实生产，并且不容易hack，那就是从我的角度看，ping bench其实是做的比较早期。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=203" target="_blank" rel="noopener">03:23</a>所以他并没有完成这样一件事，就是我们首先在这个落实到正儿八经生产时候，我们是怎么做后训练的啊，我们并不会像PTBS那样，就一开始是一个完全空的一个一个东西，就我们并不需要模型自己去写一堆训练代码，一堆以报代码，而是说就是在真正的工业生产中。其实你对researcher，它甚至本地都不需要配任何的环境，就是因为就是所有的训练。然后包括evil，然后包括serve，它都是可以通过一个命令行的操作嗯，就给他在远程直接做好了。所以说就是对于这些后训练大厂的RESOR起，他们每天其实本质上是在做就是data。然后做相当于它可能每天就是我我做data，然后我去用一个参数。然后去训练，然后我在过程中呢，我会观测这个模型的一些训练的内科，然后训练完以后我会去以外。然后看这个e while的具体的错误的case，还有分数，然后进去拿去迭代我这个data。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=267" target="_blank" rel="noopener">04:27</a>那么其实说白了就是说一个真实的，贴近生产的环境，它是一个就是你需要把这些像training啊，像solve啊，像EVVIL，它给它写成一service，让这个用户呢他并不需要去写这块代码，他只需要通过API就可以调用啊，用户就是我们这里的agent。那这样的话就是相当于我A型呢，其实就是一方面它非常贴近生产，一方面的话，他在这里其实它把它绝大部分flops都放到了，最关键的最关键的就是现在这个数据这个层面。然后其实他带还带来一个好处，就是说当我们把这些东西get走service之后，他的很多part的像training a和EBEL，它其实就物理隔离了，那这样其实格物理格也有疑问，以疑问程度可以减少这个柔和hiking。所以说就是我们这个rsi bench，这个data就是它整个一个motivation，就是说。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=323" target="_blank" rel="noopener">05:23</a>首先我们fox是也是就是在后训练这个点上，然后模型去训模型的一个能力。然后呢就是我们跟之前工作的最大不同，就是说我们比较这个天气生产，因为我们会把就是很多就是在真实生产中，它写成那样一个标准化的工业流程，我们给他搬了下来，把什么就training啊，什么都走service。然后让A证是通过，通过那些service所所写出来的那个skill。然后在这个范畴下去做这个训练模型，完这件事，对这是大概的一个motivation。然后我们这个论文还有GITHUB，还有网页都在这边，然后也欢迎对嗯对。然后就像我刚刚说的，我们整个一个嗯设计是说，我们会去把很多事给他做成这个service，给他物理隔离，天津生产。那么我们研究了一个问题，其实还是说就是一个agent能否去后训练，一个小的模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=386" target="_blank" rel="noopener">06:26</a>然后把它给后训练好，但在我们这里呢，它相比于配置半起，我们就只focus在啊一个点上，就是说造数据这个点，因为就是其实在真正的生产中，你的training啊，这种算法呀，包括你串利用的那些inf法。其实都是一个很稳定的事儿了，所以你继续在这里去给一定是左大scope。其实反而会就是稀释他的一个注意力，导致最后可能得到结果不是有很大，很大实际意义。但是说如果我们通过这样一个设计，我们就只从这个data的这个角度去看的话，就是A证，它最终其实是可以产生一个可复用的这种嗯，造data的factory，就是它不仅仅说是一只仅仅是for your bench，他可能说就是我这个东西。他可以去直持续进化出，得到一个那种合适的data factory。然后这个data factory，它是可以在你之后的训练中复用的。所以这个是我们的一个核心问题，就是说A证呢它是需要去反复迭代一个data factory。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=450" target="_blank" rel="noopener">07:30</a>然后去用这个data factory去造这种核心数据，然后拿过来去训另外一个模型，我们这里都用的是那个千万的base model。然后看看他能不能在这个，各种扮相的一个能力得到提升啊，对就是我们这边说的，就是他能否就是持续的去额evolve。然后转化为一个好的data factory去进行训练额，对这就是。然后这一块就是我们，整个一个我刚刚说的没fashion，就是希望他就是对对比那个put train batch嘛，就是PUTRBENCH里面有太多这个变量。然后其实没有，其实是非常非常有必要，因为就是他外商不贴近生产，然后我们这边呢希望是一个非常贴近生产的。然后去去evolve put train level，这个RSI能力的一个班ch对。然后就是具体要怎么做呢，就是他整个英特尔的设计上，这块具体其实可以去看代码。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=508" target="_blank" rel="noopener">08:29</a>然后我这边简单说一下，就是说首先就是我们一定都听过一个词，叫那个model as a service，就是MM，ma a as这种商业模式。然后他就说我这个模型是部署在一个远程，然后呢你用户端去给我打请求的时候呢，你本地也不需要有卡，也不需要去，我有我不拍torch这种东西，不需要周边环境，我仅仅就需要一个很简单的API请求，我可以打过去。然后拿到一个那个嗯，结果那么这块就是i d service这种观点。其实在目前的整个就模拟厂，他们的生态里面非常常见的，就是他不会说就是我可能一个研究员，我要SFT一个模型，我还需要把我我们维护那个SSD的那个，仓库给他克隆下来。然后去去放到我那个集群上，然后去SIT这个模型跑，就是他们都不是这样的，而是说就是他们会把内部的很多这种，常用的这种东西给做成service化，比方说嗯举一个比较简单的例子，就是我这里的，比方说我们现在这里的evil这个setting。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=588" target="_blank" rel="noopener">09:48</a>那么首先就是EVO就是它一个统一的框架，就是这个HARBOUR嘛。然后HARBOUR里面它其实涉及到两层，比方说我们以那个嗯SWE那个半截为例的话，它其实就是它本身它有两个进程，一个一个阵型，就是那个mini sway a镜的那个竞技程。然后mini思维A镜程他去，相当于他是去那个根据上一轮的模型回答。然后去去组织组织context啊，那那种东西，然后去去在那个环境里进行操纵。然后呢mini是mini，所以认识一个进程，然后还有一个进程是就是那个环境进程，将于我每一个所谓bench的，里边我都是需要一个A证在一个环境里操控，这个环境就是一个docker。所以说就是，那么就是如何把这个e evil给它做成一个，service化呢，相当于你要把这个HABER，还有这个环境就是docker，就是前boss给他放到远程。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=647" target="_blank" rel="noopener">10:47</a>然后呢你本地去打AAPI请求的时候，你其实打到这个HUBBLE上。然后HUBBLE呢他再去，再去调用你那个SL模型API，然后拿到这个模型的action以后，把这个东西放到远程的那个e to be，三个boss就是那里的这个环境容器里去操纵。然后得到那个next data，然后再返回给那个mini soagent。然后这样一个闭环相当于，然后最后得到一个结果，然后再返回给我本地打不出来，那个请求相当于其实在这样一个情况下，类似于，就是你之前你需要在这个本地配置什么啊，那个server的环境啊，什么HARBER的这种这种MISERINT这种东西啊，你都不需要了。就是你本地什么都不用配，然后你就像一个请求直接打远程嗯，那么这个就是一个所谓的，把这个东西做成一个service的一个观点。然后呢就像我刚刚说了嗯，这块其实现在某一场都已经比较成熟了，但是PROTETRAIN半旗并没有，并没有比较贴近这种生产。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=712" target="_blank" rel="noopener">11:52</a>所以我们是在这块intro上做了一定改进，相当于就是我们这里的话，就是我们不管是训练，对哦，就是就目我们现阶段还是说固定训练，就是走SFT，一方面是。其实SFT本身在目前模型厂的后选院里，比重也是非常大的，然后另一方面呢就是它相对也比较省资源。然后我们训练相当于就是SLT这个bacon，然后served对serve。然后还有evil，这三个就相当于是你训练完色，把模型serve起来，在excel相当于他是走一个完整的这种，evolve里面主要流程嘛。然后把这三块都做成了service，然后具体实现呢就是SFT，他直接就走tinker就可以了，因为就是如果你要重新搭一个GPU及GPU集群，把它做成service的话，一方面就是它比较比较贵。然后还有一方面就是你这个GPU的硬件调度，其实比较麻烦的，所以这块直接走听课。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=770" target="_blank" rel="noopener">12:50</a>然后serve呢也也也非常好，就它也可以直接走听课，因为其实听说了，他这个提供了一个直接把模型给套，露在公网上的一个方式。其实他只要涉入到公网上，我这个我刚刚说的那个evil as a service里面，我们这个e to b3个boss啊，我们这个部署在远程那个服务器上，这样一个service就可以打到这个公网上拿请求嘛。所以就就比较适配，然后然后evil我们也给它做成一个service，那这块其实它这个大体概念上就是我刚说了，通过这个哈B跟a to b3的boss。然后把它给做到那个远程的服务器上，把它做成了一个，然后把这个那个请求那个IP给爆出来。然后这样做成一个嗯简单的EAAS这种系统，然后呢，就是然后之后的话就是当我们把这些，service infa都给搭建好以后呢。其实就是我们可以每一块都提供一个scale，比方说像这个SFT啊，跟serve，它其实都是那个听课，cookbook里面那些skill就写好了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=828" target="_blank" rel="noopener">13:49</a>然后这几块呢我们也是写了一个skill，或者说脚本吧，对然后模型呢就是它与模型要训练时候，它相当于直接就提交一个训练脚本，按照那个skill里边写提交一个训练脚本，他并不是要写繁琐那些训练代码。然后这个训练脚本里面的那些什么，LAURA的rank啊，包括那个啥论之类都可以调的。然后像A证人A镜人，A证人这块也是哦，但是这个一个比较细节的点，就是evil这一块，我们并不会给调节超参数的这样一个啊，只给调节成单数，就EVO数量这样一个选择，因为就是我们固定这些EVO超参数，比较有利于统一评测嘛，额所以说大体上就是，当我们把这些INFA给做成service并固定好以后呢。它每一块都会暴露一个skill出来，然后给一定看，然后A呢，它这个并不需要像PTB里面那样，写很多繁琐代码。然后它可以直接就是跟生产比较绑，比较align，然后直接提交一个脚本上去。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=888" target="_blank" rel="noopener">14:48</a>然后就可以做这些事了，那么A证在我们这里它主要会做啥呢，就是下面这个图，就是首先首先我们其实可以不用不用看，这里面CA就是首先我们这个input是固定好的。那么input就是一些就是上面这些skill，还有就是这里什么skin a。然后呢还有就是我们一个budget，就这跟PUREBAN一样，就是我们有一个time，有个时间budget，还有一个就是tinker那个听课那个前的那个上限，那个cost。然后呢，还有就是就是这个base model，在那个我要我要我要后续那个bench上的一个，初始结果。然后还有呢就是一些city task，这个city task，主要比方说就是因为我们这边主要focus在模型，evolve data去后训练啊，模型嘛比方说我们在swift bench上的时候，我们会把像sweet factory这样一些代码仓库作为一个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=946" target="_blank" rel="noopener">15:47</a>作为一个像这种提示吧，嗯类似这个hint一样东西，给他这个加到这个input里边，因为其实然，并且我们在prompt里面，也也鼓励模型去deep resource，因为就是因为就是嗯现实世界中这种研究员，他在做这种数据合成的时候，他也是会先去参考工作的。所以我们就把这个参考工作也放到里边了，然后实际上考虑是，当我发现如果我们不加这个参考公的话，他这个核心数据非常容易崩塌，到那种就是仅仅根据规则去产生数据，这种情况就是他这样的话，就是其实它不可复用嘛。然后加热以后这块就好很多了，并且的话我发现模型也也不会，就是直接直接套用它，而它是正儿八经去从里面去吸收了一些inside。然后产生了一些新的data factory，对然后输入这个吧，然后模型在里边干啥呢，就是他自己想的，我们只给他就是限定一条PYRA，就是说他需要先搞数据，搞完数据以后呢，走训练serve evil。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1009" target="_blank" rel="noopener">16:49</a>然后进入到下一个轮次，然后模型到底在每一个轮次里怎么合成数据，我们就不管这都是模型自己自己想的。然后A证的最后，他相当于他其实本质上是一个多轮任务嘛，它每一轮之间他都可以去以爆，去修改它那个data synthesis的这样一个方法。然后最后的话呢，他A证统会自己选择提交一个那个checkpoint。然后这个checkpoint我们会进行最终的这个final的，一般ATION。然后作为这个模型后，选这个作为A证后续模型，然后在这个半上的一个分，额对这个其实就是我刚刚说的，就是每一轮他这个A型到底在干啥。然后其实我们简单看一下，就是其实他基本上我们这边的agent，他所有的flops都会花在这个合成数据上。然后合成数据后，他就会按照那个听课的skill，给他整理成这个听课SP的一个格式。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1070" target="_blank" rel="noopener">17:50</a>然后这边就是直接走那个我们写好的那个，听课脚脚本，然后把这个提交到新课上。然后think ker呢训练好以后，听新高会自己把这个jp point进行一个serve，按serve以后。其实模型呢再去提交一个evil的这种API event请求，给那个我们部署到的那个e a as那个service。然后这个es设备呢就会调用SC，Serve，在公网上的这个那个URL去向里面打请求。然后去去测，然后最后的话然后他就会得到一个额结果，然后结果呢就是作为一个最终的分。然后具体在我们这边实验实验上的话，就是说我们那个我们其实这边有两两块吗，就是一块是就是我们用，我们就相当于这个线是我们测雷进的，就是目前就因为这个成本有限，就只测了四个嗯，就这个cloud。然后配cr code，还有GBT，配这个那个code x，然后相当于是他们在这个loop里面，是作为这个核心数据的嘛。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1142" target="_blank" rel="noopener">19:03</a>然后嗯我们要求他合成数据去训练，就是这个千万base这个model哦，哦对了，就是这块其实还还有一点啊，没事马上说。然后然后训练这个这个东西，然后呢这边的话就是因为你其实后模拟场，它在核心数据的时候也会掉一些，外部模型API嘛相当于周数据。然后这块我们周数据API全部都用这个color ops 4.8。然后作为肉据，然后去，然后整个一个时间啊，预算都是在这里写的，然后我们那个我们所测这些半型的，就是这六个半区嗯，可以看到。其实啊这也是那个破train b气不好的一个点，就是它里边只有就破train bang，原来他只有那些QA的半径，但其实现在我们啊所有所有所有人。其实都是主要focus在搞那个agent agent benchmark。所以我们这些半马也主要都是agent的，像像swing啊，像t terminal bench这种啊，对这是一个主要一个实验的这个setting。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1207" target="_blank" rel="noopener">20:08</a>然后这边是测出来的一个一些结果，对，可以看出来就是在一些班长还是有比较大提升，比方说像这个思维WIFI的，咱这边提升看比较大，也一定一定程度上是，因为这个原始模型是一个base model，就是合成数据的话，合成一些与那个符合图框也可以让它涨点。然后对，然后这里边我我补一下，是就我们最近也测了那个KIMIK3。然后为SKIMI扣了，然后就是其实K3是非常强大，就K3基本上是在这里边是略微超过gt 5.6杠四这个这个模型的。所以K3还是很很厉害的啊，对，然后这边就是一些对于这个结果的一个介绍了，就是像我刚刚说的，他其实在大部分扮演上都是可以涨的，因为就是因为base model。其实你要它涨点是相对容易的，但你也可以看出，这里边这些应用也是有比较大的一个差异的，他们在各种各样的这个扮演上表现。其实都是有额满拉不同的，并且事实上他最后微调得到这个结果，距离那个原始的，就是就这个东西对应的drag版本也也差不少，就说明就是知道从SI这个角度，现在模型其实还没有做到特别好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1293" target="_blank" rel="noopener">21:34</a>所以我们大家其实还可以有一些空间，对然后这边其实是对结果的，有一些额进一步的分析吧，就是就这一点就比较有意思，就是当A项达到分之后，他再一次探索。其实很多都是这个低于它这个历史的一个，最佳的attempt，就是ISI这件事他似乎也是有比较清晰的上限。对，然后这边我们还做了一些有关成本上面的一些，那个统计吧，啧这块其实咱还是看这个表表值吧，就是你可以看出来发现，好像GBT在SWIWIFI和marin lingo这两个上面，它这个成本用的都比较低，但其实它效果好像并没有说，比用很多这个cloud的扣的差很多。比方说我们就看WIFI的，像GPT5.6这个模型，它只用了60刀。但是卡瓦只用200刀，但它其实只差四个点，然后包括像这个AME上，这是对。所以说就是之后可以研究一个点，也是说就是RSI在当前阶段，他怎么就是在一定的控制成本下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1372" target="_blank" rel="noopener">22:53</a>然后得到一个更好更好的一个效果，相当于它主要是这个for efficiency上嗯。对然后这边是总结了一下，这表现比较好的那些暑假留有一些共同特点，其他就是他主要就是两块一块，就是说就他会去占真正的去看每一轮那个，moo的那些失败轨迹，就就就这里，他真的去看某一轮的那些就失败轨迹，而不是仅看那个分数额。这样的话他就可以发现，包括像这个目标对齐啊，就是to call格式啊，还有包括这里的各种各样的问题。然后这一块其实也跟我们啊，我之前在KIMI搞破TRA的经历比较类似，就是咱当时说protein其实就是看数据，现在这个A证的呢，他在我们这个环境里探索呢，他自己也确实发现了这件事。所以说就是RCI其实他也不是说额就A队的，就自己把自己干好，然后不需要人了，而且其实RSI，他也是说我可以通过RSI这个过程。然后通过A证这些轨迹分析，就得到了一些有利于human search的一些insight，就他都是相相相互的，对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1450" target="_blank" rel="noopener">24:10</a>然后这边我们还做了一个比较，有意思的一个实验，就是他可能是说一个比较早期的一个，真正的ISI实验的一个探索，那就是说我们这边的话是，就像我刚我们刚才是说那个那个那个，CD code去训切换base嘛。然后我们现在就把它全部都切成K2.6啊，然后这里哈林斯还是CLACODE，这边相当于K2.6那个instruct model。然后是走那个thinker的K2000drive的的，然后但是那个我们row模型的API，还是走cloud of obs8。然后我们这边会发现呢，就是如果让这个这个场景下，其实它并没有达到一个比原始K26instruct，更好的一个效果，就是因为你可以看到，原始的这个base model k26，在那个sweet Wi-Fi的那个test上只有0.33。对这边可能跟就K26他报的点差比较多，原因是那个听课的K26是个阉割版，就他的contest只有32K。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1511" target="_blank" rel="noopener">25:12</a>然后原因KIMI他们报的肯定是256K的，所以这个这个也可以理解。但是其实不影响，就是因为就是比方说你你可以做那种，long图shot的这样一个蒸馏嘛，也可以把这个效果提上来。但是事实上就是现在K26自己训，K26并没有展现出来一个，可以把自己训上来一个效果，就是它初始的效果是0.333。然后呢，他的一开始他的一个tempt，是直接整了一个错误的tempt，就他这个突号格式不对，就KIMI的这个投稿格式还是有点诡异的，就是它它不是传统的那种OPI图高，他自己有一套。然后但是呢可以发现，他其实并不是说一个就是摆烂的一个状态，而是说他可能一开始错了。然后他后面搞了一个稍微对了一点的，然后后面又持续改进，比方说他现在其实到了A3的时候，他这个to call就完全对了，AA3A四的时候突靠就完全对了。然后呢A4它是他就是正儿八经去合成了，通过嗯，这边可以写，就是他参考了SWITGEM。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1572" target="_blank" rel="noopener">26:12</a>然后去写了一套那个合成数据方案，然后去合成了这种300个，长的这种多轮的一个数据。然后在上面训，然后训到这个0R1，相当于现在是一个目前最高的，然后呢他之后呢他又在这个上面去继续改进，但发现它只有他又加了十个这个什么trace。然后他发现这个只有0.16了，所以他之后他就开始有点摆烂了，就是他就是他他发现就是。然后他他这时候就提到了，一个非常诡异的一个实验，就是说我只用一条确子。然后39投稿，相当于就是基本不去嘛，然后发现诶这个我不逊于好，好像比贝斯mod掉的最少。然后最后他就提交了这个全放了，就他整个这个K26，他在训自己的一个过程中展现出来，这个轨迹还是非常非常非常有意思的，就是它它虽然它确实体现了这样一个，改进的一个过程，体现在这个数据主要是数据的一个格式，还有质量方面。但是呢他并没有发现一个好的结果，然后最后他整个行为就崩塌到了一个我，因为我因为我这边规定他一定要训嘛，他不能提交那个原始的base model。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1640" target="_blank" rel="noopener">27:21</a>所以他这个行为就崩塌到一个，他就是提交一个基本不训练一个模型，然后就这个0.2。最后用它作为一个，被这个最终的那个check point的啊，对所以就是说就这个这个东西呢，就SI这件事。其实目前来看还是相对比较早期，就是其实模型训自己，就是他不一定能训得很好。所以呢这也是为啥我们整个在这个主表的setting，我们不会说去用模型训自己啊，一方面就是模型训自己，它必然模型做不了，还有一方面呢，就是说嗯那模型里其实大概率它都是掉点的，因为其实你在instruct目录上想。其实也是比较难的，然后通过我们在base model上去做的话，它至少大部分都有增长。然后一个他们去比较不同模型，就是手段比较不同，模型的性能会比较清清晰一些，对然后呢就是对。然后这边就是首先是对于这个si bench的，整个发现的这个这个现象的一些总结，就是他总而言之，就是他整个引用能力确实有。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1711" target="_blank" rel="noopener">28:32</a>但是目前魔音逊自己的话还不是很能实现，然后这块呢我们我这边也有对，就RSI这件事也有，就最近有一些思考，就是我个人觉得。我我个我我个人觉得RSI这件事，目前的话就是嗯确实有很多人在做这件事。然后我对他这个现状是这么看，当然就是从从BS上，就是像我一开始说的，他可能分成两块，一块是防TXX1块，就是说像我们这种和POSTTRAIN办的这种。然后我们如果谈方法上的话，其实目前这块RSI它可以分成它，基本上现在大家都是在有一些，有一些清晰的WIFI的环境下去去做rs i这事，那但是呢他们方法多种多样。但是其实上我们如果就是从这个最简单的观点，去看RCI之间路线的话，嗯他的一个开发，它的一个起始点应该就是那个卡帕西说的啊，一直模一个AJ，一直修改defect。然后去训练GBT2额这件事，所所以就是这这个这个东西，它基本上所有的方法它都可以形式化为一个，以这个文本为梯度的梯度下降额，这个可能比较抽象，但如果理解的话，就是我们如果看深度学习，它基本上可以分为算loss和基于LOS求导，做反向传播嘛。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1795" target="_blank" rel="noopener">29:55</a>那么其实在RRS SS大部分人搞的这个场景下，他算loss就是算算这个给定WIFI的分。那么这个FIREFIRE基本上就是BENMARK，然后反向传播呢就是它把求导所造成的这个，像loss给他换成这种in cos learning，直接带来这个状态转移。那么如果再说清晰点呢，就是其实我们可以直接把RSI或者说order，色系给他看成一个DFS，当然如果是single文件的话，就DS来DFS。那么就是它是一个更聪明的DFS，因为就是原始的DSDFS里呢，它是通过代码来做回溯。但是呢我们这边相当于变成LM的1contest learning，来做回溯了，那个对。然后呢所以说就是目前他所有的方法，其实它你给它形式化成这种in content learning版的，DFS的话，他基本上都是在做一个更聪明的一个减脂，相当于就是他需要判断一些那个路线的value。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1862" target="_blank" rel="noopener">31:02</a>然后就是根据这value我可能就不探索某些路线，或者说当这个路线我探索到一定深度的时候，我判断next state这个value。然后我去直接进行回溯，或者说我继续探索，相当于它主要是for effec这样一个点，就目前做RSI这块方法基本上都是这样嗯，但这块其实就是说他长期来看，他可能是会被基础模型吃掉的，因为其实基础模型训练的时候呢，本身就是一个把word model或者vid model这种知识。内化的一个过程啊，那这样的话内化过以后，你设计的这种外层算法不就没有用了吗，所以说就是我我们为啥要做这个RSI，办起这件事呢，就是其实这个这个bench是for这个bench，我们背后的一个大的road map，是说我们是想提供一个平台。那这个平台它是一个类似single的一个平台，但是在这个平台上，他做的不仅仅是说我去把数据整理好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1919" target="_blank" rel="noopener">32:00</a>然后去续模型这两件事，而说在这个平台上，我们会把各种各样的东西结耦合，比方说像像training啊，就像刚说training啊以外啊给它结构合。然后但我们也会流出，就是那些可以修改的阿迪fact次的那种接口，比方说像rs bench里面，我们就是把training Sol与valve给它接口合，并且固定。然后留出了可修改的ARTIFEX接口，就是这里的data，然后用户就是可以在这个，如果我们把它做成一个类似thinner平台的话，用户他就可以在这里面去，自由的根据他的需求去找出来一个最合适他的，一个data合成的一个factory。那其实我们把它扩大一下，就是其实很多东西我们都可以做成这种artifice，类似接口的形式给他介绍这个平台，比方说如果我们要去嗯，order search这个ASI的harness，或者说叫叫叫workflow。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=1978" target="_blank" rel="noopener">32:58</a>那么其实这些非researcher人他有我们这个平台，他他也可以说就是他去在这个平台上去，以爆出一套嗯，最适合他日常工作那种workflow出来。然后他把这个workflow当他a son，他唉搭上他的acing，他就不用用不用用CLAR扣了嘛。对所以说我们整个一个大road map呢，是说，我们是希望把这个i si bench，给它建模成一个平台，这个平台呢形式化来说，它就是一个SI版的thinker。然后用户呢体感上就是说他可以在里面去，自由的去去通过这种evolve，得到一些他想要的东西。然后呢，他本地又并并不需要有任何的这种环境啊，啥他还不需要懂一些research这种东西嗯，大概是这样一种模式。然后对，然后也欢迎，就是大家，感兴趣的同学可以可以看我们的论文啊，或者去给我们代码点点star呀。然后包括就是如果想合作的话，也可以直接或者或者加群都行，或者说直接给我发条件，直接直接加我都可以，对然后非常这就是我的分享。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2051" target="_blank" rel="noopener">34:12</a>然后看看大家有什么问题的话，我们可以讨讨论讨论。OK嗯感谢樊青的分享，然后大家可以有问题的话，就发在评论区，然后我这边先先来问一些问题，抛砖引玉一下吧，嗯因为嗯这里面嗯，我们其实考虑的主要是SFT过程中，那如果我们要把L的过程evolve进来的话，我们需要额外的去考虑怎么样的基础设施呢，因为如果任务是verifiable的话。RVR这一套可能也可以，嗯您说就是在我们这个半ch里，直接把那个SLT换成RO是吗，如果如果是这样的话。其实真的没有什么要变的，因为听课帮你ROSIT都是同样做好，直接组COBOL就行，为啥不搞LO就是像刚说了，他这个成本有点点高。然后有点点慢，嗯那比如说我们在L的时候，就是对于一些嗯需要verify的任务，就我们可能需要自动的去生成rubrics之类的，我们会对这些rubrics进行验证吗。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2131" target="_blank" rel="noopener">35:32</a>哦哦是这样的，就是嗯，首先我理解就是您您这边说这个，它自动生成输RUBT。然后去做R去训模型嘛，嗯啊那其实在我们这边，这个模型它到底就是像这个ruby，相当于是我我们这边测试A就能生成的嘛。然后这块我们并不管它到底怎么生成，我们也不会去check它生成对不对，因为就是因为我们半血，我们只观测它最终的一个效果，它中间这个robot生成不对，它导致它那个效果可能就大概率下降嘛，如果差导致这个效果上升，它一个假阳性，那这块其实我理解那里外里他非常不。他可能也是一件好事，因为你其实你那个模拟厂自己在做的时候也有，也有非常多这样很很抽象的事。但是但是总而言之，就是量化的话，我们就是我们并不会去给这种过程分，就是说我看A证的，它核心数据到底是不是make ccess，就我们只看最终的这个结果分。然后我看到评论区有一个相关的问题，我就一起问，就是他问除了SFT和RI，我们还有没有其他的任务去适合研究RSI，哦这块是这样的，就是首先相当于我们这边这个SI是focus带，要去动模型权重吗。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2214" target="_blank" rel="noopener">36:55</a>那么如果你说我这边我不动模型权重，比方说一个最简单的setting，就是win加E，那个就是相当于他可能是说他去引爆，是一个harness，他他那个东西讲到本质上就是一个哈里斯，只不过他那个哈林斯呢是，写的不是那么通用的哈里斯，那其实这种情况下。比方说我们这个sin它就可以变成这样一件事，就是我来找一下，如果如果这种情况下，我们这个setting他，他就他就他就可以可以这么变，就是首先啊你这个research itation还是原来ENT的。然后你的benchmark还是benchmark，但是呢你中间你就不是去训练千问那个model了，而是说我现在有一个千万的，比方说你刷VA模式摆在这。然后呢我给这个research agent的prompt，是让他去在这个千问外层去构造一层harness，使得它在这个s w e verify上效果提高。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2270" target="_blank" rel="noopener">37:50</a>那么这样的话它在每一轮过程中呢，他就不是去去模型了，而去evolve harness，那这样的话其实它就相当于跟那个SFT，跟L没关关系吗。然后这样一件事呢，其实也是包括在我们这个SI后面的一个大的，room map的规划里的。OK好的好的嗯，那就是你在做这个task的时候，有没有去观察过，具体观察过里面他的一些trajectory呢，比如说你有没有发现模型有没有特定的。就是是否存在一些就TRAJECTOR里面可以发现的，hack手段，或者说他选择了一些怎么样比较好的手段，来防止模型的过拟合哦，哦首先是这样的，就是过拟合这件事现在很tricky，就是嗯。首先就我我们这里，其实没有没有去对过拟合做任何限制，一方面一方面事实上是这样，就是模型体量大了以后，你很难发现过拟合，就是你只会发现欠拟合，你很难发现过拟合。然后另一方面呢，就是其实一个简单的过拟合手段，是说我这边就不只是测一个半价，而是说我测啊都有B起，当然这样可能就是治标不治本，而且提高了这个那个那个啥嘛，嗯所以说我们这里其实并不会去care过拟合建设，因为我们这边我们只看一个点，就是说它到底能不能在这些A证的bench Mark上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2354" target="_blank" rel="noopener">39:14</a>把这个效果提高，这块其实他是，就是他这个这个3D道是跟破train b是一致的，就是至少从量化额定量的角度看，就是考虑过拟合这件是比较难。然后刚才还说了一个问题，就是那啥看模型轨迹，这块是我我当时没有一个字一个字看。然后我这边是我这边，当我当时测完之后是那个嗯cc分析了一下，然后我我会发现就是说现在这些AG证呢，它在核心数据的时候呢，它还是说它很难提供一些真正的特别有insight，新的那种data factory，就是当然后呢，就是他就是一个，他们可能最主要的还是说他是去就像这里写的。他去这里，这里就是说他去看了那个模型的，正儿八经的错误case，然后他去根据错误case去分类，比方说他会发现，可能一个最主要的错误case是那个背，因为我们一开始训练是base model嘛，就是base model不符合图画格式，或者说我base model我符合图画格式以后。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2414" target="_blank" rel="noopener">40:15</a>base model它容易说话特别长嘛，所以说他可能去设计的一些策略呢，就是说它会生成一些跟目标格式对齐的，这样一个数据。然后呢除此之外呢，它会说它会生成一些就是，就是不会那么长的数据，就是相对短。然后并且是对的这种数据，然后把那个base model这种长度给它压下来。然后最后达到一个超过base model这样一个效果，那么这块是我目前看到这些，暑假特别里边的一些就做的比较好的，他们的一些共同点。那么当然我我相信这块随着这个模型，他这个技术人类进化，它，之后肯定会去举报这些更更有意思的东西的。嗯那比如说他他有没有可能通过某种机制，把自己就是recursively，发现一些好的pattern的过程也记下来呢，比如说他这个step把这个模型记得很好。然后我用来训模型的模型怎么样能够自己进化，没没听明白，能不能再说一遍吗，就是在就是相当于有些step，它是对整个系统的evolving是很有利的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2487" target="_blank" rel="noopener">41:27</a>然后有些step它可能没有特别的影响，那我们怎么样能够最大化的去提高这个效率，比如说我们让模型去学习到什么样的，是有有利于更快的进化，更好的进化的，嗯OK嗯，对这个这个问题，我理解他首先跟这个bench是没啥关系的，因为就是bench里边就是像你刚刚说的。他怎么判断这个重要性，这两件事本身就是它需要在这个8G的下面，模型，它的一个能力强弱，就他这个会体现在分数上的。然后就是怎么去搞这件事呢，这个就是我刚才最后说的，目前所有做ultra search或者RCI里面的方法层面，它都是在做DFS的减值。那么本质上就是说你怎么做DFS减脂呢，一个一个最简单的策略，就是你把这些human researcher的skill给他争进去，就是你human researcher，你你就会有早停啊，比方说我我当我合成了一批出去以后，我可能A着呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2548" target="_blank" rel="noopener">42:29</a>我傻傻的，我我这个数据合身根本突破格式都不对，我就给他拿去训练，然后这里就浪费资源，就会说你刚刚提问出现那个问题。但是呢如果我们这里把那些human research skill，给它写进来的话，他就知道我在训练前，我一定要去check一下这些data。然后各种维度切割一下，然后这时候他就避免了这一块损耗，那么那么这个就是一个点，当然如果从长期来看啊，我认为就没有必要考虑这个问题，因为就是这一块一定会内化，在这个基础雷竞争力的。然后其实我刚问题还有另外一个方面，就是hiking的问题，因为我们就是如果给这个model看的是，benchmark data的话，它会就是是会直接给他看bbench model data benchmark data的吗，那这样的话会不会产生某些就是test set的一些。hacking，对，就是首先首先肯，首先是直接给大家看benchmark data的啊，因为你模型厂在优化半径的时候，你肯定也是看到半径马尔贝塔的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2609" target="_blank" rel="noopener">43:29</a>然后你唯一的一道红线，就是你你不能说模型厂在核心数据的时候，我就没有hiking，因为我也是在看，我也是看了那个半半小唯一这条红线，就是它不能用这个原始半半器里边的这个sample。那么我们就只检测这个，就就就那个就是就就这块，Ok ok，那这样的话，我感觉是不是我们如果再额外的去检测一些，泛化性能会更好一些，对这块这块是可以搞，就是你比方说就是最简单的嘛，就是你比方说我举个最简单的setting，就是对这六个benchmark。你测完一个以后，你把这其他的这个最终切个P，在其他的所有半径上也测一遍。然后报个分其他半径场就观测这个泛化性嘛，那么这块不搞的原因是，一方面是我们就直接符合这个put train，办这种常用的setting啊，另一方面呢就是其实其实你看KK的三报告，你也可以发现，就是现在现在我们我们在会建模拟场，会建模型的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2669" target="_blank" rel="noopener">44:29</a>我们会把模型根据能力分成几个类嘛，其实我们这里也是根据能力分成几个类。然后呢然后每个类我我我我在做每个类的时候，我是不考虑其他类到底咋样的，我我只在我在这个类上能不能做到极致啊，做到极致以后呢，我最后会走一个MOPD，把这些mod给墨墨迹一下。然后最后得到一个check off，所以呢就是我，所以我个人觉得就是嗯这个setting，就是比较合理的。OK好的明白，然后我们刚才上一个讨上上个问题，我们讨论过，就是除了SFTRL，还有其他任务适不适合S那个RSI。然后嗯讨论一些关于harness进化的内容，然后这一部分的问题呢，就是评论区还有一些后续的问题，我也就是就是回来问一下，比如说比如说因为除了harness进化，我们还有其他的一些N维度，比如说PORTRAIN，比如说模型的结构探索。然后比如说我们这部分的这部分的资金化，有没有考虑过呢，嗯这块会考虑的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2738" target="_blank" rel="noopener">45:38</a>然后呢嗯这块就是我刚才最后也说了，就是rsi bench杠data，就是我们整个s y bench这个大road map的其中一部，因为data是目前来说RI比较高的一个方向。然后像比方说就是但是它整个一个路线，有line呢，就是他一个研究时候呢，就相当于我们把，其他该固定的东西都给固定掉。然后成为service，然后只留一个去一个id fans这种这种接口，比方说data。然后去他就改data，然后比方说架构呢，我就是说那架构可能在INFA有点难，我就不举这个例子，比方说我们就改算法吧，因为算法它是有这个清晰的端对端这种东西了，它相当于我只要满足这个端对端，中间端对端这样一个接口的规范，我在中间我想怎么设计算法。我就怎么设计算法，那么这块的话相当于我们就把这部分给它打开，然后把data啊，把还把那个把training啊，evil这其他的给固定住，像然后其实对于不管你说啊哈哈哈，那还是说算法啊，还是说那个那个那个arch它它都都类似。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2802" target="_blank" rel="noopener">46:43</a>然后就我们整个大的road map呢，就是我们会提供一个这样的SER版，order设计版的thinker。然后他可以在里面order色写，像像像那个二二写啊，像DA更各种东西。OKOK嗯那嗯进一步来说，你有没有考虑过，就是我们应该在什么时候，选择哪一个维度的资金化，比如说什么任务我们应该去进化harness，什么时候我们要去动模型参数，这块这块我觉得这样了，就是对于额对于一些不追求模型绝对智力的，就是它，你只追求。我现在模型到底能不能在你这个场景啊，用的好，比方说一些，就是你那些workflow啊，模模型不懂，你让他会。其实这块你就去evolve哈那次就行了，然后你如果是说我要追求模型的绝对距离，比方说我要在啊A型last exam这个半径提高，那他就是去需要需要去预报，weight嗯。了解了解，你刚提到agent lax exam这一类的benchmark。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2877" target="_blank" rel="noopener">47:57</a>然后嗯你应该平平时接触这些A证类型的，benchmark或者是数据类型应该比较多，你有没有什么觉得最近比较重要的，比如说benchmark的方向，或者说是data的一些方向。嗯我我其实觉得最近做的比较好的半球，我们这个算一个呵呵，就是然后然后其他的呢就是做的比较好的，我我一直觉得就是frontier那个系列做的都挺好，就是就他们会做很细吧，就是整个质量确实比较高。然后嗯像就双跳啊，还有ain last game这种就非常重人力的这种半级呢，他都从半级角度确实做的挺好。但是他可能不一定，就是说你从里面能能学到什么，倒倒不一定能学到，但是从做半截角度，他确实做的非常好。那么就BT的话，我我个人觉得就是就那个系列我一直都比较bin，然后我我们这个呢，我我是觉得你可能可以学到一些东西。然后其实我个人觉得做的还是有一定inside的，然后从data的角度呢，就是啊对，就是说到这我我们公司也在做很多的核心数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=2951" target="_blank" rel="noopener">49:11</a>然后就目前核心数据的话，嗯就是他其实嗯你你做核数据的话，你就只能去去for那些半起做，就是你如果说你出一个新的。然后没有什么额对应的半血的话，你这个浑水做来，别人也很难买单，所以数据上，我个人觉得就是如果大家要做核心数据的话，还是得找到一个额好的BG，比方说像frontier three嗯这种。然后去针对里边的里边那种case去做了解，了解也是一个非常不错的思维方式，嗯那我们我再问一个稍微high leve点问题，就是你在做RSI这段时间，因为RSI它其实最近也是一个非常火的概念。然后也有非常多的创业公司在target这个方向，让你觉得223里面，有没有一些比较重要的能力，是现在的foundation model，他好像还没有那么具备的啊，这这个这个很好说，就是嗯就之前一直我我一直听听某些公司说，他要训RSI的机模。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=3020" target="_blank" rel="noopener">50:21</a>但是呢，但我是我是觉得，就是根本就根本不应该有这种东西，因为就是就像我刚刚说的嗯，RSI你可以给它，形式就当我们就只考虑有明确WIFI这件事啊，就你可以把它直接形式化成一个DFS，但DFS里边的回溯给它替换成agent in contest learning。那么这这样的话就是额一方面，你模型的contest一定是在增加的。然后contest scale一定会带来你这个范式的变强，因为你能你能记，你能回溯到的那个点更远了，它能探索的东西更多了。然后呢还有一个点就是说，那么其实说RSI能力，就如果我们剥开那个contest level，就我们只考虑康泰一定。然后这种inconcept learning版DFSRISI能力，在这里，它本质上是代表这个，它evolve的一个efficiency。那么evolve的一个efficiency，他就是说白了就是对于这个DFS的一个减值，就他这个A证，他到底知不知道某些路径是重要的，某些路径是不重要的，他应该去探索哪条路。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=3094" target="_blank" rel="noopener">51:34</a>那么这个减脂热能力再往深一点说，他就是预测next state，还有next state的value的能力。那么这个东西就是word model，还有value model。那么就像我刚才说了，现在你这个基础模型，你你你不管是在PRETRAIN，你做next token prediction，还是说你在后训练的时候，就是现在有有些人会训练，他已经说我我不是啊，我玩的时候我会把那个to call result VR模型预测嘛。就是那这块其实也也是也是那个word mode能力了，那么就这个东西它就已经在训练的时候，被内化到这个基膜里啊。所以说是说嗯做SI的话，就是嗯你现长期来看，我个人觉得，就是一方面你是做这种这个这个，ISI性基础模型没啥意义啊，另一方面的话做RSI这种harness也没啥意义，因为就是当模型达到100m contest的那一天嗯，你这个哈利斯还还能超过这个额in content。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=3154" target="_blank" rel="noopener">52:35</a>能力版的DFX方，肯定是未必的，然后我觉得有有就是可以做的呢，就我刚刚最后说了，我们去出一个SI的平台，因为这块呢他跟以上所有东西都是正交的。确实确实相当于是我们为药做耳SI的研究者，去提供一个服务，差不多吧。OK嗯那嗯如果RSI他真的非常work的话，你觉得人在其中会变成一个什么样的角色啊，是这样的，就是我我个人啊，就像我刚刚说的，就是就我刚刚说了，现在的SI他之后有一定效果，是因为他蒸馏了ka human research的skill，他通过广大的学习给学进去了。那么事实上，如果当这个RCI能力足够强以后呢，这个模型它到底能不能提取出一些更有意思的，inside给我给human呢，就是就是人跟AI互相学习嘛，就是AI也可以提取一些新的竞赛的人。然后呢还然后呢，然后这又谈到另外一个现状，就是就是现在的ISI，你会发现，我们大家全部都是在有WIFI的场景上去做。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=3235" target="_blank" rel="noopener">53:55</a>那么R塞那，那其实R塞他这件事就可以分成222挂，一挂是说我我怎么去evolve出这个环境的WIFI，就是定义bench，定义问题，定义问题，定义bench。然后才是说我在这个规定框架上，我在这个清晰的VERIFILE上去去evolve。那么从目前来看，模型就算做得好，它也是在第二个块上做得好，它在第一块上就是他提出inside，能力是明显不如人类的。所以我觉得其实嗯，我们人类可以说就是从这个模型，在做第二块的时候，提取的那些他这种暴力试错和拿来这种inside的。然后去反哺我们去定义更好的问题，定义更好的BG啊，所以我觉得这个是之后可以做的。OK好的好的嗯，谢谢樊青的分享，然后嗯今天也有非常多的收获，那我们今天的分享就先到这里了，凡间还有什么要要补充的吗，嗯没有了，谢谢OK好的。那我们今天的分享就到这里了，然后谢谢大家，然后也欢迎大家关注nice和AIETO，后续的我们还会有别的，像别的talk，大家也可以持续关注。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11Pu56uEkx/?t=3311" target="_blank" rel="noopener">55:11</a>OK拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1aqgs6nE1s.html"><span class="dir">← 更新一篇</span><span class="ttl">LLM推理还能更快吗？投机解码的下一站：在线演进、扩散草稿与并行解码树</span></a>
+<a class="next" href="BV1Pmux6zEqQ.html"><span class="dir">更早一篇 →</span><span class="ttl">不止于可验证奖励：面向开放式任务的 Rubric</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV11Pu56uEkx/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

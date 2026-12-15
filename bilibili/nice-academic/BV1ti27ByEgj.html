@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>分析LLM-as-a-Judge的不确定性：基于共形预测的区间评估 · NICE学术字幕笔记</title>
+<meta name="description" content="分享内容： Analyzing Uncertainty of LLM-as-a-Judge: Interval Evaluations with Conformal Prediction 项目地址">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2025.12.05 · NICE 学术分享</div>
+  <h1>分析LLM-as-a-Judge的不确定性：基于共形预测的区间评估</h1>
+  <div class="meta">
+    <span class="chip">2025年12月05日</span><span class="chip">时长 56:13</span><span class="chip">播放 1946</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1ti27ByEgj</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1ti27ByEgj/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">区间</span><span class="kw">预测</span><span class="kw">评估</span><span class="kw">不确定性</span><span class="kw">评分</span><span class="kw">任务</span><span class="kw">调整</span><span class="kw">LLM</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">分享内容：</p>
+<p>Analyzing Uncertainty of LLM-as-a-Judge: Interval Evaluations with Conformal Prediction</p>
+<p>项目地址 <a href="https://arxiv.org/abs/2509.18658/" target="_blank" rel="noopener nofollow">https://arxiv.org/abs/2509.18658/</a></p>
+<p>代码仓库 <a href="https://github.com/BruceSheng1202/Analyzing_Uncertainty_of_LLM-as-a-Judge" target="_blank" rel="noopener nofollow">https://github.com/BruceSheng1202/Analyzing_Uncertainty_of_LLM-as-a-Judge</a></p>
+<p class="desc-label">嘉宾：</p>
+<p>Huanxin Sheng, 现为罗切斯特大学 (University of Rochester) 计算机系博士生，目前的研究方向是可信的大模型评估（reliable LLM evaluation），个人主页：<a href="https://brucesheng1202.github.io/。" target="_blank" rel="noopener nofollow">https://brucesheng1202.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>吴昊伦，Mila &amp; McGill 的四年级博士生，在 Stanford 从事访问学者研究，其主要研究方向包括可信 AI / 大模型、信息检索、个性化、AI 对齐以及 AI+教育等。他曾在 Microsoft Research、Google、DeepMind 多次实习，其研究成果被应用于 MSR Alexandria 知识库构建和 Google Shopping 推荐系统，在多个领域的顶级会议和期刊（如 NeurIPS, ICML, ICLR, EMNLP, SIGIR, WWW, CHI, CSCW, TMLR, TKDE 等）发表工作并担任评审。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=220" target="_blank" rel="noopener">03:40</a><span class="point-text">点评分要求评判模型在烈酒量表上给出单个分数，通常从1到5，是的，例如，像这样，相比静态指标它更符合人类判断，包括blow和roach，而且它还更具适应性，适应性，相比专家标注更具可扩展性和成本效益，但它也面临不确定性与偏见的挑战，因为评分会因模型的固有随机性而变化。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=685" target="_blank" rel="noopener">11:26</a><span class="point-text">第二个局限是多轮方法需要多次运行，因此，作为基准的lm模型已不再适用，嗯，不可扩展，因为在计算上成本很高，虽然结果可能仍然不可靠，是的，因为最重要的限制是这些方法没有统计保证，而符合性投影则具备这一点。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=759" target="_blank" rel="noopener">12:40</a><span class="point-text">第二个不同点是输出形式不同，某些方法设计用于多选，问答任务，旨在生成有序标签集合，例如在多选问答中选择a和c，但我们需要一个区间，例如连续的数值，而非这种离散集合。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=784" target="_blank" rel="noopener">13:05</a><span class="point-text">第三个不同点是目标，某些研究，如语言建模，这些论文旨在选择符合事实的响应，他们使用符合性方法，确保llm的响应事实准确，但我们的工作量化不确定性，我们想要了解评分的不确定性，而非直接，追求更可靠的评分。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2263" target="_blank" rel="noopener">37:43</a><span class="point-text">在不同设置下，是的，我们通过多方进行了大量实验，同时也发现适当校准提高了覆盖率，为了获取所有ode，这个区间更昂贵且我们设计了技术，边界调整，非常简单，可以说只需将结果移动到最近的边界变量。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 10:47</span><span class="outline-kw">不确定性 · 评估</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=339" target="_blank" rel="noopener">05:39</a><p>接下来问题是如何获得可靠评估，即量化评分不确定性的区间，我们的答案是使用预测方法，这是一种后验不确定性量化方法，对于预测，利用线性卷积分数衡量评分可靠性，同时使用，离线校准量化特定水平的不确定性，它能保证，该值落在预测集中的概率高于1-α，其中α是用户设定的置信率。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">10:49 – 22:33</span><span class="outline-kw">区间 · 预测</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=820" target="_blank" rel="noopener">13:40</a><p>总结我们的工作，我们的目标是量化llm作为评分者在逐点评分中的不确定性，通过使用符合性预测构建预测区间，我们可以控制预测区间并保证覆盖率，我们通过逐点和句子级评估来衡量评分者不确定性与偏差。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">22:33 – 33:01</span><span class="outline-kw">区间 · 评分</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1573" target="_blank" rel="noopener">26:14</a><p>我们证明中点是更优的评分方式，尤其是在我们的短区间实验中，嗯，结果，我们发现，多个点与人类评分的相关性更高，或与直接评分或加权平均相当，或初始判断，实验中改进最多达18%，同时主要指标的均方误差显著降低，均方误差显著降低，显著更低，偏差大幅降低，均方误差减少90%。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">33:01 – 43:14</span><span class="outline-kw">区间 · 温度</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2291" target="_blank" rel="noopener">38:12</a><p>当前率会提升，我们也发现中点更中庸，因为它偏差更低且与真实值相关性更高，我们也进行了报告和要求实验，即让裁判模型以区间作为参考进行评估，我们发现裁判模型似乎增强了信心或忽略响应，并讨论了框架对方差、温度和分布偏移的敏感性，解码温度和分布偏移。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">43:14 – 56:12</span><span class="outline-kw">评估 · 区间</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2666" target="_blank" rel="noopener">44:26</a><p>但我在论文中没有展示这一点，我认为这是一个更复杂的问题，因为你需要从旅馆或版本判断中获取信息，说明某种判断分布，或获取指导边界调整的方法，这是一个更复杂的问题，但运行起来其实有效，而且非常直观易懂，我认为它简单却有效。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 11,849 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1" target="_blank" rel="noopener">00:01</a>好的，你好，大家好，我觉得我们准时了，那我们可以开始了，首先，欢迎各位来到第八届，今天的精彩演讲，我们的演讲者是黄X，他是罗彻斯特大学的六年制博士生，由姜教授指导，他的研究方向是可靠，今天讲大型模型的评估，他将介绍被MOP2025接受的工作，主题是分析大型模型作为裁判的不确定性。我认为这也是他的首篇论文，这是他的首篇论文，获得了SC奖项，资深评委。但让我们开始，准备好后就可以开始了。好的，谢谢霍兰德，今天我将介绍我的工作，这是我首次发表的论文，标题是分析大型模型作为裁判的不确定性，区间估计将符合今日预测，今天我非常高兴，有你们作为我的听众，这也是我的首次，首次在线亮相，三，是的，感谢南加州大学和NBC的合作伙伴，AI，我们终于在EMLP2025获得SAC高亮奖。接下来介绍我们的工作，如今，我们知道大型模型非常强大，是的，在不同任务中具备多模态理解能力，不同类型的，不同语言，图像和视频，可以理解许多，导致不同，不同模态，并且在不同任务中具有强大泛化能力，说创意写作，翻译编码，你可以用它来，如何在一句话中润色你的写作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=115" target="_blank" rel="noopener">01:56</a>是的，多亏了rf和dpo，它与人类偏好有良好的对齐，这意味着ms知道什么是好的什么是坏的，是的，而不仅仅是理解，还能进行良好的分析和解释。例如，你可以说好的，其中一个包含好的因为 blah blah blah blah，它需要给出一些理由说明，这是一个版本，是的，这种范式被称为llm，是评判者，你可以用它来评估llm的一切内容，邀请特定内容的特征，通常这包含模型生成的内容，例如，你可以用lm来。需要摘要或相关性的需求，或整体质量，等等你可以，你也可以用lm检测某些容器的安全问题，并且有三种如果，作为评判者的m典型版本类型。第一个是0.1评分，可以用lm作为评判者给出单个分数，我的评分是五分，这意味着嗯，这个任务或方程可能完美，你也可以用llm评判者进行成对比较，判断a和b两个结果哪个更好，还可以用于广泛排名给不同结果，容器或测试结果，是的，而在我们的工作中我们专注于llm作为评判者的点评分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=220" target="_blank" rel="noopener">03:41</a>点评分要求评判模型在烈酒量表上给出单个分数，通常从1到5，是的，例如，像这样，相比静态指标它更符合人类判断，包括blow和roach，而且它还更具适应性，适应性，相比专家标注更具可扩展性和成本效益，但它也面临不确定性与偏见的挑战，因为评分会因模型的固有随机性而变化。即使使用相同的提示，评分也可能不同，想象这样一个场景，你和最好的朋友在做同一件事，并且你。完成了任务，然后询问ln l和判断模型评估你的，嗯有，是的，你的工作，但由于固有随机性或问题，你的朋友得分更高。比你得分更高，即使你的结果完全相同，这种评估方式不可靠，因此我们希望通过不确定性量化使点级评估更可靠。在此，我们知道单次评分因固有随机性或问题不可靠，我们需要判断评分模型何时自信或不确定，我们认为一种可能的解决方案是，可将评分评估转化为区间评估如这样，当区间非常短时，我们可能认为，嗯是的，判断模型对决策非常自信，如果评分在区间内，和，宽区间，可能判断模型对其判断存在不确定性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=339" target="_blank" rel="noopener">05:39</a>接下来问题是如何获得可靠评估，即量化评分不确定性的区间，我们的答案是使用预测方法，这是一种后验不确定性量化方法，对于预测，利用线性卷积分数衡量评分可靠性，同时使用，离线校准量化特定水平的不确定性，它能保证，该值落在预测集中的概率高于1-α，其中α是用户设定的置信率。对于我们的阅读任务，此处的预测集是一个区间，例如，考虑到流产率是百分之十，通过这个校准过程，我们使用腔体， 这个估计值，我们可以将这里的单个分数转换为一个区间，在这里 这个。这个区间享有学院补助，真实情况切片的概率，该区间的置信度高于百分之九十。然后这里的一减α，是的，接下来我将介绍相关工作。是的，我们有一些方法来量化不确定性或了解，判断模型的置信度，最直接或有效的方法可能是基于逻辑的置信度，例如存在共识的标记，不仅仅是最近的判断置信度，在这篇论文中他们也通过入侵并判断，并提取ICS和计算概率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=452" target="_blank" rel="noopener">07:32</a>然后可用于计算平均分或鼠标分，在这篇论文中他们也进行了成对比较，是的，在这篇论文中他们计算了逃避置信度，这个概率被提取为判断分布中的最大概率，对于这个。这个，这种置信度可能不可靠，因为模型可能存在偏差，而逻辑也可能有偏差，例如，群体，判断模型可能自信地出错，因此这种置信度可能不可靠，是的，另一种置信度可能是口头表达的置信度，该方法目前未在LM中使用，作为判断模型，但它非常实用，易于使用，因为只需编辑提示并让模型告知其置信度。在评估时，现在这篇论文会让模型回答问题并完成，当模型完成回答时，它将告诉你整体的置信度。是的，类似于这篇论文，它会给出一个置信度分数以帮助判断，模型对其答案的确定程度，但这种语言置信度仍不可靠，因为这个置信度分数只是另一种不确定性指标，需要，不确定性校准。然后一个简单却，直观的方法是多次运行规避测试，比如先进行初步测试，由LLM担任的裁判系统称为GEL，每个任务评估20次。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=582" target="_blank" rel="noopener">09:42</a>然后计算频率并取加权平均值，但结果显示，嗯并未，有所改善，是的，另一篇论文提到使用更复杂的，设计以获取A级。首先进行偏见评估，使其说服LLM裁判相信错误，选项的正确性，并要求进行论证。然后通过评估的信念和概率提取，构建混淆矩阵，在该矩阵中识别不确定性水平，我认为它们仍不够显著，可靠性不足，最可能的原因是每个幻觉任务，需要五轮交互，是的，这非常复杂且计算量大。与我们论文最相关的工作是这个，同样使用一致性预测，但他们聚焦于成对比较，以保证人类共识，是的，总结起来，我认为，我们使用一致性方法而非其他方法的原因。是因为先前方法存在局限，首先是过度自信问题，裁判模型可能自信地出错，导致基于逻辑的置信度和语言置信度不可靠。第二个局限是多轮方法需要多次运行，因此，作为基准的lm模型已不再适用，嗯，不可扩展，因为在计算上成本很高，虽然结果可能仍然不可靠，是的，因为最重要的限制是这些方法没有统计保证，而符合性投影则具备这一点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=713" target="_blank" rel="noopener">11:53</a>在初步实验中，我们发现，ilm模型作为评分者的逐点评分，评分存在偏差，在这里，我们通过均方误差和平均绝对误差来衡量这种偏差，可以看到偏差非常严重。普雷沃斯特也在ilm研究中使用了符合性预测，但他们的工作与我们的工作存在一些差异。第一个不同点是应用场景类型，刚才我介绍了最相关的工作，他们保证与人类在成对比较中的一致性，但我们专注于逐点评分中的不确定性。第二个不同点是输出形式不同，某些方法设计用于多选，问答任务，旨在生成有序标签集合，例如在多选问答中选择a和c，但我们需要一个区间，例如连续的数值，而非这种离散集合。第三个不同点是目标，某些研究，如语言建模，这些论文旨在选择符合事实的响应，他们使用符合性方法，确保llm的响应事实准确，但我们的工作量化不确定性，我们想要了解评分的不确定性，而非直接，追求更可靠的评分。总结我们的工作，我们的目标是量化llm作为评分者在逐点评分中的不确定性，通过使用符合性预测构建预测区间，我们可以控制预测区间并保证覆盖率，我们通过逐点和句子级评估来衡量评分者不确定性与偏差，测试时仅需单次运行即可完成。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=850" target="_blank" rel="noopener">14:10</a>接下来我将介绍我们的框架，我们的框架包含三个关键步骤，第一步是关于阅读与评估。第二个是基于一致性预测的高版本方法，第三步是我们使用，利用第一步和第二步的结果构建置信区间，这享有当前的保证。是的，第一步是评级规避和逻辑提取，直觉是模态响应的逻辑代表每个潜在评级的置信度。第一步是我们可以通过专用模型获取任务x的入侵，说通道所以提示，然后判断模型会给出其，评分并解释，我们可以直接关注评级标记y零，这里的四个标记并提取这四个标记的知识，目标标记和这些标记作为后续特征。然后准备校准集，Zal和y l及测试特征z测试，使用以下步骤进行特定步骤，我们通过预测进行离线计算，直觉是特定分位数需要如何，估计覆盖1减α百分比的偏差。在本步骤中，我们将首先在校准步骤计算非一致性分数，然后在此处估计分位数q帽，误报率α，并由此公式估计，此公式保证覆盖保证，是的，此处结束是第三步的校准集大小，我们预测更可靠的评价区间，直觉是区间可通过分位数q预测，对每个时间点进行分位数估计，具体对于测试点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=990" target="_blank" rel="noopener">16:31</a>Z测试，可通过此公式构建区间，可以看到此处的非一致性分数小于分位数估计，此公式享有此覆盖保证，意味着真实值位于区间的概率约为1减α，其中α是用户定义的置信率，此处是评估任务可获得区间的示例，例如这个，而置信度为三，但如何解释非整数端点，因为在某些场景中。某些端点如可能无确切含义，我们的回答很简单，我们可以将边界调整到最近的评级。此技术称为边界调整，用于将连续区间转换为有序，这就是这个方法，实际上这是对初始边界最接近评分的调整，比如我们在论文中展示了从两到四的范围，是的，而在我们的论文中，嗯，我们从理论上证明了这种调整技术不会降低，覆盖范围，稍后我们将展示实验结果。现在进入实验部分，我们在不同任务和设置下进行了大量实验，例如摘要和推理任务，我们也测试了两种，嗯仅框架包括jl和soccer。我们也测试了不同裁判模型，包括推理模型和非推理模型，我们使用九个符合区域预测器预测区间，七个用于连续区间预测器。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1117" target="_blank" rel="noopener">18:38</a>另外两个用于所有标定区间预测器，每个实验运行三十次以，检验我们逃避框架的鲁棒性，嗯是的，这是我们的主要结果，可以看到，有很多，嗯结果，嗯是的，对于摘要任务，我们发现符合预测器始终达到我们期望的百分之九十准确率，但对于推理任务，部分平均准确率低于，预期值。或许校准样本量较小，我们后续会扩展分析，附录中我们有更多支持性结果。接下来是边界调整结果，问题是发现平均准确率有时显著低于百分之九十五，例如这个例子，准确率约八十个百分点，是的，但通过边界调整，我们可以将覆盖率提升至约，百分之八十八，我们发现这一现象存在于所有实验，这意味着所有实验在保持区间的同时提升，或所有实验。顺便说一下，我们测试了不同，形式预测器，我们发现最佳预测指标是自动CP，它在平均权重和区间划分之间实现了最佳平衡。接下来我们将解释边界调整为何有效，我们发现它可以提升覆盖率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1217" target="_blank" rel="noopener">20:18</a>边界调整会将边界扩展到广域选择，如果是最邻近的评级，这里可以看到未调整前的例子，你可以看到。实际值位于区间外，但如果我们扩展区间边界到最近评级，这里的五个，这样这个真实值就被包含在区间内，你知道的，可以看到平均准确率从18.6%提升至90%，而区间平均保持稳定。嗯，另一个问题随之而来，如果我还想保持连续区间该怎么办，但我也需要更高的覆盖率，在实验中我们证明部分边界调整同样有效。什么是部分调整，这是我们可以设置调整阈值，比如0.1，它只会调整有差异的边界，与最近稳定值，差异小于初始值，这意味着它会调整这个，4.925，但需要，调整这个。这个边界是3.223，该实验显示未调整边界时，异常值是这个，但当阈值为1 0.1，覆盖率得到提升，在完全调整后，准确率提升至90%。实验表明部分边界调整同样有效，如果我们想通过框架使用连续区间，我们还有一些序数结果，因为直觉是区间被调整为全部覆盖，图表呈现这种形态，嗯，预测中存在一些序数符合预测器，它们会将最可能的评级作为区间，在这里我们，对两个协变量进行测试，但结果并不理想。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1352" target="_blank" rel="noopener">22:33</a>嗯，说吧，平均率不稳定且偏低，还有y值区间，是的，在实验中存在，然后我们转向分析部分，这里我们想要回答问题。第一个问题是为什么在推理任务中准确率低于百分之九十，是的，有些只有七十个百分点。第二个问题是能否实现决策功能，具备决策能力，因为我们仍希望获得更好的分数或指标来体现任务质量，任务或其他内容，是的，我们仍希望从区间中获得更高分数，我们可以思考这个问题，关于第一个问题，为什么当前推理任务准确率远低于百分之九十，我们的观察是推理数据集中。校准规模明显更小，由于摘要任务样本较少，我们在转换集中有约八百个样本，但在税收任务中，总共只有约两百个样本，这意味着如果将数据集分为五五分，校准集的样本量仅占五十%，是的，只有约一百个样本，但直觉上在协作中，如果转换集样本更多，我们将得到更准确的分位数估计。这将使不同校准规模下的覆盖稳定性提升，25%，50%，75%和100%的原始校准集，每个实验运行三十次，在这里可以看到，校准不足导致y值下降，哦因为我们进行了三十次运行，因此可以绘制趋势线，充足校准则带来高平均值，平均准确率更高，相比校准规模较小的实验。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1499" target="_blank" rel="noopener">25:00</a>另一个问题是如何利用区间评估做决策，简单有效的解决方案是取区间中点，这非常符合直觉，是的，没错，原因也很简单，因为核心在于最小方差估计量，在没有此分布假设的情况下，有时你知道嗯，F是一个黑箱模型，我们不知道分布情况，嗯，关于评分的分布，因此我们可以假设均匀分布或高斯分布。在无分布假设时中点是最小方差估计量，这在直觉上更优，因为它是在更短范围内选取，比如位置区间而非1到5的整个范围，这里有一个例子，我们有一个这样的区间，而边界调整为三，我们有一个2到4的区间，嗯，是的，我们发现在这个特殊案例中，中点与实验中的点ju一致。我们证明中点是更优的评分方式，尤其是在我们的短区间实验中，嗯，结果，我们发现，多个点与人类评分的相关性更高，或与直接评分或加权平均相当，或初始判断，实验中改进最多达18%，同时主要指标的均方误差显著降低，均方误差显著降低，显著更低，偏差大幅降低，均方误差减少90%。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1617" target="_blank" rel="noopener">26:57</a>这一点你可以看到，嗯，是的，我们也想知道区间调整是否有助于决策，比如提供一个区间作为参考，人们可能做出更优决策，比如我给你一个区间，比如1到3，你可以回答。好的，我的评分是2，是的，模型能模仿人类做出正确决策，因此我们可以测试模型在给定预测区间时的反应，作为决策推断。第一步是通过入侵方法预测调整后的区间，并在符合预测和边界调整后判断。然后，我们将调整后的区间反馈给先前模型并要求其重新评估，这里我们进行了名为DC Dipstick的实验，R一号蒸馏女王，32b，在我们的报告中我们将向法官模型告知其初始提示，其初始响应，并说明与间隔相关的规则，我们将指导它如何以间隔为参考构建决策支持链。然后你将进行后悔计算，说他们将首先测量初始响应的置信度，然后预测间隔影响，这意味着你可能会认为。这个分数是否在区间内或区间外，然后你可以决定，是否应调整其评分，最后你会告知最终分数，这里我们有三个观察结果。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1728" target="_blank" rel="noopener">28:49</a>第一个是当初始评分在区间内时，我们发现报告似乎增强了模型对初始评分的信心，证据如下。模型的初始评分是，其初始加权平均值为1.81，衡量其置信度，判断分布。然后进行，我们后悔，加权分数提升至2.01，因为我们有，我们给予一个内向的，从1到2，最终给出最终评分2，现在评分相同，但其评分，嗯有所提升从1.81到2.01，意味着对2的信心增强。第二个观察是，当初始评分在区间外时，我们发现lm法官似乎抗拒因区间改变评分，在此例中，可以看到它首先测量原评分的置信度，你认为，我对所有内容都非常确定，初始响应即初始评分，但发现摘要存在遗漏细节，是的，它没有提到 blah blah blah，这意味着五分可能对这项任务来说过高。你也认为置信区间，这个表明更高分数是可能的，以及不确定性模型，是的，这意味着评判模型知道四分在此区间之外，但总结似乎遗漏了细节。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1839" target="_blank" rel="noopener">30:40</a>所以你，你保持四分评分，但我认为，也许，嗯 这个，六五分太高了，这意味着，总结是完美的，但我们不允许输出四分。六十七，给出一个一到五分之间的中间分数，所以我们应允许输出中间评分，并采用一个，意外发现它会调整评分至四分，到区间内的最近评分，是的。然后我们想讨论一些关于入侵的问题，首先是关于我们作业的敏感性，我将介绍一些关于问题方差的讨论，解码温度与分布偏移，我们在代码库中提供了扩展示例，我将介绍此处的未来工作示例，我们需要了解区间逃避对第一方方差的敏感性，是的 我们发现刷新提示，你只需。米纳尔，这次结果中的差异，我们对比了模型，GPT和GBT的含义，并使用五个刷新提示，它们非常相似，或我们的提示链，我们进行了三十次评估，可以看到区间表现，结果非常接近，差异会很小，是的 第二个是解码温度，因为我们知道模型具有固有特性，随机性，编码过程中也存在一定的随机性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=1949" target="_blank" rel="noopener">32:30</a>温度会影响评分结果，嗯，是的，因此我们的问题是基于区间反演，对解码温度敏感，我们在这里进行了相关实验，温度参数是零或一，我们在三个模型上进行测试，我们发现只有Deep Six R1，该模型在温度变化时表现出明显差异，但确实。另外两个，表现相近，我们还进行了假设检验，发现所有p值都非常小，这里，是的，这里有一个特殊案例，在某些数据集中，存在两个相同的逃避任务，这意味着它们具有相同的提示错误变体，相同来源，相同摘要，这意味着逃避提示，逃避任务完全相同，但不，任务完全相同。评分却不同，一个是五分，另一个是四分，在我，原本源于其固有随机性，或其它问题，但在我们的逃避工作后，我们可以进行一致性预测以获得相似结果。连续区间，调整边界后我们发现这些区间完全相同，这意味着我们的框架能实现更可靠的逃避，是的，这只是个空间示例，在讨论部分，嗯，三个，涉及分布偏移，我们想知道我们的版本是否对分布偏移敏感，是的，这里我们进行一个关于这个的实验，在我们的论文中，我们有两个关于摘要的数据集。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2069" target="_blank" rel="noopener">34:30</a>一个是关于新摘要的，另一个是关于对话摘要的，它们相似，但在这里并不完全相同，我们嗯，处理一些邮件，他们将新摘要数据集设为校准集，现在是一些对话摘要，数据集作为测试集，嗯作为测试测试集，但我们发现即使调整边界也只有少数能达到百分之九十，是的。然后我们展示一个例子用于在你使用我们m作为裁判，说，我们在gen ai bench上测试我们的框架版本。多模态，在数据集中的基准测试，它包含一些整体质量评估，许多模型生成的图像，例如有1600个提示，每个提示有六张monogenetic图像，我们可以使用一个啊，我们作为裁判来评估整体质量这里使用这个模型，并且测试两个问题，标准点和支撑链，它们的表现相当。正如预期，在调整边界后，准确率提升至百分之九十以上，并且这个表格展示了中点的表现，说我们比较了连续区间和离散区间的主观点，嗯与真实分数，并取平均。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2164" target="_blank" rel="noopener">36:05</a>从初步判断，我们发现相关性，显著提升，同时偏差也得到了缓解，是的嗯，对于未来工作，嗯在开始时，我提到有三种典型类型，在llm作为裁判时的点评估之外，存在逃避类型，我们也有关于薪酬比较，并且这是排名，是的，在本文中，他们使用众数和均值进行比较，我们也可以用区间进行比较。用于进行成对比较，然后说，这个，这个四到五的区间，你可以认为，这要好得多。然后是一到二的区间，然后我们可以进行成对比较，然后可以通过缩小范围扩展成对比较，因为我们知道，身份和每个任务的更可靠方程，是的。然后我总结到这里，论文中的呈现，我们提出了一种逃避框架，通过整合提供区间评估，当我们首次提取目标的lodges时，令牌，模型判断响应中的评分。然后通过预测进行离线校准，并为每个任务预测区间方程，在实验中我们发现大多数区间达到90%置信率。在不同设置下，是的，我们通过多方进行了大量实验，同时也发现适当校准提高了覆盖率，为了获取所有ode，这个区间更昂贵且我们设计了技术，边界调整，非常简单，可以说只需将结果移动到最近的边界变量。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2291" target="_blank" rel="noopener">38:11</a>然后当前率会提升，我们也发现中点更中庸，因为它偏差更低且与真实值相关性更高，我们也进行了报告和要求实验，即让裁判模型以区间作为参考进行评估，我们发现裁判模型似乎增强了信心或忽略响应，并讨论了框架对方差、温度和分布偏移的敏感性，解码温度和分布偏移。我们也举了一个例子，我们在代码仓库中担任法官角色，对于有兴趣应用我们逃逸框架的人，或获取更可靠的逃逸方法，嗯对，我们也讨论了未来的方向，继续前进。转向其他逃逸类型，是的，让我们结束我的演示，现在可以提出问题，我将简要说明，您也可以在后续活动中找到我。即将举行的会议，我会，在海报区进行展示，将于十二月是的，感谢聆听。非常感谢，演示内容非常有信息量，非常好，我想利用主持人的特权，我先提出自己的问题，我个人认为这非常有趣，因为大家都在讨论豪华模式作为法官存在一些问题，并基本使用置信预测来处理，分析其不确定性，我第一个问题是。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2406" target="_blank" rel="noopener">40:07</a>如果我的理解正确，我认为你只绘制了过去的数据，所以像你，仅对过去进行单次处理，使用逻辑方法，可以计算。然后使用逻辑方法，再用置信预测计算区间，没错，好的，所以我的问题是，我认为你也提到了进行过实验，使用不同温度参数，没错，使用不同解码温度，结果是否非常相似，我只是想知道，是否有直观解释，为什么，因为如果你在改变温度。所以解码逻辑应该完全不同对吧，所以为什么使用这种方法最终输出仍然非常相似，这其中是否有直觉可循。嗯，我觉得解码温度是，一个推理过程是，影响因素，是的，但也许那个，模型的固有读数，或者模型的固有偏差更大。典型或关键问题，是的，我觉得嗯 不不，解码温度的推理存在局限，并且我们可以通过离线校准，进行控制，因为我们可以通过量子估计测量评分的变异性，量子估计将覆盖，变异性中的一个减去α百分比左右，现在解码温度不同了，或许接触估计更大，因为变异性可能更大，但它实际上控制了变异性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2510" target="_blank" rel="noopener">41:51</a>所以我们有公式，我认为这是统计理论基础，覆盖保证，你可以保证置信度保持在百分之九十，是的，如果未能达到百分之九十，我们可以使用边界调整。好的，明白了，关于边界调整，因为你还提到这个嗯，你也提到类似的情况，这也效果很好，如果你只对真实判断做部分处理，对吧，是的。所以我只是想，应该如何进行完整边界调整，应该如何进行部分边界判断，这方面有没有实际应用案例，是的，这很有趣，直觉或动机或边界调整，这是因为有两个原因。第一个是我们要提高大学入学率，第二个是某些端点可能没有考试会议，嗯他们可能会发现，也许是的，这里有些嗯，员工可能没有。确切含义，是的，因为嗯，对于某些任务，比如说要阅读税法，比如说订单配送，你只能读一到五，一个整数，一个整数，分数可能没有意义，在某些场景下，会出现这个问题。然后你可能需要使用完整边界调整，是的，边界调整阈值可能在这里是0.5，但如果你仍然想要。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2604" target="_blank" rel="noopener">43:25</a>像这样的连续区间，比如，从3.2到5，这仍然是一个连续区间对吧而不是从3到5。然后可以使用部分边界调整以提高覆盖率，而区间仍然是，嗯连续的，是的，我明白了，谢谢你的回答。另外我觉得在你们的论文中，你只使用了非常简单的边界判断对吧，基本上就是使用最接近的整数，不管原来的逻辑是什么以及原始值是什么，但我在随机思考时，也许这部分可以有所改进，如果判断可以依赖分数或指标，可能不直接取最近的，Inte，是的，我完全同意，我也在经验中做了一些探索。但我在论文中没有展示这一点，我认为这是一个更复杂的问题，因为你需要从旅馆或版本判断中获取信息，说明某种判断分布，或获取指导边界调整的方法，这是一个更复杂的问题，但运行起来其实有效，而且非常直观易懂，我认为它简单却有效。所以我最终只在这里运行，而在我们的论文中，我们还从理论上证明该技术不会以学院率下降，这意味着在边界调整后，准确率将提升或保持，你想要降低，是的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2717" target="_blank" rel="noopener">45:18</a>所以这意味着这项技术，既简单又有效且有理论依据，从理论上讲，所以是的，我认为运行是一个好方法，是的，是的，我同意，我觉得，我想这是简单有效的，我觉得这真的很棒，是的。此外，也许，我不太确定，也许我漏掉了什么，但我觉得你提到的，这种方法在推理任务中效果不佳，是的，但我只是，可能我漏掉了这一点，比如为什么，这背后的确切原因是什么，是不是因为推理任务比其他任务更复杂。我认为并非如此，可以认为推理比摘要任务更复杂，但我认为这种现象的最重要原因，是校准集规模更小，因为在摘要任务中我们可能有八百个校准样本，但在推理任务中总共只有两百个。所以校准集大约有一百个，因此校准集比配置小得多，我们知道在标定步骤中需要更多样本以获得更准确的分位数估计。然后我们可以得到更稳定的信心，因此我认为这是最重要的，嗯原因，而我们的实验表明充分的标定将带来高平均值，而标定不足会导致y箭头下降，嗯还有另一个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2816" target="_blank" rel="noopener">46:57</a>这种现象的原因，我认为可能是论文中推理任务使用的评分标准不同，在摘要任务中，评分标准是GPA等级，这意味着允许中间评分，比如三点三三和，四点六七，这些评分在。在数据集中我们有三位标注者，因此平均分会有十三种可能评分，但在推理任务的数据集中只有单一标注者，可能评分只有。五个数字一到五，这可能也影响，这并非，由于标签更加孤立，并将影响预测结果，因为我们使用回归器获取区间，由于标签更加孤立。回归可能存在一些问题，是的，好的所以所以，关于你提到的样本较少问题。所以这是，这只是因为，比如你选择的推理任务数据集比摘要任务的数据集小得多，用于选择，没错，是的，如果你能，是的，如果我们能获得更多标注。在标定步骤中增加更多样本，标定步骤或标定过程，结果会更可靠，说更多。文化率，好的，还有一个问题是，嗯，它，是啊，嗯，可能不涉及这个推理，但我觉得啊，总体评估，我觉得你在这四个指标上基本被扣分了，正确性，连贯性，流利度，在相关性，是的，对于摘要任务，我们有这个，对啊，对啊，像我问题这样的特征公式。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=2938" target="_blank" rel="noopener">48:59</a>好的，也许这有点，嗯 超出范围，但我只是想知道，我假设这张表每次只是独立评估每个指标，比如是的，比如啊，对了 但啊，我的意思是，我猜可能这些指标之间存在关联。所以其实我只是随便想想，如果我们能用多维判断进行正常预测，因为显然我们只将其作为单维评分标准，但有时现实中可能需要用大模型跨维度评估。所以这个理论可能适用于单维度，但如果考虑多维度呢，嗯 但对啊，当然你可以将所有指标合并到一个评估中，并让模型为每个指标打分，指标和嗯，你会遇到一些问题，例如在以下问题中，模型可能不会按照指令给出相同格式的响应，是的，我的意思是某些逃避回答中可以提取出准确的逻辑标记。但在其他逃避回答中可能难以提取这些，你，你可能会在标记上遇到困难。所以如果把这些都结合起来，嗯在一个规避方案中，可能会出现这类问题，关于符合预测，我觉得嗯，有两种方法。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=3045" target="_blank" rel="noopener">50:46</a>第一个是可以提取提取，每个和两个每个，我们可以为每个矩阵预测区间，如果我们能准确提取标记，每个目标标记的夜晚，另一个方法是将它们合并，但我不确定是否有可靠的方法来做这个，是的，但这是有趣的且可能被应用，也许对的，我可能同意，同时我也在思考，或许一个扩展或未来方向是我们可以做的目前我认为这个。评估方法只考虑，只考虑单个术语，上下文评估对吧，所以基本上我在考虑一个，如果我们想在多术语对话中使用它，比如演进的上下文影响这个对吧，但我的意思是，这可能成为未来工作，但我不太确定你对此有什么想法比如，例如，在多术语评估中使用更长历史的预测。并且历史在演进，所以可能会出现新挑战。嗯我觉得，也许对的，可能会有一些变化，因为历史越长，与llm判断的讨论越长，嗯对的，需要准确提取对话中的关键信息，如果它出现幻觉并告诉你一些。不可靠的内容，是的，我们也测试了响应结果，我们可以让评判模型进行回归实验，使用区间作为推理，嗯对的，这里，这个提示语非常长，因为你可以看到在报告中我们将包含初始提示在初始报告里，我们有用于摘要的初始来源，还有摘要内容，还有这个初始回复，这个确实非常非常长。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=3182" target="_blank" rel="noopener">53:03</a>还有这里的间隔要求，这里我们给出了带有间隔的悔改指令，这也是很长的，如果在这个实验中我们实际提供了非常长的内容。将提示传递给裁判模型，但看起来裁判模型仍然能够，很好地解决所需问题，是的，也许我们可以进一步使用我的框架版本，比如多系统或多术语。对话或其他内容，是的，通过燃烧，是的，我们需要实验来确定是否存在其他渠道，是的，是的，是的，公平合理，好吧，还有一个我最后的问题是。是否，你认为，是否可能将这种间隔评估整合到豪华模型的预训练阶段，这样豪华模型可以，内部估计其不确定性，有些随机想法，是的，我完全同意，因为我也有这个设想，我觉得这可能存在于，比如强化学习中，因为在这里我们，可以将远程角色模型转换为间隔模型，旋转模型，是的。也许是一个间隔，奖励的区间，区间可以引导模型学习更多，可靠或者类似的东西，是的，因为它能量化不确定性，没错，奖励可能并不总是可靠的，如果我们能使用区间，可以说我们可以有下界和下界，在损失函数中考虑上界，也许我们可以得到更好的模型，训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1ti27ByEgj/?t=3292" target="_blank" rel="noopener">54:53</a>精彩的回答，我想这就是我所有的问题了，让我确认我们是否在问问题。好的，什么受众在询问开源代码，你们已经开源代码了吗，当然我们。我们已在，GitHub仓库中开源，是的，我们还有一个扩展示例，我之前提到过。刚才，这个，是的，是的，因为我们将会，作为评委，你可以在论文的附录中找到链接。好的，好的，从我这边来看，我没看到更多在线问题，我觉得时间也差不多了，再次感谢，欢欣并感谢大家的到来，感谢精彩的演讲，我学到了很多。希望未来能继续讨论，如果有任何观众想向欢欣提问，也请随时通过邮件联系，欢欣是的，你也可以在众多平台找到我。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV17UmJBME1K.html"><span class="dir">← 更新一篇</span><span class="ttl">上海线下 | Agent2025：学术 · 产业 · 未来</span></a>
+<a class="next" href="BV1vp27BWEEj.html"><span class="dir">更早一篇 →</span><span class="ttl">Thinking with Video：视频生成作为多模态推理新范式</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1ti27ByEgj/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

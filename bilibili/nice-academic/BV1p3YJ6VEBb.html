@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Mendel Gödel Machine：让自进化智能体学会比较、继承与进化 · NICE学术字幕笔记</title>
+<meta name="description" content="让 AI Agent 修改自己的代码、设计新的工作流，并在不断迭代中提升自身能力，是实现 Recursive Self-Improvement（递归自我改进）的一条重要路径。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.09.08 · NICE 学术分享</div>
+  <h1>Mendel Gödel Machine：让自进化智能体学会比较、继承与进化</h1>
+  <div class="meta">
+    <span class="chip">2026年09月08日</span><span class="chip">时长 56:26</span><span class="chip">播放 1018</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1p3YJ6VEBb</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">Agent</span><span class="kw">Self</span><span class="kw">进化</span><span class="kw">修改</span><span class="kw">Improvement</span><span class="kw">Coding</span><span class="kw">MGM</span><span class="kw">轨迹</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>让 AI Agent 修改自己的代码、设计新的工作流，并在不断迭代中提升自身能力，是实现 Recursive Self-Improvement（递归自我改进）的一条重要路径。近期的 Gödel Machine 系列工作已经证明，Coding Agent 可以通过自我修改持续进化，但现有方法往往只根据单次任务上的一次失败轨迹决定如何修改自己，大量已经积累在进化树中的历史经验并没有真正参与下一次进化。</p>
+<p>Mendel Gödel Machine（MGM）重新思考了这个过程：一个 Agent 为什么失败？问题究竟来自偶然的单任务失误，还是其自身架构中的系统性缺陷？另一个进化分支已经学会的能力，能否被当前分支继承？本次分享将介绍我们如何借鉴孟德尔式的“比较与遗传”思想，让智能体从跨任务、跨谱系的比较证据中进行更加可靠的自我改进。</p>
+<p class="desc-label">嘉宾：</p>
+<p>刘逸伦，慕尼黑大学（LMU Munich）计算机科学系博士研究生，此前于慕尼黑工业大学计算机学院获数据工程与分析硕士学位、西安交通大学钱学森学院获计算机科学与技术（少年班）学士学位。其研究方向主要围绕大语言模型的能力边界与内部机理，重点关注递归自我提升、机制可解释性、高效模型架构设计等领域。个人主页：<a href="https://liuyilun2000.github.io/。" target="_blank" rel="noopener nofollow">https://liuyilun2000.github.io/。</a></p>
+<p>刘长智，电子科技大学软件学院本科生。</p>
+<p class="desc-label">主持人：</p>
+<p>Yunpu Ma，慕尼黑大学讲师，主要研究方向为 Agentic Memory 与自进化智能体。目前，他担任 TRESP Lab Group Leader，并领导慕尼黑工业大学计算机视觉组的 Agentic AI 研究，同时为慕尼黑机器学习中心（MCML）成员。个人主页：<a href="https://yunpuma.github.io/。" target="_blank" rel="noopener nofollow">https://yunpuma.github.io/。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=56" target="_blank" rel="noopener">00:56</a><span class="point-text">可解释性和高效模型架构设计等方向，那下面我们请刘长志为大家讲解，论文的background和methodology部分。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=80" target="_blank" rel="noopener">01:20</a><span class="point-text">我首先就从这个background开始，就是在正式介绍我们的文件沟通网线之前，我们可以先讲一下，就是，RASI这条研究线到底在解决，一个非常解决一个什么样的问题，我们今天呢已经有着有了非常强大的这种foundation model。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=402" target="_blank" rel="noopener">06:42</a><span class="point-text">我们就可以进入他这个evolution r选，然后未来的evolution呢，我们也不一定从这种最新的意见的出发，也不一定从这种啊performance最好的一件出发，而是可以回到2tape当中，任何一个节点。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=666" target="_blank" rel="noopener">11:06</a><span class="point-text">它依然能够维持这种效果，但是如果我们的目标是更进一步的靠近，RASI，我们认为呢仅仅通过open这种缺search，能够承受bad bad mutation还不够，因为真正的RASI，我们最终希望得到的，不是说我大量的随机试错，偶然后偶尔产生一个很好的版本。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1357" target="_blank" rel="noopener">22:38</a><span class="point-text">我们才能够做这种comparison，所以通过这种方式呢，他能做重置多条，他在TORY中，思考是否存在这种共同的这种behavior pattern。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1585" target="_blank" rel="noopener">26:25</a><span class="point-text">而没有办法进行一种泛化呢，嗯我们做做一个实验，就是在POLIBO上面演化coding agent，我们迁移到s w bench pro和s w a bench martingu，可以发现我MGM呢，它的进化出来的agent。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 08:04</span><span class="outline-kw">Coding · Self</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=243" target="_blank" rel="noopener">04:03</a><p>并且我们现在已经有了像sw bench，或者说DPSW这些比较成熟的benchmark，来用于我们来评估一次修改到底有没有变强，因此就是在这种情况下呢，古德马线中要求的我们需要理论的证明，就可以被我们替替。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:04 – 15:50</span><span class="outline-kw">Agent · 轨迹</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=773" target="_blank" rel="noopener">12:54</a><p>但是呢过去的这些方法，他们对这些信息做了一个非常强的压缩，他们可能直接丢掉了大部分的评测轨迹，或者code base，我们只留下一个一个问题，mars score或者说进化的时候，我们只选择其中一条轨迹。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">15:50 – 22:59</span><span class="outline-kw">失败 · 轨迹</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=963" target="_blank" rel="noopener">16:03</a><p>第二种呢就刚好反过来，我们固定environment，然后改变我们的agent也是在同一个task上面，我们比比较啊不同的LINUX的A键词。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">23:00 – 31:04</span><span class="outline-kw">Agent · 进化</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1607" target="_blank" rel="noopener">26:47</a><p>同时它的效果呢也是由于HGM进化出来的agent，同时就说明了MGM不仅在嗯进化的分析，park上面也会有更好的性能，同时它在transfer到其他分析park上面呢，也会有着更好的generalization的能力。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">31:04 – 39:24</span><span class="outline-kw">Improvement · Reasoning</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1917" target="_blank" rel="noopener">31:58</a><p>因此就是他描述这种这种workflow，它实际上描述的是一种可以复用到大量的这种，sofire engineering task上面的一个过程，当然相比之下呢，AHTM当然也能够产生，有很多很多有价值的这种modification，比如这种连续迭代的test。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">39:24 – 46:32</span><span class="outline-kw">修改 · MGM</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2512" target="_blank" rel="noopener">41:53</a><p>修改好或者是修改差，然后所以有效的，我们会可以通过这样的一个状态来去推出，有效的修复概率，就是直接等于将这个S乘以候选集中，我们的这些，真正的这些错与犯犯错误的点位的比例。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">46:32 – 56:24</span><span class="outline-kw">Machine · Recursive</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3044" target="_blank" rel="noopener">50:44</a><p>我们认为其实，就是这两点其实都不冲突，然后主要的核心的还是ISI是更精，更精准的一个对于我们工作的描述，是的非常同意，ISI更多的是这个good machine这系列的工作延续。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 20,427 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=0" target="_blank" rel="noopener">00:00</a>哈喽大家好嗯，感谢nice的邀请，也欢迎大家参加今天的论文分享，Cursive self improvement，也就是RSI，是迈向更强人工智能系统的一个重要方向，也是目前非常火热的研究话题。所以今天我们要介绍的论文是蒙德戈的machine，它围绕模型如何通过自我修改实现持续提升，也相信会给大家带来不少启发，今天分享由论文的两个译作共同完成。第一位是刘长志，目前是电子科技大学软件学院本科生，第二位是刘逸伦，目前是慕尼黑大学计算机科学系攻读博士学位，是从fork test教授啊，此前毕业于慕尼黑工业大学和西安交通大学，钱学森学院，主要研究大语言模型的能力边界与内部的机理，包括递归自我提升机制。可解释性和高效模型架构设计等方向，那下面我们请刘长志为大家讲解，论文的background和methodology部分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=65" target="_blank" rel="noopener">01:06</a>然后啊刘玉伦为大家介绍论文的SIRI部分啊，欢迎大家stage youth，对那我首先从。好那我首先就从这个background开始，就是在正式介绍我们的文件沟通网线之前，我们可以先讲一下，就是，RASI这条研究线到底在解决，一个非常解决一个什么样的问题，我们今天呢已经有着有了非常强大的这种foundation model。也有了这种越来越强的coding agent，但是绝大部分A性能呢，它依然是一个静态的系统，它的prompt tools，或者说他整个工作的workflow是人搭建出来的。所以随着这种模型，它可以完成越来越复杂的任务呢，但是如何使用这个模型，就是如何通过一套harness来调用这个模型，本质上还是通过人来进行优化。所以我们这个RA3想要解决一个，就是更加激进的问题，就是能不能让AI不只是说解决一些任务，而是说能够修改自己解决任务的这种方式，并且让这种修改不断的递归的传递下去啊，这个思想呢其实嗯在很早就已经出现了啊，比如说一些嗯早期的一些self final的learning system。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=147" target="_blank" rel="noopener">02:27</a>就包括啊goto machine，他都在回答，尝试回答这个问题啊，郭德马逊呢在数学理论上面给出了一个啊，很漂亮的框架，就是一个系统，它可以阅读和修改自己的代码。然后如果他能够证明某一次self modification能够提高，提高未来的期望收益。那么他就执行这一次修改，所以呢他就是从在理论上面解决了一个问题，什么时候应该修改自己。然后嗯但是这个问题也很明显，因为现实世界的agent，并不是一个能够完整形式化的系统，就比如说我们可能给coding a线，新增了一个editor tool，会说我们嗯给他一些context management的策略策略，或者说让他在committing之前多review一次哦。我们就很难再可能在数学上面来证明，加入这个模块中，它在未来啊，所有的任务上面一定可以有一个期望的提升。但是很难被嗯直接应用到实际中，但是language model和这种固定agent的出现了，就。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=223" target="_blank" rel="noopener">03:43</a>部分的改变了这种情况吧，就是因为现在出现了一个非常自然的，Self referential，就是修改一个coding agent，它本身就是一个coding task，一个a coding agent，他读取自己的代，可以读取自己的代码。然后分析自己的行为，然后修改自己的proms tool，以甚至他自己执行的workflow。所以并且我们现在已经有了像sw bench，或者说DPSW这些比较成熟的benchmark，来用于我们来评估一次修改到底有没有变强，因此就是在这种情况下呢，古德马线中要求的我们需要理论的证明，就可以被我们替替，换成一些empirical的self improvement。然后我们真正的就是让这个，一整个cf modification loop真正跑起来呢，是的第一个工作是这个self improving coding agent啊，他非常直接的验证了这个事情，就是给一个coding eng镜这文本编辑的能力。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=286" target="_blank" rel="noopener">04:47</a>让他直接读取自己的code li，然后要求他分析自己有什么问题。然后根据这个问题呢，就直接实现self edit，然后修改完之后在修分情况上面进行评估。然后决定保留或者不保留，所以它的意义就在于，不仅仅是说我们把在一个benchmark上面，performance从多少提高了多少到多少，它更重要的是证明了就是language model based agent，它能够让self modification。从一种像勾通马逊这种理论上的概念，变成一种嗯可以真正运行的engineering loop。所以我们从这里开始，有了一个非常清晰的这种闭环，就是从evaluate到diagonals，再到我们的self edit。但是这种方式呢，很快就就我们可以很自然的想到一条，问一个问题，就是这种单线的搜索，单线的递归搜索，如果它在某一次，CVT的中给自己埋下了一些隐患，那他这种隐患呢，就会不断的在递都递归修改中出现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=356" target="_blank" rel="noopener">05:56</a>所以可能出现一些啊crash的问题，第二个就是它很容易陷入局部最优。就是因为它是单线的搜索，我们知道就是如果想要解决这种局部，最优的问题，肯定是不能说一条线这样搜索下来的。所以我们下一个问题就变成了，我们应该从哪一条self improvement path继续走。然后这就是d gm解决的一个问题，就是它我们现在不要再只维护这样一条单线的，Evolution trajectory，而是啊我们维护一个evolution tree，我们每次产生一个新的一剪头，只要他还保留了最基本的code ways。我们就可以进入他这个evolution r选，然后未来的evolution呢，我们也不一定从这种最新的意见的出发，也不一定从这种啊performance最好的一件出发，而是可以回到2tape当中，任何一个节点。然后再从那里产生新的branch，所以它实际上把一个单列的词性化，变成了完全open ended的进化树，好，这个这个变化是非常重要的，因为一个可能短期表现不好的modification。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=437" target="_blank" rel="noopener">07:17</a>其实并不代表它永远没有价值，然后就像BGM自己那个evolution区域中，他也展示到了他最终最好的那条LINUX。其实他在过程当中是经历过一些performance steep的，也就是说一些暂时变差的节点。其实有可能是我们通向未来更有solution的staring stone。但是这样呢，这样我们即使采用了这样一个evolution tree，也有一个新的问题，就是既然我们做一个区域search，我们下一步到底该选择哪一个node进行expand呢。所以最直观的方法可能就是直接进行GRADI，但是HTM就指出这样的问题，说嗯一个agent的，他现在这个performance有多强，跟跟他有多大的持续进化的潜力，并不是一个东西。然后这是一个90分的A线的，他可能已经接近他这个链路的这种ceiling嘛。但是一个可能现在就80分内线，他的天花板是在95分就八分这种。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=496" target="_blank" rel="noopener">08:17</a>所以他把这个问题定义成了一种metup productivity And performance mismatch。所以他就采用了一种blade的思想，让node不再看只看自己的performance，而是看从这个node出发的，整个嗯不系它能够他们的平均效益是什么。然后也采用了MCT，也是中非常经典的汤普森三分里，来决定我们如何分配下一步的expensive budget，或者说啊evolution budget啊，Evaluation budget。所以我们这里就看到了，一条非常清晰的发展路线，就从SICA到d gm再到HJM，他们都在解决同一个问题，就是我们应该从哪里进行进化。然后他们也逐渐解决的越来越好，但是到这里，我们觉得还有一个嗯非常重要的问题，没有得到这种同等程度的关注，就是当一个node被我们选择之后呢，我们应该如何更好的净化它，也就是如何提高每一次self improve本身的质量，我们现有的方法当中。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=567" target="_blank" rel="noopener">09:27</a>这个问题其实在d gm自己的实践中，已经非常明显了，d gm在SW问题上面一共进行了嗯80轮的evolution。然后为了避免把大量的100 6789都浪费到，浪费在完全坏的类型的生命，他首先会用一个十十个task的啊，小型任务来检测一个新生成的A键呢，是否还维持最基本的code race的editing的能力，那结果是什么呢，就是在他整个FUTION区中。只有51%的agent子，能够为通过这个最基本的功能测试，也就是说，我们从一个能够完成基本任务的agent的出发，他得到的一半的结果都是，已经连最基本的能力都没有办法维持的agent。那我们这里其实也并不完全是说，我们用于修改的模型太弱，它在嗯因为d gm本身他做的AGNOSE的时候，用的是o one。然后用嗯self edit用的是class3.5sowing it。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=628" target="_blank" rel="noopener">10:28</a>所以在当时已经是非常frontier的model了，但是即使在这样的配置下面，self modification依然是一个非常noisy的过程。所以这就造成了一些问题，我们去search的效率就非常的低，并且他执行的成本也大大的提高了。所以即使嗯这里我们DGM它比较好的解决了，就是嗯我们应该做一些open ended search。所以他能够嗯在这存在大量这种，我们说质量较低的进化的时候，它因为它的open ended。所以它依然能够维持这种效果，但是如果我们的目标是更进一步的靠近，RASI，我们认为呢仅仅通过open这种缺search，能够承受bad bad mutation还不够，因为真正的RASI，我们最终希望得到的，不是说我大量的随机试错，偶然后偶尔产生一个很好的版本。而是随着我们整个系统积累越来越多的经验，包括它的执行轨迹，包括A型的资深的cold wa，他也应该越来越知道如何来修改自己。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=703" target="_blank" rel="noopener">11:43</a>所以就是随着ISSI这个过程，Self improvement，这个过程也应该变得更加的reliable，变得更加嗯高质量。所以我们就开始关心一个完全不一样的问题，就是嗯从这个档案库的知识上出发，我们能不能不只是说优化这个search，还要直接提高每一步这种进化的质量。所以我们的出发点就是这整个进化的ARTIME呢，它不仅仅是说一个用来选VAGENT的LEADERBOARD，它也是一个DATASET，因为现在的这种evolutionary process，它已经产生了这种大量，可以帮助我们做这件事的信息。就是这些evaluation trajectories和agent本身的克瑞斯，我们每个镜头都在很多的benchmark task，上面进行过测试。然后他这些测试啊，它不仅有最终的一个一个成功的失败，它还包括一个完整的A型的执行轨迹，包括A型的做了什么A键的调用了什么工具。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=768" target="_blank" rel="noopener">12:49</a>然后他得到什么feedback，然后在哪一步成功失败，或者为什么成功或者失败。但是呢过去的这些方法，他们对这些信息做了一个非常强的压缩，他们可能直接丢掉了大部分的评测轨迹，或者code base，我们只留下一个一个问题，mars score或者说进化的时候，我们只选择其中一条轨迹。然后通过这条轨迹来完成一个进化，然后之前的一期gm或者DCM，他可能就利用这个benchmark score来选择下一步，三步谁。然后选择其中一条轨迹来进行进化，但本质上呢，他们都没有充分的利用这一整个DATASET。所以我们就认为这个中2chi5，根本不应该被理解成一个单纯的LEADERBOARD，它里面这样包含了这样大量的跨任务的跨agent，跨LINUX，这种可以称之为就是comparative information，而且这些数据呢它已经存在。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=826" target="_blank" rel="noopener">13:47</a>它是一个整个RA3A的过程的一个复成品，我们并不需要一套，就是再整以套额外的昂贵的一些拍卖，去获得他们。所以问题就变成了进一步变成了，我们应该如何组织这些啊，evaluation trajectories和gold base。然后才能让他们直接帮助我们下一次的self modification。然后我们的答案呢就来自两种非常自然，而且完全对称的control comparison。然后这里呢我们发了一些之前的工作的，命名的方式，比如说像m a p e lies，从他们那儿开始呢，就已经我们就把agent它的整个code base呢，我们可以把它命名成一种JO台。然后它在所有task上面表现出来的，包括它的性能，它的SPE这种我们称之为训练台，对第一种呢就是我们固定agent，固定它的尖端tab。让我们改变这些他的environment，我们固定一个A型AI。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=888" target="_blank" rel="noopener">14:49</a>然后看他在不同的很多任务上面啊，toy套二意识到TOK上面的表现，就比如说一个AGINT，他如果只是在一个任务上面失败。其实我很难判断这是他本身的问题，还是说这个task比较特殊，但是如果他在十个task上面，或者说更多task上面，它反复出现了同一种fair remote，比如说总是在啊长context下面啊，丢失关键信息，或者说总是在我们edit to完后没有充分的验证。那么这个pre path就会变得非常有价值，因为它告诉我们了，就是这可能是我们整个agent framework本身的systematic weakness，而不是一个task specific error。然后这里呢，这个概念并不是我们我们这里仅有的，它在生物学当中呢，就是同一个间app，在不同environment下面表现的出来的，这种phanal type pattern是被称之为reaction on，因此我们借用这个概念，来为我们的这一种学习方式进行一个命名。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=950" target="_blank" rel="noopener">15:50</a>所以就是same agents by different tasks，就是从这道题为什么错，升级成了我们开始思考，这个agent系统性的在哪里出错。然后第二种呢就刚好反过来，我们固定environment，然后改变我们的agent也是在同一个task上面，我们比比较啊不同的LINUX的A键词，在这道题上面是怎么做的。然后假设啊可能在某个先上失败，我们过去只是问我为什么失败，那我们现在可能问还问为什么这个失败了，这个成功了，或者说为什么两个完全不同的A键，有着完全不同的执行轨迹。但是他们最后都失败了，因此我们把这种第二第二种comparative signal，我们就称之为一种the same task，把different agents。所以最后我们把这个background总结一下，就是我们MGM想要问的就是，既然这些LINUX已经为我们积累了如此大量的数据，我们能不能像就像windows研究遗传那样通过啊，Control comparison，我们分析一下，什么应该被修复。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1015" target="_blank" rel="noopener">16:56</a>什么应该被继承，然后从而让我们整个self improve，也就是mutation。然后变得更加的informative和更加的reliable，因此我们这个工作呢，我们也被我们也命名为这种window的沟通mach。接下来我们就具体的嗯介绍，我们的MGM是如何嗯，把这两类嗯学习的思想啊，真正的变成一种self modification operator的事。首先呢我们的HGM，我们的DJOMGM，继承了这种HGM的search的框架，就是我们在where are to evolve和how to evolve上面，我们仍然嗯像之前的方法一样，采用了MCTS当中非常经典的嗯，谢谢汤普森sampling的额这种search的方法。然后这里呢我们的evaluation呢我们记住一个小范，然后expansion呢就记住了一个大范。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1074" target="_blank" rel="noopener">17:55</a>所以这里我们可以把关系理解的非常的简单，就是HGM他在优化这种selection policy。但是MGM呢我们在优化self modification evidence，也就是说在一个parent已经被选出来之后呢，我们到底给这个model per看什么信息。所以这也就是我们这个method最核心的切入点，然后这一页呢就是我们MGM完整的一个framework，那这个左边呢可以就是我们一直维护的一个，Evolutionary archive，那每个node都是一个coding agent。也就是一个具体的CAFFOLD，包含就是pom pos，或者说它的OO执行的workflow，我们把它按住它的前二排。然后这个agent它在不同task上面，跑出来的这些轨迹和嗯成功或失败，我们都把它看作一种final tab，并且也保存在他的这个2SHB当中。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1133" target="_blank" rel="noopener">18:54</a>然后每一轮evolution呢我们通过这些selection policy，我们会决定我们进行这个operation，当中的哪一个。然后这就是我们最主要的最主要的区别，就发生在这个expansion上面，过去的expansion基本上都是啊一条fire trajectory。然后就直接完成进化，但是呢我们把整个2tab中已经存在的，这种comparative的information重新组织起来。然后构造了一个更加丰富的diaggnostic evidence。所以我们这里呢实际用设计中，我们把我们的这种进化的operator拆成了三个。首先两个呢就是这里中间提到的，就是我们前面讲的reaction of mutation和cross linux HREALIZATION啊，这这两个就是我们前面提到的两种学习方式，同时呢我们也保留了最基本的进化方式，也就是coronal mutation。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1196" target="_blank" rel="noopener">19:57</a>然后我们这里其实为什么要保留它呢，其实一部分就是嗯因为在训练的初期，他可能还没有很丰富的数据的时候，它不支持我们做reaction mutation，或者cross linuhrealization，因此这个时候我们需要可能更mutation。来为我们完成这首啊原始资本的积累，然后嗯下一步就是，我们前面background已经介绍了我们这两种intuition，因此这里我们正式把它对应到我们这种嗯，evidence the construction啊。第一种comparison就是same gm Type different environments，就是固定一个ANAI。然后比较它在不同的task上面的一些运行轨迹，然后嗯假设如果我们只有比如说在一个target，他是从TT在这里失败的，那过去我们可能只看一条轨迹。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1253" target="_blank" rel="noopener">20:54</a>但是今现在呢我们mardy fire同时看到了多个嗯，这个agent他的多个的室外机，那这里就构成了一种啊reaction none。所以嗯这里的这个，当然这里的这个作为reference的这个trajectory，它不一定是非利啊，因为我们既希望呢，他能够从失败的轨迹当中学习经验，我们也希望呢，他可能能从一些成功的轨迹当中，学习到一些经验，那第二第二种comparison就是完全对称的。就是same environment Different genetims，我们固定在同一个task上面。然后找不同经历的agent，然后我们分析为什么一个成功，为什么一个失败，或者说为什么完全不同的A键都失败。所以从这个角度看，我们MGM的核心思想其实非常的统一，就是我们并不是简单的说我们要堆积它的context，而是把archive中的历史记录变成一种啊control experiments，那这里我们形式化的定义了一下，我们的三个operator。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1321" target="_blank" rel="noopener">22:02</a>就是第一个component mutation，它既作为我们的baseline，也是嗯作为我们二胎在早期的时候，一个原始积累的过程。然后保证我们能够启动后面的进化，那第二个operator就是在，他有足够多的失败轨迹的时候，我们考虑到这种多个不同的失败轨迹，在我们当中实验当中，这个SI大于ma就是它最低的阈值，就是是我们设置的唯二，就是说因为它嗯至少有两条不同的轨迹。我们才能够做这种comparison，所以通过这种方式呢，他能做重置多条，他在TORY中，思考是否存在这种共同的这种behavior pattern，那第三种呢，这种这个operator他的larry on是完全相反的。然后嗯这个我们为了实现这种CROSSLINUC Hybridization，我们还维护了一种一个这个blear pool，因为嗯之前的工作他做evaluation的时候，要么就是嗯所有的agent进行大量测试，直接测试完所有的本区嘛，这样的话成本会很高。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1403" target="_blank" rel="noopener">23:23</a>要么就是那个他把一个win7mark中，所有的题目顺序的依次的抽取给那些agent。然后分配给他们完成，但是如果这种采取正文方法呢，虽然成本很低，但是那就很难保证到就是不同的一点，他们做过相同的题目。所以我们可能就嗯不太方便，我们第三种operator的展开，因此呢我们维护一个failure wall大汇总，各个coding a ent已发现的就所有失败的任务。然后再为新的一个coda线的I进行任务，采样的时候呢，我们也要提高这些在video po中的任务的权重。然后嗯这里就是一个我们实际展嗯，展示的例子就是我们实际的一棵一棵进化树中，它既有像这里存在的这种cloal mutation，他也有我们这里定义的reaction of mutation，有像这个虚线呢就是cross linuhrialization中啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1471" target="_blank" rel="noopener">24:31</a>作为refer，referential的那一个agent。然后我们主要的实验结果呢，我们使用queen3.6315VA三P进行净化啊，同那个引力手触发百分之50左右的准确率，我们最后进化得到的结果是93.3。然后高于HGM的79，然后甚至超越了，可能我们预估参数量可能在3T更多的嗯，G p t5，甚至额达到了一个比GBT5，达到一个更好的效果。然后这是我们在两个benchmark上面，进化得到的一个效果，一个是s w m terrify，一个是PNEGLOTE。我们可以看到，不论是这种being in software engineering，这种真实的场景下的啊，task呢，或者说这种multilingular task，我们MGM呢都持续的优于HGM，并且从这个时间上面呢，我们也能看出来啊，因为是相同的嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1546" target="_blank" rel="noopener">25:46</a>Search policy，所以我们其实也并没有说我们消费了，就是花费了更多时间。然后用时间堆积出来的效果，但这是并没有的，然后我们再想，那这个效果他在比较好的情况下，会不会嗯有没有这种generalization的能力呢。所以我们这里首先第一个generalization的实验呢，就是我们在polyglot上面演化的这种coding agent，我们直接迁移到其他的benchmark商品，我们看看是否这种进化的agent。而没有办法进行一种泛化呢，嗯我们做做一个实验，就是在POLIBO上面演化coding agent，我们迁移到s w bench pro和s w a bench martingu，可以发现我MGM呢，它的进化出来的agent，不仅相比initial agent会有啊很明显的提升。同时它的效果呢也是由于HGM进化出来的agent，同时就说明了MGM不仅在嗯进化的分析，park上面也会有更好的性能，同时它在transfer到其他分析park上面呢，也会有着更好的generalization的能力。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1624" target="_blank" rel="noopener">27:05</a>然后我们得想呢，嗯它可以啊泛化到其他的win7max上面，但是我们想因为这个，A键能是我们从用queen进化出来的，那这个A键能会不会拟合到这种嗯queen的习惯上，或者queen的他的习性上面。然后因此没有办法迁移到其他的model上面的，然后因此我们也做了个实验，就是我们frozen那个agent。然后我们把foundation models从queen换成deep sick。我们可以看到嗯，你看transfer到这个，无论是with flash还是with pro，它的准确率呢依然是相比于你需要监管，和相比戏gm有着更好的提升，因此嗯这两个generalization的实验呢，也说明了我们的泛化性，不仅仅是停留于一个venture。它也可以泛化到其他的model上面，然后这里我们做一个嗯嗯一些discussion。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1688" target="_blank" rel="noopener">28:08</a>首先就是我们这里提供一个case study，就是这种我们在想这种，为什么这些hybridization可以work呢。然后我们这里嗯提供了一条，就是普利格老头中真实的place，就是这个例子对应的这个task，可能就是JavaScript cen a tab，就是一开始这个node one和note tru它丢了，都在这个task上面失败了。然后note two呢它演化出了一条分支，就是在这个持续的进化。然后它就产生了一个note six，然后这个note six呢，他第一次成功的解决了这个task。然后我们再去分析这个note six，他可能学到了什么能力，然后你们就发现它其实形成了一种啊一个workflow，就是一种test contract skill啊，它可以解决这个题目。但是呢我们看到另一条分支，其实到目前为止没有解决这个任务，然后这个时候呢，它通过一个啊cos linux hybridization，这个node eight就几从那个note six note six作为一个REFERATION，把这个能力transfer到了另一条分支上的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1763" target="_blank" rel="noopener">29:24</a>这个node eight就被他继承下来了，所以node it从这里他就同样可以解决这个JAVASCRIPT的queen step in your tag啊。然后所以到这里我们就想，如果我们只有普通的这种单练的普通的mutation，那这个能力呢它在未来相当长的一段时间里面，他可能都会只在就是note two，到note six这条LINUX里面传播，它可能要等到后非常长的一段时间后，他才会在其他分支之间出现。然后即使出现了，它也没有办法传播到整个gr tab当中，但是我们这里MGM不一样，我们这里从一条LINUX出发进化出来的效果，它可以在通过这种cross linua hybridization，在整个RH语当中进行传播。因此额就是从这个case study当中，我们可能就能想到额，它能够非常嗯明显的提升我们整个区，search的这种EFFICI比。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1825" target="_blank" rel="noopener">30:26</a>然后第二个就是我们前面嗯，嗯generalization的实践当中证明了，我们有着比较好的这种泛化的能力。然后我们在想，为什么我们这种进化出来的嗯，能力会有更好的泛化性能啊，就是为什么进化出来的这些，不管是pop的pose或者它的它的workflow，为什么会更好的泛化。然后这里我们嗯我们把它那个嗯DIAGONON展示，就是他每次做的那个diala nose，做了一个semantic embedding，就他的那个进化的DIAGNOS的信息，做了个semantic embedding。然后可视化这个这些嗯evolution ideas，我们这里可以展示一下，在这里就是我们可以看到一个很明显的区别，就是这种MGM产生的这种modifications，它并不是一个就是非常分散的，它会相对的来说比较集中，就是相对H7这个是采用TSNE啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1887" target="_blank" rel="noopener">31:28</a>所以它只是相对的嗯，比h gm更加的集中在一个紧密的semantic region中，就是我们可以看到，他们虽然完全来自完全不同的part和和base。但是他会更倾向于收敛成一个，或者说修改一个workflow，所以这样的话它产生的就不是一个属于某一种，programming language专属的技巧，或者说也不是某一个rapper的hard coded这种。因此就是他描述这种这种workflow，它实际上描述的是一种可以复用到大量的这种，sofire engineering task上面的一个过程，当然相比之下呢，AHTM当然也能够产生，有很多很多有价值的这种modification，比如这种连续迭代的test。或者说这种context discovery这种功能，但是你可以看到他们在dramatic base当中更加的分散，也就是说，HGM呢更像在探索很多很多不同的interventions，而MGM呢更容易围围绕一些真正有效的那种，Work workflow level。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=1954" target="_blank" rel="noopener">32:35</a>然后via t让我们持续的优化继承和传播，所以我觉得这里有一个非常重要的distinction，就是我们所谓的这种general，并不是说在prompt里面写一句哦，我要提升A键的general capabability，而真正的这种operational的定义是。这个modification能不能脱离它，最初产生他的这个training instance。然后在其他的任务上，依然作为一种reusable的procedure。然后进行工作，当我们最终那个实验也是证明了这一点，就是两个是相互佐证的。然后第三个discussion就是我们想，就是既然这种comparative evidence这么有效，那是不是这种self improvement，就可以非常简单的直接scale，那当然其实没有这么简单，因为我们我们分析一下，我们回顾一下我们整个self improving的过程。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2016" target="_blank" rel="noopener">33:37</a>就是我们其实是有有一非常两，两个非常重要的前提，第一我们必须拥有优质的evidence，就是嗯REACTIONAL啊，或者说cloud mutation或者PROLINUALIZATION，他都要求我们有多个agent，并且都经历了多个environment。但这一点啊已经比较好的，在我们这里已经比较好的解决了，然后第二个更重要的问题就是它有evidence，但并不代表这个模型能够正确的理解avid，也就是说这个模型的reason的能力，他对我们最终资进化是否成功，是一个非常重要的前提，我们这里也做了一个分析。就是我们把它嗯SCALLING到了一个更大的模型，那这样从嗯从直觉上讲，它是不是应该有个更好的效果呢，嗯就是至少从相对准确率上面来说，或者说嗯他应该会比HGM这些呢，有一个更好的效果，但其实并没有，我们这里分析原因是什么呢，就是你可以从这个表格当中看出来。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2096" target="_blank" rel="noopener">34:56</a>这个queen3coder nex呢，他专门为coding而生。但是他的general的reasoning的能力呢就相对较弱，因此即使我们给他提供了这种更好的evidence，我们给他提供了更加优秀的这种diagnosis。但是并不代表模型能够真正的理解我们的，Evidence，所以啊我们我们这里二例的就是嗯，在整个自进化的过程中，我们认为coding能力，这个还有这个reasoning的能力，包括这种general reasoning的能力是同等重要的。因为这些嗯整在整个self improvement当中，现MODIFIRE，他需要完成一些非常难的这种reasoning steps，他需要理解两个trajectory，他需要找到真正的这种behavior的difference。所以嗯如果他没有很强的reasoning能力，他们没有办法保证在我们这个链条中，从better evidence到better Evi。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2159" target="_blank" rel="noopener">35:59</a>所以这个我们从这个角度来解释了，为什么单纯的SCALLING的更好的model，并不并不等于嗯更好的self improvement的效果。然后嗯嗯我的介讲解大概就到这里，然后后面嗯，请我们的另一位作者来为我们讲一下，我们整篇论文的一个理论框架。好的谢谢大家，好的，接下来由我给大家讲解一下，这个我们这篇文章的一个SIRI的部分。首先就是我们构建了一个哎大家，这个屏幕。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2220" target="_blank" rel="noopener">37:01</a>主持人，我们还能看到我们的这个分享的屏幕吗，OK那要不我重新分享一下我们的屏幕嗯，我来吧，重新分享一下。嗯大家可以看到吗，可以可以好的，就是首先我们是尝试，借鉴了一下生物学里面非常传统的一一套fitness Landscape，就是一个适应性景观的这么一个工作，他会尝试把一系列的这种，关于jo type和final type的互动。去描述成一个景观的模型，然后我们就使用了这样一个作为，我们的一个SERROGATE，作为一个替身的一个模型来去，做一些控制变量的实验。然后那么我们在这里去尝试，把每个agent的这个GENOTYPE建模成一个，拥有一定长度的一个binary的vector。然后每其中的每一位嗯，这个vector中的每一个dimension都对应着一个啊，minimal就是非常小级别的一个对于，或者是coding啊，或者是to调用啊，这种非常minimal的一个框架级的能力的实现，或者是choice。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2292" target="_blank" rel="noopener">38:13</a>然后这个模型的整个探索的空间，就是由这个向量所张成的，一个完善完完善的一个空间。然后当我们在这个模型中，比如说指定某一个oracle的一个方向，就是一个理想的状态下的一个最优的general type。那么我们就可以通过这样的一个，二维的空间啊，这样一个多维的空间。然后去给定很多的measurement，来去直接衡量我们每一个状态下的这个agent，它的当前的向量距离，我们oracle的向量还有多少的一个规划空间。然后这就可以间接的来表示，我们的模型的一个能力嗯，然后这个因为向量空间是有一个非常完善的，一个matrix。所以我们就可以直接，就是说这个距离为零的情况是，当且仅当，我们的模型它是从我们APPETA的状态。然后收敛到了一个，最optimal的一个oracle的一个状态。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2345" target="_blank" rel="noopener">39:06</a>然后并且一个非常巧妙的一点是，因为我们这个GENOTYPE的这样的一个vector，它其实可以通过实验，通过我们的这个final type这一层来去隔离开，使得它不能直接被我们的这个evaluation和，expansion的process来去观测到。然后我们每一次在做这样的evaluation，就是我们用右边的这个任务的考察的时候，他只会通过检验某一某一些特定的这个，基因的点位。然后如果这些点位全部都正确了，符合了我们我们任务的需要的话，那么他才会给出一个正确的一个，final type的一个表情。然后就是这个我们模型在expansion的时候，因为它所观测的trajectories也是这些对应的，agent的情况，他们在不同的题目下的这个expose出来的，这些TRACTORIES。所以说它也只能对每一个task所检验到的，这些final type，它对应的GENOTYPE才，有可能会被这一定的某一定的一些概率，来去修改，正确或者是如果这个模型能力不够强的话，他也会把一些已经正确的位点，会翻转成一个错误的位点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2413" target="_blank" rel="noopener">40:13</a>那么在大量的这样的一些simulation的的场景下，我们就可以尝试通过一个数学建模的手段。然后来去完整完整的仿真一下这个嗯模型，它在整个RS的过程中是怎么样，一步一步，从最初初始的状态，演化到我们一个接近optimal的一个状态。然后，并且我们可以在这个simulation的任任意一个时刻，去观测啊，这个模型它对于单个的题目。然后整个的这些完整整的benchmark，然后以及它，距离这个理想的情况下的一个距离。然后我们在这里就是去论证了一下，为什么MGM的这样一套设置，可以在理论上就是会提高我们最，就使得我们有更更高的概率，在最后距离这个oracle的状态会更更加接近，因为我们的这些editor的这些expansion的过程，它其实看不到隐藏的这些错误的点位。所以说对于传统的就是只基于cal mutation，就是只是单纯的基于这些，通过复制一个，上一个他的附带的来的这些agent的一个副本。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2479" target="_blank" rel="noopener">41:20</a>然后简单的直接通过一条轨迹去修改，它，就只能根据这一一条轨迹的证据来构构，构造出来一个非常受限制的一个这样的，locals这些点位的集合。然后在其中去尝试去做修复，那么针对这样的一个，我们可以固定控制变量的话，讨论对于一个特定的一个模型的能力，它可能对于每一次修复，他的这个嗯概率是固定的，就是它对于任任意的任意状态下的一个，真真假的这样的一个点位，他都会有固定的一个概率S去修改修改。修改好或者是修改差，然后所以有效的，我们会可以通过这样的一个状态来去推出，有效的修复概率，就是直接等于将这个S乘以候选集中，我们的这些，真正的这些错与犯犯错误的点位的比例。然后因为他这样的就是单纯性，基于CONOMATION，它只观测一条的失败轨迹。所以它推出的这些信息，就只是就仅仅只包括这一道一道失败，就是这一道题上的失败轨迹，它所考察的到的这些点位里面，至少有一个是错的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2539" target="_blank" rel="noopener">42:20</a>然后所以他的候选集就是整整个这个，candidate的这些点位的集合。然后在我们的这个MGM框架里面，我们会额外引入了这些reaction norm的mutation，它会比较相同的真的type，在不同的TT上的performance，这就会使得我们有更丰富的一些evidence，来去说，当我们观测到了同一个基因型的多条的轨迹。然后如果有多次的失败共享同样的缺陷的时候，这样的一个，就是对于相同的一个以概率S去修复这些点位，的一个模型来说，它就会有一个更accurate，更precise的一个kate set。然后那么我们这样对于这个能把这个完整的，这些失败的点位去改正的概率，在数学期望上可以推出来，它是严格更小的。然后此外我们会还有，另外一个cross lineage的一个hybrid，一个杂交的过程。然后这个hybrid过程，它会比较同一个任务下的不同的general type。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2596" target="_blank" rel="noopener">43:16</a>然后参考A证能的成功轨迹，来起到一个迁移的对照对照的一个作用，可以这样的话把与固定的某一个task，他的这个修改的错，修改错误的这些，历史记录，可以直接过滤掉这些因果上无关的一些点位。然后所以我们就可以推出这样的一个，就是对于RM以及CH的有效修复概率，它是严格会有一个，高于只基于单纯的突变的一个点位。然后我们在，我们的完整论文里面，也给出了非常详细的一个推导，然后所以从直观上可以这么理解，就是说我们的这样的一些comparative evidence，这些基于比较的证据，它其实并没有，并并不依赖于这个更强的一个editor，更更更智能的一个intelligent的一个model。它其实更更本质的一个过程是缩小了，并且提供了一个更纯净的，就是这个这个模型，他在做自我修改的时候，所需要搜索的一个缺陷的这样的一个一个集合，一个考察的一个set。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2651" target="_blank" rel="noopener">44:11</a>然后所以我们通过这样的修复概率，可以直接参数化，然后来去在这个数字上去尝试推出一些实验，去看一看，到底到到底我们的这些baseline，和我们的MGM比起来之后，他们是有一个什么样的，一个在不同的情况下的一个收益的情况。然后我们这里给出了很多的一个，直观的simulation，就这里红色的是DGM。然后蓝色的是HGM，绿色的是我们的这个MGM，然后大家可以看到，就是我们无论给定什么样的一个初始的距离，就是表征的一个不同的task，一个难度的情况，就是它从从最初始的状态演化到oracle的状态，所需要的这些修改的距离。然后以及我们的这个，在我们单次的这些evaluation和expansion，它所带来的这样一个优势的情况，他都可以去取得一个稳定的一个，比贝斯兰要更更，就是收敛到一个更更接近的oracle的一个距离，同时收敛的速度也会更快。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2706" target="_blank" rel="noopener">45:07</a>然后并且我们还可以在这个最后，我们这里是使用了十个不同的种子去sample。然后它会有一个在统计上的一个分布的情况，也能看到就是MGM的收敛的这个，分布上也只是相当于MGM啊，相较于DGM和HM的baseline来讲，它也会收敛到一个更精确的一个范围中，这也是能直接表现出来，就是我们的MGM会导致它最后的这个。理想状态的这个分布不仅是更优，然后更快，同时也是分布最窄，然后这就这里可以看到，我们的MGM的优势和稳定性。对啊，我们整整篇这个论文的，大概主要的工作就是这些，然后我们首先通过了这样的一些实验，以及大量的一些就是关于迁移，跨数据集的迁移以及跨模型的迁移来去，展示了我们MGM这套。它在真实数据上的一些表现，然后同时我们还详细的给出了很多的这些，case study以及discussion来去，论证这模型在不同的情况下，以及它的这个提升所提升的这些来源。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2775" target="_blank" rel="noopener">46:16</a>然后最后我们还通过了SIRI的一些simulation，然后展示了我们这个模型是怎么，从从一个提供了更多的competitive evidence，来去支持他，在对jo type做修改的时候，能带来一个，真正的一个在final tap上能表现出来的。更更优的质量以及更快的收敛速度，以及更窄的分布，然后这是我们目前的主要的工作。然后此外我们在这样的一个路线上面，或许还有很多相关的一些研究的设想。然后所以我们也在这里会有打个打个小广告，然后我们可以，我们这边会有很多的一些集群的算力，可以支持大家。然后也是目前嗯会有一些open position来，去提供一些finding，关于这个PHD的岗位。然后如果大家有需要的话，可以联系我的微信。好的非常感谢刘长志和刘宇伦的金字塔分享，那我相信大家现在对mond good的machine以及recursive Self improvement Eyesight，有了非常深入的认识，那下面我们进入QA环节。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2839" target="_blank" rel="noopener">47:19</a>所以如果大家对啊论文的方法啊，实验或者未来研究方向，任何问题都可以向两位作者提问，在pk过程当中，我是不是也收集了一些问题。那我们先从这些已经有的问题出发。那第一个问题是嗯有听众提出嗯，就是我们的办法会不会严重啊，会不会严重导致奔驰马可work fitting。然后这种cross的办法啊，会不会把坏的学啊学过来，嗯对这是其实是一个非常好的问题，我们在这个我们的实验中。其实有专门专门去研究了这样一套，就是cross benchmark的一个transfer的ability，这里我们具体就比较了一个HGM的，这样的一个performance。其实可以明显的看出HGM，他在这方面其实表现的非常差，就是他在polyglot上面研发出来的，这样的一个agent的框架，他其实迁移到其他的北方向，就是迁移到SWE这些更难的，这些基于repository，一些代码仓库级别的，一些软件的工程的一些task。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2902" target="_blank" rel="noopener">48:22</a>它就会有一个性能，甚至比初始的不演化的这个状态，还要更差的一个情况，这就意味着他其实在演化过程中，很有可能就是像那刚刚这个问题里面提到了，这种他发生了一些奔跑的OVERFITTING，以及可能会学到一些，就是比如说针对于POLYCO来讲。单独的一些，就是只适用于这个数据集的一些feature，而不是一个general的一个，对于解决整体的SWE的这样的一个问题，所需要的一些技能。但是MGM因为它在演化的过程中，他是收收集到了更多的一些input，这样的更更rich的signal。然后包括大量的competitive的一些evidence，这就使得它在整体上就是，包括我们后续在，理论上也是去尝试分析了一下，就是他这个对于oracle的一个逼近程度，是baseline所无无可比拟的。然后我们在实验上的这个观测到的结果，也是支持我们这一点，就是它其实是有非常强的一个跨，不同的benchmark的一个迁移的能力。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=2959" target="_blank" rel="noopener">49:20</a>然后并且跨model的这样一个迁移能力，其实也是一为这个问题做出了一些回答，就是有一些这样的证据来去表明我们的，over fitting的情况。其实是就是非常在在，这个非常显著的一个优于baseline，一个一个batch Mark的情况。好的感谢回答嗯，还有另外的提出了这样的问题，是这个工作我们到底算是ISI还是automated Agent engineering。嗯嗯其实也是个很好的问题，就是这个RSI，作为一个比较新兴的研究范式，他的这个核心的定义就是recursive嘛，self recursive Self improvement，这个recursive的过程其实是最最关键的，就是关于这个automation engineering。其实是一个更大的一个一个框架，就是只要整个过程是自动化的，就可以认为它是一个automated的这年容云。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3011" target="_blank" rel="noopener">50:11</a>但是对于RS来讲，ISI要求他这个在engineering这个状态，这个过程本身，它的主体和修改的对象都要是同一个agent system。然后这就会能更准确地描述我们这一套，包括从din good的machine，包括会machine，以及我们这篇门的规则machine，就是所有的这些规则machine的范式。然后以及同时还有一些非good的machine的ISI，就是他们其实更准确的描述，就是可以用ISI这个词来去，就是很精准的去描述它的这个recursive，以及self improvement这样的行为。所以说我们认为其实，就是这两点其实都不冲突，然后主要的核心的还是ISI是更精，更精准的一个对于我们工作的描述，是的非常同意，ISI更多的是这个good machine这系列的工作延续，第还有另外第三个问题是，这篇工作是相当于多智能体进化吗。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3065" target="_blank" rel="noopener">51:05</a>嗯请问您认为多智能体在智能体自进化研究中，可以起什么作用，是否能够辅助智能体进化。嗯嗯对，也是一个很好的问题，就是我们这一篇严格来讲，其实不能算作多智能体，因为我们这里他每一次对这个AH的词作，做自我修改，以及修改的对象都是单个的COTATION的自己。然后但他在在，但是这些agent他在自己的演化过程中，他的sky fold可能会指导他自己，会去扮演一些不同的角色，比如说给自己构建一个workflow。然后包括他在做这个解决task的时候，他也会不断的就是会有自己的内部的一些，有一部分在解决问题。然后另一部分在观测自己的解决轨迹，然后尝试做一个verification。然后还有一部分是在这个除JETWIST之外，就是这个模型在对自己做修改的时候，他又又是扮演一个audit，一个审查的一个角色。所以说我们可以认为就是这个多深的体，这个概念其实也是比较宽泛嘛。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3121" target="_blank" rel="noopener">52:02</a>然后可以描述，类似于整个ICI这个系统本身，其实可以可以认为是一个多智能体的系统。然后但是其实我们最后deliver出来的，这么一个，就是结果它其实是一个单个的CODIATION，做一个这样的任务。然后关于后半部分这个问题，我觉得其实非常，就是是一个非常好的研究方向，关于多智能体，在ISI以及能能，能够是否能够进一步辅助我们的agent self improvement，以及这个智能体的进化的一些过程，我觉得这是一个非常前沿的一个一个研究。研究领域，然后还是非常有价值的，然后对我，我我们我们其实是认为有有一些相关的一些idea，包括工作在往这方面推进，好感谢回答，确实多智能体自动化，也是我们在研究的一个方向。但是现在学术界也已经有相关的一些工作，然后这正好也回答第四个问题，就是另外一位啊，听主也问，请问您觉得目前智能体字进化，还有哪些值得研究的点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3181" target="_blank" rel="noopener">53:02</a>当我们也说了一些，刚才像多智能体的自救方。对的对的，然后包包括就是，其实目前这个领域还是在刚刚兴起的阶段。所以还是其实有比较多的这些，大家叫low hinfit，低垂的果实可以去做。然后包括目前会就是会越来越多的，在其他档位，就是在不不仅不仅局限于传统的这些coding啊，数学啊，会再去研究一些关于physical啊，或者是一些更复杂的关，牵扯到真实世界中的一些场景中的一些资金化。然后对就是无无论是在横向的一些领域，还是垂直的，岛妹里面都是会有很多值得研究的方向。OK好的，最后一个问题是未来一个嗯未来啊，未来是一个哈里斯进化到最后呢，还是说针对不同任务跑出来不同哈里斯，就像j i t justin time h那样，对我们认为。其实这两种都会在未来会有一定的应用场景，因为就是具体的对于某一个，单单独任务的一些harness，它其实有自己的意义。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3249" target="_blank" rel="noopener">54:10</a>这些层面，然后包括针对特定任务来讲，他如果有非常详细的工作流，由，包括一些具体的scale，具体的这些工具调用的话，那他就是会能取得更好的performance。然后对于general的这个harness斯，像我们大家都非常熟悉这些cloud code呀，以及codex。然后他们其实更更多专注的就是去，argue一个通用的一个能力。然后他无论给定一个什么样的一些任务，他都能至少保证他是能去跑起来的啊。所以说这两个这两个倒命，他其实是关注于不同的一个一些维度上的方向。然后就包括，其实也可以类比成AGI和AISI的区别，就是advance的，artificial general intelligence以及super intelligence的一个区别，就是到底是关注于一个通用的能力，还是关注于特定的某一些任务上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1p3YJ6VEBb/?t=3293" target="_blank" rel="noopener">54:54</a>他要一定要就是追求最前沿的，最超超越人类的这个等级，最高的一个intelligence的水平。好的好，感谢一轮的回答，现在如果基本上之前的问题都已经提出了，然后一轮也给出了解答嗯，那如果现在还有其他的问题，大家可以从不同的这种online啊，这种直播platform啊提出。如果没有的话，那我们今天就可以基本结束了。好的感谢大家，感谢大家观看我们的这个分享一轮，你可以翻到最后一页，就是那个你的微信，如果大家感兴趣，比如说和我们科研合作啊，或者是啊新的博士岗位啊，对的对的对的，大家可以来联系我们的微信。哦还有朋友介，还有听众提出可以在哪里获取课件啊，这应该写到list啊，朋友们回答一下，就应该这个是有录播吧，对的对的对的，应该是会有的嗯。好的那感谢大家啊，那我们今天就结束。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV165YJ6gE4t.html"><span class="dir">← 更新一篇</span><span class="ttl">从“出难题”到“出有用的题”：影响力引导的大模型自进化</span></a>
+<a class="next" href="BV1TTt16VEHY.html"><span class="dir">更早一篇 →</span><span class="ttl">Agent也需要买保险吗？AI出错后，为什么不能只让用户承担｜对话华文越</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1p3YJ6VEBb/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

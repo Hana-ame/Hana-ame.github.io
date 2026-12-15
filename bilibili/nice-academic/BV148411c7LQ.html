@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>为什么神经网络可以学习几乎任何东西？ · NICE学术字幕笔记</title>
+<meta name="description" content="Why Neural Networks can learn (almost) anything 链接：">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2023.03.08 · NICE 学术分享</div>
+  <h1>为什么神经网络可以学习几乎任何东西？</h1>
+  <div class="meta">
+    <span class="chip">2023年03月08日</span><span class="chip">时长 10:30</span><span class="chip">播放 12.8万</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV148411c7LQ</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV148411c7LQ/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">神经网络</span><span class="kw">学习</span><span class="kw">任何</span><span class="kw">函数</span><span class="kw">神经元</span><span class="kw">输入</span><span class="kw">输出</span><span class="kw">线性</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p><a href="https://youtu.be/0QczhVg5HaI" target="_blank" rel="noopener nofollow">https://youtu.be/0QczhVg5HaI</a></p>
+<p>Why Neural Networks can learn (almost) anything</p>
+<p>链接：<a href="https://youtu.be/0QczhVg5HaI" target="_blank" rel="noopener nofollow">https://youtu.be/0QczhVg5HaI</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=77" target="_blank" rel="noopener">01:18</a><span class="point-text">即使我们的数据中有一点噪音，一点随意性，我们仍然可以捕捉到数据的整体模式，并继续产生不完美的Y值，但离得足够近，很有用，我们需要的是一个函数近似，更一般地说，函数逼近器就是神经网络，这是一个可视化神经网络的在线工具，我会在下面的描述中链接它。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=208" target="_blank" rel="noopener">03:28</a><span class="point-text">形成一条平坦的线或平面，当有两个参数的多个输入时，权重和偏差，我们可以伸展和挤压，上下左右移动我们的功能，就其本身而言，我们应该能够将它与其他神经元结合起来，形成一个更复杂的功能。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=561" target="_blank" rel="noopener">09:22</a><span class="point-text">你不会建立一个巨大的神经网络来说，学习曼德尔布罗特集，当您只需编写三行代码来生成它时，当然，除非你想为YouTube视频制作一个很酷的背景视觉，还有无数其他问题必须考虑，但对于所有这些并发症，神经网络已经证明了自己对许多真正的，对计算机来说相当困难的问题。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=584" target="_blank" rel="noopener">09:45</a><span class="point-text">通常，这些问题需要计算机通常缺乏的一定程度的直觉和模糊逻辑，对我们来说很难手动编写程序来解决像计算机视觉这样的领域，自然语言处理，和机器学习的其他领域已经被神经网络彻底改变了，而这都是因为卑微的功能，思考世界的一种简单而有力的方式，通过结合简单的计算。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 03:28</span><span class="outline-kw">学习 · 输入</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=119" target="_blank" rel="noopener">01:59</a><p>产生一个介于负1和1之间的值，用作像素值，这些点是我们的数据集，用于训练网络，当我们开始快速训练它的时候，构造一个精确区分蓝色和橙色点的形状，建立一个将他们分开的决策边界，它是近似描述它正在学习的数据的函数，并且能够学习我们扔给它的不同数据集。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">03:28 – 06:33</span><span class="outline-kw">函数 · 线性</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=268" target="_blank" rel="noopener">04:29</a><p>在我们的情况下，我们将使用Relu，整流线性单元，我们用它作为我们的激活函数，这意味着我们只需将其应用于我们以前的幼稚神经元，这是你能得到的最接近线性函数的函数，而不是真正的线性函数，我们可以用和以前一样的参数来调整它，然而，你可能会注意到。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">06:36 – 10:19</span><span class="outline-kw">任何 · 神经网络</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=420" target="_blank" rel="noopener">07:01</a><p>可以表示为函数的，输入和输出的系统，这是一种非常普遍的思考世界的方式，曼德尔布罗特集，例如，可以写为一个函数，也可以学习，这只是我们刚才看到的实验的放大版本。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 3,116 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=0" target="_blank" rel="noopener">00:00</a>你目前正在看一个人工神经网络学习特别，它在学习一个无限复杂的分形的形状，被称为曼德尔布罗特集，这就是那一套看起来的复杂性，现在一直往下走，为了理解神经网络是如何学习曼德尔布罗特集的，它是如何学习任何东西的，我们需要从一个基本的数学概念开始。什么是非正式的功能，函数只是一个输入和输出的系统，数字中的数字外的数字，在这种情况下，你输入一个x，它输出一个y，您可以在一个图中绘制所有函数x和y值，在这里画一条线，重要的是，如果你知道函数，给定任何输入x，您总是可以计算出正确的输出y。但如果我们不知道函数，相反，只知道它的一些x和y值，我们知道输入和输出，但我们不知道产生它们的功能，有没有一种方法可以反向工程产生这些数据的函数，如果我们能构造这样一个函数，我们可以用它来计算y值，给定一个不在原始数据集中的x值，这样就可以了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=77" target="_blank" rel="noopener">01:18</a>即使我们的数据中有一点噪音，一点随意性，我们仍然可以捕捉到数据的整体模式，并继续产生不完美的Y值，但离得足够近，很有用，我们需要的是一个函数近似，更一般地说，函数逼近器就是神经网络，这是一个可视化神经网络的在线工具，我会在下面的描述中链接它。这个特殊的网络接受两个输入，x 1和x 2并产生一个输出，技术上来说，这个函数将创建一个三维曲面，但在二维中更容易可视化，该图像是通过将每个像素的xy坐标传递到网络来呈现的。然后产生一个介于负1和1之间的值，用作像素值，这些点是我们的数据集，用于训练网络，当我们开始快速训练它的时候，构造一个精确区分蓝色和橙色点的形状，建立一个将他们分开的决策边界，它是近似描述它正在学习的数据的函数，并且能够学习我们扔给它的不同数据集。那么这个中间的部分是什么呢，那么顾名思义，这是神经元的网络，这些节点中的每一个都是一个神经元，它接收来自前一层神经元的所有输入并产生一个输出。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=158" target="_blank" rel="noopener">02:38</a>然后喂入下一层，输入和输出听起来像是我们在处理一个函数，的确，神经元本身只是一个功能，一种可以接受任意数量的输入并有一个输出的，每个输入乘以一个权重，所有的都加在一起，伴随着偏见，权重和偏差构成了这个神经元值的参数，这些参数可以改变，随着网络学会保持可视化的容易。我们将把它简化为一个二维函数，只有一个输入和一个输出，现在，神经元是我们更大网络的组成部分，可以拉伸、挤压和移动的积木，并最终与其他块一起构建比它们自己更大的东西，我们在这里定义的神经元就像一个积木一样工作，它实际上是一个极其简单的线性函数。形成一条平坦的线或平面，当有两个参数的多个输入时，权重和偏差，我们可以伸展和挤压，上下左右移动我们的功能，就其本身而言，我们应该能够将它与其他神经元结合起来，形成一个更复杂的功能，一个由大量线性函数构建的。所以让我们从一个目标函数开始，我们想要近似，我硬编码了一堆神经元，它们的参数是手动找到的，如果我们把每一个都称重加起来，就像在网络的最后一个神经元中发生的那样，我们应该得到一个看起来像目标函数的函数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=244" target="_blank" rel="noopener">04:05</a>那根本不起作用，发生了什么很好，如果我们简化方程，权重分配与类项组合，我们最终得到一个单一的线性函数，原来线性函数只能组合成一个线性函数，这是一个大问题，因为我们需要做一些更复杂的事情，而不仅仅是一个对齐的，我们需要一些不是线性的东西，非线性。在我们的情况下，我们将使用Relu，整流线性单元，我们用它作为我们的激活函数，这意味着我们只需将其应用于我们以前的幼稚神经元，这是你能得到的最接近线性函数的函数，而不是真正的线性函数，我们可以用和以前一样的参数来调整它，然而，你可能会注意到，我们实际上不能把函数从x轴上抬起来。这似乎是一个相当大的限制，不管怎样，让我们试一试，看看它的性能是否比我们之前的尝试好，我们还在尝试近似相同的函数，我们使用的权重和偏见和以前一样，但这次我们用Relu作为激活函数，就这样，近似看起来更好，不像以前，我们的函数不能简化为一个平坦的线性函数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=313" target="_blank" rel="noopener">05:14</a>如果我们一个接一个地加入神经元，我们可以看到简单的值函数相互建立，一个神经元无法自我提升，x轴似乎不成问题，许多神经元一起工作，克服单个神经元的局限性，现在我手动找到了这些重量和偏差，但你怎么能自动找到它们，最常见的算法叫做反向传播，事实上是我们正在看的。当我们运行这个程序时，它基本上是一点一点地调整和调整网络的参数，改进近似值，这个算法的复杂性真的超出了这个视频的范围，我将在描述中链接一些更好的解释，现在。我们可以看到这个形状是如何形成的，为什么它看起来像是由锋利的线性边缘组成的，这是我们使用的激活函数的性质，我们也可以看到为什么，如果我们根本不使用激活函数，网络完全学不到，我们需要那些非线性。所以如果我们试着学习一个更复杂的数据集，比如这个螺旋，让我们试一试。似乎有点难以捕捉模式，没问题，如果我们需要一个更复杂的函数，我们可以添加更多的积木，更多的神经元和神经元层，网络应该能够拼凑出一个更好的近似值，真正抓住螺旋的东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=395" target="_blank" rel="noopener">06:36</a>它似乎真的起作用了，不管数据集是什么，我们可以学习它，这是因为神经网络可以被严格证明是普遍的，函数逼近器，它们可以以你想要的任何精度逼近任何函数，你总是可以添加更多的神经元，这本质上是深度学习的全部意义，因为这意味着神经网络可以近似任何东西。可以表示为函数的，输入和输出的系统，这是一种非常普遍的思考世界的方式，曼德尔布罗特集，例如，可以写为一个函数，也可以学习，这只是我们刚才看到的实验的放大版本。但是有一个无限复杂的数据集，我们甚至不需要知道曼德尔布罗特集是什么，网络为我们学习，这就是重点，如果你能表达任何聪明的行为，任何过程，作为函数的任何任务。然后一个网络可以学习它，例如，您的输入可以是图像，和你的输出，标签，到底是猫还是狗，您的输入可以是英文文本，和你的输出，西班牙文译本，您只需要能够将输入和输出编码为数字，但计算机一直在这样做，图像，视频，正文，音频，它们都可以表示为数字，以及您可能希望对此数据进行的任何处理。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=477" target="_blank" rel="noopener">07:57</a>只要你能写出来，作为一个函数可以用神经网络模拟，它比这更深，虽然，在更多的假设下，神经网络被证明是完全的，意思是，他们可以解决任何计算机都能解决的所有相同类型的问题，这其中的一个含义是，用任何编程语言编写的任何算法都可以在神经网络上模拟，而不是由人类手工编写。它可以用函数逼近器自动学习，神经网络可以学习任何东西。好的，那不是真的，首先，你不可能有无限多的神经元，网络规模和现实世界中可以建模的内容有实际限制，我也忽略了这个视频的学习过程，假设你可以神奇地找到最佳参数，你现实地做什么，这引入了它自己对可以学习的内容的限制。另外，为了使神经网络逼近一个函数，您需要实际描述该函数的数据，如果你没有足够的数据，2.你的估计是完全错误的，不管你有多少神经元，或者你的网络有多复杂，你只是不知道你的实际功能应该是什么样子，使用函数逼近器也没有太多意义，当你已经知道函数的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV148411c7LQ/?t=561" target="_blank" rel="noopener">09:22</a>你不会建立一个巨大的神经网络来说，学习曼德尔布罗特集，当您只需编写三行代码来生成它时，当然，除非你想为YouTube视频制作一个很酷的背景视觉，还有无数其他问题必须考虑，但对于所有这些并发症，神经网络已经证明了自己对许多真正的，对计算机来说相当困难的问题。通常，这些问题需要计算机通常缺乏的一定程度的直觉和模糊逻辑，对我们来说很难手动编写程序来解决像计算机视觉这样的领域，自然语言处理，和机器学习的其他领域已经被神经网络彻底改变了，而这都是因为卑微的功能，思考世界的一种简单而有力的方式，通过结合简单的计算。我们可以让计算机构造我们想要的任何功能，神经网络几乎可以学习任何东西。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1yx4y1N7hL.html"><span class="dir">← 更新一篇</span><span class="ttl">为什么生物神经元是深度神经网络？</span></a>
+<a class="next" href="BV1nT411a7gS.html"><span class="dir">更早一篇 →</span><span class="ttl">让我们一起构建ChatGPT，用代码，拼出来</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV148411c7LQ/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>思维链只是幻象？从数据分布揭开 LLM 推理的真相 · NICE学术字幕笔记</title>
+<meta name="description" content="分享内容： 思维链（Chain-of-Thought, CoT）提示已被证明能够提升大型语言模型（LLM）在多种任务上的表现。在这种方法中，LLM 会在给出答案前生成类似人类的推理步骤（即 思维链推理），这常常让人感觉模型在进行深思熟虑的推理过程。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2025.12.15 · NICE 学术分享</div>
+  <h1>思维链只是幻象？从数据分布揭开 LLM 推理的真相</h1>
+  <div class="meta">
+    <span class="chip">2025年12月15日</span><span class="chip">时长 58:38</span><span class="chip">播放 1631</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1wNmyByE5g</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1wNmyByE5g/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">推理</span><span class="kw">训练</span><span class="kw">分布</span><span class="kw">测试</span><span class="kw">领域</span><span class="kw">任务</span><span class="kw">提示</span><span class="kw">差异</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">分享内容：</p>
+<p>思维链（Chain-of-Thought, CoT）提示已被证明能够提升大型语言模型（LLM）在多种任务上的表现。在这种方法中，LLM 会在给出答案前生成类似人类的推理步骤（即 思维链推理），这常常让人感觉模型在进行深思熟虑的推理过程。然而，一些初步研究表明，思维链推理可能比表面看起来更加浅层，从而促使我们进一步探索。</p>
+<p>在此工作中，我们从数据分布的角度研究思维链推理，并探讨思维链推理是否反映了一种从训练分布中学习到的结构化归纳偏置，使得模型能够在条件生成中复现训练中出现过的推理路径。因此，其有效性从根本上受到训练数据与测试查询之间分布差异程度的限制。带着这一视角，我们从三个维度剖析思维链推理：任务、长度与格式。为了研究每个维度，我们设计了 DataAlchemy，一个隔完全可控的训练环境，用于从零训练大型语言模型并在不同分布条件下系统性地测试它们。</p>
+<p>研究结果表明，思维链推理是一种脆弱的“海市蜃楼”，一旦超出训练分布，它便会消失。这项工作为理解思维链推理为何以及何时成功或失败提供了更深入的认识，并强调了实现真正通用推理能力所面临的持续挑战。</p>
+<p class="desc-label">嘉宾：</p>
+<p>赵成帅，亚利桑那州立大学（ASU）二年级博士生，曾在西湖大学交换学习，研究方向包括数据挖掘，科学智能（AI4Science），大语言模型推理和安全隐私。其工作曾获得IEEE CogMI Best Student Paper Award，CIKM Best Demo Paper Award，在多个会议担任评审并发表工作，包括 ICLR，ACL，EMNLP，IJCAI等。个人主页：<a href="https://chengshuaizhao0.github.io/。" target="_blank" rel="noopener nofollow">https://chengshuaizhao0.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>吴昊伦，Mila &amp; McGill 的四年级博士生，在 Stanford 从事访问学者研究。其主要研究方向包括可信 AI / 大模型、信息检索、个性化、AI 对齐以及 AI+教育等。他曾在 Microsoft Research、Google、DeepMind 多次实习，其研究成果被应用于 MSR Alexandria 知识库构建和 Google Shopping 推荐系统。他在多个领域的顶级会议和期刊（如 NeurIPS, ICML, ICLR, EMNLP, SIGIR, WWW, CHI, CSCW, TMLR, TKDE 等）发表工作并担任评审。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=367" target="_blank" rel="noopener">06:07</a><span class="point-text">为我们所说的推理幻象提供了实证贡献，但有时就像柏拉图洞穴的代数，我们保留的浅层认知可能是片面的，实证揭示的深层现实，这促使我们进一步研究推理的本质。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=895" target="_blank" rel="noopener">14:56</a><span class="point-text">我们指的是训练数据的机会与复杂性，会阻止我们得出可推广的结论，用一个类比，也就是说，可以得出结论，进一步的空中，在正常空气中测试时，物体下落速度相同，而不是在行走时，因为空气阻力等复杂环境条件会掩盖重力定律，没错，从这个意义上，我们需要干净可控的环境消除污染问题。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1929" target="_blank" rel="noopener">32:09</a><span class="point-text">最后一个则是，这是精确原因，可以关联到准确率和相对性，或者，可以视为相对硬性评估指标，如我们所见，当我们增加这种差异性，蓝色得分下降而编辑距离增加，这可以作为证明。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2612" target="_blank" rel="noopener">43:32</a><span class="point-text">第三点是需将SF视为补丁，而非万能方案肯定有帮助，可通过新特定数据分布快速修补模型，我们不能仅依赖SF解决所有问题。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2635" target="_blank" rel="noopener">43:56</a><span class="point-text">正确最终我们得出结论，我们的结果表明推理是，短暂幻象超出训练分布即消失，这项工作深化了对推理失效原因的理解，推理失败，强调实现真正且可泛化的推理仍是一个持续的挑战。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 11:27</span><span class="outline-kw">推理 · 数据分布</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=478" target="_blank" rel="noopener">07:58</a><p>因此对于这种理论基础，我们首先探讨数据分布视角下的数学直觉，首先我们尝试，定义什么是，分布差异，给定训练分布d_train和测试分布，其分布差异定义为数据与测试，其中h此处是一个度量，可衡量其他距离，量化两者之间的战略差异，作为训练分布与测试分布之间的距离。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">11:27 – 23:37</span><span class="outline-kw">变换 · 任务</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1380" target="_blank" rel="noopener">23:01</a><p>因此了解基础组件后，下一步就是设计实验，正如我们提到的，任务有三种生成场景，泛化场景，并尝试调查其倾向，即推理如何跨不同任务迁移，正如我们提到的，任务可进一步分解为元素和变换，因此我们分别考虑它们。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">23:37 – 35:12</span><span class="outline-kw">分布 · 长度</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1655" target="_blank" rel="noopener">27:35</a><p>第二或第三位等，对于旧场景，测试案例将涉及全新的字母，或所有全新的元素，即e完全彻底的i，在训练过程中，类似这样的情况，而对于第二个场景，我们试图调查鲁棒性，鲁棒性变化，对不同长度推理的推理能力，对，是的，几乎遵循著名方法。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">35:12 – 47:09</span><span class="outline-kw">领域 · 推理</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2320" target="_blank" rel="noopener">38:40</a><p>观察其表现如何，在测试阶段，正如我们预期的，我们可以清楚看到大模型的表现，在单步推理上更优，而两步推理性能会相应下降，因此协作来看，我们会发现原因无法直接泛化到测试场景，特斯拉长度或阅读步骤，但本质上是调整训练数据分布，我们看到，关于遗忘的推理。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">47:09 – 58:34</span><span class="outline-kw">格式 · 提示</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2936" target="_blank" rel="noopener">48:57</a><p>这是一个非常实际的问题，我认为，嗯正如我们刚才提到的，我们，我们最初尝试将现实世界的NP任务映射到我们的设置中，以使其更通用和清晰，在这个过程中，可能保留了关键组件，例如这个任务视角，并且格式被保留，但啊，但啊，但由于其简化的框架或环境。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 11,467 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=0" target="_blank" rel="noopener">00:01</a>好的，你好，大家好，我们准时到了，所以今天我欢迎各位参加我们第一百十三次国际研讨会，我们将讨论，关于LMS在婚姻或数据分布透镜中的交换推理，我们还需要邀请一位演讲者，但Cha目前是亚利桑那州立大学的二年级博士生，由刘教授指导，这项研究涵盖数据挖掘、强化学习和大型模型。并获得多项最佳学生论文奖和最佳演示奖，我是今天的主持人，我是最终一年，在MIT攻读博士，不多说了。欢迎Try今天为大家做演讲，现在分享屏幕，随时可以暂停，准备好了，是的，当然，谢谢主持人热情的介绍，我是来自今天数据挖掘与机器学习实验室的成员，非常高兴有机会在这里演讲，为我们的社区做一次分享，今天的演讲，主题是关于 Mirage 无推理的变化，数据分布链接。这个，这是我们今年十月投稿到档案库的论文，在今年十月，投稿后，我们收到了大量关于工作的反馈和建议，今天我们将简要讨论。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=96" target="_blank" rel="noopener">01:36</a>近年来，大型模型通过提示技术在各领域占据主导地位，其中，我认为提示法已被证明能有效提取，从ARAM中结构化推理，只需添加一个但步骤，比如。让我们一步步思考，大型模型能够分解问题并输出，在得出最终答案前的中间过程，最终答案，这给人留下一种印象，仿佛在思维过程或推理过程中有所涉及，就像人类一样，但，如果我们进行更深入的考察，实际上揭示了可能挑战这种乐观观点的不一致性，比如说，考虑这样一个问题。一年中的哪一天是，美国在闰年还是平年成立的，我认为分步分析，当我们用这个问题提示，谷歌的大型模型，Geminate它，它输出，结果如这里是一个逐步分解，并逐步拆解问题。第一步实际上是确定，美国成立的年份，然后，模型试图寻找，找出闰年的规则，和平年的规则。第三步是大型模型，将此规则应用于已识别的年份并判断是否为闰年，一个闰年，但当我们观察时，中间过程实际上非常完美，非常正确，顺便说，当最终结果出现时，我们发现最终结果其实错误，这种不一致可能表明，人类推理与大型模型思维存在区别。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=218" target="_blank" rel="noopener">03:39</a>所以，最近我记得当GPT-5发布时，许多用户，可能大多数人都，发现其推理，在非常简单的数值计算任务中，没错，这可能是另一种现象。此外，我认为，越来越多的研究表明，大型模型的推理可能比表面更肤浅，例如，德拉的研究成果，大模型在规划与调度任务中的推理失败，如果你看这里的图表，当我们增强最优规划视角，所牺牲的性能，大模型的推理能力也随之下降，最终在长度达到十四团队时会消失，对吧。这种现象在不同模型间普遍存在，从CP到LAMA再到O一模型，主导，一种主导视角，同时苹果的研究也发现了类似结果，他们在基准测试不同类谜题时产生的错觉，谜题任务。比如啊，汉诺塔、检查跳跃积木世界和过河任务等，他们发现当任务复杂度增加时，大模型的表现，实际性能大幅下降。另一项研究分支，涉及数学推理，如教授团队的研究，表明大模型在复杂数学问题上挣扎，他们基准测试了不同类型的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=341" target="_blank" rel="noopener">05:41</a>数学推理问题，从数值计算到线性代数到，如质因数分解问题，所以沿，所以综合来看，我们将看到科学研究建立在前人成果基础上，但这些开创性工作。为我们所说的推理幻象提供了实证贡献，但有时就像柏拉图洞穴的代数，我们保留的浅层认知可能是片面的，实证揭示的深层现实，这促使我们进一步研究推理的本质。因此在本工作中我们提出一个视角，具体而言，一种通过数据分布视角研究推理的理论，以及数据分布视角，它实际上包含两个句子。它是，推理反映的可能性，结构化的归纳学习者从，分布数据中，允许模型生成条件推理路径，这些路径近似于那些，认为在训练过程中，因此，其有效性从根本上取决于，训练数据与测试查询之间的分布差异程度，这意味着如果你足够幸运，你的测试案例，正好落在训练数据中。较大的模型可能会给出正确答案，否则可能不会给出正确答案，对吧所以，通过观察这种数据分布界限，我们回顾这种经验幻象的本质，就是这种数据分布界限，而这正是理论基础，该框架表明推理的成功或失败并非偶然，而是可预测的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=478" target="_blank" rel="noopener">07:58</a>因此对于这种理论基础，我们首先探讨数据分布视角下的数学直觉，首先我们尝试，定义什么是，分布差异，给定训练分布d_train和测试分布，其分布差异定义为数据与测试，其中h此处是一个度量，可衡量其他距离，量化两者之间的战略差异，作为训练分布与测试分布之间的距离。随后我们试图确定泛化边界的条件。让我们用符号表示，模型与预期训练风险或r的差异，我们实际上通过交叉，如交叉熵损失在标记预测中，对训练数据和测试数据，测试分布的影响，测试风险由以下公式限定，可以看到第一项实际上是我们的训练风险，加上Δd₁测试，即训练数据与测试案例之间的分布差异。再加上另一项内容，与训练数据量相关，这种情形。这类定理蕴含一定的洞察力，例如，如果观察首项ar，更好的训练理由，你会发现它实际上与模型容量或模型架构相关，但模型容量也与模型架构或参数规模相关。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=604" target="_blank" rel="noopener">10:05</a>这意味着如果使用非常先进的模型，或者非常，否则在模型中，因此首项可能非常低，首项的值非常低，但即便如此，这种情况下根本上限仍受第二项制约，即训练数据与测试样本的分布差异，因此我们称之为根本性受限。最终将从数据分布视角分析，在了解数据分布视角后，我们尝试检验它，现实场景中的情况，基于此视角，我们分析了托姆森推理过程并识别出三个关键维度，这些维度可能发生分布偏移。具体包含三个不同维度，第一个维度是任务，考察推理在不同任务间迁移的程度，例如，如果在一个特定领域。一组推理过程，能否推广到常规问题，这仅涉及现有推理的组合，或者啊，甚至在更极端情况下，若在某一领域训练模型，比如数学领域，能否推广到另一领域，如医疗领域，此类情况。第二个因素是林，已有大量研究，还研究了长度，主要讨论你，研究在不同情境下中国推理能力的鲁棒性，例如，如果训练数据包含两步推理过程，经过训练的大模型能否迁移到需要三步推理或一步推理的任务中，其表现会如何。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=739" target="_blank" rel="noopener">12:20</a>第三点实际上是尝试，比如探索，推理对提示词变化的敏感性，表述和结构的影响，实际上是指现实场景中，用户无法设计完美提示词，因为完美提示词仅存在于训练数据中，因此，当用户尝试提示大模型，只能创建噪声提示，对吧，在这种噪声提示下。噪声提示，通过这一视角，我们提出了三个不同维度，如何实证验证这一问题，可能有多种方法，我啊，但多数工作可能仅评估现有模型，或简单评估结果，训练过程，这种方案，看起来很有吸引力，但但也可能。存在诸多挑战，我认为首要挑战是，即公司可能发布更大模型的权重，但未公开训练数据，如果我们直接使用最新模型，嗯或，开源模型，但无法获取其训练数据，这将使我们难以评估，直接验证数据分布差异，因为我们无法确定或测量训练数据与测试案例的分布差异，对吧，另一个挑战在于复杂性。因为通常需要整合所有可用在线数据，来训练他们的模型，这些会引入混杂因素，使我们很难隔离之前提到的分布偏移因素，科学严谨地啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=886" target="_blank" rel="noopener">14:46</a>进行研究对吧，所以这些两个因素，所以我们这两个因素。我们指的是训练数据的机会与复杂性，会阻止我们得出可推广的结论，用一个类比，也就是说，可以得出结论，进一步的空中，在正常空气中测试时，物体下落速度相同，而不是在行走时，因为空气阻力等复杂环境条件会掩盖重力定律，没错，从这个意义上，我们需要干净可控的环境消除污染问题。已提及并隔离这些因素，因素和概率推理，探究其真实本质。因此在我们的工作中提出一个框架，称为数据炼金术框架，这个框架非常可控，完全可控和隔离的工作环境，允许我们从头开始尝试新模型，以避免之前提到的数据污染问题，这也是因为它完全受控，还允许我们操控训练数据分布测试场景，也适用于几乎所有大型模型，系统性探索大型模型生成。在不同条件下产生概率推理并验证理论，我们能真正隔离复杂环境中的不同因素，从而获得坚实科学的结论。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1007" target="_blank" rel="noopener">16:47</a>所以啊，具体来说，环境由各种元素和变换的抽象组合构成，元素和变换，代表现实世界多样化下游任务的微观模型。所以这里，首先回顾现实世界中的RP任务是什么样的，所以啊，学习大型模型，我们在日常生活中使用学习模型，比如用作标注工具，或用作分类器，回想我们使用的场景，我们可以用大量数据解释某些论文，或分类某些段落或图表，或者让模型生成两个类似这样的回答，但如果总结之前提到的形式。我们可以将其抽象为更高层次的抽象，或许这就是执行此类操作，基于此处的测试，执行的操作可能被明确分类，而法官和此处的测试或上下文可能是，这可能属于操作，或是动作啊，所操作的对象可能是纸张，这些句子的响应所以，在我们的工作中，我们尝试使用变换来表示此类抽象的操作集合。并用元素表示非常抽象的测试集合，这样一来，我们实际上将现实世界的任务转化为这些变换与元素的组合。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1124" target="_blank" rel="noopener">18:45</a>所以啊，你啊，因此通过这种方式我们试图涵盖所有类型。他在现实世界中询问，具体来说，数据炼金框架实际上由多个持续组件构成，持续组件持续组件。第一个组件是基本元素，实际上是，就像字母表中的字母，从a到z共26个，实际代表现实中的标记。基于这些基本元素，我们可以进一步构建元素，例如，苹果a p p l e，这种元素由，秋季a p p l e，这五个不同的字母或秋季，此处的镜头意味着。每个元素具有唯一长度，即这些字母或秋季的数量，元素实际上可代表现实中的测试或段落，基于元素，我们可以进一步构建变换，在论文中，我们初始化两种不同变换，一种是根变换，根变换有一个参数，此处，为简化起见，使用根十三。这种变换是一种更为有效的方式，按字母顺序将秋季置于第十三位，比如，如果我们输入经过rt变换后的apple a p p l e，它将变为n c c y r对吧，因为a加上搜索会变成an，用于第二次变换，我们使用了一个简单的位移变换，你只需尝试塑造最终的元素或之前的内容。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1259" target="_blank" rel="noopener">21:00</a>嗯是之前还是之后呢，嗯某些条件，因此初始化两种不同的，像两种不同的变换，我们实际上想表示现实中的操作行为。通过结合不同元素和变换，我们试图覆盖自然语言处理任务中的不同任务。所以通过这样做，我们确实获得了一些有益的，但这是我们可以通过变换组合进行推理步骤，并分解中间过程，如果我们考虑此处的变换组合f(x)，是若干基础变换的组合。所以假设从f1到f2再到fk，然后我们对元素应用这种组合变换g，因此我们可以应用基础变换，比如每次应用f1和f2，当我们应用f1时，你会得到，你想要的结果对吧，你首先需要。然后从内层变换应用f2到外层，这样无需推理树就能得到整体，同时通过依次应用这些规则获取最终结果，这样一来后续你会发现这种设计，不仅能评估最终答案，还能评估中间过程，并大量分析大模型的错误，嗯可能可能可能可能，在过程中，在不同情况下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1380" target="_blank" rel="noopener">23:01</a>因此了解基础组件后，下一步就是设计实验，正如我们提到的，任务有三种生成场景，泛化场景，并尝试调查其倾向，即推理如何跨不同任务迁移，正如我们提到的，任务可进一步分解为元素和变换，因此我们分别考虑它们。首先考虑元素泛化，然后考虑变换泛化，如果你考虑原始水场景，因为如果从数学问题转化为医疗问题，上下文本身可能不同。例如，比如我我，比如，从数学推理问题到，像患者记录预测任务，然后还有那个，这里的转换也可能不同，比如，假设对于数学，可能是一个推理任务，但对于医疗领域，可能与患者预测任务相关，因此关联性也不同。因为我们的基本假设是推理的有效性取决于差异分布，由差异分布决定，在我们的工作中，即，设计不同场景以覆盖差异分布，例如。我们有一个分布内场景，组合场景、部分分布外场景和分布外场景，以变换泛化为例，例如，如果分布内场景是，这可能相当直接，测试分布与训练分布来自同一分布，对于组合场景，测试案例会涉及未在训练中出现的正常组合，未在训练过程中出现，例如，当我们训练模型，我们的变换。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1535" target="_blank" rel="noopener">25:35</a>比如f1 f1 f2和f2 f4，并尝试在f2 f2上测试，可以看到，基础变换f2已在训练中出现，但组合f2 f2是正常的。所以啊，通过引入正常组合，我们可以引入分布偏移，更大的分布偏移对应pod场景，可能测试案例会涉及训练中未出现的变换，对于最老的场景，甚至更糟，这个测试案例完全涉及全新的变换和全新的组合，这些组合在训练过程中从未出现过，通过操纵训练数据和测试案例。我们实际上可以创建这种场景，并评估大型模型的推理能力，实际上，这非常符合元素主题，分布泛化在组合场景中非常直接，我们可以将位置视为。这些因素的位置，对于，例如，当我们以一种方式训练时，我们可以考虑abc abcd，但当我们测试时。但当我们测试时，更大的一个，可能将是，Dcpa，这将是，因为t从未，但在训练案例中它只出现在第四位，但在测试案例中也会出现在第一位。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1655" target="_blank" rel="noopener">27:35</a>第二或第三位等，对于旧场景，测试案例将涉及全新的字母，或所有全新的元素，即e完全彻底的i，在训练过程中，类似这样的情况，而对于第二个场景，我们试图调查鲁棒性，鲁棒性变化，对不同长度推理的推理能力，对，是的，几乎遵循著名方法，我们也开发了。将长度泛化分为两部分，首先是特斯拉长度泛化，特斯拉长度实际上指元素长度，如果你还记得。例如，如果我们在一个长度中训练大型模型，嗯在测试长度为四的情况下，它在长度三或五时的表现如何，这指的是那个，在实际场景中当你需要在不同长度下测试模型，并进行评估，但当我们评估这个问题时，测试可能更长或更短，对的另一个场景是推理步骤泛化，它试图尝试调查。比如说，训练过程，让我们用一个例子来说明，假设训练示例使用两步提升任务的模型，它在一步呼吸任务或三步呼吸任务中的表现如何，对的，在这种情况下。这种分布或差异可以通过长度差异衡量，即该问题的测试长度差异与提升步骤长度差异。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1774" target="_blank" rel="noopener">29:34</a>对于格式泛化，嗯进行泛化，嗯实际上尝试，嗯调查无推理对提示变化的敏感性，在表述和结构上，在这里我们实际上可以使用元素作为例子，例如我们可以设计三种不同规则进行划分，用于扰动声音中的元素，比如说，或者一种方法是用于，在元素中插入一个由秋天组成的部分。另一种是删除，是尝试删除，为什么在元素内部删除秋天，或者我们可以修改，但只是为什么在元素内部修改秋天，这里实际上应用了基于概率的扰动方法，也就是说每个元素都有，具有一定的概率，假设α的概率被这三种方法之一预扰动，因此这里的分布偏移相当明显，这是一个扰动比例。对的，所以我们知道如何设计实验，下一步我们可以分析结果。例如，对于这个任务，泛化能力，它包含元素泛化和变换泛化，对的，对于这个图表我们尝试嗯，绘制了推理性能在不同分布偏移下的表现，嗯场景，比如说从红色到蓝色，实际上的分布为，从蓝色到红色，分布偏移程度变得更大，对的，正如你听到的，你可以在这里看到蓝色得分通常。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=1910" target="_blank" rel="noopener">31:51</a>需要提到的是我们实际上使用了，三种不同方法来评估结果，一种是蓝色得分，它，是一种非常软性的测量指标，另一种是编辑距离，也是一种软性测量。最后一个则是，这是精确原因，可以关联到准确率和相对性，或者，可以视为相对硬性评估指标，如我们所见，当我们增加这种差异性，蓝色得分下降而编辑距离增加，这可以作为证明。对于我们的数据分布视角，同样适用于元素泛化，我们尝试研究，各种场景和关系的结果，我们发现在线内分布场景，大模型通常表现优异，但在CP场景和极端分布场景。通道推理的有效性会相应下降，同样类似的发现也出现在变换泛化如表格中，综合来看，我们发现这种推理无法直接泛化到新任务，涉及元素或变换，效果下降，当任务分布偏离训练数据时。当我们深入细节，我们试图评估不同组成部分，可能这就是原因，正如我们之前提到的，我们可以评估推理树以及最终答案，所有这些数据使我们能够获得更精细的结果，而在内部我们实际上确定了推理过程的概率，某种程度上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2039" target="_blank" rel="noopener">34:00</a>与推理步骤和答案不一致，如果你看看前两条规则，你会发现在这个组合场景下，这个顶部的推理显示阅读量增加百分之百。接近零值的是，预测的准确率，这也相当有趣，如果我们还记得最初关于闰年的例子，而普通年份则类似这种情况，而这种现象则相反，对于某些，其他情况，比如从f1到f2再到f2到f1，在这种情况下对于啊，推理准确率为零，但反向准确率是百分之百。我们可以解释，这，这，这有点玩味，这是一个学习模型试图在训练过程中复制的模式，并应用到测试案例，如果你这样思考，因为f1和f2是同类，本身。所以如果你改变这两种转换的顺序，不会影响最终结果，但会， 影响中间步骤，这就是这种场景发生的原因。所以，基于这一观察，我们发现儿童式推理并不十分逻辑，或忠实于推理是优秀的，偶然成功归因于复制训练数据中的模式，由推理与答案的不一致性表明。嗯，还有，然后因为已经感受到在那个...，Cp场景或分布场景，所以我们需要确定在哪种情况或哪种场景下，当大型模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2164" target="_blank" rel="noopener">36:05</a>所以啊，在推理或成功方面的表现，为了实现这一点，我们尝试加入测试集分布的数据，并观察是否会出现数据中小比例会具有，实验结果。另外的，结果显示，即使我们将测试数据的小部分属性加入训练数据并使用，使用自监督安东尼，将显著提升推理能力，这种提升与，还与训练数据和测试场景的分布偏移相关，如果观察这张图，在CNP场景中，会用较少数据获得较高，提升对吧。在分布外场景中，需要更多数据在，因此在此我们提出自监督微调，引入自监督微调方法，肯定能略微提升下游任务，非常多。所以啊，关于领域泛化能力，在首次实验中，让大型模型在四类测试领域上，并在二、三、四、五、六类进行评估，嗯，我明白，从这张图可以看出，特斯拉的领域泛化性能下降，随着分布差异的增大，即特斯拉，特斯拉没错。所以，此外对于推理步骤的泛化能力，我们尝试，尝试观察不同训练数据组件下的，推理步骤泛化性能，例如，假设我们用两步推理训练大型模型，并在一步或两步推理场景中进行评估，我们嗯，随后我们在训练数据中增加了单步推理的成分，并减少训练数据中的两步推理成分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2320" target="_blank" rel="noopener">38:40</a>然后观察其表现如何，在测试阶段，正如我们预期的，我们可以清楚看到大模型的表现，在单步推理上更优，而两步推理性能会相应下降，因此协作来看，我们会发现原因无法直接泛化到测试场景，特斯拉长度或阅读步骤，但本质上是调整训练数据分布，我们看到，关于遗忘的推理。原模型会适应新视角，而在，但我们需要探究格式泛化如何影响推理能力，在此处。此外我们考虑插入，删除和修改，我们也考虑组合的，我们可以看到随着增加，随着噪声水平提升，输入与真实答案的差距也随之增大，在这些不同。扰动方法，我们将观察内部，嗯 我们将观察，插入方法会显著影响，答案会有很大变化，我们也研究在不同区域添加噪声，在这个实验中我们有提示区域，还可以对转换部分添加噪声，转换或元素区域，并观察其影响，如果看到这里的提示，如果在提示区域添加噪声，它不，不会显著影响性能。但如果作用于k组件，比如确认组件或元素组件实际上是，性能会大幅下降，因此这是永久性的，我们可以，发现推理成功率对格式修改敏感，施加适度的格式扰动，将极大地削弱其有效性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2465" target="_blank" rel="noopener">41:06</a>最后我们还在不同温度和模型规模场景下进行了实验，我们尝试复现CMP中的元素泛化和场景，回到旧场景，我们发现当温度在某个范围内，我们在一定范围内，在一定范围内，如果我们改变温度，结果不会受到太大影响，同时在不同模型规模设置中也得到了相似结果，这里我们尝试复现SF场景。你可以看到这里，如果我们使用不同规模的模型，结果变化不大，因为最初无法获取，无法正确泛化，因此考虑温度和模型规模，我们发现结论在不同模型温度和规模下均成立，这种工作也带来一些讨论和启示。首先需防止过度依赖，而虚假自信反而更好，不能视为正确推理，尤其是在金融等高风险领域，医疗，教育法律，此类领域。此外对于这一点，高风险领域，需从杜马斯团队获得充分支持，还需优先进行分布外测试，因为当前基准测试相对受污染，因此无法确定基准是否已。模型是否已利用基准进行训练，因此我们需要或创建新数据集，满足真正分布外场景以评估大模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2612" target="_blank" rel="noopener">43:32</a>第三点是需将SF视为补丁，而非万能方案肯定有帮助，可通过新特定数据分布快速修补模型，我们不能仅依赖SF解决所有问题。正确最终我们得出结论，我们的结果表明推理是，短暂幻象超出训练分布即消失，这项工作深化了对推理失效原因的理解，推理失败，强调实现真正且可泛化的推理仍是一个持续的挑战。最后，最后，现在提供一些资源，我们有一些论文的二维码，还有代码的二维码，以及一个拥抱和费用，如果您有任何问题，请随时通过邮件联系我，或者现在就可以阅读，我觉得大概就是这样，非常感谢您的时间。感谢观看这场精彩的演讲，我觉得这非常有信息量，最近人们都在讨论C，我们用这个控制实验来，从数据分布的角度来看，转换视角。我确实有几个问题，我也看到在线观众在问关于，适应方式，所以我也看到很多人在讨论这个。所以我很好奇，能否将这项工作视为对，比如为什么适应后会出现omfail，仅依赖celt时，您认为我们能否，或者或许可以补充一些相关信息，比如，您如何看待这个问题，与领域适应相比，哦我觉得这是一个非常有趣的视角，我认为这。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2738" target="_blank" rel="noopener">45:38</a>但我觉得有很多，我们的工作与领域解释存在共同兴趣，我认为主要相似之处在于我们，对于领域适应，他们可能有一些目标领域的数据，我们在源领域训练模型，希望模型也能在目标领域表现良好，对吧，这就像我们在论文中构建的场景，我们尝试使用啊，试图在源领域和目标领域之间创建分布或变化。我们想开发方法或视角来解释这种啊啊，现象对吧，而且目前我也，我也注意到有越来越多的努力，正在研究持续学习，或者类似领域的自动化或领域适配在大型模型中。所以我认为这可能是一个非常有前景且有趣的探索方向，正是要探索的，太酷了，我也觉得这还取决于你如何看待CT，我的意思是，是的，你的论文中提到谁，你将其视为，我的意思是，如果你，如果你将CAS视为一种机制来，这是一种涌现现象，所有合成的数据，例如，如果你想。如果你期望CT能够建模某些，建模或逆向推导或创造新逻辑，因此基本上会失败。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2837" target="_blank" rel="noopener">47:17</a>所以基本上这看起来像是一个结合，但我的意思是，如果你将CAS视为一种搜索工具，在测试时检索或聚合信息，在这种情况下也非常有效，没错，是的，这是一个非常开放的话题，是的，是的，是的，没错嗯，尽管推理并不像非常简单，推理就像人类，并不十分有用，嗯忠实的，可能，但。它可以成为非常重要的工具，当我们理解语言模型时，可以提供一些见解，以及在大型模型做出决策时的某些步骤。是的，我认为这非常重要，是的，没错很酷，我也有一些关于你的，实验设计，所以是的，嗯首先，我觉得这非常有趣，比如你，嗯基本上就是简化它并使其更可控，这样你可以测试很多事情，但也许我想问的是关于，你提到的推理步骤对吧。所以在你的实验中的合成任务，最后的步骤非常清晰，因为你可以控制步骤数量，但在一些通用自然语言任务中，很难定义有多少个步骤，或者说即使对于相同的推理过程，有些人认为有两步，有些人认为有三步。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=2927" target="_blank" rel="noopener">48:47</a>所以我很好奇如何推广到其他，自然语言任务，我不确定你怎么看待这个问题，是的。这是一个非常实际的问题，我认为，嗯正如我们刚才提到的，我们，我们最初尝试将现实世界的NP任务映射到我们的设置中，以使其更通用和清晰，在这个过程中，可能保留了关键组件，例如这个任务视角，并且格式被保留，但啊，但啊，但由于其简化的框架或环境，我们想要，我们想要。我们想要更清晰，因此一些其他因素如竞争，也会省略一些推理细节，在这种情况下，我认为现实案例与我们案例之间仍有差距，但但其实，这可能是一种解释和理解现实案例的方式，某种程度上是的，同时我还有关于格式的问题，也许我遗漏了一些我们讨论过的信息。所以格式指的是提示的格式，正确，是的，没错，你说得对，嗯，那你能再解释一下吗，请详细说明，比如，例如，如果是真实提示，这里的a b c d具体是什么意思，哦，我，我说，我再说，嗯，这里我们只需举一个例子，比如，假设。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=3029" target="_blank" rel="noopener">50:30</a>首先，首先是格式泛化或噪声可应用于三个不同领域，第一个是元素领域，另一个是转换领域。第三个是提示领域，为了简化，我们统称为提示场景，实际上可以进一步发展为三个不同领域，例如这里我们使用元素，比如当应用于元素领域时，你可以看到这里，我们实际上可以，但因为我们使用这类干净数据训练大模型，对，但在实际情况下当用户需要，使用类似模型，他们无法直接。直接找到方法，来创建提示，完全和我们一样，因此他们创建一些噪声提示，这些可能包含错误，你可以将其视为错误。当你阅读提示时，这里共有三种不同方法，例如对于插入操作，你完全可以，在元素部分插入一两个噪声，到元素部分，同样的方法可以在转换部分插入噪声，或提示部分。是的，对啊，没错，由于之前，我也曾思考过，如果我们能研究推理过程的格式，因为我最近读了一些论文，我想他们在讨论，例如，当模型进行推理链时，如果我们观察推理过程，比如，这是什么，具体来说，推理过程中的输出。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=3140" target="_blank" rel="noopener">52:20</a>所以可能格式更重要，我的意思是结构比内容本身更重要，但我认为这是两回事。所以这里格式关乎正确性，对啊，是的，是的，是的，这可能属于另一研究领域，你你可以设计某些参数，指导大模型生成中间推理，推理过程，遵循特定格式，对。所以是的，我也遇到几篇论文，表明当提示大模型并要求，比如输出，你的答案在，可能程序格式或其他规范格式，如表格数据格式，会生成更准确结果，对啊，确实 好的，我们收到观众提问，仍关于这张幻灯片。所以，能否再解释，a b c d具体指什么，它们只是字母吗，还是有其他含义。这里的abcd实际指元素，对啊 我记得，有，他们他们实际上，正如我们刚才提到的，我们实际上想要再映射一下，现实世界中存在不同的任务。首先将你世界中的不同元素纳入我们的数据集，假设我们的数据集包含一些基本元素，对吧。这类可以视为现实世界中的一个标记，基于这些标记我们可以构建类似苹果、猿类的元素，还有a、b、c、d这些，就像代表现实世界的测试或段落。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=3256" target="_blank" rel="noopener">54:17</a>好的，所以本质上是表示标记，对吧。或许还有一些问题类型，你觉得那个，我不该说这个问题，但你觉得你在这篇论文中记录的所有观察，是否也因为大模型的训练目标，因为它们只做下一个标记预测。所以它们只能意味着，嗯 复制相同模式，对。那如果我们训练，你看到其他机制如，我想应该有相关的东西，处理远程建模，对。所以是的，我们可以融入这些要素，你认为这能否缓解此类问题，是的，是的，是的，这确实是一个非常有趣且有前景的问题，我想稍微分享一下，如你所见这里，我们的定理实际上，由三个不同部分组成，先忽略最后一项，而第一项实际上是，指模型容量，对，我提到的模型容量与架构相关。还包括参数，但最重要的是，还有一个部分，这只是训练动态，这就是训练策略，你刚才提到的关于啊为了为了那个，我认为要解决这种分布外问题，因为这个问题啊这个问题属于非常基础的问题，但啊在各类机器学习算法中包括模型，没错。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=3355" target="_blank" rel="noopener">55:55</a>所以我觉得啊我们完全可以考虑从从那个，训练动态问题，也许我们可以设计一些问题，能够超越训练数据的训练动态，或许可以使用基于过程的奖励或其他更有前景的，其他更 promising 的算法，是的。确实我认为这不是一个，现在还不容易解决，对但我们可以，这里仍有发展空间，是的嗯，我有一个最后的问题，我我看没有其他观众在发言，其他人还在提问。所以基本上啊，我认为这篇论文非常有趣，但实际应用中仍然有效对吧，大多数情况下，是的，我只是想知道你有没有什么想法比如，例如，如果人们想在实际中使用，你有没有什么，关于这方面的警告，因为我的意思是。在现实中很难判断数据是否正确，是的，所以没错，有没有实际指导方针，关于实际问题，我会说我们。因为我还遇到另一篇可能由 aerobic 完成的论文，那个的，核心思想是像大型模型本身，它不会展示你的，展示中间过程，正如他们所想，可能他们会给你。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1wNmyByE5g/?t=3446" target="_blank" rel="noopener">57:26</a>中间过程或推理过程，看起来正是他们所想的，但实际上并非如此，所以我可以说对于某些，可能有些实际问题不涉及安全或高风险，在该领域，我们完全可以使用chomout，作为参考或获取灵感，但对于高风险领域，可能最好采用人机协同，或者使用一些。由专家人工核查答案，然后应用它，这样会更有益的是。我认为，让我检查一下，如果有人有问题。好的，我认为，一切顺利且我们准时完成，所以嗯，再次感谢查分享，这项有趣的工作，对于所有观众，如有问题，请随时联系池或我们。再次感谢，感谢大家的到来，谢谢，非常感谢。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1nTmyBVEzx.html"><span class="dir">← 更新一篇</span><span class="ttl">开放智能体网络与智能体支付探索</span></a>
+<a class="next" href="BV1pPmyBLEuE.html"><span class="dir">更早一篇 →</span><span class="ttl">迈向用于演绎推理的诚实语言模型</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1wNmyByE5g/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

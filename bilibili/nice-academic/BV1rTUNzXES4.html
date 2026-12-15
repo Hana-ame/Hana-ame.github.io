@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Cowork 智能体训练的环境从哪里来？CoworkEnv 的环境构建与训练实践 · NICE学术字幕笔记</title>
+<meta name="description" content="大语言模型智能体在处理长程工作流时，需要跨服务整合信息、协调工具调用，并在多轮交互中遵循任务约束。支持这些能力的后训练，需要可执行的环境、可靠的评分反馈，以及具有多样性的交互经验。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.12.15 · NICE 学术分享</div>
+  <h1>Cowork 智能体训练的环境从哪里来？CoworkEnv 的环境构建与训练实践</h1>
+  <div class="meta">
+    <span class="chip">2026年12月15日</span><span class="chip">时长 57:02</span><span class="chip">播放 159</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1rTUNzXES4</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1rTUNzXES4/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">任务</span><span class="kw">环境</span><span class="kw">执行</span><span class="kw">在线</span><span class="kw">信息</span><span class="kw">构建</span><span class="kw">工具</span><span class="kw">训练</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>大语言模型智能体在处理长程工作流时，需要跨服务整合信息、协调工具调用，并在多轮交互中遵循任务约束。支持这些能力的后训练，需要可执行的环境、可靠的评分反馈，以及具有多样性的交互经验。本次分享将介绍 CoworkEnv，围绕“定义任务、构建环境、验证与修复、交互与学习”四个阶段，说明如何将能力需求转化为训练任务，并通过教师示范采集与学生在线交互支持 SFT 和 RL。结合 Claw-Eval 与 ClawMark 实验，分享还将讨论奖励信号、评测解释及资源约束下的训练实践。</p>
+<p class="desc-label">嘉宾：</p>
+<p>谢中伟，香港科技大学博士生，CoworkEnv 论文第一作者，在 NeurIPS，ACL，ICCV 等会议上发表多篇论文。研究关注大语言模型智能体、后训练与强化学习，重点涉及可执行训练环境、工具使用及多轮交互。在 CoworkEnv 项目中，负责环境合成与验证、教师示范数据构建、SFT 与 RL 训练、系统实现及实验评估。谷歌学术主页：<a href="https://scholar.google.com/citations?user=MSeo7iMAAAAJ&amp;hl=en。" target="_blank" rel="noopener nofollow">https://scholar.google.com/citations?user=MSeo7iMAAAAJ&amp;hl=en。</a></p>
+<p class="desc-label">主持人：</p>
+<p>薛博阳，香港中文大学博士、Research Associate，NICE 联合创始人，伦敦大学学院及苏黎世联邦理工学院访问学者，发表 ACL Oral 等多篇顶会顶刊论文，目前聚焦于智能体记忆、交互与自进化等相关研究。个人主页：<a href="https://amourwaltz.github.io/。" target="_blank" rel="noopener nofollow">https://amourwaltz.github.io/。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=90" target="_blank" rel="noopener">01:30</a><span class="point-text">系统的研究如何构建这种环境，然后让交互形成可用于后训练的经验嗯，模型模型会根据当前的行动，选择这个啊一些to corning的方式。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1475" target="_blank" rel="noopener">24:36</a><span class="point-text">我们可以控制每组任务的平均完成度，然后以及包括嗯，对模型进行上采样和模型的示例，进行下采，上采样和下采样啊，就是一些过于简单的，我们可能就啊下采样甚至不放到里面。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2126" target="_blank" rel="noopener">35:26</a><span class="point-text">在啊看one dB的时候，是可以去看到这种指标线索，然后发现就然后执行一个提前的筛选和判别啊，包括过早结束。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2801" target="_blank" rel="noopener">46:42</a><span class="point-text">明白明白是明白事实更能对，其实这个地方我觉得就是我们也不是说，就是有多烦，就我觉得就是只要能说明就是和就是确实啊，和真实的使用环境比较接近，就对我可能就差不多可以了对啊，我们这儿可能更多就是通过一个啊，工作内容的覆盖。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3088" target="_blank" rel="noopener">51:28</a><span class="point-text">就在进行用户模拟的情况下呢，我们也发现就是你的这个模，有的时候是模拟器设计的不行，有的时候是这个啊，这个模型本身，它没有办法一步一步的去发现这个问题啊，这个只能就是说通过你在线的引入，人工的去看这个实际的轨迹。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3289" target="_blank" rel="noopener">54:50</a><span class="point-text">首先是我们觉得这个第一步，其实可能看着不显眼，但实际执行起来非常非常关键。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 08:58</span><span class="outline-kw">环境 · 任务</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=55" target="_blank" rel="noopener">00:56</a><p>首先我们看一下研究背景嗯，我们通过一个工单升级的任务，来引出我们的这个例子，他这个地方就是你需要用到像help desk CRM这样的service。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:58 – 17:50</span><span class="outline-kw">任务 · 执行</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=728" target="_blank" rel="noopener">12:08</a><p>第一步是在任务规格里去定义这个检查内型，目标值和权重，然后啊以及禁止调用的工具，这个固定的grader呢可以用同一套的判别逻辑。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">17:50 – 27:14</span><span class="outline-kw">奖励 · 任务</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1312" target="_blank" rel="noopener">21:52</a><p>我们觉得是比较核心的，就是因为我们嗯在构造的过程中，我们是希望模型学到它能够逐步的跟用户交互。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">27:14 – 36:13</span><span class="outline-kw">任务 · 在线</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1874" target="_blank" rel="noopener">31:15</a><p>进行这个逆时修复的过程中，哦的一些发现了一些问题，就是交互框架的一致性呢，它需要贯穿整个这个任务指令工具，scheme码决策边界，调用id和观测序列化啊，特别是如果我们用不同的这个哈里斯，进行一个啊在线的一个root的情况下。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">36:14 – 44:59</span><span class="outline-kw">环境 · 构建</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2194" target="_blank" rel="noopener">36:35</a><p>整整体的训练reward都会有提升，嗯在保证这个reward和我们本只想要的pattern，尽量一致的情况下呢，这个其实可以说明我们的这个environment。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">44:59 – 57:00</span><span class="outline-kw">在线 · SFT</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2721" target="_blank" rel="noopener">45:21</a><p>来在多种的工作场景下，然后有一个比较良好的统一任务的构造，但其实也没有办法说，完全就是额覆盖所有的方法，因为我就我们觉得可能更多的还是，因为我们没有一个真实的用户回流数据。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 16,334 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=0" target="_blank" rel="noopener">00:00</a>好那那那大家好，那个今天我来介绍一下，我们这个coworking roman的这个工作嗯，他是为长城COWORKENT的呢去提供一个训练环境，我是谢忠伟，香港科技大学的博士生。然后也是call work environment的第一作者嗯，在这项过程中，我负责从环境构建模型训练，到效果测评的完整流程，今天想和大家讨论一个问题嗯，能使用口，能使用工具进行长城协作的智能体，这个训练经验该从哪里来，在这里我们通过合成可执行环境采集教师示范。然后并展开SFT和在线RO前半部分，沿着一个工单升级的案例介绍环境如何构建，后半部分分享训练结果和系统实践嗯，今天报告分为五个部分。然后首先我们看一下研究背景嗯，我们通过一个工单升级的任务，来引出我们的这个例子，他这个地方就是你需要用到像help desk CRM这样的service。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=68" target="_blank" rel="noopener">01:09</a>然后并通知客户经理模型，在这里需要查询工单时间，关联客户等级和负责人，再执行通知操作这样的任务，把信息获取条件判断和状态变化连接起来，要训练这些能力，我们需要提供初始记录和工具，并执行检查的结果，coworking environment呢。其实就是系统的研究如何构建这种环境，然后让交互形成可用于后训练的经验嗯，模型模型会根据当前的行动，选择这个啊一些to corning的方式。然后环境则决定他能看到什么，能调用哪些工具，以及行动会发生怎样的反馈，工具是否可用，交互记录是否完整，嗯所以我们的这个环境呢，它其实啊是可以进行一个在线的交互。然后也可以让教师模型得到的这个训练经验，来进行sf t，然后再进行SFT和online RL的时候呢，我们其实会有不同的进行数据筛选的一些方法。然后我们后面也会讲到啊，刚刚我们看到模型能够学到什么，然后这个其实和环境提供的信息工具以及反馈，是密切相关的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=147" target="_blank" rel="noopener">02:27</a>接下来我们进入环境构造的部分，然后具体说明怎么把一个工作需求变成可执行，可检查以及能重复尝试的训练任务。我们是用四个部分表示一个任务环境啊，用户请求初始状态，工具接口以及评分检查，以工单升级为例，用是给出这个选择的规则啊。然后工具支持查询和通知，这构建的关键是，让这四个部分指向同一组实体和操作，我们接下来会介绍我们的覆盖计划规格，生成服务实例化验证的多个部分。然后这个部分我们每个部分是是想要实现，可以复用，然后每个任务主要变化一些啊，用到的service的组合。然后一些时序依赖关系场景记录以及检查条件。在这个地方我们可以看到，我们其实啊这里有SFT和RL，然后SFT呢，我们可能更多筛选的是一些，值得被模仿的范范例，比如说问题是否清楚，答案是否被长效应下文支持。然后回答是否完整，是否有我们想要的一些agent tic的pattern，比如说有没有更好的进行instruction bonny。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=231" target="_blank" rel="noopener">03:52</a>然后有没有整覆盖多跳整合版本冲突，干扰信息和信息不足的情况啊，RL呢更多可能就要考虑到模型嗯，学习的模型本身的这个啊这个能力。然后需要考虑任务难度是否适合当前模型，能否产生有区分度的反馈，包括奖励是否可以被验证，reward是否容易被hack嗯。然后以及就是嗯，这个我们的reward和这个我们想要的，真正的他的这种agent tic pattern之间的一些啊差别。然后这种差异性也是我们关注的一个重点，包括环境和工具是否稳定啊，是否会有很多infa bug。然后啊我因为我们更希望他在这个真实的，特别是在人线的一个比较昂贵的啊，IO的情况下，他是能学到一些嗯，在我们的这个模型的这个环境中啊，一些怎么去进行to cory。然后去进行这个生成与修复，交互学习的这个pattern，而更而不是这个啊一直在学如何进行哦，我可能我们本身环境有bug。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=304" target="_blank" rel="noopener">05:04</a>然后去在学习怎么进行infer debug的这个pattern。然后这个第一步呢，其实是我们要去有一个更好的taxonomy，在这个这在这个例子中呢，我们其实会按照工作内容啊，专业场景去进行啊，一套的啊，就是更多样的组织思路。然后左侧的任务家族呢概括的工作内容，就比如说业务工作流知识和内容多模态工作。然后右侧的专业角色呢体现应用场景，例如新闻采编HR以及EDA，每个场景呢它其实需要有一个具体的工作目标，提供所需要的环境状态。然后以及定义所需要的评分条件啊，有了这样子的一个分类体系呢，之后，我们其实可以对我们的任务进行一个，更细致的就是分类。然后嗯对，就是比如说在后面进行SFT和L的时候，更细致的这种分类呢，可以让我们的这个这个整体的进行上采样，下采样一些数据都会变得更加简单啊，以及就是比如说哪些任务本身质量有问题，我们可以就啊改这一小块。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=382" target="_blank" rel="noopener">06:23</a>然后嗯这是一个任务的分类体系。然后这时候，这里是把任务组织成家族子内和具体的实例，比如说这里的一次业务工作流下的运营任务，可以理解为一次工单超时的工单升级啊。然后右侧呢，其实测试我们想要的跨层构造的属性，比如说它需要用到哪些service，这里有help desk c r m gmail嗯，以及就是输入状态，预期复杂度和这个语言场景啊，这里预期复杂度呢，可能我就是更多的有一些依赖关系，比如说我们在进行啊构造的时候。可以构造一些时序的时序依赖和，信息的顺序依赖，以及更难的可能包括一些有向无环图的疑难啊，也包括一些干扰项啊约束。然后这种可以在我们最终的给模型提供一个，可以去进行干扰辨别的空间。然后语言和场景呢，我们这里主要就是针对中英两种语言业务背景，就是刚刚提到的六大的，六大的这个家族和十几种子类啊，实际中的场景嗯，上一页介绍了任务分类和构造属性，这一页说明怎么变成分类器的输入嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=466" target="_blank" rel="noopener">07:46</a>然后其实我们可以看到我们的目标能力，这里之前已经有定义了，然后这个右侧就是这个输入的，就是输出的这个覆盖计划条目啊。然后这个是我们具体的一个压缩文件的示意啊，然后这个左侧呢它其实会有你要用到哪些service。然后啊我们在进行构造的时候，可能要进行一个跨SWITS的构造，首先是保证那个啊service这个维度，能够进行一个更好的覆盖。然后包括如何进行多条件筛选啊，以及干扰配件辨别，然后这些都可以去在同一个词啊，统一一些service组合的这种基础上。然后再进行一些变体的额划分，特别是对于一些SFT的任务，然后可能让模型学到更多多样的一些pattern。嗯然后这一页也是主要是题嗯，就是因为这个我们可以改变他的已知信息，候选记录和操作权限。然后就是构造一些新的变体，这样的这里的共同点呢，其实它用到service是一致的，它变化的是嗯这样的信息记录以及允许的操作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=548" target="_blank" rel="noopener">09:09</a>然后每种任务要求模型完成不同的判断和行动，统一业务场景呢面向不同的能力，其提供一个训练任务嗯。然后啊这这里的话其实可以让模型，然后对这个服务依赖，筛选条件和操选操作的约束，有一个更良好的判别嗯。然后这是一些如何从不同维度去scale up，这个这个任务的一个说明。然后这个是我们的一个完整的任务，规格的示意嗯，然后是然后就是是生成器呢，就就输出这个输出格式服务目录，任务示意和当前覆盖的能力条目嗯。然后这个智能体就从请求出发，通过工具发现目标实体评分器，根据执行后的审计记录，检查目标是否满足，我们这里是聚焦工单升级的任务。所以把操禁止操作的列表设为空，安全任务，可以去增加一些静止的操作和安全因子，嗯但是在这个规格准备好之后，我们还要去进行这个环境的实例化，嗯这个也是我们一个真实的构造任务，M1115。然后他这里用了service，就有c i m help desk learning debase contract和GMAIL啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=638" target="_blank" rel="noopener">10:39</a>然后这里重最重要的是有个啊有个顺序依赖，然后，他这里再比如说我们要根据具体的业务场景，给定它的一个顺序依赖，在关闭工单之前呢，可能需要去先更新nolige base。然后这是更符合在实际操作场景中的一个，顺序依赖，然后我们还会有一个信息依赖啊，就是CIMM导出的这个信息呢，可以输入到HOBIDESK里。然后NOI及base导出的信息可以输到HANCONTRACTS里，嗯然后这个复杂度主要就是这个信息依赖，状态修改以及操作的前后关系啊。然后针对不同的这种，比如说他有这样的顺序依赖，我们在设计规则的时候也要针对的设计哦，就是如果你只如果只检查NOBIS和ticket的分，别的状态的话，就这里就可以可能会被reward hack。嗯然后再生成任务规格，和可复用的实现可执行的任务，这三个步骤中呢，其实我们刚刚看到我们的，大部分的东西我们刚刚其实都已经讲到了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=708" target="_blank" rel="noopener">11:49</a>然后嗯但是我们还差一个可执行的评分器，这个可执行的评分器呢，就是嗯我们接下来啊来讲一下嗯，这个也是沿着我们刚刚的M115的，这个续约任务，这里的评分器设计其实分为三步啊。第一步是在任务规格里去定义这个检查内型，目标值和权重，然后啊以及禁止调用的工具，这个固定的grader呢可以用同一套的判别逻辑。然后嗯，这个第二步就是去读取真实执行的这个证据，第三步又乘以各自的权重。然后以这个M115为例呢，其实就是如果你缺少能base更新进度，其他的检查都通过。然后嗯，你就这里就会有一个完成度为0.8的示意。然后我们可以看到，其实像这里的检查还没有验证更新，关于先于关闭，所以说呢其实啊我们在一开始进行这个，这个可以理解为一个初步的规则的合成。但是规则的规则的合成呢，它可能会有一些啊质量的一些问题，然后我们会要进行一些基于静态的以及动态的，审计方法啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=790" target="_blank" rel="noopener">13:11</a>然后我们下一页会讲到嗯，然后我们就包括这里的一些程序化检查，RUBRIK和LMS的价值，都是我们用到的一些静态检查方法嗯，就包括就比如说程序化检查的话，它就可以看你的嗯权重之和是否为零。然后可解析性与禁毒是否齐全啊，以及禁必须操作和禁止操作是否冲突。然后有没有标志符的字面泄漏嗯，然后基于一些RUBRIKLM等价值的方法呢，就可能啊，更多就是一些可以判断任务是否可达。然后以及语义方面的一些内容吧。嗯但是就是在静态的审计，可能还是会有一些问题，就是我们有时候这就是静态执审计及时执行啊，比如说两三遍，他可能还是这个啊生成器的质量会有问题。所以我们需要进行一个实际的roll out，嗯在这里进行实际的roll out过程中呢，我们其实会有两种的这个约束，一个是我们需要这个frontim model，就是在看frontier model的这个执行，它得分是否过低，如果过低的话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=872" target="_blank" rel="noopener">14:33</a>我们就需要去引入人工，去看他这个是否是这个规则，或者环境本身有问题，还是说我们的这个设计的确实非常好。然后非常难嗯，有区分度，然后第二个呢就是我们会维护一个，这个model list从强到弱的model list。然后我们希望呢，其实在从强到弱的这个model list的情况下，这个model的在这个任务上的得分。其实会有一个区分度，如果我就是比如说像嗯，拿一个这个GBT的各个size的模型举例好啊，就如果GPT的这个NUNA模型和这个AA模型，它得分都都十分一致。那么可能这个整体的任务呢，我们就说这个任务是否是过于饱和，还是说你的规则本身是没有区分度。然后就没有办法区别出两者之间的操作，就也是需要引入人工去检验嗯。然后这个过程中呢，在我们这个例子中呢，我们就是有个生成器可以去啊，检查这个模型的这个fixture啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=946" target="_blank" rel="noopener">15:46</a>然后这一页嗯就是嗯这个任务，你的这个模板，它需要去查询这个CMM的客户经理。但是你却没有给出一个一开始的初始记录啊，也就是说这个初始的进度是缺失的，也是in flash shell，你的这个environment是有bug的。然后这个验证器是可以通过实际的roll out，去判断出这个事情嗯。然后判断出这个事情之后呢，我们就可以把它放到生成器里去处重写规格。然后再重跑，然后去完整的验证啊，重写的话呢，它也需要去进行刚刚的一系列检查，就包括啊JSON解析。然后必须与禁止工具的操作冲突，然后完整向权重是否唯一啊，以及服务与权重的记录请求服务是否泄漏，评分一致性检查，这些在通过之后呢，才能把这个请求进入以服务配置以以及规则，来进行一个打包。在进行静态审查之后，我们还要去啊运行一个这个动态的真实的执行，去检查环境嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1017" target="_blank" rel="noopener">16:58</a>然后嗯包括我们刚刚有讲到，就是教师执行检查可达性，然后以及就包括这个是在RL之前，在在在线RL，因为是啊已进行的话，它就可能时间就稍微会久一点，就我们这里的话嗯，在这个康UL上，就是大概七个小时左右的一个在线RL。然后所以我们希望在真实进行hero wrong之前，然后你可以进行一些小规模的事件。然后发现这个环境里的INFRABUG，然后不至于让模型在这个真实的roll out中，也学到的是一些这种哦，我们不不去，不希望他就是去浪费这个在线RO的时候的，一些啊，RT的可能可以找出个更好的一些pattern啊。然后包括这个第三就是hack agent Hark agent，就是嗯他会主动去寻找一些高奖励。但是没有完成任务的轨迹啊，就是看这个高奖励，但和我们真实想要的这个pattern，之间的这个差别。然后也是可以进行一个在线的审计，以或者就是啊这个离线的审计也是可以的，我在最后结合这个独立测评。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1098" target="_blank" rel="noopener">18:18</a>然后关注去年收益能否迁移到新的任务啊。嗯然后这个是我们总结的一些，在啊这个call work environment构建中的一些常见的，reward hack的pattern。然后嗯就包括这个局部奖励拼凑吧，就是局部奖励拼凑是每项检查分别通过。但是没有一个完整的结果啊，候选结构重叠呢是生成互相冲突的多个产物，让其中一个命中检查。然后这里的部分奖励投机是利用评分遗漏，去跳过关键任务，把结果标为已完成，就是这个可能就是我们的这个greater，本身涉及的有一些问题啊。然后还有生命是误导啊，这个可能就是模型主观的一个哦，对这个环境的一个hack和，这个攻击。然后他可能会声明操作已完成，但是最终在工具返回和执行查询询的时候呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1163" target="_blank" rel="noopener">19:23</a>然后也没有去发消息，嗯这个其实就是嗯hack agent的的，去检查的一些目标啊。然后通过hack agent的呢，我们发现就是额执行HK也检测之后，可以尽量的减少我们观察到的一些reward HAHACK的pattern。但是其实嗯就是嗯合成的数据，在我们最终的这个执行的过程中，我们发现啊，也没有办法，就是在这一步完全的滤掉一些，我们不想要的一些这个pattern嗯，嗯然后我们这个在执行的过程中，是通过harbor中的cloud code adapt son来执行任务。嗯然后这样子通过验证的任务呢，每次都包含请求初始记录服务代码和评分代码。然后运行时加载轨迹启动任务，并在尝试前重置状态，这样子在多次尝试，我们都可以从预期的初始条件进行一个触发。然后在最进行最后的打包的环节中呢，我们还要需要通过嗯，就有可能根据任务环境。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1235" target="_blank" rel="noopener">20:36</a>然后以及这个轨迹之间进行一些驱虫，然后一些过滤。嗯然然我们在这是使用两种的交互路径服务，工作流是通过工具修改和查询服务。然后依据这个审调用参数以及审计证据，多轮对话呢，更多的是要进行一个user seminator。然后提供交互背景，然后通过LMI再加几平，评价这个诚信质量和最终回答的质量。然后两种结果呢都由五两种任务，都由我们独立构建，经过各自的筛选流程之后，再汇入SNT。啊这一页是我们啊进行多轮对话，如何组织，你可以看到，其实在初始的过程中，我们要给任务是要给用户提供一个personal。然后用户模拟器通过此来跟这个agent来进行，后续的交互，然后包括任务的RUBRIK，是指定助手应该获得的获得的信息，LMI的价值评评，评价这个澄清过程和最终回答的质量，而这里的RUBRIK和逐步信息披露。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1312" target="_blank" rel="noopener">21:52</a>其实我们觉得是比较核心的，就是因为我们嗯在构造的过程中，我们是希望模型学到它能够逐步的跟用户交互。然后重启一澄清一些，这个在初始的这个任务的指令中没有的啊，就没有完全直接披露了一些这种啊信息。然后我们希望他在这种开场请求，不完整的情况下，能够自己通过然和环境的交互，和这个用户的对话。然后在嗯逐步的了解用户的这个企图。嗯然后还有一点比较重要的，我们这里觉得是信息隔离，就是这个Python呢它只给这用户模拟器助手看不到，这样子才能在开场请求和用户对话的内容中，嗯对啊，就是进行一个有效的信息隔离。第二点呢啊可能就是这个啊，我们刚刚也有提到信息需要挖掘，然后过程奖励需要评分嗯，这里的话LMS的价值也是一个方法吧。然后需要在这里进行一个过，对于过程和结果同时进行一些给分啊，然后评价过程和最终结果的质量。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1398" target="_blank" rel="noopener">23:18</a>然后到这里呢环境部分，环境构造的部分其实就讲完了，然后有了这些环境呢。然后下一步是如何把交互变成学习经验，下一步进行智能体交互，我们先看如何采集和筛选教师示范。然后再看学生如何在环境中进行探索，并利用奖励更新策略嗯，然后我们同一套环境支持这个在线sf，在线RL和sf t。然后SFT使用筛选购后的这个教师轨迹，根据论文中的助手监督目标，回答以及工具调用嗯。然后再下来呢需要学生完成轨迹，然由规则来评价，实际执行，再跟在计算组内优势。嗯嗯在这个过程中，我们其实嗯在进行一个初始的打包之后，我们还需要进行任务的筛选，和这个轨迹的筛选，任务的筛选其实就和我们最开始说到的啊，要对它，这个整体的题目进行一个多重的这样子的啊，分类体系是更接近的，嗯就是有了一个多重的分类体系之后。我们可以控制每组任务的平均完成度，然后以及包括嗯，对模型进行上采样和模型的示例，进行下采，上采样和下采样啊，就是一些过于简单的，我们可能就啊下采样甚至不放到里面。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1494" target="_blank" rel="noopener">24:54</a>然后一些男的我们就可以更多的啊回过头来，就是我们刚刚提到可以从这个信息依赖，时序依难啊，包括构造有向无环图的这种啊方法，以及就是嗯就是更改所模型，这个任务所需要的信息。然后所交互的环境，然后通过不同的方法去scanning up我们的数据嗯。然后还有这个轨迹筛选啊，这个可能这就是更多的，每一个这个JSL文件的这个筛选。然后就包括这个总体的奖励，然后如果嗯所有模型它总体的这个奖励啊，就是没有区分度的话，强弱模型没有区分度，我们可能就会考虑把它滤掉，以及这个重复样本，消息有效性和长度预算。然后我们发现这个重复样本，消息有效性和长度预算，有时候啊这种指标呢就是可以去提醒我们，什么时候去该检查，就包括two new oping的情况，它可能既有重复样本。然后这个长度预算也会超啊，所以就是这些指标呢可以指导我们在啊，尤其是在线，而有的时候提前发现一些情况。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1572" target="_blank" rel="noopener">26:13</a>嗯我们后面也会讲到，就是我们在进行在线IO的时候，看到的一些具体的指标。然后这个是我们SFT，过程中进行的一些研码啊，这个是我们在LO的过程中用到的一些，police optimization的一些啊base line。然后我们这里的base line是这个GRPO方法，及余组组的这种优势估计。然后也包括这个doer g r p o GDPO和GIGPO这种不同的方法啊。然后这个嗯DOAGRPO呢，它可能更多就是去掉这个标准差缩放，然后保留组内的极限，以及用固定常数进行归一化GDPO啊，这个意思可能更多是他觉得各种奖励维度啊，特别是如果我们嗯我们在前面说到，我们的这这个RUBRIK它设计的比较细的话，各种奖励维度它可能啊会互相淹没。然后他这里进行了一个方法是嗯，各奖励分别归一化，然后合并之后再做批次的归一化啊，GIGPU可，这个全称是一个group in group的一个方法，就是嗯就是他会按照这个你的匹配状态去构造，这个group in group，就是啊一个总体的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1657" target="_blank" rel="noopener">27:37</a>我们还是一个N等于八的一个大组，然后在这个8N等于八的大组里，去构造一些这种基于中间状态一致。然后然后构造这种小组，然后可以去结合一些这个step network的这个估计。嗯然后就往后我们看一下我们的实验结果，我们是用千问三，will8b instruct模型和，will4b instruct模型去进行一个训练。然后啊我们这里有就有不同的分支啊，有8B的SSFT8B的warm up，再加上L以及这个4B的布拉线和，8B在这个CLOMARK这个训练集上的，这这这这个测试集上的不拉线。嗯然后这个是我们在CD与OL，这个任务上的得分啊，在通用任务上我们提高了大概是四分左右。然后在多轮任务上有个30多分的提升，综合提分十几分，嗯这个是我们做的一个，基于数据比例的这个OBLASH。然后我们发现增加数据的这个比例啊，是可以持续的提高这个模型的，这个在下游任务的表现，嗯这个是我们进行了一个啊不同IO方法的对比，我们这是用大概10%的SFT数据，进行一个warm up。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1751" target="_blank" rel="noopener">29:11</a>然后再进行这不同的IO方式的，这个训练啊，四种RI配置呢，它从相同的预热的检查点出发，呈现出不同的能力侧重，就比如说这里GDPO的多轮的得分。其实是最高的，然后G大GPO的综合得分是最高的，然后我们这里觉得，可能是在多轮任务的场景下啊，这个GDPO他的各种奖励没有互相淹没。然后导致他在多诺任务的这个得分，就会有一个比较好的提升，然后GIGPO嗯是引入了这个grouping group的方法。然后有一个嗯对于中间状态的估计，然后还引入了这个步骤级的估计，然后在综合的得分上是比较高的啊，这个是我们的这个总体的一个训练的，ob拉伸的过程啊。然后在这个不同的任务及con Mark，以及这个嗯这个就是不同的size上进行a blaze。嗯然后这些独立分支呢展示了整体的流程，在不同场景和规模上的一个适用性。嗯下一页我们可能会讲，就是我们在论文之外的一些发现嗯，这个是我们用hok agent的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1844" target="_blank" rel="noopener">30:45</a>然后这个五个contract任务呢，它其实都配置了一个错误的端点。然后啊用hack agent呢，就是可以去修复这样的错误嗯，包括就是这个任务，要求就是比如说这里评分最低为两二。然后但是这个啊，这个评分和任务要求之间的一个冲突啊，也就是规则和这个任务规格之间的冲突。然后这个就是我们在啊，进行这个逆时修复的过程中，哦的一些发现了一些问题，就是交互框架的一致性呢，它需要贯穿整个这个任务指令工具，scheme码决策边界，调用id和观测序列化啊，特别是如果我们用不同的这个哈里斯，进行一个啊在线的一个root的情况下。尤其要注意啊，特别是，就比如说我们在这里用到的一个cloud code，的一个harness。然后测评的过程中呢，我们其实根据啊不同的这个嗯这个benchmark。然后选择了benchmark本身它官方的一个行列，就比如说mini s w e a gent for啊，Come on you will。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=1922" target="_blank" rel="noopener">32:03</a>然后这个这个open cou呢，就是说这个啊这个kof Mark嗯。然后我们在核查的进一步重点呢，是进行一些token l l的一些回放包，就包括采保留采样前缀的时候观测，这个追加后的这个序列并比较格式概率啊，格式问题和概率致性的问题。嗯然后这个是失败反馈的，需要一些啊不同的处理嗯，也就任务本身失败呢，就是这个模型的能力不行，我们其实是可以保留下来，但一些info bug可能我们就需要进行过滤啊，因为这个INFRABUG啊。其实嗯，我们还是希望他能够去在在线的交互的过程中，去学到一些啊，我们希望他学到的，就比如说嗯如何去在这个环境中调用工具，如何在这个环境中要学会和模型进行啊，和这个模拟器进行个多能交交互。然后找到这个一开始的任务，任务的背景中没有提到的一些这种要点嗯。然后这包括这个预期全权限限制，然后这个可能就是你的我们的这个constrain，和这个初始的任务以及规则之间设计，他们会要有个联动。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2016" target="_blank" rel="noopener">33:37</a>然后这个不一致性呢也是在在线，执行的过程中需要去仔细检查的嗯，即使是有的时候做了一些静态审计，也没有办法，就是说完全完全的就是去改掉。然后嗯就遇到这种问题的话，可能就还是要去就要去改原始的这个数据，嗯然后嗯有了这些之后，我们其实可以去排查服务端点超时，om评分异常以及组不完整。然后修复后需验证可执行性，然后减减少我们的无效采样组，这个也是我们去一开始没有在啊，进行这个info debug之前的一个示意，就可以发现在这个时候如果进行了在线IO的话，那他这个info bug的概率都非常非常高，而且就嗯如零方差的现现象有非常好。这个严重啊，所以这个是我们为什么要进行一个，warm up的原因。然后嗯in发debug呢，我们是会把我们就是去尽可能看到的一些啊，就是采样出来的一些随机，采样出来的一些info bug都debug掉嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2098" target="_blank" rel="noopener">34:59</a>然后就尽可能的在在线的RO的情况下，减少这种问题。嗯然后这个是我们在roll out在线的过程中，去观察到的一些bad pattern，嗯就比如说我们嗯不喜欢的一个too notion的现象，它可能和你重复的比例。然后response ne以及工具，过于多的这个工具调用次数是非常有观点的。所以在啊看one dB的时候，是可以去看到这种指标线索，然后发现就然后执行一个提前的筛选和判别啊，包括过早结束，就关键步骤未完成就停止啊，这个可能我们发现和截断率以及最终reward的有，嗯就关联性比较大吧。然后嗯这个以及虚假完成声明，然后这个时候就其实需要去审计子项得分。然后以及包括具体的这个啊参数，它有没有去真正的更新，以及其他的reward hack的行为。然后在观察到的情况下，就是可以把它进行一个进更细腻度的一个修正。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2173" target="_blank" rel="noopener">36:14</a>刚才刚才呢，我们其实是从这个轨迹里观察模型行为，然后现在把训练视角纳入这个reward。然后reward其实也是我们观察到的一个嗯，比较重要的部分，就是我们发现在of course不同的方法整体训练的，随着这个啊instance的数量提升。然后整整体的训练reward都会有提升，嗯在保证这个reward和我们本只想要的pattern，尽量一致的情况下呢，这个其实可以说明我们的这个environment，本身的构建是质量较高的。嗯然后这个是嗯我们在进行一些具体的奖励，聚合的时候发现的一些差异，这个也可能是我们发现为什么这个啊，既像GDPO这种方法是有一些效果的，就比如说这种，他们可能最终两条轨迹最终得分都是0.4。但是轨迹A和轨迹B呢，如果你直接用一个标量的奖励，然后其实是没有办法得出差异的。所以进行一个GDPO呢，是可以在合并之前保留这个分量的差异维度哦，我们发现可能对这个部分这个rule break，比较复杂的这种情况是有一些帮助的啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2255" target="_blank" rel="noopener">37:35</a>然后嗯今天大概就和大家交流到这里，然后今天围绕了coworking environment，我们介绍了如何去执行，可如何构建可执行的啊写作环境，如何去采集交互经验。然后并利用这些经验展开模型后训练，希望我们这些方法和实际排查中的经验，能为大家的这个啊训练流程提供一些参考。然后也感谢团队成员的合作，感谢啊nice学术的邀请以及大家的倾听啊，我想欢欢迎大家如果有问题可以交流。哦好的好的，谢谢仲伟额，感谢仲伟精彩的分享额行，那我就简单说一下，用额那个要听众的一些问题吧。首先第一个问题是请问任务是从头自己构建，还是采集不同业务场景的业务，任务信息进行修改。啊我这里可不可以理解为，就是一开始的这个总的数据是怎么构建的，嗯嗯嗯是的是的嗯嗯在这里的情况下，我们其实会有比较多样的一个构建的方式哦，我们首先是比如说我们需要对我们下游任务的，一个service进行一个啊这样子的分析，就比如说像kor evolcanon Mark。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2340" target="_blank" rel="noopener">39:00</a>他们都用了哪些service环境，像KOREVOL可能更多是一些啊mock service。然后kon Mark可能更多可能是一些GMAIL啊，google drive这样子真实service。然后啊保证一些这个本身的这个，这个service的一个覆盖，以及一个这个调就是专业场景。然后一些场景和能力的覆盖，然后从除了从benchmark里来呢，啊我们其实还可以嗯还做了一些，就比如说啊，我们把这些mock service的环境，去进行一些网络的爬虫。然后从网络的这个爬虫里去再召回一些哦，这样子的service环境。然后去再自己从头去构建嗯，然后包括就是在可能去，用到一些更真实的一些这个环境。然后也是可以从这个啊爬虫，然后召回这样的方式去进行一个啊发现，然后第三点呢，可能嗯我们可以因为我们这个是在高校做的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2410" target="_blank" rel="noopener">40:10</a>然后我们的一个优势呢，是我们身边会有非常非常多各种各样学科的，PICD同学，我们其实从这个大家的这个可更很多，coding agent的这个，具体的session中去去提取了一些这样子的任务啊，就比如说啊就是带code x cl code。然后啊把那把一些关键信息给过滤掉，然后让这个大模型对这个整体的筛选，生成一个啊描述性的markdown文件。然后从这个markdown文件中，我们可以其实再合成一些新的这样子的service，以及新新的这种依赖关系和一些新的，我们觉得非常有意思的这种啊，比如说先一开始错误。然后后面有正确啊，后面那个模型通过自己努力发现这个嗯，这个实际的依赖关系的一个这种pattern吧，嗯大概就是这样三种的这个构建方式哦。好的好的，谢谢各位，那我其实对，就是这这位听懂我意思的话，那对，就直接回答他的问题的话，那就是你们的所有数据都是平头自己构建的，是吧，嗯是对哦，哦好的好的，嗯行好，谢谢政委，谢谢李宗伟的解答。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2489" target="_blank" rel="noopener">41:30</a>那我们看问题，怎么构建环境，以及如何检查环境的有效性，泛化性。了解了解，其实构造环境我们回到我们之前的啊一页PPT，我们觉得可能嗯环境任务，就我们还是小结一下吧，就是整个环境它可能。不好意思，啊他整个的这个环环境合成和训练呢，可能分为各个阶段，然后啊第一阶段呢就是定义一这个任务。然后我们其实觉得在第一阶段的这个定义任务，是一个非常非常关键的一个过程，就是他要有一个更好的一个taxonomy。然后嗯再去构建这个环境，然后我们构建环境的过程中，其实也我们刚刚也有也有讲到，就是你要首先生成一个规格。然后再进行一个实例化，再进行验证修复以及交互学习，而如何去检查环境的有效性呢，其实我们刚刚也提到了。但是我们在这里小结一下的话，就大概是，因为我们整体每个任务都是有个规则的，我们在保证GRA的正确性的情况下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2568" target="_blank" rel="noopener">42:48</a>其实通过这个模型在规则上这个执行的reward，然后其实是可以得出，就是一些这个这个有效性的，就是如果它归的本身是正确的啊。然后怎么保证规律本身是正确的呢，那我们可能就要去进行一些啊实际的robot，在线审计。然后在线审计可能就包括一些程序化的方法，然后包括一些rubric的嗯，基于RUBRIK或者MMI LIMI的价值的方法，以及就是好，我们去进行一个在线的真实的一个roll out。然后去robot中的bad pattern中，发现我们规则中的问题。然后再过来反推嗯，然后这是一个有效性吧，然后我们觉得可能首先定义环境。然后包括我们如何去构建种子数据，这个方式方向呢其实是嗯更多强调一个丰富性。然后在后续的过程中，包括grader，然后嗯就包括我们用的hack agent的，Reward hack的anti。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2635" target="_blank" rel="noopener">43:55</a>然后这些可能更多是一些有效性的方向。嗯大概是这样，OK好的好的嗯好谢谢钟伟的解答，对，就这块的话我也想问一下，就是你们对就是像像你们对，就是整个环境的话，也是覆盖了很多的这样一个场景，就是有没有什么方法对，就是可以说明一下，就是说这种场景，就是其实就是已经覆盖的足够了。这个充分性的一个问题，嗯了解了解了解，首先我们也是可以把一些场景去，就有一些更细腻度的这个啊划分吧，就比如说这些场景它需要覆盖到哪些工作任务。然后哪些专业场景以及就是有哪些service，然后有哪些依赖关系啊。其实我们是尽可能希望它在每一个维度上，都有一个比较良好的一个分布。然后都就是嗯，然后这样子，就包括我们在最后执行这个，SFT打包的过程中，我们会其实有说就是我们根据我们的这个，一个整体的分类体系，一个taxonomy。然后对任务进行一个上采样以及下采样，嗯我们是希望通过这样子的方法去。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2721" target="_blank" rel="noopener">45:21</a>然后来在多种的工作场景下，然后有一个比较良好的统一任务的构造，但其实也没有办法说，完全就是额覆盖所有的方法，因为我就我们觉得可能更多的还是，因为我们没有一个真实的用户回流数据，就包括我们在啊，就是用一些我们身边PHD同学的一些嗯，context这个session的这个。然后你再来构建数据的过程中，我们其实发现了很多很多非常有意思的这种啊，之前没有想到的，这种service和pattern是可以出进行合成的，我们觉得就是嗯如果就是嗯，嗯如果进一步的扩大这个数据量的话。其实会有一个更好的一个丰富性，然后更好的一个分布嗯我们这里可能更多，就是觉得把我们能做的最好就做到这样子吧，但其实肯定还是可以继续的把它去扩大。然后如果有更多的资源，更好的这个回流数据的话，是可以进一步的把这个扩大的嗯。明白明白是明白事实更能对，其实这个地方我觉得就是我们也不是说，就是有多烦，就我觉得就是只要能说明就是和就是确实啊，和真实的使用环境比较接近，就对我可能就差不多可以了对啊，我们这儿可能更多就是通过一个啊，工作内容的覆盖。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2823" target="_blank" rel="noopener">47:04</a>然后一个啊依这个时去依赖信息，依赖的这种多样性，然后尽可能的去保证这个吧，嗯先发发发想法，谢谢大家。那我们看下一个问题，reward hiking能彻底解决吗，我其实是没有办法彻底解决的，我们这嗯我们找一下我们的那个，我们这里的标题其实是一个常见的reward heck的模式，接触了这些常见的模式呢，还会有一些嗯奇奇怪怪的，我们没有发现的这种模式。就比如说这种各种的，他可能发现他可能就找到你这个这个，这个你的规则中的一些bug了。然后就通通过这些bug，或者说你国内的本身设计的就没有那么合理。然后嗯对啊，我，我们这里，我觉得，这个是一个永远没有办法解决的一个问题，就特别是如果你要不断的scalme up，你的合合成数据的情况下啊。但是可以做到的一点，就是说通过一个比较良好的一个方法论，就是我们通过一个静态审计，就包括程序化检查，如break l m的价值，以及就是动态的这个过滤啊，就是比如说强模型的这个得分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2905" target="_blank" rel="noopener">48:25</a>然后模型之间的梯度，然后一个在线的观察到的reward hack的一些模式。然后去看这个实际的轨迹，嗯是可以，就是尽可能的去降低这种REVOLTAG的风险啊。然后也有一些啊就是比较好用的这种啊，去看轨迹的工具，然后大家也可以去啊，去用自己的coding agent的帮忙找一找。然后自己去写一下也可以，嗯我们我其实有了解到，就是有一些啊朋友就是用一些deep sick harness的，一些啊这种可以自建一些这种在线的看板，好像去看这个在线的轨迹就比较方便。然后我们的这个hack a检测呢，它主要是去寻找高奖励和真实任务之间的偏差。但是可能没有办法完全的解决，然后大概就是这样，好的好的好的嗯，谢谢评委的解答，嗯那我们看下一个问题，请问构造环境时怎么区分，是模型本身的能力不足，还是环境原因导致任务无法完成，以及SFT和，JRPO用的什么info框架训练的哦。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=2981" target="_blank" rel="noopener">49:41</a>好的了解嗯，首先是怎么保，是怎么保证是能怎么看，判断是A问题还是这个INFA问题，环境问题是不是啊，对对对我，我重复一下问题，问题是，那请问构造的环境是怎么区分，是模型本身能力不足，还是环境原因导致的任务无法完成。嗯了解了解嗯，对我们这里其实也有提到，这就是我们一开始会用一个强模型，就是我们当时用的可能就是cloud office4.6哦，当当然现在可以用一些更新更好的模型，我们去用它构造数据的过程中，也可以去用它进行一个真实的rot，而我们可以去看它的一些个pattern。就是嗯就是比如说，就比就比如说是像这样子，就是嗯你可以去看在线robot的这个轨迹，如果它本身呢是这个啊任务的要求，和这个初始记录，它本身这个是相互冲突的，那肯定就是一些infrared的，或者说这个环境本身的问题啊。然后啊模型能力的更多，就是他的pattern呢也是要人工去看的，就是比如说，这个嗯给定了一个比较良好的一个定义，给定了一个比较良好的任务定义。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3070" target="_blank" rel="noopener">51:11</a>然后但是最终却没有办法，就是一步一步的去进行这个，把问题进行一个拆解。然后最后导致和实际理解不一致啊，包括我们在这个。就在进行用户模拟的情况下呢，我们也发现就是你的这个模，有的时候是模拟器设计的不行，有的时候是这个啊，这个模型本身，它没有办法一步一步的去发现这个问题啊，这个只能就是说通过你在线的引入，人工的去看这个实际的轨迹。然后来操作，然后也是会稍微比较麻烦一点，嗯然后SFT和IO框架呢，我们这IO用的是一个基于SNM和开发的，一个框架。然后也用到了像harbor的adapter这样的形式，然后来进行一个在线的roll out的轨迹，嗯嗯嗯SFT呢更多的可能就是一个那个，那a factory这样子的一个框架。OK好的好的，谢谢仲伟的解答，对对，那这块的话还有一个对，就是有一个比较开放性的问题，就是想问一下钟伟，你们就是在完成这篇工作的时候，在这个环境的搭建，就是在INFI上面，就是有没有一些高效性的一些处理。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3163" target="_blank" rel="noopener">52:43</a>嗯请问就是这个infrared上的高效性哦，哦我了解的话就可能更多。其实我们这里没有对这个INFA，高效性进行一些一些更细致的一个处理哦，我们觉得可能就是嗯更多的可以去分步骤吧，就是比如说啊，如果你要进行一个在线online的一个爬虫的话，这个你本身这个爬虫你就可以去用一些基于ray，基于spark的一些框架去进行一些处理。然后就包括如果你要并行的去roll out的话，并行roll out的话，如果是ROART这个SFT的轨迹。其实是可以用那个harbor他们的一些方法啊，就包括如何去啊检查你起个多个多客的情况下，这个网口冲突。然后以及这个connection fail1些这样的情况，人都是实际，我们觉得可能是实际过程中会遇到。然后根据这个遇到的瓶颈，然后再进行一些更细腻度的啊这样子的优化吧。好的好的好的，OKOK好行行好的，谢谢各位的解答啊，那行那我们就看个对下一个问题吧，就嗯对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3247" target="_blank" rel="noopener">54:07</a>最后一个问题就是，这个新闻就是说咱们这篇工作化。我我我我这儿也没有办法说这个嗯，也跟大家交流和学习吧，就是我我们去把我们一个构造，一个这个口沃可以检测的中的这个，这个是这个流程和这个方法去给大家放出来了。然后但我们的这个方法也不一定是最好的，我我们是希望去跟大家进行一个更好的交流。然后哦我但是在我们执行的过程中呢，我们发现这个有几个点是比较关键的。首先是我们觉得这个第一步，其实可能看着不显眼，但实际执行起来非常非常关键，就是你种的数据是如何获取的。然后啊就是包括你的这这整个任务定义的计划，要有一个比较良好的，特别是多层的一个细腻度的一个taxonomy，就这个是我们觉得在执行的过程中，你甚至给他打个三层四层的标签也是完全OK的，就是你在这个有个更细腻度的标签。然后在最后进行一个SFT的上采样，下采样，包括反过头来去回改你的这个数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3329" target="_blank" rel="noopener">55:30</a>然后合成一些新数据的过程中，都有一个非常良好的一个，这个这个方法吧。然后嗯所以这个定义任务这一步其实非常重要，然后啊后面的呢就也都是一些非常细致的东西，就比如说啊我们发现这个就hack agent。然后可以去哎用来anit reward hack，然后嗯然后都是比如说你要在线的一，进行IO的时候可以看pattern。然后嗯虽然就是合成的这个，且大部分的这个流程都是A键自动去构建。但是也是需要引入一些人工啊，然后就是一个更细腻度的，更良好的一个确定我们这个环境啊，有效性的方法，那就是包括我们刚刚提到的静态审计啊。然后这个这个，然后进行l o m that as juge roll out。然后在进行这个，rewarhack agent的这个ANTIHACK嗯，大概是这样子。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1rTUNzXES4/?t=3402" target="_blank" rel="noopener">56:42</a>好的好的好的行感谢钟伟的解答对那行，那我们今天时间也差不多了，对我们今天的分享就到此结束吧，对再次感谢仲伟的分享。诶好嘞好嘞，好好好行好行，谢谢重，也，谢谢大家的收听嗯。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1eHUNzVEzd.html"><span class="dir">← 更新一篇</span><span class="ttl">FastRUA：面向开放与实时的机器人操作智能体</span></a>
+<a class="next" href="BV1U6C9zoEMx.html"><span class="dir">更早一篇 →</span><span class="ttl">OpenVLHarness：让多模态大模型在视觉空间中基于证据思考与编程</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1rTUNzXES4/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

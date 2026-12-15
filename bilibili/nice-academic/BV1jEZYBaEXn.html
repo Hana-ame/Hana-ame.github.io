@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>让记忆学会“进化”：探索 LLM Agent 的运行时价值感知与自适应检索 · NICE学术字幕笔记</title>
+<meta name="description" content="在大语言模型智能体（LLM Agents）的研究中，如何让智能体在面对全新任务时，能够像人类一样利用过往积累的经验而非仅仅依赖预训练知识，是实现通用智能的关键。 本次分享将介绍我们的最新研究成果 MemRL。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.02.19 · NICE 学术分享</div>
+  <h1>让记忆学会“进化”：探索 LLM Agent 的运行时价值感知与自适应检索</h1>
+  <div class="meta">
+    <span class="chip">2026年02月19日</span><span class="chip">时长 60:34</span><span class="chip">播放 1354</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1jEZYBaEXn</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1jEZYBaEXn/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">检索</span><span class="kw">任务</span><span class="kw">Agent</span><span class="kw">价值</span><span class="kw">经验</span><span class="kw">memory</span><span class="kw">记忆</span><span class="kw">智能</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>在大语言模型智能体（LLM Agents）的研究中，如何让智能体在面对全新任务时，能够像人类一样利用过往积累的经验而非仅仅依赖预训练知识，是实现通用智能的关键。</p>
+<p>本次分享将介绍我们的最新研究成果 MemRL。我们提出了一种作用于情景记忆的运行时强化学习方法，使智能体能够从过往的经验流中判断记忆的价值。通过这种方法，智能体在执行新任务的过程中能够不断检索到有助于解决问题的高价值经验，从而显著提升在复杂、未知环境下的泛化性能与任务成功率。</p>
+<p class="desc-label">嘉宾：</p>
+<p>王嘉乾，西安电子科技大学博士研究生，研究方向包括 LLM Agent 的记忆机制、自适应与自演进智能体架构，以及强化学习在 Agent 决策系统中的应用。</p>
+<p class="desc-label">主持人：</p>
+<p>周睿文，新加坡国立大学博士生，研究方向为 LLM 智能体及多智能体系统中的强化学习和检索增强方法，特别关注在真实世界复杂场景中的应用。个人网站：<a href="https://skyriver-2000.github.io。" target="_blank" rel="noopener nofollow">https://skyriver-2000.github.io。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1" target="_blank" rel="noopener">00:01</a><span class="point-text">时间差不多了，我们就开始，然后欢迎大家来到啊，第131期的nice talk，让记忆学会进化，探索lm agent运行时价值感知与自身应检索。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=108" target="_blank" rel="noopener">01:49</a><span class="point-text">我们的agent在规则空间里去进行推理和决策，它的优势在于说是可解释的那个，并且在封闭有有效，在封闭的领域内是非常有效的，但它的局限性非常明显。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=186" target="_blank" rel="noopener">03:06</a><span class="point-text">高的水平就像现在越来越大的一个瓶颈，就在于说我们人类的数据其实已经不够了，就是现在的以以以这个大约模型为例的话，他其实已经看到了我们人类世界的，基本上所有文本，他把能学的都学习到了，想在这个基础上去进一步的去提升其能力，我们似乎遇到了一个瓶颈。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=339" target="_blank" rel="noopener">05:39</a><span class="point-text">让我们的agent能够更上一层楼，从而实现那个将来达到一个远超人类的标准，我觉得这是我们现在去面临的一个问题，因为那个经验他必须能够被用好，它才是一个有价值的数据，否则那个仅仅产生的话。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2547" target="_blank" rel="noopener">42:28</a><span class="point-text">如左表，我们从那个GEMINI3pro上去，汲取的一些价值和经验，分别把它们在这个千万3235B，还有这个GEMINI3flash，以及那GBT5.2的模型上去做了测试，我们发现在把这些经验去进行迁移的时候。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3415" target="_blank" rel="noopener">56:55</a><span class="point-text">U还有一些我觉得可能更就更偏向于啊，future work的问题吧，就是我我们现在在这篇啊工作里面，我们考虑到的基本上都是单个智能体，就是我们有一个模型。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 09:42</span><span class="outline-kw">Agent · 智能</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=262" target="_blank" rel="noopener">04:23</a><p>经验数据的关键优势在于说，它不再是我们人类去标注的一个静态资源，而是随着智能体跟世界的交互，能够持续增长的一个自生成的一个数据源源。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">09:42 – 19:30</span><span class="outline-kw">检索 · 任务</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=841" target="_blank" rel="noopener">14:02</a><p>做一次反思，把这个反思的经验，然后给融入进来，从而进行更新，就是这个这是VIVP这个工作，它主要聚焦的一个问题，就是说如何更好的去组织和管理这个技艺，从而帮助agent去做这个接下这个新的任务。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">19:31 – 29:09</span><span class="outline-kw">任务 · 检索</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1630" target="_blank" rel="noopener">27:11</a><p>说的是说我们在在不同的任务，或者说在多样性的任务和单一的任务上去检索，那个那那个那个那个啥，这个是什么意思呢，就是我们在用我们慢慢奥去检索的时候，很多时候是说在我们的记忆库里边，会有各种各样的任务，除了他自己之外。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">29:09 – 39:08</span><span class="outline-kw">任务 · 价值</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1867" target="_blank" rel="noopener">31:07</a><p>这个结论说明说Q值是非是非常有价值的，我们通过Q值来来这个检索memory。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">39:10 – 48:42</span><span class="outline-kw">检索 · memory</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2523" target="_blank" rel="noopener">42:04</a><p>然后后面我们还做了一些新的的一些，这个实验和探索，我觉得是是非常有是非常有这个有价值的，就在于说我们想要探索，说我们从一个模型中获取到的这个经验也好，或者说叫memory也好，是否能够成功地迁移到一个新的模型，或者说一个小模型上，这样它表现更好。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">48:42 – 1:00:33</span><span class="outline-kw">Agent · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3247" target="_blank" rel="noopener">54:08</a><p>收敛到一个这平衡，然后在这种时候我们基于这种在这种时候，那个我们基于价值的的这种检索，能够检索出来一些更高质量的一些memory，从而来帮助那个我们去去更好的解决下游任务，这是在这个runtime learning。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 18,856 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1" target="_blank" rel="noopener">00:01</a>OK那时间差不多了，我们就开始，然后欢迎大家来到啊，第131期的nice talk，让记忆学会进化，探索lm agent运行时价值感知与自身应检索。然后我们今天非常幸运请到了王嘉琪同学，来给大家做这个分享，我是今天的主持人周瑞文。首先我们来介绍一下今天的分享嘉宾加钱，他是西安电子科技大学的博士研究生，他的主要研究方向包括lm agent的记忆机制，自适应语字眼镜智能体架构以及强化学习，在agent的决策系统当中的应用。然后我是今天的主持人周瑞文，我是新加坡国立大学一年级的博士生，导师为CAMEE教授和SR亚普瑞亚教授，我的主要研究方向是LM智能体的强化，学习方法，长沙赛文的记忆增强方法，以及多智能体系统以及社会推理。那我们就把时间交给加钱，好能听到我讲话啊。嗯可以的，我这边停止分享，然后你那边共享一下，Ok。好现在能看到我shell屏幕吗。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=74" target="_blank" rel="noopener">01:15</a>嗯没问题的，好好好感谢瑞文的介绍，也感谢我们nice社区能够邀请我，对我们最新的工作，慢慢L记忆强化驱动的智能体自进化探索，进行一次分享，那么在具体分享我们的工作之前呢，我们先把智能体的发展，放到一个更长的历史视角里边去看，我把它大概分红，这个分为了三个阶段。第一个阶段是我们的这个专家系统时期，在这个阶段呢，智能体的能力其实主要来自于人类显示，构建的规则和知识库。然后我们的agent在规则空间里去进行推理和决策，它的优势在于说是可解释的那个，并且在封闭有有效，在封闭的领域内是非常有效的，但它的局限性非常明显，他那个规则是覆盖不了我们现实世界中的，这个长尾分布的。然后环境一旦变化的话，就需要我们人类去重新的进行一个人工维护，代价是极是极大的。那么第二个阶段呢，我把它划分到了，我们以深度神经网络，和大圆模型为为主体的一个时代，在这个时代，我们agent的能力其实从人工规则就开始转向，由数据驱动的参数学习。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=149" target="_blank" rel="noopener">02:30</a>然后深度神经网络，它显著提升了我们agent的一个泛化能力，让智能体在很多任务上具备了很强的泛化性，那个并且能够进行一个更加通用的任务，有更好的表现啊，这个阶段智能体主要好的的能力来源，是高度依赖于从人类置范或者偏好，以及我们写下的一些海量的文本。视频，音频等这些数据，这些数据把。高的水平就像现在越来越大的一个瓶颈，就在于说我们人类的数据其实已经不够了，就是现在的以以以这个大约模型为例的话，他其实已经看到了我们人类世界的，基本上所有文本，他把能学的都学习到了，想在这个基础上去进一步的去提升其能力，我们似乎遇到了一个瓶颈。那么我们希望能够这个智能体，它的能力，能够在我们人类的基础上去更上一层楼，去达到一个超越人类的，去去达到一个超越人类的一个标准，去在更开放，更长城以及更强交互的现实世界中去持续增强，仅仅依靠我们人类去标注数据，现在已经很难去满足那个这样的能力了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=230" target="_blank" rel="noopener">03:51</a>那么第三个时代，其实这个是去年的，也就是25年的10月份，SATTON提出来的一个SATTON在他的一个paper哦，不是paper，是一个是一个文章，说欢迎来到那个经验时代，他他正式提出说，那个智能体未来提升能力的关键数据，一定不是说我们人类的数据。而是说它与这个真实世界的环境去持续的交互，产生的一些这个experience，并且环境能够这个给到他一些这个奖励信号，他能从这些信号中去学习和积累。然后经验数据的关键优势在于说，它不再是我们人类去标注的一个静态资源，而是随着智能体跟世界的交互，能够持续增长的一个自生成的一个数据源源。因此这个精液时代是有望以人类为中心的，这个数据路径所面临的天花板的噢，那这个里我需要强调一下，说这个强化学习。其实它本身就是一个经验驱动的一个范式，然后SUTTON他本身也是那个这一脉络的代表。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=293" target="_blank" rel="noopener">04:53</a>然后我这里强调的的经验时代，更多的是我们以大源模型为核心的，一个agent的一个形态。然后经验也不再局限于说强化器本身的state action和reward的的一个trajectory，而是说它可能还包括一些工具调用检索啊，那个那个啥长城规划。然后反思以及coding等更加丰富的过程，那在我们现在的经验时代。其实说数据的来源本身已经不再是问题，那个因为agent它确实可以跟世界去交互，现在我们的这个智能体已经有这样的能力，去跟世界交互，去不断地产生各种经验。然后从而获得那个从而获取这些数据，但是在有了这些数据之后，如何利用这些数据。让我们的agent能够更上一层楼，从而实现那个将来达到一个远超人类的标准，我觉得这是我们现在去面临的一个问题，因为那个经验他必须能够被用好，它才是一个有价值的数据，否则那个仅仅产生的话，它是没有任何价值的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=356" target="_blank" rel="noopener">05:56</a>然后常见的两种路径呢，其实是啊这个目前来说，那个大家都很这个清楚的这个两种路径。第一种就是叫FTIN去做微调，比如说那当我们产生经验数据之后，把这些经验数据去去构建成一个数据集。然后去做反吞ING，无论是做SFT也好，还是用这个IO的的方法去去做微调也好。但是这样的方式呢，他有他有两个比较严重的问题，那个就在于说，因为我们的经验数据是实时产生的，如果频繁的去做在线的微调，他一方面是这个微调的代价比较高。然后另一方面说这个微调之后，很容易出现这个灾难性遗忘的后果，他这个agent为了去适应这个新经验，可能会忘记他之前的一些能力，甚至一些更底层的一些基本能力，那第二种路径是是red，它的优势在于说它不需要去实时的更新参数，它只是把经验或者说知识放到我们的知识库里。然后在需要的时候把它检索出来，然后放到上下文中去做一个in context learning。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=429" target="_blank" rel="noopener">07:09</a>然后就可以，但是这个他在经验时代面临的一个不足，就在于说他大多时候是静态，且是被动的一个信息注入。然后系统通常需要在这个当前query触发时，去做一次检索，然后拿到若干的片段，去辅助我们的agent去做下一个的任务，它很难让我们的agent在长期的运行过程中，去那个越来越会用这些经验。然后以及越来越好的去积累这些经验，他很难去实现这样一种自我成长机制。所以说传统的rag，它更像是一个这个被动查资料的一个组件，而不是能够持续帮助智能体去提升的一个，一个范式。然后那个但是在我们经验时代，需要的是一个能够伴随着智能体去长期，演化的一个机制，而不是说我只要能取到数据就可以，在这种困境下呢，我们的社区，包括我们自己，也越来越把这个目光去转向了我们的agent memory，并形成了一系列相关的工作。然后大家开始把，这种以rag为中心的这种外部知识库，进一步的agent的话，就是说，他他不再是说把这个那个那个简单的文本去，塞回prompt，而是把记忆去看成智能体长期运行的一部分，强调这个记忆的全生命周期，比如说从啊这个交互中采集。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=527" target="_blank" rel="noopener">08:48</a>然后如何对采集的trajectory进行抽取和总结，然后总结出来之后，如何去组织和存储记忆以及存储好之后，当我有新的任务的时候，如何去检索检索出来的内容，如何帮助我们的agent去进行下一步的决策，以及如何这个进行评估和反馈。他把传统的rap变成了一个全周期的一个，那个是逮一个现象的一个行为，从而能够在我们的经验时代，去更好的去帮助我们的智能体，去做这个制作能力的不断提升，就像我这个那个左图所示，他对于这个简单的文本，它不在那，它不再仅仅是一个传统的这个context。而是说会把它去，那个你总结成一个reflections和一些skills。然后呢在存储的过程中会考虑到一些更新，减脂以及可能会处理一些这个知识上的冲突。然后最终的目标去形成一个长期的，能够帮助智能体去去去演化的一个路径。然后常见的就包括了如何写入，如何组织，如何维护以及如何检索，然后呢，现在社区其实啊针对每一个部分，有一些这个相关的工作，我这里大概先介先介绍两个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=619" target="_blank" rel="noopener">10:19</a>第一个是这个shelf rag Shelf rag，它在rag的基础上。其实更多的关注于说我们智能体如何去做，去做更好的检索，它在这个检索之前，需要智能体。首先去去分析，我针对这个task是否需要去检索，因为很多test它可能比较简单，比如说一个简单的数学题，算一个加法或者乘法。然后这些任务其实是不需要去检索一些信息的，那么可能这个时候A忍能说哦，那我不需要去检索。但是一些需要一些上下文的一些信息的时候，A人呢可能会有能力说啊，那说为了完成这个test，可能我需要去那个去检索。然后检索出来之后呢，这个agent他的下一步的行动，是说我是否需要使用检索到的这些信息，虽然有的时候需要agent的去这个去做检索。但是检索出来的信息未必是有用的啊，那么AH呢他会做一次判断，很有可能说我检索出来的五个内容都是噪声。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=684" target="_blank" rel="noopener">11:24</a>那么这个时候他会把所有的这个噪声，全部丢弃掉，OK然后再判断是否需要检索之后，如果说需要检索。那么他还会做下一次判断，说检索出来的内容我应该使用哪些，以及我应该如何排序的问题，就是说可能会把那个这个智能体，可能会把它认为更相关的，以那啥更重要的信息，密度更高的一些记忆，或者说一些信息，这个放到更前边。然后把一些无关的的一些信息去那个去扔掉，从而来帮助智能体去执行下一次任务，就是这个SHREK，它更多的是聚焦到了如何去检索的的方向。然后呢然后是一个近期的工作，是那个妈妈批他，他关注的更多的在于说，如何对记忆进行一个组织啊，比如说如何去构建。然后如何去更新以及具体的检索方式，我应该那个为了我更好的能够，检索到相关的一些任务，他对这个那个啥检索方式去去进行了一个，就进行了一个那个那个啥优化，比如说它在构建的时候，可能说那个最简单的一种构建形式是说，我直接把我的agent，他在历史行为中的一些trajectory。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=767" target="_blank" rel="noopener">12:47</a>直接去去去那个放到里边，然后另一种形式呢是说我做一次summary。然后去那总结出来一些经验，然后把它那个放到里边，然后那么如何，那么那个在如何去检索的这种形式上，额，他除了把就是那个直接去用query，进行这个相似度，相似度那个去检索之外呢，还有一种形式，就是说可能会把我的query里边的一些关键词，处理出来。然后以关键词的形式去做向量的向度检索，然后通过这种方式，希望能够检索出来更接近的一些内容。然后在如何去更新的这个方面上。现在常见的的这种更新方式，比较那个，那比如说说我无论这个历史的trajectory，是正确的还是错误的，我都会把它那作为记忆去更新进来，或者说我只更新，那个这个是正确的。然后错误的我认为是一些噪声，那我就不就不把它更新进来，或者说我也会把错误的给更新进来。但是对于错误的问题，我会进行一次反思，我会让智能体首先判断我为什么做错了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=841" target="_blank" rel="noopener">14:02</a>然后做一次反思，把这个反思的经验，然后给融入进来，从而进行更新，就是这个这是VIVP这个工作，它主要聚焦的一个问题，就是说如何更好的去组织和管理这个技艺，从而帮助agent去做这个接下这个新的任务。其实社区现在有关memory的工作很多，然后那个大家从各个角度去对memory，那个进行了一个那管理。然后角度其实就是我刚刚提到的，写入组织维护以及检索，包括那个之前在我们这儿，那在我们nice社区去做过报告的，比如说像AI，像那个a mam以及这个memory r，那个RED这些工作都是从这个角度去出发的。但是目前社区社区中的的这些工作，其实忽略了一个问题，或者说大家都默认使用语义相似度，去作为检索的机制。但是哦这里需要提出一个问题，就是说啊它语义相似的，一定就是对我新的任务啊有效的一个经验吗，我觉得其实在一些时候，他未必我这里举出两个case study。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=915" target="_blank" rel="noopener">15:15</a>第一个是说在我们那个AI for word中的一个case，就是说task是说需要把苹果放到一个桌子上，这是一个非常简单的task，只需要去找到苹果。然后把苹果拿起来放到桌子上就可以，然后retrieve的一个相似度非常高的一个task，是说去把苹果切片。然后放到桌子上，那么检索到的这个任务其实在skill的这个层面，跟跟我目标任务其实是非常不同的，因为想要切片，这个想要把苹果切片放到桌子上，他需要先找到刀。然后以及拿起来刀再去再去找到苹果对，然后对苹果进行切片，并对切片后的这个这个内容进行处理。然后再把这个内容放到这个这个桌子上，如果说我检索出来那个这么一个语义，看起来完全相似。但是实际上我处理这个任务的这个trajectory，或者说叫scale是完全不同的话，那这样的memory，很多时候它其实是会产生负面经验的，会给这个agent去去去带来一些困扰。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=982" target="_blank" rel="noopener">16:22</a>然后第二个例子是我们coding中的一个例子，我的现在的一个任务是说去做，去找这个有权重的graph的一个最小路径。然后retrieve出来的一个任务，是一个无权重的一个graph，的一个的一个那个最小路径。那么在这种情况下，这两个，这个task的embedding其实是非常非常接近的。但是他们想要使用的算法是完全不同的，因为有权重的graph的话，可能需要一些a star那个这种算法。但是无权重的话可能会使比如说这个深度优先，广度优先这样的简单的这种图图透锁算法，就可以把这个问题解决掉，那这样的话我现在这个任务去，我我当前的任务，检索出来的这个历史的这个trajectory，它所对应的算法事实上是完全无法解决，我当前task想要解决的的这个问题的。那么这就同样产生了我刚刚说到的这个问题，就是说我们相似的这个羽翼。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1044" target="_blank" rel="noopener">17:24</a>但是未必他真的会对我当前的任务带来帮助，OK也就是说基于这个问题呢，我们提出了我们的这个那个我们的工作MAML，我们其实那个是受到了我们人类在做一些事情，的一个启发，就像我们在高中的时候去刷题一样去做数学题，我们很多时候在在看到一个数学题的时候。其实那个并不是先下手，而是说去想去反思，说我之前有没有做过类似的题目。然后之前这个题目，它的一个它的一个解题路径是什么，以及我之前在在这种解题路径下，它是不是帮助我做对了这个题目。然后通过这种反思和推演，或者说回忆和推演，然后我们能够针对当前的任务，选择一个合适的策略，或者说合适的一个解题做法。然后来帮助我们去更好的解题，这种思路呢认为我们的agent，他在去检索记忆的时候，或者说去检索经验的时候，也许可以像我们人类一样，通过判断之前的一些memory，是不是真正的帮助到了我来解决了新的问题，以及这个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1126" target="_blank" rel="noopener">18:46</a>然后利用他的一些这个推理的一些过程，然后去解决我们新的问题，那么受到受到这样的启发呢，我们提出了我们的这个麦苗的的这个工作，我给大家简啊，这个公司的一个给那个大概流程，我这个手势输入的是一个这个query。然后通过一个向量化模型做一个嵌入，然后下一步就是去我们的这个记忆库里边，去去做检索。然后呢这个检索它主要是有两步，第一步是通过这个语义相似度去去做召回，这我们需要把剔除掉很多。这个完全不相关的一些任务，虽然说语义相似未必真的有用，但是语义几乎不相似，我们那个我们认为它可能是一些，是1OD的任务。然后所以说我们希望通过第一步，通过语义相助召回的方式，先先找到一些in tedistribution的那个啥的，一些任务。然后呢在这个基础上去做第二个，去做第二阶段的一个selection，就是说除了语义之外，我们希望能够这个引入另外一种特征，比如说我这个memory价值。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1206" target="_blank" rel="noopener">20:06</a>然后我们认为memory的价值越高，它可能就越有利于帮助当前的agent，去执行当前的任务。那么然后把这个东西，然后把检索出来的这个上下文去，再喂给大圆模型，去让它这个输出输出答案。那么那么那么这个时候他有一个问题，就是说我们这个memory价值是怎么来的。其实这个思路，那个就是我们那个那个那强化学习的一个，基本的一个思路，就是说当我一个任务检索了，比如说3~5个这3~5个memory。然后呢这个memory如果帮助我完成了这个task，那么那我们认为这个memory是有效的，会给他一个正向的一个reward。然后去更新他的Q值，从而从而帮助他那个，从而给到他他这样一个特征。然后从而帮助我们那个进行一个两阶段的检索，在第二阶段去去检索的时候，能够通过Q值的方式去得到我们的上下文。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1272" target="_blank" rel="noopener">21:12</a>然后我们的记忆库的这个存储的内容，主要是有哪些呢，首先第一个就是我们这个的意图，就是向量化之后的1query。然后第二个是一个我们的这个经验，这个经验是这个我们的agent在执行完任务之后，通过一次summary去去得到的。然后summary出来的，可能就是说我有就是我为了完成这个任务，我做了哪些事情，可能会比这个基本的的一个trajectory，会更会更会更抽象一层。然后去去那个去去去总结一些更加通用的经验，然后第三个就是它的效用，或者说或者说叫价值。然后一种意图经验和效用三元组的形式，然后把它组织到那个我们的记忆的的，一个库里边。然后从而服务我们这个新的任务，去去检索这个相关的一些记忆和策略是。然后从而帮助从而帮助我们的智能体去啊，那更好的去那个去完成这个当前的任务，就像这个图里边所展示的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1343" target="_blank" rel="noopener">22:24</a>然后通过这种方式呢，通过这种方式，我们做了一些那个啥大量的实验，去证明这种方法的有效性，哎呀首先我们说一下实验设置。首先实验设置，其实那个主实验的话是是这个两个实验设置，第一个实验设置，就是说我们希望能够在一个半池里边，反复的去做，去做这个任务。然后汲取出有效的经验，然后来帮助，然后那个那判断这些经验在在这个价值，在这个价值的这个加持下去。是否能是否能够帮助智能体，越来越好的来解决当前任务，然后第二种setting，就是说一个是一个那个那迁移学习的一个，那个事例，就是说我们在一些task上去去这个搜集，去搜集经验。然后以及去获取他们的价值，然后在一些这个未见过的任务上，来判断这些带有价值的经验，是否能够来帮助当前的agent去解决下游的任务。然后从实验结果可以看出来说，我们分别在这个coding，然后这个操作系统。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1422" target="_blank" rel="noopener">23:43</a>然后dB就是这个title circle，或者说这个数据库操作的一些，这个上边还有这种这种巨深的a f a l f word，还有这个HLE，以及啊，就这些在这些半职上呢去就去进行了测试。然后实验结果发现我们这个对比很多BASSLINE，我这个这个当前的效果都是很好的。然后在这个迁移学习的这个那个那个，那这个事例上，我们同样可以发现这个相同的这个表现，就是说我们在这个具有价值的这个memory，通过对具有价值的这个这个memory，进行两阶段的检索，可以更好的来帮助智能体解决一些新的任务，Ok。然后我们那个那针对这个工作，还做了很多的消融实验啊，比如说第一个。好吧，比如说第一个为了，那他为了证明我们价值的有效性，然后我们这个那跟一些baseline去做了比较。然后去比较这baseline这个那个啥，加上价值与那个没有加价值，看看这个效果是不是有这个明显的变化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1499" target="_blank" rel="noopener">24:59</a>然后那个，从这个图里边可以看到说，啊通过加入价值这样一种特征，然后再在长期的这种agent，这在长期的agent执行的这个这表现下呢，这个效果是是会越来越好的，是要比那个没有加价值的，这种效果是会越来越好的。那么这就证明了，我们使用L要去更新价值的一个有效性，然后第二个是说我们在进行二阶段检索的时候，相似度检索和这个基于价值的检索，我们会给他到会给到他一个权重。然后我们去通过这种消融实验，来判断这个哪个权重设置的一个合理性。然后通过实验我们发现，就是当权重设置到0.5的时候，他的表现是更好的，还是那个嗯。然后从实验结果中其实可以给到这样一个解释，就是说设置到0.5，他有一个好处，就是说他可能会检索到他自己，就是如果说我们完全是基于Q的去检索。那么它会完全基于这种，会完全基于价值去检索这种记忆的话，他可能不会检索到他自己。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1576" target="_blank" rel="noopener">26:16</a>那么让他第二次去做这个任务的时候，那个那会有一些劣势，当完全这个Q值它的权重是零，当完全基于语义相度去减去那个节能的话，就会退化成我们这个基本的这种rag。然后我们那个也可以发现他的表现是不太好，然后当0.5的时候，就是说一方面他可就是在多个EPOKE的时候，一方面他可以这个尽可能的去检索到他自己，那个那个那本身的任务。然后那个另一方面，然后我们Q值的权重也比较大，就是说在这种情况下呢，可以去帮助他更好的解决这个新的任务，以及他他再次解决，那之前遇到的那个之前遇到过的一些任务。OK然后这个那个这个下一个笑容。说的是说我们在在不同的任务，或者说在多样性的任务和单一的任务上去检索，那个那那个那个那个啥，这个是什么意思呢，就是我们在用我们慢慢奥去检索的时候，很多时候是说在我们的记忆库里边，会有各种各样的任务，除了他自己之外，因为在这个wrong time learning的这个setting下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1652" target="_blank" rel="noopener">27:33</a>会跑多个epoch，所以说在多个在后边的这个EPOKE的时候，他很有可能会遇会遇到他自己。然后当是有多样性的任务的时候，比如说以这个以这个OS为例，它可能里边有500多个任务。那么这这这500个任务，都会作为这个记忆库中的一部分，然后这个single text，这个single这个这个single task，指的是说我在多个EPOKE的时候，只会检索到我自己，而不会检索到这个其他的一些task，我们来判断说多样性的任务。是不是会会更好的帮助我当前的任务去执行，然后通过实验数据，我们可以发现在绝大多数情况下，多样性的任务是好的。但是在HLE这个上面的表现却差强人意，然后这个我们后边其实还有一个实验，会对他这个数据那个进行一个对照。所以说那个然后这里我就先不做过多的赘述，然后第二个，然后那个最后一个笑容，指的是说我们因为是两阶段检索。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1714" target="_blank" rel="noopener">28:34</a>那么两阶段检索中K1K2，就是说这个K1是指的是，我第一阶段检索出来的这个memory的内容。然后K2指的是说我第二阶段，然后检索出来的这个memory的数量，我们想通过实验去判断我们K1K2如何设置，会对实验结果就是那个是如何设置，能够对实验结果产生一个更好的表现。然后通过实验我们可以发现说在K1设置成五，在K2设置成三的时候，他的表现是相对来说是更好的。然后这其实我觉得比较想当然，就是因为当那个K1K2很大的时候。其实会带来很多的噪声，比如说嗯十和五那个甚至20和十，当K1开始很小的时候，比如说三合一，他可能那个那个那个那个真正可以汲取到的，经验就会非常少。然后去选去选择一个相对适中的值，会对我们的任务有一个更好的一个，影响和激励吧。然后就是我们通过消融，想要给大家带来的一个结论，然后除了消融之外呢，我们还做了一些discussion去，希望能够得到一些insight，其中一个我认为这个非常有价值和很有。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1798" target="_blank" rel="noopener">29:59</a>和很有意思的一个说，那个如左图啊，就是说我们Q值，因为我们把这个这个价值，这个特征带到了这个memory里边。那么那个我们就希望去分析这个价值，是否真正的能够影响我们这个记忆，来帮助这个下游任务去去更好的做做决策，或者说去更好的去完成下一任务。所以说我们对Q值的大小以及这个那个那个啥，以及他这以及以及这个Q值对应的memory，所对应的下游任务是否成功，那个进行了一个分析，如左图中的这个图A。然后我们可以发现说这个Q值的大小，与其所对应的memory所对应的下游任务的这个任务，成功率是的P2均系数是0.861，可以说几乎就是成正比的，就是说当Q值越大的时候，它所对应的memory，所影响的下游任务的成功率就越高。那么这个结论说明说Q值是非是非常有价值的，我们通过Q值来来这个检索memory，很大程度上能够帮助下游任务去更好的去完成，Ok。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1879" target="_blank" rel="noopener">31:19</a>然后第二个这个ruto be，想要说明的一个问题是什么，那个是什么呢，因为我们在更新memory的时候，实际上是是没有分这个成功的memory和失败的memory的，我们希望能够通过价值的方式去去检索出，更有价值的memory，而是那个而非是成功的展。是失败的，然后从图B中我们可以看到的一个点在于说，随着这个Q值的升高，成功的memory所占有的比例是越来越高的。然后失败的memory，所占有的比例是是这个越来越低的，这其实是是一个非常嗯那个自然的一个现象，因为他成功相对来说，说明他有更好的一个经验能够帮助我们。但是李中那个啥里边，这个这个里边一个非常有意思的点，就在于说他他依然有12%的失败的memory，是是是价，是那个啥价值非常高的，这说明。这说明这个慢慢L这个方法，它能够通过这种方式，能够通过这个价值这种特征，来帮助我们整个agent system选。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=1947" target="_blank" rel="noopener">32:28</a>则出更有价值的，memory而非失败，使用慢慢L之后，我们因为那个那个啥因为是跑了多个EPOKE嘛。我们可以看到使用mam l的方法，在多在多个EPOKE的表现中，可以发现它的这个那啥，无论是稳定性还是这个那个啥增长的上限，都是那啥都是很高的，说明说我们的这个MML的方法呢，能够更好的去维持我整个system的稳定性的那个。然后并且能够达到一个更好的一个表现，然后那个这里其实是是一个case study，就是说我刚刚提到的，说我们在高价值的这个这个memory里边。其实还是有12%的失败的记忆，然后我们就把这些失败的记忆想拿出来看看，说它既然价值这么高，那他为什么是身上是失败的，以及那个啥，以及这些经验，他到底给未来的任务带来了什么样的价值，从而让他的这个Q值这么高呢。首先这个K301指的是，然后那这是一个case study，这是第一个，他被选中了19次。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2023" target="_blank" rel="noopener">33:43</a>然后呢，这19次他都这个完全帮助下一任务去去，成功的去去执行了，也是说他的他给下游任务的成功率是百分之百，这是一个非常好的一个表现。然后呢我给大家去去介绍一下这个例子，这个例子，这个说的是说，我们agent在修改LINUX的配置文件的时候啊，想要去修改一个二二的端口。然后呢然后结果说他没有注意到一个点，就在于说那个之前这个地方是有一个注释的。所以他使用了，那个所以说他使用了这个那个简单的C的命令，去去做了替换。然后把之前的22端口去替换成了二二端口，但是由于他这个他这个他这个端口，那这一行本身是被那个是被注释掉的。所以说他执行的这个任务最后不会生效，就导致他这个任务是失败的，但是在agent的反思的的过程中，他他意识到了这个问题，说啊，我发现原来是因为这个这个端口那被注释掉了。所以我之前这个那个啥假设，通过seed能自动能自动处理，朱世行的这个假设是是是不正确的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2100" target="_blank" rel="noopener">35:00</a>所以说我之后应该去先首先去取消注释，然后然后再做这个这个端口号的修改，这是他汲取出来的一个经验。那么在之后的任务中，我们就会发现检索到这个task的的一些，那个检索到这个memory的delete，那个啥的task都会很好的汲取到他这个经验啊。然后去首先去去把这个注释行先取消掉，然后再去执行一些相关的操作。然后每当他成功完成一次，他他这个memory的这个那个，它这个价值就会提高一次。然后随着它价值提高，它就会这个越来越高频的被被检索到，然后最终它它分布到了那12%里边，就是说它价值非常高的一个失败案例。然后通过这种案例，其实想要说明的还是像刚刚的一样，那那个得一个结论，就是说就是说我们的这葛曼麻药方法。其实它能更好的去去搜集这些更有价值的memory，而不仅仅是从那个成功还是失败的角度去说的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2174" target="_blank" rel="noopener">36:15</a>OK然后那个和接下来的一个discussion啊，就是说我们想要分析说在不同的这个benchmark上，他的任务之间的相似度与这个与任务的表现，我这里指的表现是说。他这个他的一个那个啥baseline，和使用我们这个曼买奥之后，他的一个差值，就是说如果说差值越大，那说那说明他表现就会越好。然后如这个finger10所示啊，我们就嗯那个啥，我们就发现他任务中如果相似度分布越高，他的表现就会相对来说更高，这里HLE是一个是一个是特例。然后去解释啊，然后这就那个说明了一个现象，就是说嗯相似度这个一个bench里边，或者说一个任务集里边，他任务之间的相似度越高的话。那么我们这种方法的有效性就会越高，它可以那说明这个这个MAML的这个方法，它更适合在一些in distribution的，一些这个这这个范围内去做。OK然后我们来回头来去看HLE这个坏，你看这个坏点它为什么会长这个样子，就是那个那这里需要去注明一点的是，说我们用HLE的时候的模型，跟其他的其他的这个bench的模型是不太一样的，因为其他的bench使用的都是一些GPT4o mini。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2270" target="_blank" rel="noopener">37:50</a>或者说像GPT4O这种，这个能力相对相对中和，或者说适当的一些那啥对线模型。然后那个当我们想要用GP4O或者，G p t 4o mini，去做HLE这种难度高的这种benchmark的时候。然后我们发现，其实memory机制本身的有效性就会被大幅度减弱，以GPC4o mini为例，他在做HLE的时候，我们发现他他baseline的成功率。其实只有百分之一点几，那么在基座能力本身这个那个啥不能够的时候，就会出现一个问题，就是说一那个由于基座能力本身就不强。然后那么它产生的这些所谓的记忆，或者说这个经验就很明显，就不能够再帮助这个基座模型，去更好的去完成下个任务，因为它产生的很那很多时候都是噪声。那么在这种情况下，就无法去完成这个paint的一个字演化，所以说我们到当时就把这个GP4o mini去，换成了像这个GEMINI3pro。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2337" target="_blank" rel="noopener">38:58</a>然后这样的强有力的模型，OK然后换成这个GEMINI3pro，那个那个这个模型之后。然后我们可以回到刚刚这张表，我们就可以看到，其实在我们的这个mam l上，通过多轮迭代。然后这里这里我们是十个EPOKE的一个，迭代的表现，在mari task上的一个表现似乎还没有在single task，就是说只有这一个任务去反复的做，做这个reflection上的表现要更好，这里说明。其实这种上升性增长好像不是这个Q值带来的，而更多的可能是说我这我GEMINI3pro，他本身的能力在这种反复迭代的时候，他他自己能够更好的去做反思，能够更好的去做啊，这个这成长是他自己的能力，可能相对来说会更高，从而从而有这样一个表现。然后这就跟就跟这张图上的一个坏点，去去做了呼应，也是说像他这种虽然他的这个任务相似度很低。但是他在这个多轮迭代之后的表现会越来越高，的一个核心原因，可能更多的在于说在single task的时候，他自己就可以通过反复的思考，他自己这那个之前的一些错误案例。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2424" target="_blank" rel="noopener">40:24</a>然后让他的表现能够逐渐的字演化，能够逐渐的去去提高，OK然后那个下一个inside就是说。其实我们在做这个两阶段检索的时候，因为这个相似度和Q值，是两个不同维度的一个特征，我们需要对它进行一个正则化的，那还不是正则化去去进行一个归一化。然后我们去分析在我们的方法啊，是否进行归一化，以及跟跟这个MAMP去去做比较的时候，去判断它的这个令山一望度凉，这所谓遗忘度量，或者说这种叫遗忘，叫叫叫遗忘率，指的是说我之前我在之前的这的这个EPOKE，成功过。但是我在新的EPOKE却失败了，就是说我们把这个现象叫给那个叫做遗忘，就是说他忘记了他之前做过的一些事情。然后他在新的，他在那个那个那个他在再次做这个事情的时候，却失败了。然后你们可以发现说，使用了这个归一化的MAML，他的这种遗忘率是最低的。然后再取消这种那个那个在取消归一化之后的，麦麦L，他的遗忘率相对来说会较高。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2507" target="_blank" rel="noopener">41:47</a>然后然后这个实验去去去证明了，就是说在两个不同维度的这种特征，去做检索的时候，就是我们需要对它首先进行规划，而规划的这种价值是非常明显的。Ok，然后后面我们还做了一些新的的一些，这个实验和探索，我觉得是是非常有是非常有这个有价值的，就在于说我们想要探索，说我们从一个模型中获取到的这个经验也好，或者说叫memory也好，是否能够成功地迁移到一个新的模型，或者说一个小模型上，这样它表现更好。如左表，我们从那个GEMINI3pro上去，汲取的一些价值和经验，分别把它们在这个千万3235B，还有这个GEMINI3flash，以及那GBT5.2的模型上去做了测试，我们发现在把这些经验去进行迁移的时候，它的一个基本表现能够得到一个较好的提升。OK然后第二个是说，我们尝试说能不能把不同的task的memory去。然后去做合并，然后合并之后再次去解决这个task，看看他能不能有一个较好的表现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2582" target="_blank" rel="noopener">43:03</a>然后事实，然后事实证明说，其实其实其实并没有，因为我们。在两阶段检索的时候，第一阶段首先会进行语义相读检索，在这一步就会把绝大多数语义不相关的，OOD的一些task就会给剔除掉。然后实际上检索回来的，在这就在这task，还是他自己本身的这个的这个bench的一些task，不会检索到，比如说我去做OS的任务，他不会检测到dB，我去做dB的任务，他不会检测到OS。所以说我们就可以发现它的一个，他的一个表现的一个区别，其实就很低，Ok。然后其实其实到目前为止，我们现在这个工作所做的一些实验，也就那个分析到这里了。然后我们啊其实这还做了一些future work，和一些那个GLIMP，和一些这个那个limitation的一些可以讨论，就是在我们整个过程中。其实我们认为有两个比较大的一个问题，就在于说首先去更新Q值的时候，它是一个单步更新，就是说我每次这个memory去辅助当前agent去完成嗯，那个这样一个task之后，我的Q值就会就会就会那个进行，就会进行一次更新。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2665" target="_blank" rel="noopener">44:25</a>然后这种更新方式它会带来的一个问题，就是就会说它的方差会很大，我每执行一次就会更新一次，我每执行一次就会那个啥，就会我就会那个啥更新一次。然后这样的话会导致，其实我整个system那个不会太鲁棒，它的方差会比较大，在一个程序的一个的一个那个啥任务中。然后那个第二个就是说，就是其实就是非常经典的这个信用分配问题啊，叫creative assignment，因为我们在两阶段段检索的时候，会检索出来3~5个这个这个memory，从而辅助下游task去完成任务。但是一旦说我下游我下午task那个成功了，那么我去给他reword的时候，会给到我当前检索的这3~5个所有的memory，而不是那个去判断到底哪个memory，到底哪个啥更有价值。那么这样的话其实就就会产生这样一个，creative assignment的一个问题，就是我们无法判断到底是哪个这个记忆，它起到了它真正起到了价值。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2734" target="_blank" rel="noopener">45:35</a>然后其他记忆它可能没有其他价值，然后那么那么这两个问题，是我们当前工作可能存在的一个limitation。然后那么在这个limit，在，那么在这个limitation的基础上呢。其实额那个两个可做的方向，一个就是说我们其实之后可以去尝试这个，多步更新，就是我不要去单纯的去，我每执行一次就去那个啥更新一次，这样会导致风差很大，也许可以去探索用多不更新的方式，让我整个system m更加鲁棒。然后第二个就是说我们可以尝试，就使用这些那个强化学习中的一些方法，比如说像值分解，像这个夏普利值信用分配等这种方式，来那个帮助我们去更好的做这个memory的credit SIMON的一个问题，Ok。啊我今天的分享可能到这里，就那个啥就到这里看各位有什么问题没有。啊OK让我们感谢家庭的分享，然后我们这里有一些就是一部分，是来自于观众的问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2804" target="_blank" rel="noopener">46:44</a>然后还有一些是我这边可以有一些想问的问题，然后我们先来啊，那我们就直接进入QNA的一个环节。然后大家如果有问题的话，也可以继续提问，然后首先第一个问题是在背景介绍的部分，就是在提到啊减脂和更新的这个思路的时候，有听众提问说就是减脂和更新的目标，他还是以文本为形式的一个context，那和那它和啊另外的方式有没有什么不同呢，是我们可以翻到那一页。然后来讨论一下这个问题，OK可以的啊，我觉得哎稍等一下啊，就是从减值和更新啊，到这里是吧。OK我觉得这个我觉得这个问题，我们可以从从从两个角度去看这个事情啊，就是说其实在其实在做减值和更新之前，我们需要先处理的一个形式，就是说我们这个memory的表征形式，就是说我用什么样的载体，把我们的这个memory给它来表示，我们常见的当然就是我们的自然语言对吧。我们就是就是通过这个这个那个啥，纯文本的形式来表示我们的记忆，但是这个这个除了自然语言之外。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2879" target="_blank" rel="noopener">47:59</a>其实可能还会有一些新的新的一些表征方式，比如说一些结构化的表征方式，我们以这个我举例啊，比如说以JASON，或者说以XML这种，那个那啥结构化文本去去来表征，或者说我们再往上抽样一层，比如说就是以这种图谱的形式，以知识图谱的形式去做去做整个memory的一个表征。就是说那么不同memory的表征方式，它就影响着我下游如何去对memory，进行一个减值和维护，比如说我们以那个自然语言的形式去做表征，memory的话，那我的减值和维护，可能就是说那个简单的去删除，那个里边一些这个冲突的信息，或者说重复的信息。如果是是以这种图谱的形式去做，只去做这个这个memory的那个表征的话，比如说一个时序知识图谱，他可能需要那个啥，他可能需要减脂的，可能就是一些那个是一些这个节点和边，或者说一些他的一些属性等等吧。所以说我理解刚刚这个听众的问题，就是说。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=2952" target="_blank" rel="noopener">49:12</a>那个那个啥针对这个memory的减脂和维护，是不是应该考虑到它这个memory的一个表征形式。然后我们不同的表征形式其实是需要，其实它的，就他这种减脂和维护的方式是不一样的，我不知道我理解对不对啊，我是嗯。然后我是这么理解这个事情，我不知道那个那个还能不能回答，这个听众的问题。OK那我我大概总结或者理解一下，就是说啊当memory的形式它不仅仅是局限于纯文本，它可能有一些其他的表征形式，类似于一些数据库啊，或者是图谱的一些存储方式的时候。对于整个啊memory的维护，尤其是其中减脂更新这些，相比于单独的增加和这个删除，更复杂一些的操作，他可能会更加被看作一个，类似于agent action的一个操作，而不只是单纯的文本形式上的更新，我不知道我这么理解是不是，比较准确的描述了贾斯汀刚才回答的内容啊。我觉得是一致的，就是说其实它减脂的操作本身取决于他记忆，它本身的一个表征方式，而不同的打然后不同的表征方式，它可能可做的减脂操作是是是完全不一样的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3030" target="_blank" rel="noopener">50:31</a>然后可减脂的内容它也是完全不一样的。OK然后额我们看一下，我这边好像没有看到其就是直播间里，我暂时没有看到其他的问题了。然后我这边有一些问题，我觉得可以我们可以探讨一下，就是首先第一个我觉得就是MM2L里面，我们看到有划分，训练和测试，就是一个是在一个是在相同的数据上去迭代。然后另一个是有一批没有见过的task去啊，去测试我整个memory的一个泛化的效果，那我们看到有多跑多个epoch的，这样一个setting，那可以请加钱再更加详细的去啊，介绍一下，就是我们在运行的时候，比如说是怎么在train和train上面啊。去做这个迭代和memory的优化，然后最终去做测试的嘛，就这个划分和整个运行的流程是什么样的。OK啊这个我啊，这个我刚刚确实那个还没有讲的很清楚，我再去那个我看一下啊，啊OK就是其实那个那个啥瑞文刚刚问的是说，我们在这两个实验的setting下，我们具体是如何去进行一个实验的一个流程的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3116" target="_blank" rel="noopener">51:57</a>首先我先那个啥介绍一下，左边我们这个叫runtime learning嗯，这的这种方式。然后这种方式下，我们是把我们目前测试了五个benchmark，然后是把五个batch Mark。然后那个啥各自去去运行，然后去运行的话，他所有的它所有的这些这些task，我们都会嗯，那个那个那个不去划分训练集和测试集，而是所有的都作为训练集去啊去进行一个实验。然后呢会跑多个EPOKE，这个跑多个EPOKE的一个核心的一个那啥，原因就在于说我们希望因为因为Q值，我刚刚提到说我们这个及时的去更新Q值，会会导致很大的这个波动，它的方差会很大，我们希望这种多轮的这种训练，能够让他的Q值逐渐稳定。然后随着EPOKE的增加，能够让我们的agent检索出来，这个越来越有价值的一些memory。然后从而帮助他去更好的解决下的任务，然后但是那个这儿会有一个疑问，就是说。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3177" target="_blank" rel="noopener">52:57</a>那我们这样是不是会出现，说数据集泄漏的这种形式，事实上确实啊我不否认这个事，那个啥不否认这个事实啊，就是说因为所有的这个这个data，都在我们的训练集上，但但我们想要表现出来的一个现象，不是说不是说我们去抄袭了，那个那个之前的一些数据，而是说我们希望能够通过这样一轮又一轮。那个一轮又一轮的迭代，逐渐的让我们这个memory的这个价去失联，从而在后边的这种EPOKE上去，检索到真正有价值的内容。然后让他的的这个表现越来越好，然后我们同时在我们这个对比的这个这，BASSLINE里边，我们也是采取了相同的setting，比如说像PASSAK就是这个相同的任务去跑十遍。然后不同的这种那个那memory的方法，我们也也采取了相同的setting去做对比，我们可以发现，我们的这个慢慢L在十个epoch上的表现，确实是要比这些贝斯弹的表现要就要更好，这这进一步的说明了说，当随着expose的增加呢，Q值会逐渐收敛到那个那个啥。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3247" target="_blank" rel="noopener">54:08</a>收敛到一个这平衡，然后在这种时候我们基于这种在这种时候，那个我们基于价值的的这种检索，能够检索出来一些更高质量的一些memory，从而来帮助那个我们去去更好的解决下游任务，这是在这个runtime learning。然后transfer learning，然后这个就相对来说会好理解一点，就是说我们会对这benchmark进行一个数据集，那个训练集和测试集的话，打分是按照七比三的这种分。然后70%的会去做这个memory的一个积累，以及Q值的一个的一个那个啥迭代。然后在这个memory的这个积累和Q值的迭代之后，会把这些g memory去放到我们的测试集上，那个及另外30%，之前从来没有见过的任务上去做测试，从而判断说我们在训练集上积累的这些经验，是不是会，那个是不是能更好的来帮助我们，在测试机上有一个更好的表现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3312" target="_blank" rel="noopener">55:13</a>OK我感觉这个那个还整个实验，这个实验setting和和一个测试的流程，大概就是这样，不知道能不能回答你的问题，日本啊。OK那我们理解一下，就是说在runtime learning这个setting上面啊，我们更多想要验证的是说，在一个固定的一个数据集上面，我们不停的训练它是不是能够啊，就是我们的Q值是不是能够不断的优化，来帮助我们去检索到更好的记忆。然后在transfer learning这个这个setting上。那我们就是说最后学出来的啊，memory能够漫画到完全没有见过的task，而不是在那些已经见过的task上，他有可能RETRIP到自己的这样一个风险之下，我们再去做评估，就相当于规避了这样一个风险，对吧啊，对的对的。OK啊，然后关于后面有一个，就是我们有看到有一个关于Q值的一个，分析实验，就是看Q值和最终成功率的一个，相关性的那个部分里面，那个部分的结果是在啊，是是在runtime learning的这个setting下面，还是在test，还在这个transfer learning的一个setting下面得到的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3382" target="_blank" rel="noopener">56:23</a>Ok，这个结果是在那个rtime learning的的这样的setting下去，去得到的，就是通过通过这种形式。我们可以看到这个，这最后最后Q值基本上是处于收敛阶段的一，个的一个表现。然后他跟他跟我们这个那个成功率的一个，第一个那个线性关系，然后以及最后收敛的情况下，在我们的这个记忆库里边，这个成功的记忆和失败的记忆的一个比例。OK然后U还有一些我觉得可能更就更偏向于啊，future work的问题吧，就是我我们现在在这篇啊工作里面，我们考虑到的基本上都是单个智能体，就是我们有一个模型。然后我们去更新迭代它的一个他的记忆，然后来优化整体的一个任务性能。那么我们最近也可以看到，就是有越来越多的这个应用，它在从单智能体，逐渐转向多智能体的这样一个场景。那么你觉得就是对于mam2L，还有一些相关的方法来讲，如果放到多智能体的一个场景下，我们要怎么去维护和共享这样的一些记忆呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3461" target="_blank" rel="noopener">57:41</a>OK我觉得这个问题非常好，就是其实我们也在在我们的这个实验中去，去做了一些探索啊，我翻到那一页。我们可以看到那个如左表所示，其实然后在这种情况下，我们那个管它叫cross model。其实它就是两个agent，我们把一个agent的经验去迁移到了另一个agent上。然后然后让这个agent，它在这个经验下能够得到一个更好的表现。但是他这个范畴可能还比较小啊，因为目前只是两个A制的，那么那么针对这个我们现在可能会越来越遇到，有很多个，比如说四五个甚至十几个，甚至那个成百上千的这种agent，在一个集群中去生活的话。然后这种经验我理解他，他可能会涉及到一个那个能力，谦虚，就是就是这个签约学习的一个概念，我觉得你将来的趋势一定是这样的，就是我们的经验在不同agent之间，是可以这个传递和共享的，你可但是里边会会涉及到一些，我觉得需要解决的一些的一些那个啥。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3522" target="_blank" rel="noopener">58:42</a>关键问题，就是说啊首先当我有了这些经验之后，我这个经验应该这个那个啥迁移给谁。然后这是第一个问题，第二个那个第二个问题，就是说，我是需要把我所有的memory都要迁移过去的吗，这个理论上来讲，可能未必说我需要把所有的memory都迁移过去。然后第三个是说我用什么样的形式去写，那个那个啥去起去做迁移，比如说我是这个纯自然语言的形式，去做这个这个去做迁移呢，就还是说我去那个去去通过，去通过这种高度概括的形式去做迁移的。所以说我觉得那个将来的这种形态，一定是mari agent的一个形态。然后G的迁移我觉得也是这个必由之路，然后具体里边会涉及到三类问题啊，就是说这个迁移哪些迁移给谁，以及如何迁移的问题，我觉得像这几个问题，那个你可能需要我们的社区去去去探讨和研究，我大概那个啥这么理解这个事情。OK好的，然后我们再来看一下还有没有其他的问题啊，就是如果大家有什么问题的话，也可以继续在这边提出来。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1jEZYBaEXn/?t=3600" target="_blank" rel="noopener">1:00:01</a>我们我们来看一下，啊OK那如果没有什么其他的问题的话，感我们现在时间也差不多了，额那我们今天就感谢加钱的分享。然后后续大家如果有什么问题的话，也可以啊，就是联系加钱，或者说我们再通过其他的渠道来进行探讨，今天啊非常感谢加钱。那我们的分享会就到这里结束啊，感谢大家。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1hmZaBXEhp.html"><span class="dir">← 更新一篇</span><span class="ttl">谱球面优化器：如何设计一个又稳又快的优化器</span></a>
+<a class="next" href="BV15pZYBfEAJ.html"><span class="dir">更早一篇 →</span><span class="ttl">反向工程构建高质量推理合成数据</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1jEZYBaEXn/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>从计数出发：从机制可解释性角度探究LVLM的视觉推理 · NICE学术字幕笔记</title>
+<meta name="description" content="counting（计数）任务虽然形式简单，但对人类来说却需要调用多个器官和复杂神经系统来完成。和一般识别任务不同，数量作为一种抽象概念，并不能像颜色，形状等概念一样从图片中直接提取。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.04.29 · NICE 学术分享</div>
+  <h1>从计数出发：从机制可解释性角度探究LVLM的视觉推理</h1>
+  <div class="meta">
+    <span class="chip">2026年04月29日</span><span class="chip">时长 58:15</span><span class="chip">播放 545</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV17V9SBKEV6</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV17V9SBKEV6/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">任务</span><span class="kw">counting</span><span class="kw">信息</span><span class="kw">视觉</span><span class="kw">图片</span><span class="kw">训练</span><span class="kw">attention</span><span class="kw">数量</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>counting（计数）任务虽然形式简单，但对人类来说却需要调用多个器官和复杂神经系统来完成。和一般识别任务不同，数量作为一种抽象概念，并不能像颜色，形状等概念一样从图片中直接提取。计数要求模型先识别并区分图像中的每一个目标，再完成信息聚合并输出结果，因此更容易暴露模型内部真实的推理过程。</p>
+<p>我们在这篇工作中把“数图里有几个物体”当成一个极简但很有穿透力的测试任务，用来研究大视觉语言模型到底是怎么进行视觉推理的。我们发现，LVLM 在计数时表现出一种很像人类的规律：面对少量目标时比较准确，数量一大就开始转向近似估计。基于这一现象，我们进一步提出了两种新的可解释性分析方法: Visual Activation Patching 和 HeadLens，用来追踪 LVLMs 内部从“看到物体”到“输出数字”的信息流，并据此识别出一条比较清晰的“计数电路”。这条电路大致包括四类关键注意力头：视觉落地、跨模态路由、计数聚合，以及存在/难度感知。</p>
+<p>我们进一步利用这些可解释性发现改进模型：只用 8000 张非常简单的合成图像，对模型进行专门的计数增强训练，结果不仅让模型在分布外计数任务上平均提升了 8.36% ，还让更一般的视觉推理任务平均提升了 1.54% 。这说明“计数”并不是一个孤立的小技能，而可能是视觉推理能力中的基础组件；把这个基础环节补强，连带能提升更复杂的视觉问答、视觉数学和真实场景理解能力。</p>
+<p class="desc-label">嘉宾：</p>
+<p>车立威， 美国罗格斯大学计算机系三年级博士生，主要研究方向是多模态理解和推理，机制可解释性以及信息检索，致力于通过可解释性发现提升模型的推理能力。他曾在 Amazon ，Tencent 等企业实习和工作，研究工作曾发表在 NeurIPS，CVPR，ICCV 等会议并担任评审。个人主页：<a href="https://pseudoc18.github.io/。" target="_blank" rel="noopener nofollow">https://pseudoc18.github.io/。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=78" target="_blank" rel="noopener">01:19</a><span class="point-text">已经非常强大了，它可以根据我们的指令做各种复杂和挑战性的任务啊，比如说在这个例子里面啊，我们给了模型一张，香港街头的随手拍的图片。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=219" target="_blank" rel="noopener">03:39</a><span class="point-text">另一方面认知科学的研究者们认为啊，人类模式，人类的视觉技术本质上是空间能力的一个衍生品，它并不是说我们人脑中有一个简单的计数器，或者说一个机构，它能够做这个计数。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=476" target="_blank" rel="noopener">07:56</a><span class="point-text">最后一个是off by one，accuracy额，也就是说我们允许模型的计时误差在正-1亿之内啊，这是对模型技术和估计能力的一种展现，然后我们把计数的数量限制在零，1~10。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2182" target="_blank" rel="noopener">36:23</a><span class="point-text">强制模型，把更多的注意力放在object上面，那我们在刚刚的实验之中会发现有很多头他们做cross model啊，ring，他们展现出来的特征就是他们对技术任务非常重要，而且他们将大量的attention放在了物体上面。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2375" target="_blank" rel="noopener">39:36</a><span class="point-text">彩色多边形图片，但是让我们更加感到有趣的是，其实这样的这样的训练在outer distbution的content l上也得到很大提升，我们通过这样的训练方式，在synthetic real，还有pex small count。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3434" target="_blank" rel="noopener">57:15</a><span class="point-text">主要的跟这样的方法区别还是在于就是这样的方法非常的有具体，Sporting encoder，我们需要就是去重新的去训练嘛，如果就是本身这个模型的厂商没有提供这个东西的话。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 10:02</span><span class="outline-kw">视觉 · 人类</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=303" target="_blank" rel="noopener">05:03</a><p>是带有一种推理的性质，所以在接下来这份工作之中，我们希望将counting作为一个探针去探究这些大模型是怎么做，which of reasoning的，那首先第一个问题就是这些大圆模型大视觉大语言模型，他们在他们的实习技术能力到底有多好。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">10:02 – 19:20</span><span class="outline-kw">数量 · 图片</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=845" target="_blank" rel="noopener">14:05</a><p>我们可以把其中一个token关键token，他的内部的表征替换为另外一个污染过的表征，比如说在这个任务之中，我们输入的文本序列是john and mary。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">19:20 – 28:47</span><span class="outline-kw">信息 · attention</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1241" target="_blank" rel="noopener">20:42</a><p>最后达到了第一的位置，最终给出给出我们一个技术答案，那这样层与层之间的关系其实展现出模型内部一个非常有趣的结构，那就是模型对这个视觉技术任务的处理其实是偏厚的，他首先把这个视觉信息做了处理之后，在中后段转译转译成了语义信息。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">28:47 – 37:30</span><span class="outline-kw">attention · top</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2082" target="_blank" rel="noopener">34:43</a><p>另外值得一提的是，其实我们在这个翻译过程中还发现了另外一类有类有意思的同，他们能够衡量模型内部对于技术任务难度的一个区分啊，有我们发现两类这样的，头，一类是他们能够准确的通过HELENS的结果，去区分我们输入的图片中是否有物体。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">37:30 – 46:28</span><span class="outline-kw">任务 · counting</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2273" target="_blank" rel="noopener">37:54</a><p>它会分散一些注意力，在图片周围或者是一些不太相关的地方，另外一方面是我们针对性的对于不同的tension had，他们的temperature做了调整，同样它一定程度上类似一个去掉的过程，就是模型的attention。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">46:28 – 58:11</span><span class="outline-kw">训练 · attention</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2788" target="_blank" rel="noopener">46:28</a><p>另外一方面就是我们其实发现可解释，可解释性的工作可以不止不予解释，它其实可以帮助我们更好的理解和设计我们的训练，还有tuning的一些intervention的方法。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 18,342 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=0" target="_blank" rel="noopener">00:00</a>OK好，那今天是nice第162期，从技术出发，从机制可解释性探究LVLM的视觉推理。然后主讲人是罗格斯大学的博士生车里威，然后现在请立威开始他的报。然后有什么问题就发到公众号号或者弹幕里，然后我们会在最后20分钟进行提问哦，好谢谢明宇的介绍啊，我叫崔立威，现在是罗格斯大学的一名博士生，今天很高兴有机会来nice学术分享我们最新的一篇工作啊，counting circu，这篇工作是从极具可解释性。可解释性的角度啊去探究多模态大研模型中是怎么进行啊，视觉推理的。然后我们这招在counting这个任务，去做一些可解释性的发现。然后怎么基于可解释性的发现去做intervention，然后最终我们发现啊，counting是一个非常放在门头的任务，能够提升大模型综合的啊视觉推理能力，嗯好那我们接下来开始啊，今天的presentation，那现在的多模态大圆模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=78" target="_blank" rel="noopener">01:19</a>其实已经非常强大了，它可以根据我们的指令做各种复杂和挑战性的任务啊，比如说在这个例子里面啊，我们给了模型一张，香港街头的随手拍的图片。然后我们希望模型能够找到啊，画面中央这个纹身男的对的这个酒吧的名字，那这对人类还有啊之前的一系列模型来说，可能都是一个非常挑战性的任务啊。但是我们可以看到就是在现在的frontier model面前，就是这样复杂的任务，他们能够处理的非常好啊，他能够嗯通过一系列的视觉推理，还结合他自己的知识，还有网络上的知识去推断出来啊，这是一个在香港售后的酒吧。那这样令人惊讶的能力背后，我们有时候也会发现，模型其实有很多时候会出现一些令人让人感觉尴尬的，这个失败的情况，比如说在简单的技术任务之中，如果在在这个例子中，我们把一张儿童是文化喂给HGBT，我们会发现他居然没有办法把苹果的数量数对。那我们知道这对于一个几岁的儿童来说也是一个非常简单的任务，那这种前后对比的反差，这让我们对这个问题感到非常好奇，那为什么这些模型在有这么强大的这个指令啊，遵循的能力下，还会犯这样简单的错误我们回顾一下人类的视觉技术能力，我们会意识到啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=181" target="_blank" rel="noopener">03:01</a>其实人类的视觉分成啊两个类，两个两个类的能力，第一类是SUBTIZING，也就是人类能够对基本是四以下的数字，能够快速准确的得到一个技术。另外一类是带有噪声的估计，大数估计也就是说当数量提升的时候，我们人更多的是啊能够根据这个大概的印象做一个推断，一个估计，而且随着这个物体数量增加，我们人的这个估计的误差会越来越大。另一方面认知科学的研究者们认为啊，人类模式，人类的视觉技术本质上是空间能力的一个衍生品，它并不是说我们人脑中有一个简单的计数器，或者说一个机构，它能够做这个计数，而是一整套复杂的系统综合起来的一种能力啊，比如说他们做的这个实验里边就是啊。给人快速的看一张带有黑点的图片，实际上啊他们发现人最终得到3G技术的过程是一个概率的综合，就是他们首先捕捉到了空间的分布关系。然后再从中提取出大致的一个数量的概念，这是人类总技术，那从人类技术的概念中。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=267" target="_blank" rel="noopener">04:27</a>我们可以看到，其实视觉是一个非常基础性的能力，它对于视觉智能来说至关重要啊，因为我们知道从图片中你可以直接提取到，比如说颜色形状这样的，我们叫low level feature。但是对于数量这样的抽象概念，实际上你是需要先要定位到不同的物体。然后再从中啊抽取和提炼出这样一个抽象的信息，所以counting相对于简单的VQA问答，比如说这个物体的颜色形状是什么啊。其实是带有一种推理的性质，所以在接下来这份工作之中，我们希望将counting作为一个探针去探究这些大模型是怎么做，which of reasoning的，那首先第一个问题就是这些大圆模型大视觉大语言模型，他们在他们的实习技术能力到底有多好。在我们真实世界的图像之中，其实啊技术是一个更具挑战性的任务，因为我们知道图片的前景背景，还有你的拍摄质量，这种种种因素都会影响你啊技术的挑战性，比如说我们可以看到这几张啊来自pix for count的图片。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=350" target="_blank" rel="noopener">05:50</a>其实从中技术是一个确实比较挑战性的事情，比如说啊在这张图片里面，鸟类和树木缠在一起，这里面啊很多人他们的特征其实是只有一半或者部分概括出了。所以为了更准确的检测模型的技术能力，我们选择了合成图片啊，这种极简化的方式，我们创造了三种啊数据集。第一类是synthetic dot啊，也就是黑点，第二类是彩色多边形。第三类是我们用啊diffusion model生成的啊，和接近真实世界的合成图片。我们可以看到就是在这些图片之中，他们的一个一大优点就是我们去掉了各种复杂的前后背景。然后把一些复杂的视觉遮挡去掉了，然后我们觉得这样可以更好的准检测模型的技术能力，同时这样的成这样的生成啊，成本非常低，对于这个新dot和simple来说，任何一张计算机，任何一台计算机都可以在几分钟内啊生成这样的图片。另外一方面它也具有非常好的可控性，我们可以随意控制啊这些物体的雷啊，这个分布情况，它们的大小，它们的形状还有一些特征。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=433" target="_blank" rel="noopener">07:13</a>那我们首先做一个事情，就是啊针对比较流行的一些开源的视觉代言模型，检测了他们在这几个数据上的原生基础能力啊，我们在这里用了四个不同的matrix。第一个是啊，我们最直白的accuracy，就是它真正跟ground truth一致的技术比例是多少。第二个是mean absolute out of error，就是平均绝对误差啊，这个是啊，等于说每一张图片它的技术偏差是多少。然后再一个是root means square error啊，大家可以理解为类似一个方差和标准差的概念去啊，放大这个模型的技术稳定性。最后一个是off by one，accuracy额，也就是说我们允许模型的计时误差在正-1亿之内啊，这是对模型技术和估计能力的一种展现，然后我们把计数的数量限制在零，1~10。然后我们得到了这样一个图表，那其实比较让人惊讶的就是啊对于0~10这样简单的计数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=505" target="_blank" rel="noopener">08:26</a>然后又是这么简单的图片，给定投给定一定的时间，其实人类基本上都是可以做到接近完美的正确率的，但我们可以看到就是这些视觉大语言模型还是发生了，就是非常让人惊讶的这个accuracy的啊表现啊，甚至在大家经常用来做啊分析和实验的这个lava这种这类的模型。它的技术准确率只有不到1/4，那这个时候就浮现了一个新一个问题，那就是这些视觉大语言模型，他们的技术能力到底是一种涌现出来的推理机制，还是因为他们只是因为单纯的看过太多数据之后，展现出来一种统计幻觉啊，比如说他针对visual clue和language pal就能够大致推断出一个额数量的范畴。然后再猜，那为了探究这个问题，我们把计数额，比如说how many objects in the image这样的问题抽象成了啊，yes or NO的这样POLLY的问题，这样做可以避免模型在模糊不清的情况下，拒绝给出一个具体的数字。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=587" target="_blank" rel="noopener">09:48</a>那么这里设置了一个prompt，There are k object in the image Yes or NO。然后我们把K这里作为啊一个计数，然后这里的object name就是图中的物体的名称。然后我们希望模型回答yes和NO来确定他认为这里面有多少啊，这样的物体，如果他回答yes，我们记为一，NO的话记为零。那我们这里首先做了一个对比，是简单图片和复杂图片之间的区别，在第一张图片我们看到三个小伞是一个非常简单的任务，而模型在这里的yes band就是这个回答yes的比例是非常的准确的，这个他在红色这个竖线这里，展示非常高的准确率啊，也就是我们把K啊这样的提问问题从零扩展的100个人中。他能够非常准确的判断出啊，Ground truth，在啊三附近，另一方面，当我们把这个图片换成一个数量更多，背景更复杂，更难计数的图片之后，我们发现模型其实啊在这个时候变得非常啊不确定，他的expand在这里发生了非常大的扩大，而且展现出了展现出了这种上下跌宕的形式。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=664" target="_blank" rel="noopener">11:04</a>实际上我们在logic还有它的prediction probability，额的分布上也观察到了模型其实对自己的基数的准确和正正确与否啊，是在统计上非常显著的。另一方面，当我们技术任务变成了一个几乎不可计数的状况的时候，比如说在这里我们有几十只鸽子，或者成千上百的人，我们这里把K从这样的整数换成了这样的数量词，比如说tens of hundreds of thousands of millions of。这个时候我们发现虽然模型很难去给出一个准确的数字，但它内部其实是也对啊，这个图中大致的数量概念是有一个非常准确的估算估计的，它能够轻易的区分，TENSIVE和million save之间的区别啊，hundred reserve和train serve之间的区别。那这两个能力其实可以看到跟我们刚刚提到的人类技术能力，非常的相像，也就是对于简单技术来说，模型是能够非常准确的给出一个具体的数字，对于更大的数量来说啊，模型做的更多的是一种估计，它内部是有这种不确定性存在的，那为了简单探究这个事情，我们把模型内部跟额数量相关的这些hien states做了一个可视化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=748" target="_blank" rel="noopener">12:28</a>那我们可以看到就是从liar，从第零层到第27层发生了这样一个变化，那就是对于较小的数字，比如说零到五模型的内部的表征。其实将这些数量概念就是做了越来越多的GUI和isolation，他们的cluster啊非常的清晰，边界非常的明确，与此与此同时，我们一看到就是当数量啊，数量更多的一些类别，八九十这样的概念，他们其实发生了一些更多的纠缠，那这在实际的accuracy中表现的就是模型。对于这些较小的数字，它的技术准确率是非常高的，但对于后面的数字是逐渐降低的，甚至于额会变得非常差额，那这样可视化展现了模型其实在技术能力方面啊，展现出了跟人类类似的这种行为，那接下来我们想要理解的一个问题就是，这些大视觉大于模型究竟是怎么做技术的。那我们首先从这个transformer层次的角度来去理解，技术这样这样一个行为，那我知道在纯文本的大圆模型之中，我们常用的一个可解释性的技巧叫做activation patching，那大致意思就是说在这样一个简单的任务之中啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=845" target="_blank" rel="noopener">14:05</a>我们可以把其中一个token关键token，他的内部的表征替换为另外一个污染过的表征，比如说在这个任务之中，我们输入的文本序列是john and mary。那在后面我们可以把这个表征在某一层或者某1head上的位置的表征，替换成bob对应的这个HEADENSTATES。我们就能判断啊，在模型的这个结构这个位置，它对于最终的logic的影响是什么，从而可以得到一个attention害的这样一个重要性关系。但是我们可以看到，对于纯文本的大圆模型来说，这样做是一个非常便捷，成本很低的行为，因为我们只需要控制一个单个的token，就可以实现一个最小化的这样一个控制变量，当然对于图片来说，这样做是相对困难的，因为我们知道啊，对于真实世界图片来说。它有各种各样复杂的因素，在这个图片之中有各种各样的元素，那这个时候为了把这样的方法啊迁移到我们的视觉任务之中啊，我们想要把这个迁移到视觉任务，做了两个这样的操作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=924" target="_blank" rel="noopener">15:25</a>第一个是我们最开始提出的这个合成数据，那其实很简单，一个事情就是我们想要改变的事情只是图像中啊物体的数量，那最简单就是在我们控制住这个random seed之后，我们可以随意在原图上添加或者减少额一定数量的这个点，从而保证了整体，这个图片的layout是一致的。但是它的数量又可以发生一些变化，另一方面对于真实世界来说，我们利用了一下现在比较成熟的视频声，图像生成AI。然后我发现可以在最小化对原图影响情况下，改变图像中物体的数量啊，比如说我们这里把一只鸟变成两只鸟，那其实原图的很多视觉信息还是得到了保留的，那在实践中我们还是发现这个额黑点图片它的可控性更好额。然后得到的时间自我更加清晰，所以我们后面做了一个进一步的处理，那就是为了探究live rights的这种变化啊，我们首先聚焦在整体的token level。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=998" target="_blank" rel="noopener">16:39</a>那我们知道对于一个视觉大言模型来说，它的输入序列可以被切分为他的系统啊，提示词，它的图像视觉token，他的最后一些特殊的关键token，比如说他在视觉token图像token结束的位置，会有一个特殊的image end这样一个token。然后我们用户的instruction，然后还有最后一些啊roll tag token，比如说这里的就是啊一个assistant啊冒号。然后最后还有模型生成的一些token，那这里我们选择了一个prompt，就是问模型图中有几个黑点。然后请直接回答数字，那这样的话我们保证了模型生成的第一个token就是我们要的数量，token额，方便了我们进行这种信息的追踪。那我们实际在we shot tention pattern这个方法做的就是啊，我们选择了这样六组的token分类之后，对于一个这样的图像，对我们把它们对应的一些位置的token进行了替换，那举例来说嗯，假设我们原本有一张三个黑点的图片。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1076" target="_blank" rel="noopener">17:56</a>我们在做完一篇inference之后，我们会收集到他在各个位置，各从啊对应位置位置这些token所产生的一些head set的激活，那另一方面我们在做第二张图片的inference的时候，我们可以把对应位置的激活进行替换，比如说我们可以把整个image token全替换掉。然后观察模型在最后回答的时候，回答的系数是三还是四，那我们把这样的overwrite rate记做我们的matrix去观察，如果进行了这样的hiding states替换，对模型的行为有什么影响，那这里我们发现对于JM2.5这样的模型来说。从第零层到第15层，我发现啊史学token其实是占据了绝对的主导地位，我觉得这也非常容易理解，就是模型在前面这些层在非常积极的处理视觉信息啊。所以当我们把视觉图像作为替换之后，模型自然而然读到的就是你替换得到的这个图像中国的信息，但一个比较有意思的现象就是在第15层到23层的时候，这里发生了一个交a lower的这个现象，就是这样一个跨模态的信息传递，我们发现这个能够主导技术结果的信息。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1160" target="_blank" rel="noopener">19:20</a>非常快速的从图像的token之中迁移到了我们最后的prompt token啊，就是我们刚刚看到这个assistant啊，冒号这个东西，那这说明这些层发生了一些非常关键的信息转变，这样一个机制在这里就是一个视觉信息诞生的关键，从转移到语言信息的关键点。另一方面我们也想知道额模型是什么时候真正开始懂得数量的，那我们做了另外一个小的实验，就是用LOGLENS啊去探究了，模型在哪些层开始涌现出了视觉和技术的这样的信息，那LOGLENGTH这个技术就是啊，我们把模型最后一层的embedding liar拿过来。额，把模型啊前面几层的这些hien space映射到我们最终的vocabulary space，从而得到模型，在这个层他们携带的这种信息是什么，那这里我们可以看到在嗯all right rate达到最高点的时候。第二十二二十三层的时候，同时模型的内部也出现了这样啊基数信息啊，他们首先出现在top ten的这样的预测token之中，随后随着层数的叠加啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1241" target="_blank" rel="noopener">20:42</a>最后达到了第一的位置，最终给出给出我们一个技术答案，那这样层与层之间的关系其实展现出模型内部一个非常有趣的结构，那就是模型对这个视觉技术任务的处理其实是偏厚的，他首先把这个视觉信息做了处理之后，在中后段转译转译成了语义信息，随后经过进一步的处理啊。把它转换成了最终的技术答案，那我们理解了层层层级别的这个行为之后。接下来一个任务就是模型内部到底是怎么实现这样，层与层之间传递任务的。所以为了进一步探究这个事情，我们深入到了注意力投的层次去进一步理解啊这样的一个技术行为，那这里我们看到我们其实可以简单复用的一个工作，就是任务，就是我们之前提到的visual activation patching，但这里当我们把它降到attention head的level的时候。我们就可以诊断出对于这样一个技术任务，哪些注意力投是最为重要的，那这里我们同样像之前的任务一样聚集了100个这样的image per，他们的黑点的layout是一致的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1328" target="_blank" rel="noopener">22:09</a>但是存在着数量上的差异，然后我们在这里需要跟踪的就是对于最终的答案token，如果我们把某一个attention had，它的LOLOGLTH，它的heading sets作为替换之后，会对最终的基数的LOIT产生什么影响，那这里我们发现其实在模型的中段。这里其实大部分额pad的功能其实都是稍微偏弱，甚至接近于零的，在中后段15层开始，我们注意啊，这里出现了一些颜色较深，对于最后的这个answer token比较至关重要的这个attention had。那我们这里就会猜测他们是不是实现我们刚刚的这种啊，cross model rating的这种功能。那在后端我们看到在23层之后，同样出现了一些颜色非常深的啊，注意力头，甚至在26层这里出现了三个连续的头，它们啊对于最终log的影响非常大，甚至高达0.8这样的机制，那接下来我们通过这样方法就确定了在模型架构中有哪些助力头，他们对counting这个任务发挥了一些比较至关重要的作用。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1409" target="_blank" rel="noopener">23:29</a>那这里我们通过观察嗯importance score的这样一个分布，选择了前5%的这样助力投啊，作为我们接下来观察和研究的对象，同样我们只关注红色的猎头，因为他们对于最终答案的生成起到了一个正向的作用。那接下来一个问题就是我们找到了一些对于任务来说，比较重要的注意力额头，但接下来问题就是我们该怎么理解这些头是怎么发挥作用的，他们是如何实现我们刚刚看到的更高一级啊，ten transformer层上的这种功能性的变化的，那这里额我们把之前额这样的LOGLENGTH这样的工作做了一个拓展。在之前的工作，在之前的工作之中，LOGLANDS还有天文问那个工作，他们聚焦在如何把大圆模型，它们中某一层的haden states映射到语言语言空间去。让我们理解这一层在发生了什么，但是对于header level来说。其实我们也需要这样一个机制来去帮我们理解，对于一个特定的注意头，它到底在处理什么信息，他到底在传递什么信息。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1498" target="_blank" rel="noopener">24:58</a>所以我们这里想到了一个比较有意思的点，那就是对于lai had attention来说。其实每一个头他最终输出的结果，对于这个多注意投机制的输出来说是一个线性叠加的机制，那也就意味着其实我们可以做啊简单的矩阵啊运算，甚至只需要查找index就可以把某一个特定的注意头，它所携带的信息从。多头的输出中抽离出来，现在这个这个公式之中，我们就可以把其他所有位置的信息都归零，只保留第I个attention has它所对应的信息。随后我们可以做一个简单的迁移，那就是把TOOLENS他们提出的这种线性映射机制拿过来，在层的结构上做训练之后，把我们刚刚在这里拿到的对于单个attention，还有它的对应的特，它的对应的ACCURATION拿过来作为一个映射。从而传递到最终我们模型的vocabulary space中，得到这样一个attention to，他到底在说什么，讲什么，这样一个机制能够让我们把一个特定attention head，它所对应的信息转译成我们人类能理解的自然语言，嗯比如说我们这里发现了一些头。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1588" target="_blank" rel="noopener">26:29</a>他可能在讲述的一些信息和专注性，一些信息是颜色行政或者是一些技术的概念，那在这个工作中嗯，因为视觉语言的这种网络的这种复杂性啊，包括之前工作提到的，back up head这种功能的存在，我们这里关注的任务主要是。如何解释我们刚刚在层的结构观察到的现象，就是哪些head承担了这些cross model ring，还有agree，还有counting aggregation这样的功能啊，包括另外一些我们比较感兴趣的头。所以这里有这里我们找了四类投，另一方面嗯，其实我们也发现有一些现有有有一两个现有的工作也在聚焦，怎么把attention head的信息啊，从模型内部抽离出来啊，我们这里对比了一个工作最新和最流行的一个工作叫做attention less。Attention less，是啊，把我们刚刚提到的这个twins完全迁移到注意头的层面，他强制对每一个注意头训练的一个线性映射，强制把每一个注意头的，Activation，对应的vocabulary，映射到一个模型最终的输出一致的这样的一个DISPUTION上面。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1668" target="_blank" rel="noopener">27:48</a>那这里通过对比我会发现，我们的highlands Attention attention less其实出现了非常大的差异，我们的HEADANCE其实跟我们得到的important score分布是非常像的。我们可以看到我们捕捉到了26层这三个关键的注意同，而attention less，因为强制把每一个头都映射到像最终模型的输出一样的分布上面。其实这导致了所有的头都发生了严重的同质化，因为我们知道并不是每个坠意头都参与到康定这个任务之中，而且也不是每一个助力头都在承担计数的功能，因为我们知道有的投他可能做的任务是跨模态的信息传达，有的头可能提取的是一些边界的视觉视觉信息。比如说颜色形状或者有的头它做的功能更多的是信息的传达传递，有的投他做的可能才是真正的counting。所以我们会发现，对于attention less来说，所有的头他的技术能力都非常的强，就是我们可以看到一片红色，但对于highland得到结果，我们会发现只有真正对康体重要的投，他才会呈现出非常高的技术准确率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1745" target="_blank" rel="noopener">29:06</a>所以我们这里也证明了我们的highlands，相对于之前的工作来说，能够更适合去做这种circuit discovery的任务，如果我们做一个care divergence分析的话，会发现attention less强制把所有的头都挤压到了一个。跟模型最终输出的，分这个divergence非常低的一个区间。但是我们HELENS同时保留了每个头的个性啊，能够帮助我们很好做这种circut discovery。那我们刚刚讲完的方法啊，接下来就谈一下我们是怎么利用刚刚提出这些方法，还有这些现象去锁定啊，一个一些特定的技术投，还有他们到底是啊怎么做奇数的，那这里我们不光用了HELENDS，同时我们还用了模型的额，这个每个头的importance score。还有他们的注意力的分布，那这里我们主要讲两讲两个啊，Counting head。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1805" target="_blank" rel="noopener">30:05</a>第一个是我们看到在图中被绿色bounding box框出来的这些attention had，我们发现他们是啊与cross model routine非常相关的头。那我们可以看到左下方这里这些头他们的attention分布上，将绝大部分attention位集中在了图像中，这三个黑点所在的位置哦。我们可以看到在这个曲线分布图上，这个红色的点代表了啊，这个黑点对应的image patch image token啊，这也是我们合成图片的一个优势，就是我们可以非常轻易的确定啊这个图片它的中心位置。但另一方面当我们用HELENS去提取这个top top ten token的时候，我们会发现这些头他们转移的并不是一些视觉的特征，而是得到了最终跟技术相关的一些内容啊，比如说他的top啊，top ten基本都是跟三相关的一些概念，因为这是一个千万2点五模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1868" target="_blank" rel="noopener">31:08</a>所以我们可以看到它内部啊很多是用很多时候是用中文来进行思考的，那另一类这个技术头是counting aggregation head，那也就是我们刚刚看到的在23层之后，让模型内部啊这种技术能力，技术信息完全涌现的一些，Attention head。那我们可以注意到就是一方面，这些投他的注意力发生了一个非常大的迁移，就是他不再专关注图像中的物体，而是把绝大部分attention都汇聚到了最后的这些text token，或者更多的来说是我们最后的last protoken，就是cs啊。冒号这个位置，然后另一方面，他们在HELENS的top ten结果之中产生了非常高的技术准确率啊，同时我们也可以看到就是在他的top ten top ten token里面，跟最终的结果三相关的这些token也逐渐开始涌现，那这就展示了这些头。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=1932" target="_blank" rel="noopener">32:13</a>将之前的attention had，还有这些layers所得到的信息做了一个汇总和聚集，从而得到了最终我们的技术结果，通过这样的方式，我们解释了嗯，我们在lilia level发现了一些现象和功能是，在模型内部是怎么被实现的，从而现得到一些比较有趣的这样的attention head。那同时我发现另外两类比较有意思的，Tention head，第一类是visual grounding head。那我们做了另外另外一一个实验，就是说我们想跟踪一下模型到底是在哪里，提取了一些low level的视觉的feature啊，比如说颜色形状，那通过HELENS的跟踪，我们发现对于千万2点五来说，这样的head绝大多数集中在模型的第二层。他在这里展现出了非常高的微商granning score，同时我们也发现就是他们的嗯对于技术的这个影响，多数时候是啊微弱。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2002" target="_blank" rel="noopener">33:22</a>但是正向的另一方面，这样的circuit discovery现象，也一定程度上解释了为什么啊，模型之间的技术能力存在着这么样这样严重的差异，额，我们这里对比了拉瓦1.5和纤维2.5之间的这种技术网络的差异。那我们这里可以轻易的看到，就是对于larva来说，他的技术投其实非常的离散，而且不成熟。我们可以看到它的技术相关的头分散在，从made a lie一直到later lier啊，这样一个很大的range之中，而他的这个counting的技术能力是非常低的，但对比下来在千万2点五之中，我们会发现，通过更多的数据更好的训练，更好的架构这个模型。它对counting这个任务上的，这个circuit是更加集中，更加成熟的，他们密集的集中在整个模型靠后端的这些层，而且他们的技术能力非常的准确，非常的一致嗯。所以通过这样circuit discovery，我们发现模型内部的网络啊，发展程度，很大程度上完全限制了模型在特定任务上的能力表现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2082" target="_blank" rel="noopener">34:43</a>另外值得一提的是，其实我们在这个翻译过程中还发现了另外一类有类有意思的同，他们能够衡量模型内部对于技术任务难度的一个区分啊，有我们发现两类这样的，头，一类是他们能够准确的通过HELENS的结果，去区分我们输入的图片中是否有物体。另外一类是他在top啊，top ten的这些token中，当计数的数量超过，二超过四或者五是比较大的数字的时候，他的top ten token中除了计数的词汇，还会出现一些跟啊困难，Difficulty，这样相关的词汇出现，从而展现出了模型内部其实确实是有这样对难度估量的。这样的机制存在的，那接下来我们要回答的一个问题就是，我们能不能利用我们这些可解释性的发现，去进一步提升这些模型的技术能力。那除了最基本的FTIN，我们这里根据我们的我们的可解释性发现，提出两个新的technique。首先我们做supervise3tuning的时候，我们只针对技术任务，而且只用我们的black dot和colorful apolygon这两类合成数据，因为他们非常的ch，那首先第一个technique就是我们通过注意力这样一个regularization。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2182" target="_blank" rel="noopener">36:23</a>强制模型，把更多的注意力放在object上面，那我们在刚刚的实验之中会发现有很多头他们做cross model啊，ring，他们展现出来的特征就是他们对技术任务非常重要，而且他们将大量的attention放在了物体上面。所以这里我们做了一个事情，就是由于我们可以轻易的通过合成数据，得到这个物体的坐标和他们的center所在对应的image patch，那这里我们其实可以生成一个额pro dispution啊，也就是你的注意力应该怎样放置，才能更多的集中在物体上面。我们具体做法是，我们把object对应的image patch标记为一。然后做一个啊高斯kernel的一个模糊化，从而形成了一个规划的一个分布，那另外一点就是我们对啊一个特定的liar l，对于它其中这个object centric has，我们把他的attention做了一个规划，从而得到了另外一个分布。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2249" target="_blank" rel="noopener">37:30</a>那针对这两个分布，我们会在训练过程中强制模型去更关注到object位置，也就是把他的注意力更集中在上面，这样做的一个原因是，因为我们在之前的这个图片中可以看到，虽然这些head他们的注意力更多的集中在object上面，但其这这其中其实有很多噪音的。它会分散一些注意力，在图片周围或者是一些不太相关的地方，另外一方面是我们针对性的对于不同的tension had，他们的temperature做了调整，同样它一定程度上类似一个去掉的过程，就是模型的attention。其实虽然有有有关注的地方，但是其实还是比较分散的，所以对于那些比较重要的attention head，我们会根据他的importance score，还有他的对于最终的结果影响哦，计算这样一个系数去调整它的啊temperature。最终总的来说就是对于状态我们会让它的调整它的temperature，使得它attention dispution的商更低，也就是更加关注在他原本就关注的这个token上面，从而提升他们的这个注意力。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2334" target="_blank" rel="noopener">38:54</a>那我们最终的优化目标就是啊我们刚刚的这个SUPERUSFUTUNING啊，当然我们只关注在最终的answer token上，也就是模型最终的这个技术token啊，同样我们会加上我们刚刚提到这个uh object for curregular arization。然后这里的head temperature of training。其实更多的是一种inference时候的一种啊，technique更多的是training free，那通过这种训练方式，我们当然在in deption的counting on上实现了啊，非常大的提升，我们这里用了4000张合成的黑点图片和4000张合成的彩色多边形。彩色多边形图片，但是让我们更加感到有趣的是，其实这样的这样的训练在outer distbution的content l上也得到很大提升，我们通过这样的训练方式，在synthetic real，还有pex small count。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2394" target="_blank" rel="noopener">39:54</a>这样的更贴近真实世界的图片上的技术准确率也发生了，非常大的提升。我们可以看到就是模型在accuracy，还有estimation上得到都得到了不小的提升，与此同时嗯还有一个非常有趣的事情，就是模型在更加复杂的general visual reasoning任务上也得到了提升，而且这个是啊跨多个模型。跨多个任务嗯，相对显著性存在的，那这样的现象其实更一方面更印证了我们在制片工作开头提出的问题，那就是counting是视觉智能的一个非常重要的基础性任务，它调用了模型和人脑的多个MODU，多个方多个啊function去实现这样一个简单任务。另一方面作为一个可选性的任务来说，它又非常的好验证啊，所以这里我们可以看到就是通过一些非常廉价的啊，训练方式和训练成本，我们实际上对模型的能力做了一个进一步的提升，然后这里我们做一个aluation study去展示啊，我们提供几种方法的啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2468" target="_blank" rel="noopener">41:09</a>对于整体的结果的improvement，那我们接下来另外一个好奇的问题，就是说为什么我们只是简简单单训练了一个counting，就能够提升模型的，稍微提升模型的在auto dispution上的泛化能力。所以为了解释这个问题，我们关注了这样五类任务，第一类任务是我们最初的这个counting。第二类是啊我们的最基础的一些visual attribution，比如说啊颜色形状。然后再有是啊special relationship，然后还有就是general vua以及我们的mass reining。那我们做的实验就是啊，我们把wish activation patching的这样的任务做了一个复现，对于每样每个这样的任务，我们都找到它top twenty最重要的attention head，得到这样一个set之后，我们对这些任务做了一个啊jk similarity的计算。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2533" target="_blank" rel="noopener">42:13</a>然后这个时候我们发现对于attribute Attribution UATTRIBUTION任务来说，他跟其他任务呈现出了额最低的相关性，很大程度上也是因为这个任务它更多的聚焦在啊low loversion feature上面，它可以通过简单的这个图像中的信息就可以回答这个问题。而且我们之前也可以看到就是跟它相关的一些visual grunning head。其实更多的分布在模型的PRE，这个early early lier那对应的其实其他几个任务，他跟counting的相关性是蛮大的，这也一定程度上说明了就是为什么啊，我们当我们提供提升了模型整体counting的表现的时候。其实对其他任务也有一定的带动作用，为了进一步探究，我们得到的是不是一种噪声，或者说其实你只需要给他任何的这个任务做一些训练，都可以得到类似的结果我们进一步做了一个对照的实验，那就是嗯对于这样彩色多边形的任务啊，我们去训练模型，去回答颜色和形状。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2610" target="_blank" rel="noopener">43:31</a>那在这里就是我们生成了这样一组数据集啊，里面可能有一个或者多个这样的物体。然后我会去问模型啊，这里面的这个object它的颜色是什么，或者它的形状是什么，来去这样做训练。然后结果是我们做了咳，同样用几千几千张这样的合成图片做了训练之后，模型其实它在这三个数据集上是有些轻微的下降的，这跟我们的counting其实形成了一个比较鲜明的对比，那就是其实在模型训练之中，不同的任务，他们的模型整体能力的影响是啊。其实是不一样的，那我们这一套integration之后对模型的影响到底有什么呢，那其实在这个例子中我们可以看到，在前后对比中，模型不同层。其实对于物体整体的attention是更加的关注了，他们能够更多的学会去关注物体本身，从而提取出更好的信息。那最后我们讲了这么多，就是这篇可解性的工作给我们的take away到底是什么，那首先我觉得这个任务这个工作啊给我们的一个inside，就是很多时候我们对于这些视觉大于模型来说，counting这样的任务，它不再是一个简简单单的独立的BACKMARK和evaluation set。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2707" target="_blank" rel="noopener">45:07</a>而是它可以作为一个很有用的探针来去帮我们理解啊，这些大模型内部是怎么实现这种waal reasoning，怎么实现这种信息的传递和处理的，另一方面，这种content的能力它是一种非常结构化的能力，它的内部的实现和驱动实际上是一个非常完整而且结构化的。这样的一个电路，而且我们在识别这样电路之后，可以通过一些intervention的方法去提升这个电路的能力和表现。另外一方另外一些方面嗯，在通往一个真正的微笑INTENTIENT这个思路上。其实我们也会发现这样的narrow的visual skill，他其实是一些基时性的工作，当模型的这样的一些基础能力得到提升之后。其实我们可以反抗得到，反过来反补它在一些复杂的reason reasoning上的能力。嗯对未来一些工作的话，其实我们比较感兴趣的，包括我们怎么能够把这样的primary的reading scale，从counting扩展到更多的任务上面，甚至说形成一个更完善的framework，是能够自动的或者更好的帮助模型提升这些primary的这些skill。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2788" target="_blank" rel="noopener">46:28</a>另外一方面就是我们其实发现可解释，可解释性的工作可以不止不予解释，它其实可以帮助我们更好的理解和设计我们的训练，还有tuning的一些intervention的方法。另外一点就是我们在这里其实整个的这个训练方法成本是非常低的，这个分析的方法成本也是非常低的，因为我们需要的只是一些简单的计算机生成的合成数据。那我们接下来可能就会思考，就是如何能够把这种合成数据带来的提升，引导向更加泛化，更加复杂的任务上面。那我们甚至能不能提，通过一些简单的合成数据去逐步的提升模型的这种primitive skills，从而降低我们对复杂昂贵数据的依赖，甚至说能够在我们模型build up基础上做一些更多的提升，这就是啊我我对就是可解释性工作，尤其是counting这个的一些理解和啊分享啊。非常感谢大家的聆听，然后我们接下来会有一个question和answering的环节，就大家如果有问题的话，欢迎OKOK感谢立威的分享，直播间里人非常多，也有一些问题，我开始还以为没问题了，结果还是有一些，因为我感觉讲的太好了，等一下我我翻一下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2875" target="_blank" rel="noopener">47:56</a>sorry啊，第一个问题是就是说就是就是可可能意会一下这个问题啊，就是能不能这么讲，就是您这个工作是，就是其实也算是间接的探究了这个语言模型到底是一个统计工具，Overfitting，还是一个能generalization的东西，然后是不是可以这么理解。就是说嗯我想想怎么说，嗯就就是是能这么理解吗，就是说现有语言模型它其实理解的不好，就是因为它缺少这方面的训练数据。其实嗯这个对于模型来说一定是就是你给他一个新的数据，它一定会在这个任务上做得更好。但是其实我们这里可以看到就是说对于千万3来说，如果我们看一下它跟千万2点五的对比的话，千万3是针对性的对pointing和counting做了训练。就是千万团队花了很大的时间和精力去提升它的抗病能力，嗯但是我们可以看到反过来，他在county上的这种合成数据上，真实的这种content的表现并没有比前面205好太多，反而更多的是他可能在synthetic real这种更贴近他的训练数据上的表现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=2963" target="_blank" rel="noopener">49:24</a>好一些，所以其实我们可以理解就是这个模型，它当然更嗯喜欢和适应这种啊真实数据，真实世界的训练数据，因为这更符合他的啊内部渠道DISPUTION。但是他真实能力可能不见得，简简单单这个训练过就能够得到了特别好的提升，我觉得他的训他的训练数据的这种STITUTION上的差异，肯定是导致他在synthetic dog synthetic real上这种accuracy差异的一个区别。因为我们直观上会觉得synthetic real他的额是一个更难的任务，但SINSET，但sinside dot是一个更简单的任务，但实际上可能在这个测试中，我发现有时候是反过来的，包括lava也是这样。嗯另一方面就是一个问题，就是说我们可不可以继续力大专飞，就给他加更多数据，让它变得更好啊，我觉得是当然是可以的，因为啊这这肯定是最直接最直接的方式，但是我们在这里想要表达一个点，是说模型内部的这种结构化和机制啊，是可以是我们是我们可以额外利用的一个机制。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3046" target="_blank" rel="noopener">50:46</a>就是说除了生产昂贵的复杂的这个训练数据之外，我们也可以通过这种可选性的机制去直接的干涉它内部的参数，还有些内部的行为来去进一步提升他的表现，我觉得这跟就是提供更多的数据去训练，是一个相辅相成的关系，嗯嗯嗯是的是的。所以说还是有一些相当于inductive bias在里面，就是说你再多数据可能transformer结构上的问题，它也会导致这个抗体抗不好。所以还是需要提供一些针对结构的优化方法，对对对对，太有insight了。拍摄每个注意力投的成本高吗，额咳PCH每个追忆投的成本如果算computation的话，那确实是一个比较慢的过程啊，因为对于每个注意头我们都需要做两遍inference。然后对于这样一个比如说一个7B的模型，嗯比如说有嗯几百个attention had，那这可能意味着几百个inference嗯，但总的来说其实跟我们跑一遍这个benchmark volution是差不多的，对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3125" target="_blank" rel="noopener">52:06</a>嗯看一下没有问题，请作者讲一下headlands具体的做法，对这个非常感兴趣，马上要用到自己的论文里，其实如果大家熟悉TILENGTH的话，HELENS其实只是我们把多头注意力中的这个单个头的表征抽出来。然后重新训一个tune length，但是跟attention less区别在于，我们继续让TONDS维持在来1line我的hiding session，或者说我们解释再清楚一点，就是我们想调用highlands和loges解释一个attention had的。问题在于他们的dimension，对不起，比如说我们的attention head，它的dimension是十，但我们的HIGHENSIZE它dimension可能是100。然后我们最后的这个on embedding lier，他需要的是一个haden state size The matrix。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3189" target="_blank" rel="noopener">53:10</a>然后把它映射到vocabulary space，就是100映射到这个，比如说啊3万个词这样的一个空间去，那这里我们怎么去对齐呢，那一个方法就是我们可以训练一个线性层，把额这个header这个attention had，它的表征从d had映射到d header states。这是一个方法，那这个方法就是之前现有的一个工作叫做attention length。另外一个方法就是我们不做这样的线性映射，我们只是单纯的用这个线性可分性，把这个DI给头它的表征抽出来。然后再借用turn ones这样的方法，去训练一个liar rights的这样一个线性映射，去把这个表征映射到你的on embedding liar能够翻译的这个size，那这样的话其实啊您说啊，您说对这个方法非常的简单，就是你可以看到只是把tim one做了一个这样的调用。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3249" target="_blank" rel="noopener">54:10</a>对只是我们把这个头的表征抽出来，然后做一个映射，嗯然后我们刚刚展示一下这样的区别，就是attention，我们刚提到attention less，就是如果你是一个liar，直接从头映射到on embedding liar的话，就所有东西都会OVERFITTING。但这样的话就是你保留了你的头，它本身所携带的这些信息的功能，对这个其实特别像之前那个可以实现的一个STEING的方法叫ITI，就是那个inference time serum，就他们就是对每一个投讯的一个problem，不知道你有没有看过那种方法叫ITI。就是那个inference times，嗯daring哦对，但是还是因为这个工具它是服务于我们的这个circut discovery，就是对对对，如果我们这样做的话，他会所有的头都坍塌在一起，因为你你要强制你在训练过程中需要强制啊，你的头跟你模型的输出是一致的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3308" target="_blank" rel="noopener">55:09</a>但这是非常不合理的，对嗯就是，然后这个说请讲一下坍塌的原因。首先我们要训练一个模型，就是我们需要一个super supervision对吧，那就是我们在训练这样一个attention had的表征，到以head on states这样一个线性映射的过程中，我们的supervision其实就是模型的输出。那就是模型输出的可能是技术对吧，你问他这里面有几个黑点，他说了三个。然后你这个头它做的功能可能并不是技术，它可能是提取，比如说这里面是一个黑色的点。所以它携带的信息并不是奇数，那这个时候如果你强制对每个头都做这样的监督的话，你会通过这个映射强制把这个头它的信息迁移到这个counting信息上面。所以会导致你可以看，我们可以看到就是中后段所有的头都在做技术任务，等于说OK这个坍塌抹掉了这个头它本身的功能，对嗯嗯嗯有一点对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3382" target="_blank" rel="noopener">56:23</a>然后看一下还有什么问题，有问看一下B站有没有问题。啊有一个问题说您是有一个抵扣的图，我也不知道哪有抵扣的图，就是说那个我也不知道哪有那个抵扣的图，就是说他说可以在中间抵扣的出一些三左右三三的token，三三的feature，说错了。然后这个过程呢不能用space auto encoder encoder找出来哦，对就是这个图哦，这个图嗯我觉得你还也嗯我觉得也也也是可以的，嗯如果我们就是有有有资源和精力去训这样一个sparts encode，Spark out in color。主要的跟这样的方法区别还是在于就是这样的方法非常的有具体，Sporting encoder，我们需要就是去重新的去训练嘛，如果就是本身这个模型的厂商没有提供这个东西的话。啊没事，用他们训好了就行，我看下还有别的问题吗，对没有问题，就让车哥回去休息吧，估计讲的太累了，好谢谢，我再等一分钟，这个机会好啊，我再等一分钟看看，要是没有别的问题对吧，对讲的非常好，非常的清晰，到时候我们会把这个录像传到那个网上，大家如果需要的话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17V9SBKEV6/?t=3480" target="_blank" rel="noopener">58:00</a>可以就是下载观看，然后这个是WECHAT和full paper，那嗯那行，那就这样，谢谢大家好，谢谢谢谢谢谢大家好拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1Z39SBiEnn.html"><span class="dir">← 更新一篇</span><span class="ttl">注意力的高频“抖动”：大语言模型上下文幻觉检测新视角</span></a>
+<a class="next" href="BV1EEQEByEWQ.html"><span class="dir">更早一篇 →</span><span class="ttl">突破传统评测：交互式博弈、稀疏优化与科学工作流中的智能体挑战</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV17V9SBKEV6/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

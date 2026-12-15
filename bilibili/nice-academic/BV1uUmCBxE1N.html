@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>如何缓解LLM-as-a-Judge的潜在偏好？UDA：一种无需人工标注的无监督去偏对齐框架 · NICE学术字幕笔记</title>
+<meta name="description" content="分享内容： 针对不同大模型对同一组大模型回答打分差异大，导致排名不一致等问题。论文提出一种无需人工标注、模型无关、即插即用的框架——UDA框架，针对大模型作为评委评估大模型时的偏好偏差问题，以无监督方式动态调整Elo评分：先用轻量网络基于大模型回答之间以及与评…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2025.12.15 · NICE 学术分享</div>
+  <h1>如何缓解LLM-as-a-Judge的潜在偏好？UDA：一种无需人工标注的无监督去偏对齐框架</h1>
+  <div class="meta">
+    <span class="chip">2025年12月15日</span><span class="chip">时长 57:34</span><span class="chip">播放 796</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1uUmCBxE1N</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1uUmCBxE1N/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">特征</span><span class="kw">评估</span><span class="kw">偏好</span><span class="kw">人工</span><span class="kw">偏差</span><span class="kw">之间</span><span class="kw">打分</span><span class="kw">方向</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">分享内容：</p>
+<p>针对不同大模型对同一组大模型回答打分差异大，导致排名不一致等问题。论文提出一种无需人工标注、模型无关、即插即用的框架——UDA框架，针对大模型作为评委评估大模型时的偏好偏差问题，以无监督方式动态调整Elo评分：先用轻量网络基于大模型回答之间以及与评委大模型自己的回答之间的相似性与分布来生成特征，预测实例级K值与软胜率；再将所有评判者的打分轨迹对齐至“集体共识”。我们的实验表明我们的方法在公开与迁移数据集上分别将评委间打分标准差降低59%和63%，在迁移数据集上与人类评分的平均相关系数由0.65提升至0.81。通过这种无需标注的无监督方法，能够减小不同大模型作为评委带来的影响同时也不需要多个大模型投票即可在单个大模型作为评委时达到类似的效果。</p>
+<p class="desc-label">嘉宾：</p>
+<p>张扬，北京大学软件与微电子学院硕士三年级研究生，研究方向主要为大模型评估(llm-as-a-judge)与Agent应用。</p>
+<p class="desc-label">主持人：</p>
+<p>张启源，香港城市大学计算机科学专业的博士三年级研究生，研究兴趣主要为大语言模型的评测方法（LLM-as-a-Judge，Generative Reward Model）与推理阶段能力激发（Test-time Scaling）。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=185" target="_blank" rel="noopener">03:06</a><span class="point-text">一个得分，然后基于算法的一些指标的话，比较传统的一些指标，比如说像是BLEO的这个分数，它通过计算这个模型生成文本和，多个参考文本之间的这个and gram的重合程度，来评估它这个质量。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=758" target="_blank" rel="noopener">12:38</a><span class="point-text">就最后这篇他用这个最大四兰估计，来调整，我们刚刚看到的这个EO打分的里面，他这个EO的概率函数，就是我们刚刚看到这个EA的这个地方，EA的话，就是他这个额选手本身期望应该得多少分。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1008" target="_blank" rel="noopener">16:49</a><span class="point-text">第一个是我们怎么样去在无监督的条件下去，消除他的这个大模型裁判的偏好偏差，并且在这个过程中，在这个过程中，我们是不能依赖这个人工，人类标注和这个模型内部的这个参数。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1487" target="_blank" rel="noopener">24:48</a><span class="point-text">第二类特征的话就是说每个答案和评委，他自身输出的这个相似度，还有这个，比如说鱼线像素啊，KO散度这些特征，就是拿到这些特征，我们来去动态的更新，我们刚刚提到的那三个参数。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2327" target="_blank" rel="noopener">38:48</a><span class="point-text">并且他这个没有经过这个二次的微调或者训练，它就可以很好地适应我们，他从来没见过这个数据集，并且我们在这个理论上证明了，就是就是它在温和加热下，它这个整体的偏差是在减小的，而我们未来的话可能，会探索一些其他的一些这种类似的方向，比如说我们更丰富的特征空间。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3090" target="_blank" rel="noopener">51:31</a><span class="point-text">DEBIOS是很常是很需要做的一件事情，尤其是比如说我们在post training阶段，去训练这种模型的时候呢，我们DEBIOS的过程是肯定要考虑positional bias的，比如说你AB的这个平。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:02 – 10:05</span><span class="outline-kw">评估 · 人工</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=466" target="_blank" rel="noopener">07:46</a><p>他可能关注的不是那么多，而第二个是我们说的这个冗余偏见，就是说他大模型会更倾向于选择这个比较长，比较详细的回答，会对这些回答会给出更高更好的评价。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">10:05 – 19:33</span><span class="outline-kw">评估 · 偏差</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1143" target="_blank" rel="noopener">19:03</a><p>直接去算，每一局的EO的分数，从这样一个过程我们给它调整到这个，做PVSANSER的时候，我们让他，把他和这个大木星裁判自己的，回复的一些特征哦，还有他的一些投票结果，我们拿过来，我们去分析他的这个分布特征去，训练一个动态的神经网络。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">19:35 – 29:12</span><span class="outline-kw">特征 · 动态</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1631" target="_blank" rel="noopener">27:12</a><p>第二个的话第二个项的话，我们是希望它它这个线性的排名关系，而是就是它的均值，就是它每一次更新之后的均值，会和它的这个CONSIZE的相关性具有一个相关性，而第三项的话，我们是，强制让他所有的评委达成一个集体的共识，就让他逐渐自己相互去做靠近。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">29:12 – 38:48</span><span class="outline-kw">特征 · 方向</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1861" target="_blank" rel="noopener">31:01</a><p>自己在作为裁判去评估，他们和其他霸王型这个回复之间的一个，就是比较关系谁好谁坏这样子，通过我们这个方法的话，我们是让它整体的额平均的这个标准差，从额158降到了64的这样一个程度，额大概减少了60%。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">38:48 – 47:25</span><span class="outline-kw">偏好 · 特征</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2530" target="_blank" rel="noopener">42:11</a><p>我们是没有说真正的就是开放问题，它是没有说真正的明确答案，我们只能说是做一个balance，做一个妥协，就是去拿人类的这样一个结果，作为一个比较好的嗯，也不说百分之百正确就比较好的这样一种答案，这样子哦，ICIC对，刚刚线上有一位同学也问我。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">47:25 – 57:29</span><span class="outline-kw">Model · 共识</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2909" target="_blank" rel="noopener">48:30</a><p>我们就是在做证明的时候，我们是做了这个假设的，就是不不能所有的模型，它就是都是具有一个一个方向上的，这用一个BIOS，否则的话他就会越走越极端啊，就呵呵对，这是没有办法的事情。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 16,687 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1" target="_blank" rel="noopener">00:02</a>好啊，那我们现在就准备开始吧，那好那大家晚上好，欢迎大家能够在周六的晚上，依然依然能够来nice学术，听我们有关于评测主题的分享，我是主持人张起源，我是主持人，张启源是香港城市大学的3年级博士生，主要研究的是lms is judge和生成式word model。然后今天呢我们也邀请到了来自于北京大学，软件与微电子学院硕士3年级研究生张扬，我们都知道对于ms s价值来说，缓解BIOS其实一直是一个核心的问题，而张扬同学呢今天要为我们分享他最新的工作，就是可以无需人工标注，就可以帮助ms is judge device。然后那么接下来的时间我们就交给张扬啊，我们也期待线上的朋友能够，积极的提出各位的问题，我们会在QA环节进行回答。那么接下来时间就交给张扬，嗯好的，感谢曲源同学的介绍，今天我给大家带来的主要是我们关于盗模型，评测方向的，最新的这个trip AI 2026的这个工作，我先来共享一下我的这个屏幕。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=111" target="_blank" rel="noopener">01:51</a>嗯那个大家都知道了，因为在我们这个盗墓险评测这个领域额，我们这个模型评测里面，一个非常关键的问题是，它需怎么样去纠正他的这个模型的偏差。然后在这个过程中嗯，大家可能会想到用一些人工的方法，或者是什么样的方法之类的，或者启发式的方法。但是我们这里面是提出了一种不需要这种，人工对齐的无监督对齐的方法，去缓解我们这个嗯，大模型评估中的这个偏差问题，嗯好接下来开始介绍。首先来介绍一下我们这个背景额，因为我们这个大模型嗯，它随着它的这个发展嘛，这个模型的评估，就是我们怎么去评判这个大模型能力，而是一件非常关键的事情。然后在这个过程中，其实也发展出了很多的这个方法，比如说我们传统的使用一些人工的方法，或者是使用一些基于算法的方法，人工的方法其实比较好理解，就是我们就人工去评判你这个弹幕型的回答，是好还是不好，或者是给他打一个0~10分这样的一个比分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=185" target="_blank" rel="noopener">03:06</a>一个得分，然后基于算法的一些指标的话，比较传统的一些指标，比如说像是BLEO的这个分数，它通过计算这个模型生成文本和，多个参考文本之间的这个and gram的重合程度，来评估它这个质量，或者是录制或者其他的一些，diversity这样的指标而去判断我们这个生成是。模型的，它的这个生成文本能力嗯，当然这都是这个比较容易想到的一些方法啊。然后随着大模型能力逐渐增强，我们发现，其实我们可以用这个强力的大模型，去评估其他的一些大模型，也就是我们现在这个LIMSGEORGE的这种，方法的形式啊，就是我们用大模型来评估大模型，它一方面是可以减少这个人工评估的，这个时间成本和金钱成本。并且随着我们大模型本身的，它这个基础能力的提升，额，他的这个评估的效果也是越来越好的，嗯但是我们在这个过程中。我们来看一些他的这个盗模型，评估的一些形式，简单来说的话是可以分为两类，一种是我们说point wise的方式，就是说0~10分给他打一个分，或者是不管是0~3还是多少啊，给他一个简单的分数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=273" target="_blank" rel="noopener">04:34</a>然后还有一种是我们讲PYWISE，或者是list wise的这种方式啊，就是让他在这个多个大模型的回复里面，去选择，或者是去做rank，去做排序这样子。然后他这几种方式的话嗯各有优劣吧，如果是就是像直接给出一个分数的话，他的特点就是生成的这种分数很直观。但是他嗯其实也存在一些问题嗯，比如说我们要分数，我们这个打分的标准怎么去统一，不同的道模型它可能有自己不同的理解啊，这个时候我们可能需要设置比较复杂，比较长的这种提示词，去提醒大模型怎么样去额，能够得出一个比较额客观的打分，而不是只是凭他的直觉给出一个分数这样子嗯。然后相比之下的话，我们说做rank或者说做选择的话，会额得出来的分数可能会更准确一点，因为它里面存在着一个比较的过程，它不是简单的，就是只是给单个模型的回复去做一个得分，它通过比如说多个模型的回复里面，选一个最优的，或者是直接给他们做排序。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=358" target="_blank" rel="noopener">05:59</a>去达到一种就是说能够缓解他这个大模型的，这种幻觉的这种效果好，然后这个里面的话，它里面又存在一种特殊的情况啊，就是在做rank或者说做select的时候，就是我们说多个模型它可能只有两个，就是它的特殊情况，我们叫成对比较嗯。然后它成对比较的话，是我们目前在做大模型评估比较常用的方式，那相对其他几种方式来说，他会评测的更准一些好。然后我们说这种长对比较它的结果嗯，是一般是来说有三种就是输赢或者是平局啊，在这种情况下啊，已经有研究表明，就也已经有研究表明，我们作为这个成对比较的结果，它会相相比于这种基于评分的单点比较的结果，会和人类的这个打分会更一致啊。好，然后我们现在刚刚介绍了我们这个，大木型的这个作者的方式，然后当时我们说在这个在大模型做评估的时候，他其实是存在一定的BIOS的。这里列举了几种比较常见的BIOS，第一个是位置的偏好，比如说我们这个嗯在给大模型去做选择的时候，我们给A和B两个答案，他会更倾向于选择他看到的第一个选项，这个可能是由于他的这个，这个注意力机制带来的啊，他对相对于后面一些的回，下后面一些的这个上下文。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=466" target="_blank" rel="noopener">07:47</a>他可能关注的不是那么多，而第二个是我们说的这个冗余偏见，就是说他大模型会更倾向于选择这个比较长，比较详细的回答，会对这些回答会给出更高更好的评价，从而给我们这个评估带来这个BIOS嗯。最后一种嗯是我们也是比较常见的一种，我们叫这个自我提升BIOS，也就是说它模型大模型会更倾向于，对于自己或者是他同一个系列产生的，模型的这个输出，简单来说，比如说清问，他可能就会更倾向于他自己的纤维，3000文2.5这样的一个模型的生成的结果啊。是这样子嗯，所以我们想做的就是想办法去缓解，它这个评估过程中出现的BIOS好啊。然后我们这里是通过一个，我们自己做了一个实验，来证明他这个事情就是偏好性是存在的，就是我们用十个不同的模型，包括deep seek g p t啊，这些主流大模型，我们去让它给其他的模型，在一个数据集上，我们去给他继续进行打分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=541" target="_blank" rel="noopener">09:01</a>最后算平均分啊，然后我们去看他的这个胜率，可以看到这个蓝色的部分是其他模型，评估的时候，它这个模型的这个平均胜率。然后黄色的这个部分是他自己在评估自己，和其他模型比较的时候，他的这个胜率我可以看到，并不是说所有的这个嗯大模型，他都认为自己的回复会更好。其实有些模型，它可能其他模型给他的评价会更更好一点，这其实就是说它多种BIOS。其实并不是单一的这种作用，结果它是多种作用结果聚合在一起的情况，会导致他的这个嗯，模型的BIOS会呈现出这种抑制性，就说有些模型会有这种BIOS，有些会有另一种BIOS，所以它是一种比较复杂的情况，然后这里我们统计的话，嗯我们的实验结果就是。他的这种自我偏好的这种偏差，相对于其他的模型对它评价，最高的可以比自己的评价高90%，最低的会比自己点评价低38%啊，是这样子的一个数据好。然后我们现在刚刚介绍完了，我们这个BIOS，我们先来简单讲一下，我们这个大模型评估领域的，这个比较常用的一些算法，是这个EO的这个评估算法，大家如果熟悉这个这个国际象棋的话，可能会比较清楚，简单来说的话，就是我们在这个，大家都就是初始会有一个初始的分数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=649" target="_blank" rel="noopener">10:49</a>然后我们高分的对手在遇到一个低分的对手，即使你击败了这个低分对手，你获得的分数也会相对较少哦。然后但是如果你这个低分的对手，击败了高分的对手，你获得的分数是非常多的，好了，它是通过一个长期的这个嗯比较的系统的，这个过程，他最后会让这个各个选手的分数，收敛到一定的程度啊，这个时候他就会比较稳定了，而高分的选手他自然会在这个高分的榜上。那么低分的选手会排在下面，是这样子，比较嗯大家可能比较了解的是这个长波段RENO，它这个排行榜啊，也就是也是用的这个EXO的这个算法，去收敛到一个得分这样子嗯。然后的话我们来介绍一下这个相关的，就是去篇的一些工作，首先是第一篇的话是，周，他们这个就是通过这个量化大模型的预测，分布中的偏差去减少它这个偏差，去来降低它这个偏差，也就是说他们会就是计算出额，就是从分布中计算出一个额固定的值。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=730" target="_blank" rel="noopener">12:11</a>然后把这个值作为偏差，然后去额降低它的这个偏差额，第二篇的话，这个是，他是通过这个博弈论和这个，比如说是纳什均衡这种固定的启发式算法，他通过这种方式，通过这种算法的，就是固定的算法的方式去就用它的偏差，还有一些可能是比如说他用一些。就最后这篇他用这个最大四兰估计，来调整，我们刚刚看到的这个EO打分的里面，他这个EO的概率函数，就是我们刚刚看到这个EA的这个地方，EA的话，就是他这个额选手本身期望应该得多少分。然后这里面的SA指的是这个选手，实际上额得了多少分，这里SA和SB的话，它是输赢的一个概念额，简单说就是你如果是输的话，那你这局的得分就是SA就是一啊。然后SB就是零，如果平局的话，各0.5这样子，然后K的话是代表你这一整局这个得分的分数。然后1A和1B大家可以理解，就是你这个选手本身应该得分的期望是多少啊，这样子。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=807" target="_blank" rel="noopener">13:27</a>然后他这篇文章的话，就是通过这个最大似然函数去调整，它这个EO的概率函数额，它是通过这个嗯我们人工标注者的能力，去做这个最大磁盘估计嗯。然后这些方法的话，其实都是有一定效果的，但是他们可能有一些比如说依赖人工标注，或者是需要访问模型内部的一些概率参数，或者是使用一些启发式的方法，就是没有办法去做很好的扩展。那么就我们就想到，是否能够使用一种完全无监督的，和模型无关的这种趣篇框架，来缓解我们这个大模型评估，这的时候的这个偏差啊，这是我们最初的这个想法。好然后我们的目标额目标的话，这里大家可以看到啊，这张图的话，简单来说左边这张图就是没有去偏之前。然后这个横轴，这X轴上的这些模型是我们做回复的模型，做回答的模型就是他对同一问题做回答。然后这个纵轴上的Y轴上的模型，是我们说是裁判大模型，就是用相同的这些模型去做回答。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=890" target="_blank" rel="noopener">14:51</a>然后再让他们去，作为裁判去就是去看所有的回答，这个回答的质量。然后最后去得出一个评分，我们可以看到，如果用不同的大模型去做这个裁判的话，他最后得到的评分其实并不是一致的额，也就是说我们换一个大模型，它其实很可能啊，也就是会得到不同的排名的结果啊，这也是我们这个最初的想法，就为什么我们要做这样一个事情额。然后右边这张图就是我们去偏之后的结果，就是我们希望能够让它，即使你使用不同的大模型，我们也能够得到相似或者是相同的结果啊，就不会说因为你换了一个评估的大模型，它这个整个的评估额结果就会显相差天差地别，其实在人工评估里面嗯，我们也会出现这种情况。就是我们说，两个人，他这个评估的结果肯定不可能完全一样嘛，啊所以我们在做人工评估的时候，我们还会去考察其一些指标，比如说人工之间的它这个评估的这个方差啊，去看他的这个评估的这个，一致性是个怎么样的程度额。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=974" target="_blank" rel="noopener">16:15</a>但是大模型的话，因为它本身的啊这个输出是已经固定额，就是它这个模型是已经训练好的，我们对于这些闭源的大模型，没有办法去做直接的这个微调。所以我们想到去做一个就是可插拔的这样一个，动态的网络去做调整好。然后我们设置我们就是我们的工作里面，他哪一些核心的关键点额，主要是有三个关键点。第一个是我们怎么样去在无监督的条件下去，消除他的这个大模型裁判的偏好偏差，并且在这个过程中，在这个过程中，我们是不能依赖这个人工，人类标注和这个模型内部的这个参数。所以我们只能使用这个，裁判模型内部的这个，就是他自己的这个输出，去自动识别来校正。所以我们只能使用这些数据好，然后第二个问题是，我们怎么样去动态的调整它这个评估的过程，而不是直接使用原始的这个判断结果啊，因为刚刚我们看到这个原始的判断结果，它其实就只有一个，输赢的关系就是A和B你哪个输哪个赢，这样子的话，他其实他这个过程中会损失比较多的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1060" target="_blank" rel="noopener">17:40</a>这个信息，所以我们想到能否对提取一些特征，然后通过动态的改变，它每一局固定的这个K因子和这个胜负指标，标签来动态的去调整，他这样每一局局的这个比赛的这个结果啊。然后最后一点是，我们怎么样去取得一个这个无监督的，这样一个额target，这其实是我们整篇，文章可能比较关键的一个点，因为我们没有人类标签，我们怎么样去拿到一个相对正确的结果。然后我们这里给出的回答是，我们可以利用多个异构的大模型裁判之间的，他的这个conscience，我们要共识来作为他的一个无监督的信号。然后这里我们是有一个意志性的假设，就是假设你不可能，所有大模型的偏好都是相同的，你肯定会有就是有的大模型喜欢这个，有的大模型喜欢这个，他会有不同的，这个偏好，这是我们的一个意志性假设嗯。而我们的这个工作的整体的流程，就是相当于是从上面的这个部分，就是从拿到一个问题，用大模型去回复。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1143" target="_blank" rel="noopener">19:03</a>然后直接去算，每一局的EO的分数，从这样一个过程我们给它调整到这个，做PVSANSER的时候，我们让他，把他和这个大木星裁判自己的，回复的一些特征哦，还有他的一些投票结果，我们拿过来，我们去分析他的这个分布特征去，训练一个动态的神经网络。我们去给最后的这个输出的，每一局的输出分数去做一个调整，这样子。好，然后这里的话，其实我们在论文里面是证明了，我们这个UDA的方式，它是，实际上是嗯会让它整体的这个偏差会减小，只要它的不是所有的模型的BIOS都是，同相同的BIOS的情况下啊，这是前提条件啊。那我们是通过这个啊，我们是假设哦，等一下，额，首先第一个是我们这个一直显然也是不同的，大模型，我们认为他不会不可能所有的都是极端的，这种，相同的BIOS他肯定会有正面有负面的BIOS。然后我们通过把他拉向我们的这个中心共识，让它产生一个更稳定，偏差更小的总体排名，这里的话我们是一个简略的证明过程。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1229" target="_blank" rel="noopener">20:29</a>其实就我们会把这个，我们这个就是conscience的过程，当做我们的一个对齐的目标。然后我们是用一个嗯就是去均值，就把它，我们会让它的这个就是在动态训练的时候，让它拉下均值。然后这个均值会逐渐的向这个，我们说像concerts去靠拢，这样子去做证明。好额，然后这个是我们刚刚提到的那个地方，其实的话本身的EO系统，他是已经是一个相对来说应用很广泛的一个，打分系统啊，但他在这个过程就是在这个打分的过程中嗯，他可能还有一些值得我们去改进的点啊，就简单来说比较常见的啊，就是两个点吧，一个是我们每一局的这个分数K啊。就是我们刚刚讲的KK因子，就是他这个值呢，一般来说在所有的这个就是做评估的时候，它会是一个固定值，比如说是三十二十六这样的值。这样的话它其实会导致一定的问题，就是说你每一场比赛嗯，高水平的比赛和低水平的比赛，他这个这个价值肯定是不可能，我们说完全相当的嘛，简单来说就是你一个打的难解难分的对手，你获得了这局这场比赛的胜利。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1324" target="_blank" rel="noopener">22:04</a>但是你的这个K因子额却是相同的，就是简单来说就是，你即使是两个高手的对决，你这个其中一个高手盈利高手，你也是拿十分，你高手和低手对决，你也是拿十分，这肯定是不公平的啊。所以在这个过程中，我们把它不是视为一个固定的这个常数，我们把它看作一种可以学习的，动态调整的参数，让它在每一在每一次这个，就是评做评估的时候，去给他做一个动态的这个参数的更新，去让他学习这个参数更新的过程啊，还有一个就是我们刚刚说的这个SA和SB。也就是输赢的这个胜负关系调整嗯，这个胜负关系的话其实简单来看，我们就是本来原本的胜负关系，它只有两种或者三种，两种的话就是输赢，三种的话就是输赢平局。但是我们其实这个输赢的胜负关系，他嗯对于一场比赛来说，他其实损失了很多的这个细节的，它把一个连续的过程，相当于映射到了一个离散的，这个就是结果上，就它中间的就是输赢，你是怎么输怎么赢，就说你这个中间的过程，实际上对于你这个最后的结果也是很重要的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1412" target="_blank" rel="noopener">23:32</a>所以我们不能简单的说你这个赢了之后，你就是一然后输了就是零，所以我们会对这个也是把它看作一个，可以学习，并且可以动态更新的一个这样一个参数，我们去对它这个过程去做学习。然后我们就可以相当于说，把这个EO的评分系统，从一个离散的这样一个更新过程。其实这样的话就转变到了一个连续的一个，更新的这样一个参数更新的这样一个过程，就把相当于把这个问题给他做了一个转换。额然后就是我们在这个过程中，我们选用了哪些，他的这个我们构造的一些这个feature，各人的特征，因为我们刚刚讲到了。其实他的这个每一局比赛额大模型的评估之间，它中间的细节也是非常重要的。然后这里就是讲到我们用的额哪两类，主要是两类特征，第一类的话就是作为回答者的两个大模型，它这两个大模型，这个回答之间的语义和这个风格关系。第二类特征的话就是说每个答案和评委，他自身输出的这个相似度，还有这个，比如说鱼线像素啊，KO散度这些特征，就是拿到这些特征，我们来去动态的更新，我们刚刚提到的那三个参数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1505" target="_blank" rel="noopener">25:06</a>然后把这个评估时的离散的，这个输赢的二元评估的结果，给他转化一个连续的可以学习的过程，这样子。好哦，然后之所以这里啊，之所以这里我们选用这两类特征的原因，一类特征这个第一类特征就是两个回答，它之间的这种相关的关系，这个其实很好理解，因为你两个对手之间，他之间的关系，肯定是对你这个结果是非常重要的。然后我们这里其实嗯，还有一个是我们这个认为比较重要的点，是，我们把裁判的回答和他的自己的，就是和这两个选手的回答相当于放到一起啊，也作为一个特征的哦，也就是说我们这里其实并不是简单的，直接用大模型去给他的这个两个回答，去做一个评估就草草了事。我们是会让他自己对于这个问题本身，先给出一个回答，然后通过这个大模型裁判他自己的这个回答，可能他认为和A回答比较相似，它可能会偏好A1点，我们就是希望能够缓解这种偏这种BIOS。所以我们才设计了这一类，就是裁判的评委和这个回答模型之，间的这样一种特征。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1595" target="_blank" rel="noopener">26:35</a>好然后是我们这个损失函数，损参数的话，这里G的话是我们这个一个，作为我们的一个优化的方向，那就是我们刚刚讲的conscience，大家可以简单理解为就是十个大模型，它的一个取均值的这样一个结果。然后在这个额这个损失函数里面，我们其实有额三类，第一类的话是我们希望它每一个评委的这个，最终是向这个极限的consent去做一个对齐。然后第二个的话第二个项的话，我们是希望它它这个线性的排名关系，而是就是它的均值，就是它每一次更新之后的均值，会和它的这个CONSIZE的相关性具有一个相关性，而第三项的话，我们是，强制让他所有的评委达成一个集体的共识，就让他逐渐自己相互去做靠近。然后这个嗯整体的话就是我们会做，相当于就是把这个consent score，作为我们一个对齐的方向，就是这样好。然后是接下来是我们实验的部分，我们实验的话，其实主要是我们这个指标主要看两类指标。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1681" target="_blank" rel="noopener">28:02</a>第一类是这个我们说就是大模型，它在这个评分系统里面，这个裁判大模型去给其他大模型打分的时候，他打出分数的这个方差额，就是因为不同的大模型，它给出的分数会不一样嘛。所以他最后可以计算出一个方差出来，第二个的话是我们这个PH相关性系数额，这个指标其实只在我们自己的数据集上去，进行了计算啊，因为这个我们用的第一个，arena hard的这个数据集，它是没有这一项指标的啊。然后我们是在是先让人工去标注，得到了这个结果之后，我们再去计算它的这个培训相关性系数哦，当然我们只是在计算这个指标时候去用，我们训练的时候是没有用到这个，因为我们是完全来我监督的。所以我们是训练的时候是没有用到这个指标，咳好接下来介绍一下我们的两个数据集。第一类数，第一个数据集的话是我们这个rena hot，这个500条，它有500条这个prompt这个税集。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1751" target="_blank" rel="noopener">29:12</a>第二个是我们自己构造了一个税集，我们通过收集了不同方向的这个问题。然后嗯开放的源问题，然后我们去给出了这个回答，就用不同道型去给出回答，来介绍一下我们这里，因为这里的话大模型的部分其实很简单。但是这里面可能有一个小问题，就是我们在做这个这件事的过程中，我们怎么样去做一个人工的标注。这里的话因为虽然我们是100个，就是我们自己数据集可能只有100个prompt。但是他这里面的话，100个phone的，它我们用十个大模型去做这个回答，他就会有1000个回复。然后这个时候我们再用十个大模型去做裁判去，就是两两之间去做裁判，他是一个C12的一个过程嘛，所以他会其实会产生一个额，9万条的一个输出，这个人工标注的成本是相当高的。所以我们并没有采取这种标注方式，我们是首先用，让人工去给出一个单点打分的结果。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1826" target="_blank" rel="noopener">30:27</a>然后我们有一个专门的打分表，然后我们用这个打分表去point wise这种格式，给它转化成两两比较之间的结果，这样子能够比较节省成本嗯，好这是我们数据集构建的时候的一些细节，好接下来看我们这个最终的结果，我们这里是用到了十个大模型啊。就包括GBT到deep sick这十个大模型，那我们是让他们自己去做回答。然后自己在作为裁判去评估，他们和其他霸王型这个回复之间的一个，就是比较关系谁好谁坏这样子，通过我们这个方法的话，我们是让它整体的额平均的这个标准差，从额158降到了64的这样一个程度，额大概减少了60%。可能这样说，大家还不是能不能很直观的看到我们这个效果，下面这张图大家可能看的比较清楚了。就是不同的裁判大模型，他其实给出的这个分数的，这个大家可以看到这个震荡区间是比较高的，它甚至连这个，一些就是排名关系也是不同的啊，可能有的不只是分数不同额。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=1913" target="_blank" rel="noopener">31:54</a>所以这个时候就左边这张图，左边这个部分就是我们用我们传统的医疗方式。然后用十个不同的大模型去做这样一个评估，这样一个事情可以看到，他整个的分数是就是处于一种，比较发散的这种状态。然后通过我们的调整之后，能够让它达到一个比较稳定的这样一种，比较收敛的这种状态，能够让他这个就是不同大模型给出的评分，这个方差额不是那么的大。当然我们这里就是，大家可能会想到一个问题，就是说他大模型的评估相近。但是这种相近不能代表他这个评估就是正确的，这个其实是也是就是我们这个弹幕，在论文里面讨论的一个点，我们确实是没有办法说是，去证明这件事情是百分之百正确的。但是我们可以通过和人类的这样一个，相关性系数，我们去证明它能够，他确实是最后效果，会和人类的这么一个结果更接近，因为我们这个问题，我们选的数据集都是开放的数据集啊，它是没有明确就是和数学推理这样的，这个问题不一样，我们的选用的问题是这种。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2006" target="_blank" rel="noopener">33:27</a>没有明确答案的问题，所以他实际上即使在现实生活中，也没有办法说是，能够百分之百去判断它的这一个正确和错误。所以我们只能说是取做一个取舍，使用人类的这个相关性来作为来验证，我们这个事情确实是往一个对的方向，再去做纠偏好，这就是我们接下来要讲的这个部分，在我们自己的数据集上，就是我们之前提到啊，我们在自己数据上不仅测了它的这个方差，我们还看了他的这个相关性系数。首先是方差额，我们是将这个训练好的这个模型，直接迁移到了我们自己的这个数据上，没有做任何的这个调整额，可以看到他的这个效果其实是差不多的啊，也是一个60%左右的这个方差的降低，当然这不是我们要介绍的重点啊，介绍的重点是这张图，就是说我们使用我们自己的这个数据集的时候。因为我们是有人工的这样一个标注结果的，所以我们是能够看，能够拿到它和这个人类打分结果的，这样一个平行相关性系数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2082" target="_blank" rel="noopener">34:42</a>然后我们这里是把concept作为我们一个，优化的方向，大家可以看到，把CONSENSE作为我们优化的一个方向。其实从这张图上可以看到它这个相关性，是0.89的这样一个程度哦，也就是说也这也回到了，也就是从反方向验证了我们开头说的，他不可能说所有的大模型的偏好，都是往一个方向，就是极端的这种情况去，有八区具有824。所以他的这个conscience，相对来说会是一个比较好的，无监督的这样一个目标，那这也是验证了我们之前说的那个观点。然后这里橙色的部分，就是我们用使用我们的UDA的方式去纠偏，之后的调整出来的一个结果，它能够让我们说之前一些表现不好的模型，额能够达到就是和一些顶尖的模型，可能就是相差不会太大的一个，这样一个水平上来，给他拉起到这样一个水平上来。然后整体上来看的话，从蓝色部分，它这个平均相相关性系数是0.65，提升到了现在橙色部分是平均是0.81。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2159" target="_blank" rel="noopener">36:00</a>大概提升了24.7%，的这样一个程度哦，然后这绿色的线因为额consent的话，因为我们是这个集成投票的结果嘛。所以他所有模型是一个值额是0.89，这样子好额，那最后一部分的话是我们这里介绍了一下，我们这个嗯去做的一个。枭龙实验就是因为我们在这个过程中，我们其实花了一些篇幅去介绍，我们构造这个特征的这样一个过程，我们构造特征的时候。其实是把这个裁判他自己的这个嗯回复，和这两回答大模型之间的这个回复的，相关性的一些特征放了进来。这里我们就需有需要去额验证它，这个特征存在的必要性，因为这个两个回答之间的这个特征，他其实这个很好理解啊，就是他展示了我们说一场比赛的这个，具体的情况嘛。但是我们把裁判的这个回答加进来，这个特征加进来是否有必要啊，这是一个需要讨论的地方。所以我们就特地做了这个消融实验，就我们发现嗯，把这个这一类特征取消掉之后，它整体的这样一个就是模型打分的方差，会比这个加入这个特征之前，降低的会更多。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2248" target="_blank" rel="noopener">37:29</a>但是呢他和人类的打分的这个相关性，反而会掉20%左右，这样的话其实也反过来开头，验验证了我们说的，就是这个大模型裁判这个自己的回复和是，两个回答模型之间回复这种的相关的特征，它也是它是非常重要的，他能揭示，就是他的一种就是说自我意识啊。就是能够对这整个过程是至关重要的，嗯好，最后是一个总结的部分，我们主要的话是，就是介绍了我们这个UDA的工作啊，他是一个无监督的即插即用的一个框架，我们主要是我们是通过一个一种动态校准的，EO的更新规则，来缓解这整个的盗模型作为裁裁判的时候。他这个自我偏好的偏差，然后我们是，从它的这个K因子和这个胜负概率入手啊，我们使用了就是共识排名conscience，作为我们的一个优化目标，并且我们这里面我们证明了一个是，它的评分差异确实缩小了，并且它和人类标签，这个平均的平行项系数提高了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2327" target="_blank" rel="noopener">38:48</a>并且他这个没有经过这个二次的微调或者训练，它就可以很好地适应我们，他从来没见过这个数据集，并且我们在这个理论上证明了，就是就是它在温和加热下，它这个整体的偏差是在减小的，而我们未来的话可能，会探索一些其他的一些这种类似的方向，比如说我们更丰富的特征空间。或者是把这个就是concept的目标，我们设立一个更有就是价值的目标，还有一些其他的方法嗯，就主要的话就是分享，今天就是这些，谢谢大家，大家有什么问题吗，嗯对我们特别感谢张扬的分享。然后接下来就是QA环节，然后我们就期待线上的朋友积极的提问，尤其是各位在公众号这个视频直播的弹幕上面，如果各位有什么问题的话，主持人都会向都会都会进行提问和转述的。那那那作为主持人就近水楼台先得月吧，就有几个问题想直接问一下张扬，就是首先就是我有点好奇，就是在background之中那个self enhancement bias，就这个部分就是我有点想提问的，就是在传统的工作中，大家是怎么去衡量这种BIOS。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2411" target="_blank" rel="noopener">40:11</a>就是什么意思呢，就是说比如说在这种自问自答，或或者说自己评测自己的时候，如果自己的这个回复真的是比较好的，就是说他该如何去衡量这一种嗯，他判断自己的response，确实本身就真实的是更好的，还是说它是一种，就是说他只是说因为这是我回答的。所以我更喜欢他，就如何区别这两种现象，在这种传统的工作之中，去如何去衡量这种这种这两种情境，嗯好的，谢谢启源同学的提问啊，嗯这个提问其实非常好，这也涉及到我们这篇论文比较核心的一些点，一个是额在传统的工作中。其实如果他这个数据集中的问题，它是有明确回复的，那这其实是一个很轻松，很简单就能完成的一个事情，去给它量化它这个大模型的偏好，因为你有正确答案的话啊，比如说你这个1+1=2，你有正确答案的话，他做评估这样一个任务是很简单的，你只需要看他这个回答对不对就行了。但是我们说就是有些开放性问题，比如说嗯嗯历史类问题，或者是说像那就是文本生成，比如说写一篇作文这样类似的这种问题，它是没有一个，我们说是能够让人就是大家所有人统一的，百分之百就认可的这种方案的，嗯所以这也是困扰大家的一个问题，这其实也是我们这个大模型评估的本质。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2507" target="_blank" rel="noopener">41:48</a>如果我们能有一个模型，它能够百分之百完美的判定，你这个开放问题的答案是好还是坏，那其实你这个模型本身就是一个，完美的事情啊，完美的模型了，他就不需要再做我们这些事情对。所以其实这个问题，我们在这个刚刚的就是给大家讲解的时候，也说到了。其实我们是没有说真正的就是开放问题，它是没有说真正的明确答案，我们只能说是做一个balance，做一个妥协，就是去拿人类的这样一个结果，作为一个比较好的嗯，也不说百分之百正确就比较好的这样一种答案，这样子哦，ICIC对，刚刚线上有一位同学也问我。问了一个这样的问题，他说长度偏差有影响吗，会不会不同的模型对于长度偏好。其实本身是有偏差的呢，额不同的偏好，我们这里是长度偏差，其实我们这里额可能刚刚讲的不是很细，额，就是我们在做特征提取的时候，我们这个不仅有这个向量特征，还有一些标量特征，就是我们会把这两个回答的，长度也作为我们这样一个特征构建的时候的，一个特征。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2583" target="_blank" rel="noopener">43:03</a>然后就是可能还有一个问题，就是发散一下啊，就是刚刚的这个同学提到了长度的时候，那肯定还有一个就是位置特征啊。其实我们在做数就是数据构建的时候，我们是特意把他的这个位置进行了一个交换。所以我们是有意的去在数据构建的时候，去尽量的去避免这本身就有的一些特征，这样子咳。OK诶，那正好你这个PPT放到这一页，我正好对这一页有一个问题，就是说我们这不是feature design吗。那我们的这种feature的这种提取，或者说这种feature的挖掘是怎么确定的，就比如说你看我看这几个图标，比如说deep sick，就是it is，或者说GPT就是i think，就是这样的特征是怎么确定的。这个两个大模型回答之间的这个特征，大家额肯定就嗯很明确的，就是就是很很自然的能想到啊，因为你本身是这两个对手在对决嘛，你不可能说只有一个输赢这样一个结果，就是我们之前讲的这个二元的零一的结果，你中间你回答了什么，这是很重要的，就是你这两个回答之间的这个差别是很重要的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2654" target="_blank" rel="noopener">44:14</a>这个大家肯定能自然的想到，但是我们这里为什么会放一个，就是裁判他自己的这样一个特征进来，就是因为我们想到裁判，他可能会对于和自己的这个回复相似的特征，他会有一种偏好，就是说可能会说因为你和我观点相似，我就会认为你更好这样一个想法，就我们基于这种想法。我们去构造了，就是裁判的回答和两个，就是安萨摩德之间的这样一种特征，这样子OKOK对。然后接下来可能我我还有一个问题，就是说，刚刚其实后面，刚刚其实后面你在讲这个方法的时候，也对这个地方进行一个强调，就是但是我还是想，就可能这个问题稍微有点开放，就是说比如说当模型走向这种DEBIAS，或者说走向一致的时候，就他为什么会自觉的往human label。或者human的那个方向去去去去走呢，就对吧，就比如说我们这个工作，我们这个工作其实是无需人工标注的，无监督曲片。然后他相当于走向一种共识嘛，但这种共识为什么会自动的，往human的这种方向去去走，对对对，就做correlation会越来越高，这个其实我觉得我这里的话嗯，我认为的话应该是本身他的，就是conscience是一个，就是说比较好的一个学可学习的这个目标啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2742" target="_blank" rel="noopener">45:42</a>因为我们其实开局这张图可能，可能能够在一定程度上去进行说明，因为我们说它在整个的作用条件下，就是整个的就是，就各种因素的叠加的情况之下，它并不是说所有的模型都有相同的偏好，就是比如说A模型，他可能喜欢更长的回答。然后B模型他可能更喜欢在前面的，就是答案在前面的这样一个回复，它不同的模型，实际上我们认为它是具有抑制性的，就是它不是说所有大模型都是相同的偏好哦，当然不排除以后，就是各家大模型这个训练语料越来越相似，它这个偏好越来越像，这是不排除的。就说嗯我们认为，但是我们在现阶段，我们是认为他这个不同的大模型，他这个偏好一定是，就是如果从这个量化的角度上来说，一定是有正有负的。然后他在这个正负，我们相当于去用这种CONSIZE，去让它的这样一个做一个对冲，就让它不同的偏好，就你可能十个模型里面只有A模型，或者说只有B模型有一个长度编号，其他的长度偏好可能有。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2818" target="_blank" rel="noopener">46:59</a>但是不是很明显，这样的通过CONSIZE就能把这个偏好给他拉回来，拉正，就是这样子就相当于说是通过的concept，就是能够让各个不同的大模型，它就是能够最终比较好的一个结果，当然这里就是你其实提到了，就是他为什么会和人类的。就相关性程度越来越高，这个可能本身额，因为我们的大模型它在训练的时候他就是对齐，就是因为我们一般大模型，会有一个后训练的过程嘛，它可能已经是对齐了人类的一些偏好了哦。所以们就是常用的一些大模型，它可能我们人类就是有怎样的偏好，他可能也会具有一定程度的偏好，这是我的一个理解ICIC。所以刚刚其实就是说这种CONSENSE本身它是好的，所以说当我们纠偏的时候。其实就是在往一个好的方向去纠偏，那么这种共识，比如说假设可能这个共识本身有问题呢，或者说或者用一个另外一个方法就叫做system bias，就是说系统性的bias，比如说可能大家的共识，本身都有一些潜在的问题，那这样的话是不是说我们这个方法在这方面。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2895" target="_blank" rel="noopener">48:16</a>其实就其实就也没有办法，就可能就必须被这种system bias所影响哦，往一种方向去走了，那就比如说现在所有的concept都好像喜欢，长度更长的，那是不是就可能导向长度更长，是的。其实我们就是在做证明的时候，我们是做了这个假设的，就是不不能所有的模型，它就是都是具有一个一个方向上的，这用一个BIOS，否则的话他就会越走越极端啊，就呵呵对，这是没有办法的事情。但是嗯就是我就说我们现在也很难找到一个，就是说能够比这样一个cons s更好的，或者说嗯就在成本上更优，并且在效果上也比较好的这样一个指标对哦。OK然后接下来这个问题可能有一点aggressive，就是也是一位观众提的，就是说。但是在实际的这个LM的judge，的使用过程之中，为什么很少有人见做DEBIOS呢，就就他可能应该是有他自己一个，常常常去去去使用这个MI价值的一个场景，就他就他提出这样的问题，为什么很少有人见过debs。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=2970" target="_blank" rel="noopener">49:30</a>为什么说很少有人见DEBIOS，这个情况下的话，因为我们说其实嗯BIOS的话，它只是说在嗯我这样来解释吧，啊因为我们做这样一个事情。其实是不是说他一定是嗯就是需要的，而是说你这个比如说我们这里，如果你用当前市面上最强力的模型，你用GBT去评其他的模型，它可能是非常非常准的，因为现在的这个大家都知道，这个大模型能力是越来越强的，所以你在评其他模型的时候，你这个分数额可能是。这个DEBIOS的过程可能是完全不需要的，因为它本身就已经足够的，智能足够的客观。但是你在凭自己的这样一个过程中呢，对吧，你这个DEBIOS这个事情。其实还是我们说还是一个比较需要的一个过程，因为你不可能保证你在评价自己的时候，是客观公正的。但是我们为什么说这可能不是很常见的，因为我说嗯我们现在的一些工作，用这个可能只需要用到，就是比如说我们微调一个千问啊，或者说说给在清风上做强化学习，我们只需要用当前最强的，比如说GEMINI，比如说GBT我们去做啊，evaluation就够了啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3060" target="_blank" rel="noopener">51:01</a>它因为它本身不涉及到评估自己的，这样一个过程嘛，对不对，嗯当然额这是我们说的，就是因为可能涉及的领域不同，就是其实在这个大模型评估的这个领域，这个BIOS，我认为还是一个比较嗯乐的一个点吧。然后在这个问题其实我也可以补充一下，其实在做真实的ms的价值也好，或者说把ms价值做成一个人这种生成式的reward moreward model也好。其实DEBIOS是很常是很需要做的一件事情，尤其是比如说我们在post training阶段，去训练这种模型的时候呢，我们DEBIOS的过程是肯定要考虑positional bias的，比如说你AB的这个平，这个比例其实是要确定的。然后这个长度也不能过于影响，因为因为其实在真实的这种人类打分，这种场景之中，人人还是一个往往具有bias这样的一个特征，就是人有的时候真的会喜欢更长的对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3120" target="_blank" rel="noopener">52:00</a>然后呢，他可能因为人有的时候选这个preference的时候呢，他可能是一瞬间去选的，他不是那么的去看到很准确的东西，他有的时候就会选择一个长的，或者说他在标注的时候呢，他其实也不是特别负责任，他就会选一个长的。那么在这个过程之中，其实要去训练出来一个好的价值的model的时候呢，这种常见的这种length bias或者positional bias，这种这种事情是一定要去考虑的，否则这个reward model可能训出来的效果其实并不好。对对对，这是我的一个补充，感谢感谢启源同学的补充，我觉得补充的非常好，就是其实我我我我，可能最后就我自己还有个问题，就是说其实我们这篇paper假设的场景，就是说我们其实已经收集到了某种共识。然后我们就是基于这种共识的基础之上，然后我们其实去修改，或者说去BIOS一个新的加入的价值对吧，就比如说我们现在已经有框架了，那这个多个框架之中，我们已经有许多这种reference的这种参考性的，这种这种价值的大，比如说就是这些特别强大的一些model。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3184" target="_blank" rel="noopener">53:04</a>他已经作为这种价值model作为一种参考，已经放在这里面，所以呢，当可能比如说我们这些小的模型，引入进来的时候呢，我们需要借用这种reference，这种这种consensus这种共识来去修改，或者说对这个小的模型进行一个纠纠偏嘛。那么那么也就是说，那么那么我其实有个问题，就是说，我们可不可能本身就是说在，在没有这种reference情情况之下的话，可能比如说我们在初始构建一个，基础东西的时候呢，我们就可以引入一些这种基本的特征，或者设计一些基本的特征，就可以在一开始的时候就就有这样的。就有这样的一些这种特征量，或者说有这样的特征，这种基础可以帮助我们从一开始就可以，从0~1的这样的过程中就可以deb对，这也是其实嗯我们讲到最后的这个。最后的这个哎，等一下共享怎么结束了。最后的我们这个未来工作里面，是介绍到了这样一个地方。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3250" target="_blank" rel="noopener">54:11</a>额就是说我们这个工作，他其实他这个conscience的这个目标额，现在还是一个投票的结果取均值吗，相当于是。所以他其实在这个过程中，就是如额跟起源同学说的一样，他其实就是已经是一个可以训练的过程了，就不是说你所有的这个权重都是一个一，它其实这个我们也可以视为一个连续可学习的，这样一个参数，我们把它就是也加到这个就是特征里面来，是我觉得是完全可以的。对OKOK那么那么最后还有一个问题就是对，就这位同学提出来的，就是说如果我们自己有CONSENSE的score，也就是这种共识的score。那我们为什么不直接拿这个东西去做，最终的结果呢，好嗯，这个我同学的问题也是非常好的一个问题啊，就是我们就是在做这篇论文的时候，我们也想到，就说我既然conscience结果已经已经够好了。那我们为什么，还要去其他的这样一个用其他的模型去做，就是就是去纠偏，去做其他的这样一些工作呢，好，这里其实我们讲到，我们这个就是这个动态的这个神经网络，它其实训练好之后，我们其实因为我们自己的数据集上，我们是没有做任何的调整，就直接迁移过来。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3331" target="_blank" rel="noopener">55:32</a>它的效果是差不多的嘛，其实那你就可以想呢，那我们这个这个这个网络，它其实迁移到其他数据上，它也是类似的，然像一个效果嘛，就是你不用说再训练一遍。然后你可以有一个，非常好的一个可扩展的这样一个空间，并且下次你可能用一个比如说弱一点的模型啊，比如说这个多宝1.5pro，或者说用一个gm4plus这样一个模型，它也能够和你用这个GP4O打分，打出一个相额差不多的啊，不是相同差不多的一个结果啊。这肯定是额成本，一个是成本啊，一个是，他结果也是能够接受的啊，并且它不需要说你用conscience去，真的用十个模型去做这样一个UVARIATION。其实成本是非常高的啊，对OKOK行，那线上的同学，我们大家还有些什么样的问题呢，都可以来提问。那好那刚刚我看这个直播，就直播间有人在，又有同学在问我们的，这篇文章的链接和是是什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1uUmCBxE1N/?t=3405" target="_blank" rel="noopener">56:45</a>然后刚刚我们也就是主播也在下面，将我们这边paper的名字放在那里。然后大家都可以去，大家都可以去搜索去查询，然后呢这篇paper上面也有张扬同学的邮邮箱，如果大家有什么具体的问题呢。其实都很欢迎跟张扬同学直接进行交流，然后呢我们也特别感谢张扬同学今天的分享，这篇工作呢也是非常的有价值。然后也是学到了很多，尤其是有关于DEBIOS方面的一些这种理解，对，那因此呢嗯。那我们就今天我们的分享就到这里对，然后我们最后一次感谢一下张扬同学。好的感谢启源同学，也感谢大家的这个观看，嗯那我们今天分享就结束了。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1pPmyBLEuE.html"><span class="dir">← 更新一篇</span><span class="ttl">迈向用于演绎推理的诚实语言模型</span></a>
+<a class="next" href="BV17UmJBME1K.html"><span class="dir">更早一篇 →</span><span class="ttl">上海线下 | Agent2025：学术 · 产业 · 未来</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1uUmCBxE1N/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

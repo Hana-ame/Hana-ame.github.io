@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>又小性能又好最接近ChatGPT的Vicuna介绍 以及 如何在你的CPU &amp; GPU上运行Vicuna · NICE学术字幕笔记</title>
+<meta name="description" content="中英字幕或许还有缺陷，请见谅~ 原链接：">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2023.04.05 · NICE 学术分享</div>
+  <h1>又小性能又好最接近ChatGPT的Vicuna介绍 以及 如何在你的CPU &amp; GPU上运行Vicuna</h1>
+  <div class="meta">
+    <span class="chip">2023年04月05日</span><span class="chip">时长 18:03</span><span class="chip">播放 2.7万</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV11V4y1S7m3</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV11V4y1S7m3/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">运行</span><span class="kw">CPU</span><span class="kw">GPU</span><span class="kw">量化</span><span class="kw">版本</span><span class="kw">安装</span><span class="kw">美洲驼</span><span class="kw">聊天</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>中英字幕或许还有缺陷，请见谅~</p>
+<p>原链接：<a href="https://www.youtube.com/watch?v=jb4r1CL2tcc" target="_blank" rel="noopener nofollow">https://www.youtube.com/watch?v=jb4r1CL2tcc</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=135" target="_blank" rel="noopener">02:16</a><span class="point-text">让我们首先了解研究人员是如何评估不同的聊天机器人的，为此，他们陈述了他们以前使用自我指导的方法，现在可以，与大多数最先进的shboards有效地回答，正因为如此对我们人类来说很难辨别性能上的任何差异。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=242" target="_blank" rel="noopener">04:03</a><span class="point-text">优化，因此Cuna模型能够理解更长的上下文，所以上下文长度不是512，羊驼模型，现在Bucuna模型的上下文长度为248，最初的美洲驼模型也有，但另一方面。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=272" target="_blank" rel="noopener">04:33</a><span class="point-text">在微调布库纳模型的时候，提交人对损失作了理算，以一种UCUNA模型考虑到历史信息的方式，这将带来更好的能力或质量，并与聊天者进行多轮对话，比如说，羊驼模型只是用一个指令训练的，也许是输入，然后是输出。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=443" target="_blank" rel="noopener">07:23</a><span class="point-text">虽然我们会输，当然，模型中的一点点精度和质量，运行一个性能仍然很好的模型是一个很好的权衡，在本地计算机上或仅在CPU上，这是非常令人印象深刻的结果，而我们仍然很好，但稍后会有更多，但正如你所看到的，作者还没有提供转换，我们怎样才能得到一个。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=588" target="_blank" rel="noopener">09:48</a><span class="point-text">让我们跳到我们的文本一代，Webi文件夹并安装所有所需模块，作为下一步，我们必须安装一个额外的存储库，它允许我们安装在我们的WebPI中，GBDQ量化模型，例如美洲驼模型，我想给你们简单介绍一下gpt tq量子化。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 05:50</span><span class="outline-kw">质量 · 聊天</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=220" target="_blank" rel="noopener">03:41</a><p>我也可以理解使用这种方法，我在之前的视频中也提到了，实际上很难找到一个好的评估方法来，在一边，理解为什么一个特定的模型在某种程度上更好，在另一边，甚至找到一种方法来有效地估计聊天机器人的质量，在这篇博客文章中，我想提到的最后一件事是记忆。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">05:50 – 11:47</span><span class="outline-kw">运行 · GPU</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=357" target="_blank" rel="noopener">05:57</a><p>我将向您展示如何在本地计算机上安装该模型，只要用你的CPU，作者给出了安装指南，并展示了如何使用UNIA权重，这是符合美洲驼模型许可证的增量重量，例如，据我所知，官方的羊驼工资还没有公布，为了克服这一点，它们现在产生了三角洲重量，可以应用于美洲驼的重量。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">11:47 – 18:02</span><span class="outline-kw">CPU · 运行</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=719" target="_blank" rel="noopener">12:00</a><p>根据你的带宽，这可能需要更长的时间，好的，一旦模型被下载，我们已经可以启动Web UI了，为此，我们将使用Python服务器PI文件，我们将激活聊天mod并传递一个参数或模型名称，和型号类型，因为那些GPT Q量化模型版本，从技术上来说。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 6,110 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=0" target="_blank" rel="noopener">00:00</a>在这个视频里，我将向你展示如何在本地计算机上运行ukunya模型，使用您的CPU或GPU，为什么Bucuna模型对这个如此特别。让我们来看看小羊驼模型的博客文章，其中作者是州，Ukunya型号达到喷气GBD质量的90%，这是根据DVD四款，这是非常有趣的，这个模型是由加州大学伯克利分校的研究人员训练的，斯坦福大学和加州大学圣地亚哥分校，我们在这里可以看到Bucunier 13b模型。所以它是基于美洲驼13B模型的，是一个开源的聊天板，就像我说的，通过微调美洲驼模型来训练，为此，他们使用了从共享GBT中收集的用户共享对话。所以这些对话实际上是用户与聊天GPD的交互，所以基于这个，我们已经可以假设该模型不会优于聊天GBD，因为它基本上是从切特DVD的回复中学习，但另一个尝试是尽可能接近喷气GBT质量，我们已经在羊驼模型中看到了一个非常相似的方法，这里很有趣的是。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=62" target="_blank" rel="noopener">01:03</a>作者指出，小羊驼模型的性能能够优于模型，比如拉默尔和桑福德羊驼在超过90%的情况下。所以基本上在几乎所有的情况下，小羊驼模型比美洲驼表现更好，尤其是已经有聊天功能的羊驼模型，但在90%的情况下小羊驼模型更好，这真的很酷，令人印象深刻。此外，提交人指出，提供了培训和服务守则，以及一个在线演示，在那里你已经可以查看模型，这里没有提到模型权重，但稍后会有更多，我也想给你们看这个图表，在那里你可以看到GPT 4评估的质量，稍后会有更多，他们实际上是如何评估不同的模型的，但我们可以看到美洲驼13b或派克大衣13b。wuna 13b，巴特和乍得GPT T模型，在这里我们可以看到布库尼几乎禁止了质量，这真的很令人印象深刻，如果你把它比作羊驼。我们可以看到小羊驼模型更接近于检查GBT质量，比羊驼十三B质量。所以在两周内又有了一个很大的改善，从羊驼13B模型到乌肯亚13B模型，但在我们进一步分析模型质量之前。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=135" target="_blank" rel="noopener">02:16</a>让我们首先了解研究人员是如何评估不同的聊天机器人的，为此，他们陈述了他们以前使用自我指导的方法，现在可以，与大多数最先进的shboards有效地回答，正因为如此对我们人类来说很难辨别性能上的任何差异，因为聊天机器人的不同输出都是有效的。所以很难对这些不同的输出进行排名，因为它们同样好，一个非常有趣的方法是他们使用了八个不同的问题类别，例如，可能是费米问题，还有角色扮演场景，编写数学任务和更多的内容，我觉得很有趣的是，在整个方法中说，来吧，来吧，我们不能阅读所有不同的评价，这太多了。我们就用GBT4吧，这已经承认GPT 4几乎具有人类水平的能力。所以为了让我们的生活更轻松，我们只是让GPT 4为我们做重担，这样我们就可以评估不同的性能最差的模型，因为GBD4在这种设置中当然是优越的，否则，对不同的模型进行排名是没有意义的，这是一个非常有趣的方法，当然他们也说明了作者，这不是一个科学的方法。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=209" target="_blank" rel="noopener">03:29</a>因为GPT在某种程度上对我们来说是一个黑匣子，我们不知道根据哪个标准，它真正衡量一个结果的质量有多好，但我们已经看到GBD4有惊人的能力。所以我也可以理解使用这种方法，我在之前的视频中也提到了，实际上很难找到一个好的评估方法来，在一边，理解为什么一个特定的模型在某种程度上更好，在另一边，甚至找到一种方法来有效地估计聊天机器人的质量，在这篇博客文章中，我想提到的最后一件事是记忆。优化，因此Cuna模型能够理解更长的上下文，所以上下文长度不是512，羊驼模型，现在Bucuna模型的上下文长度为248，最初的美洲驼模型也有，但另一方面，这也导致了GPU内存需求的增加。第二件很酷的事情是多轮对话，所以训练损失被调整以考虑到多轮对话，并仅在聊天机器人输出上计算微调损失。所以在微调布库纳模型的时候，提交人对损失作了理算，以一种UCUNA模型考虑到历史信息的方式，这将带来更好的能力或质量，并与聊天者进行多轮对话，比如说，羊驼模型只是用一个指令训练的，也许是输入，然后是输出。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=290" target="_blank" rel="noopener">04:51</a>但是羊驼模型没有经过多轮对话的训练，其中消息，也许是对以前提出的问题的跟进，并与之相关。好的，但现在关于博客文章已经够多了，让我们开始在本地计算机上运行小羊驼模型，使用我们的CPU或GPU，而是运行模型，我们实际上需要模型权重，作者在博客文章中没有提到他们，模型重量呢，对此我有个好消息，今天早上发布了ukunya 13b型号的模型重量。我们在这里可以看到，我们的第一次预览，并确认它今天真的发布了，是为我现在，四月四日，你可以看到这些信息就在几个小时前。所以这是我觉得很有趣的一件事，这个GitHub线程是四天前人们已经在问的吗，关于模型权重，一个人说这根本不是开源精神，为所有人，我们知道他们只是在演示中使用DVD API，他很怀疑，其中一个作者刚刚回答说，到目前为止我们听到的最好的赞美，我觉得很好笑。我想给你看，好的，但现在让我们真正开始在本地计算机上运行模型，为此，我们将从GPU版本开始。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=357" target="_blank" rel="noopener">05:57</a>然后我将向您展示如何在本地计算机上安装该模型，只要用你的CPU，作者给出了安装指南，并展示了如何使用UNIA权重，这是符合美洲驼模型许可证的增量重量，例如，据我所知，官方的羊驼工资还没有公布，为了克服这一点，它们现在产生了三角洲重量，可以应用于美洲驼的重量。所以你可以从任何地方得到美洲驼的重量，然后你可以应用增量权重，UNIA模型的作者可以释放他们的体重，没有任何许可证问题，作者在这里说的是，对于转换，你需要大约60GB的CPU RAM，这是一个很大的。然后运行完整的模型，就像全精度模型，你需要两个8GB的GPU内存，这也是相当多的，我想可能，您中的许多人在本地计算机上无法满足这两个硬件要求，如果您满足了这两个要求，我建议你看看这个安装指南，因为这应该很简单，很容易遵循，如果你不满足这些要求。和我在一起，因为我会向你展示如何在你的CPU上运行这个模型，你需要大约10G的CPU RAM，我将向你展示如何在GPU上运行它，它也只需要运行12G字节，这种可能的惊喜是怎么发生的，再来一次，量化帮助我们以更少的计算工作量和内存需求运行模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=443" target="_blank" rel="noopener">07:23</a>虽然我们会输，当然，模型中的一点点精度和质量，运行一个性能仍然很好的模型是一个很好的权衡，在本地计算机上或仅在CPU上，这是非常令人印象深刻的结果，而我们仍然很好，但稍后会有更多，但正如你所看到的，作者还没有提供转换，我们怎样才能得到一个，我发现已经有一个不和谐服务器，人们在那里分享了他们的量化版本。所以我们不必应用增量权重，我们自己量化模型，相反，我们可以使用已经量化的模型版本，这对我们来说变得非常方便，正因为如此，非常感谢安南提供了GBT Q量化模型版本，也为那里的彼此，我不确定这个发音是否正确，对于ggml量化模型版本，我们已经在羊驼和美洲驼的C Plus文件中看到了这一点。我在过去的一个视频中已经展示过了，现在我将向你展示如何运行Bucuna模型，使用GPU在本地计算机上，因为我本地电脑上没有GPU，我正在使用一个云实例，但我展示给你的命令也可以在本地计算机上工作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=506" target="_blank" rel="noopener">08:27</a>所以别担心，为新项目创建新的虚拟环境，你知道为每个项目使用一个新的环境总是好的，以避免任何版本不匹配。所以我要做的第一件事是下载迷你安装脚本，然后您可以检查下载文件的校验和是否正确，作为最后一步，我将安装Mini Con。然后我将运行这个命令加载秃鹰，否则我将不得不重新启动我的终端，所以现在我们可以在这里看到我们的基地环境，不用担心，我稍后会分享这篇媒体文章，它现在没有被完美地编辑，你会在那里找到所有的评论。所以你可以复制粘贴它们，不用在屏幕上打字，好的，一旦我们安装了许多角落，我们将为此创建我们的虚拟环境，我们将使用以下命令，使用Python版本三点九，你可以试着看看三点十分，我刚刚用了三点九，对我很有效。好的，现在我们创建了我们的康纳环境，称为Mucuna，现在我们激活环境。好的完美，我们可以看到环境被激活了我们现在要做的是，我们将安装文本生成WebUI，这不一定是必需的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=575" target="_blank" rel="noopener">09:36</a>但是如果你想和机器人互动或聊天，我个人真的很喜欢使用UI而不是在终端上打字，因此，我将在本教程中使用，与UNA模型交互的文本生成WebPI。让我们跳到我们的文本一代，Webi文件夹并安装所有所需模块，作为下一步，我们必须安装一个额外的存储库，它允许我们安装在我们的WebPI中，GBDQ量化模型，例如美洲驼模型，我想给你们简单介绍一下gpt tq量子化。所以这是GBDQ的纸，正如我们所看到的，更新的版本几天前刚刚发布，我认为这个图很好地显示了量化模型的效果。所以在这里我们可以看到一个模型的参数量，以十亿为单位，正如我们所记得的，小羊座模型有130亿个参数。所以它应该在这里，这里和这里，我们可以看到全精度模型，与GPT相比，DQ量化四位模型的困惑度稍高，困惑是大型语言模型的一种度量，它描述了一点，信心，生成下一个单词的模型，这是一个估计，基本上是关于大型语言模型有多好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=650" target="_blank" rel="noopener">10:50</a>所以我们可以假设通过量化我们的模型变得更糟，但正如你在这个区域看到的还有这里模型变得更糟糕了，但我们需要更少的VRAM，以及用于模型实际推理的计算资源。所以通过接受一个稍微差一点的模型版本，我们能够在更多的机器或硬件上运行这个模型，现在在我们的VI文件夹中，我们创建另一个文件夹，它被称为存储库，将我们的目录更改为该文件夹。然后克隆我前面提到的存储库，然后我们再次跳转到我们克隆的文件夹中。然后我遇到了一个问题，我的CUDA家庭到达没有安装，不得不改变我在GPU实例中使用的图像，我不得不把所有的步骤都重新做一遍，现在我们回到这里，现在安装步骤终于完成了，从这里开始，唯一缺少的步骤实际上是下载量子化模型，为此，我们将回到我们的WebPI存储库。然后我们将运行脚本下载模型，在这里我们只是陈述拥抱脸的路径，所以我们想下载的用户名和模型，这可能需要一点时间，因为它就像8G字节。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=719" target="_blank" rel="noopener">12:00</a>所以根据你的带宽，这可能需要更长的时间，好的，一旦模型被下载，我们已经可以启动Web UI了，为此，我们将使用Python服务器PI文件，我们将激活聊天mod并传递一个参数或模型名称，和型号类型，因为那些GPT Q量化模型版本，从技术上来说，也可以基于美洲驼以外的其他模型类型。然后我们将传递两个参数，对于GBT Q量子化模型版本很重要，作为最后一步，我激活了一把椅子，因为我在一个GPU实例中，我不在本地电脑上工作。所以我会通过互联网访问WebBI，好的完美，正如我们所看到的，一切都在工作，我们的网络正在运行。然后我现在复制这个链接，你可以用这个，如果你在本地电脑上工作，很好，这是我们的Web界面，现在我们可以开始与我们的火山模型交流或聊天，在我录制这段视频的时候，出于某种原因，模型没有产生，询问结果，就像之前一样，这很令人困惑。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=783" target="_blank" rel="noopener">13:03</a>所以这里让模特自己告诉我，对不起，但我没有任何关于我自己的信息，然后它开始解释它的名字是瑞秋，她是一个喜欢泡泡糖和猫的平面设计师。然后我按回车键继续生成文本，然后它就回复了，我的天啊，我只是一个简单的，AI语言模型，出于某种原因，我帮助用户生成文本或回复他们的查询。然后它添加了你最喜欢的爱好是什么，我回答，我喜欢踢足球，你呢，然后它又说作为一个人工智能语言模型，我本身没有个人喜好，然而，我确实喜欢踢足球，和我的朋友和家人在一起，有趣的是，模特问。虽然我从来没有提到这里只是说瑞秋喜欢平面设计，所以出于某种原因在过去的几个小时里发生了一些事情，结果不再那么稳定了，但我看到许多人在不和服务器中挣扎，把这一切都安排好了，我觉得还是值得分享的，我是怎么到这里的。所以你已经可以开始使用你的模型了，也许在你运行这一切的时候，已经修好了，你不会遇到我现在遇到的问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=852" target="_blank" rel="noopener">14:13</a>所以让我们抱最好的希望，是的，是的，我希望我能给你看我之前的结果，因为如果我知道我最终会这样，我就不会拍这个视频了。但是是的，正如我所说，今天发布的重量，今天也被量化了，所以当然不是每件事都是完美的。第一天，让我们给它几天时间，我很确定它会变得更稳定，好的，现在让我们使用我们的CPU运行Ukunya模型，为此，我们还将首先创建一个秃鹰环境，并将其称为，这次是Cuna CPU，一旦小羊驼CPU环境被创建，我们会激活它输入秃鹰，激活乌纳CPU。然后我们将克隆Llama C Plus存储库，使用量化版本，好的然后我们将跳转到我们现在创建的文件夹中，终于打电话了，让一切变得完美，现在唯一剩下的就是下载量化模型版本，为此，我使用了拥抱脸集线器的Python模块，从拥抱脸下载模型，我相信还有其他的方法，但请随意使用这种方法。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=912" target="_blank" rel="noopener">15:13</a>所以我首先安装了拥抱脸轮毂，然后我切换到Python解释器，从技术上来说，您也可以只编写一个Python文件，但我想两行对我来说没问题。所以我所做的是从拥抱脸中心输入的，进口高频集线器，下载我们要使用的方法。然后唯一剩下的就是调用这个方法，通过声明存储库ID，我之前给你看的。最后的名字，这是量子化模型版本，以及在哪里储存，为此，我使用模型文件夹，因为我的缓存里已经有这个文件了，运行此命令现在只创建一个符号链接，但对你来说肯定需要一些时间，因为这个型号大约有8G字节，根据您的带宽，那肯定需要一些时间。好的，一旦模型下载得恰到好处，exit以离开Python解释器。然后我们就可以开始使用模型了通过使用我们在这里创建的主文件，我们陈述我们的模型版本，好吧，现在让我们运行评论，我想我应该问问Vaunya模特，十大最佳足球运动员是什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=977" target="_blank" rel="noopener">16:18</a>让我们看看，我们在这里可以看到，这个模型还是有一些错误，正如你首先看到的，有提戈·马罗唐娜。最后一次玛洛丹娜排在第六位，同样的事情也发生在里奥·梅西身上，他两次被列入这份名单，你知道，因为量子化模型今天刚刚发布，我想这也会有一些改进，你可以在这里看到UNIA模型，我想这基本上表明了句子的结束，它不停地生成文本。所以这一切都不需要了，这实际上是完美的答案，排除它不是百分之百正确的。但是正确的风格，所以我认为现有的工具，他们要做一些调整，以百分之百，与新的KINA型号兼容，但这是一个很早的开始，你知道今天重量刚刚释放，有些人非常肯定我们会看到改进，希望我们很快就能充分利用小羊驼模型的能力，好了今天的视频就到这里，我希望它还能帮助你在当地的电脑上建立肯尼亚模型。使用您的GPU或CPU，再一次我希望我能向你们展示我之前得到的结果，因为我对结果很满意，我也能够以一种非常令人满意的方式生成代码。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV11V4y1S7m3/?t=1050" target="_blank" rel="noopener">17:30</a>所以现在感觉更糟了，在没有展示效果有多好的情况下发布这个视频，但如果你不相信我，尝试肯尼亚模式的在线演示，因为在那里你可以看到全精度模型有多好有多强大，我很确定，不仅仅是量化导致了我今天遇到的问题。所以我一定会继续努力把这个修好，如果我听到任何其他更新，我一定会在下一期视频中更新给大家，欢迎关注我的频道，今天就到这里，祝大家玩的开心我们下期视频再见，拜拜拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1Us4y1N7P6.html"><span class="dir">← 更新一篇</span><span class="ttl">新HuggingGPT🤗-一个模型来统治所有(这是AGI吗?)</span></a>
+<a class="next" href="BV1qV4y1D7vr.html"><span class="dir">更早一篇 →</span><span class="ttl">GPT-5是关于数据的</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV11V4y1S7m3/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

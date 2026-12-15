@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>测试时递归思考：无需外部反馈的自我提升 · NICE学术字幕笔记</title>
+<meta name="description" content="我们提出了 Test-time Recursive Thinking (TRT)，一个让大语言模型在推理时不断自我改进的框架，无需额外训练，也无需外部反馈。TRT 通过在每轮推理中积累知识、调整策略、并利用自生成的验证信号，实现迭代式的自我提升。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.03.26 · NICE 学术分享</div>
+  <h1>测试时递归思考：无需外部反馈的自我提升</h1>
+  <div class="meta">
+    <span class="chip">2026年03月26日</span><span class="chip">时长 45:24</span><span class="chip">播放 742</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV17zXWBbEMd</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV17zXWBbEMd/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">策略</span><span class="kw">知识</span><span class="kw">学习</span><span class="kw">思考</span><span class="kw">训练</span><span class="kw">领域</span><span class="kw">递归</span><span class="kw">正确</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>我们提出了 Test-time Recursive Thinking (TRT)，一个让大语言模型在推理时不断自我改进的框架，无需额外训练，也无需外部反馈。TRT 通过在每轮推理中积累知识、调整策略、并利用自生成的验证信号，实现迭代式的自我提升。实验结果：开源模型在 AIME-25/24 上达到 100% 准确率；闭源模型在 LiveCodeBench 最难题目上提升 10.4–14.8 个百分点。核心发现：性能提升主要来自迭代知识积累，而非简单的并行采样。</p>
+<p class="desc-label">嘉宾：</p>
+<p>庄宇凡，加州大学圣地亚哥分校计算机科学五年级博士生， 研究方向主要包括大语言模型推理、Agentic Learning 与跨模态学习，关注如何让语言模型具备更强的推理能力、长上下文理解能力，以及从连续表征中学习的能力。曾在 Microsoft Research、 Apple、Meta 等实习，论文发表于 ICLR、NeurIPS、ACL 、EMNLP等会议。个人网站：<a href="https://evanzhuang.github.io/。" target="_blank" rel="noopener nofollow">https://evanzhuang.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>吴昊伦，Mila &amp; McGill 的五年级博士生，在 Stanford 从事访问学者研究。其主要研究方向包括可信 AI / 大模型、信息检索、个性化、AI 对齐以及 AI+教育等。他曾在 Microsoft Research、Google、DeepMind 多次实习，其研究成果被应用于 MSR Alexandria 知识库构建和 Google Shopping 推荐系统。他在多个领域的顶级会议和期刊（如 NeurIPS, ICML, ICLR, EMNLP, SIGIR, WWW, CHI, CSCW, TMLR, TKDE 等）发表工作并担任评审。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=403" target="_blank" rel="noopener">06:44</a><span class="point-text">首先需要知识列表，没错，正如人们撰写书籍，撰写论文，仍需保留某种记忆机制，从第一轮到第二轮第三轮，需延续本轮发现成果，没错，我们称之为知识列表。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=529" target="_blank" rel="noopener">08:50</a><span class="point-text">因此这是一个三步框架，首先，尝试制定解决方案，开始并尝试排序，第三步尝试说明，能否从这些 rollout 中提取信息而不依赖真实答案，真相领域已有大量相关研究，我们有这些类似 MEL 论文，训练模型以探索并适应这一点，比如元学习目标，我们有这些代理与工程师联系。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=980" target="_blank" rel="noopener">16:20</a><span class="point-text">在六十四的多数情况下，这就是典型并行思考的简单方法，我们证明了对于闭源模型在CBP O四任务中，Mini四零三零三高，在PETs时间，递归思维，可以将性能提升至百分之十，或约百分之十五。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1160" target="_blank" rel="noopener">19:21</a><span class="point-text">同时避免重复计算相同内容，正确，这带来了明显收益，其次我们希望观察，在有限计算资源下，是否真的需要更多轮次，是增加轮次还是增强其他方面，或者结合，是否选择更强的并行推理，还是增加深度，例如，在GRD框架中增加更多轮次，我们表明通常到束宽已足够，当增加轮次时。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1748" target="_blank" rel="noopener">29:08</a><span class="point-text">这个循环过程与强化学习紧密配合，你可以通过一次遍历完成这个操作，有时在后续的多轮迭代结束时，有时你能看到模型能够构建联系，让代码正确运行，找到数学问题的正确解法，或针对特定领域，具体路径就是解决这个问题，你可以给予某种奖励机制，这完全可行。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:02 – 08:20</span><span class="outline-kw">学习 · 无需</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=275" target="_blank" rel="noopener">04:35</a><p>尽管它们发展迅速，如果你现在使用Falco，已增长到一百万令牌相当多，但仍有限制，意味着不能将所有内容放入上下文并期望模型学习，自然地，这种上下文是一种资源，若这样使用会很快耗尽，因此需要将知识浓缩，并在不同轮次中传递，当你进行更多思考时，需要进行浓缩。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:20 – 16:46</span><span class="outline-kw">思考 · 答案</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=591" target="_blank" rel="noopener">09:51</a><p>我们的主要发现是两点，要构建有效的自我改进系统，你需要两件事，就像我们之前提到的数据，需要探索机制，必须高效，避免重复性，这类似于搜索问题，尽快覆盖搜索空间，还需要可靠的筛选机制，无需知道真实答案，模型应能区分优劣，对，能够识别，这是一个优秀方案，而这是较差方案。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">16:46 – 26:00</span><span class="outline-kw">性能 · 策略</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1105" target="_blank" rel="noopener">18:26</a><p>正如之前所说，首先我们希望看到，我们的策略和知识，能否加速解决方案的探索，在解空间中寻找正确路径，我们与UMTRT和基线方法进行比较，基线方法是在类别k处并行采样，我们在该指标上评估性能，我们在第一轮进行比较，假设图表中使用束宽扩展到，每个步骤将生成两个解决方案。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">26:00 – 35:00</span><span class="outline-kw">策略 · 学习</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1785" target="_blank" rel="noopener">29:45</a><p>在整个框架中，我认为，或者这类框架的关键选择还包括，如何压缩知识，对吗？它们是否像技能一样，它们是供你调用的MCP服务器，是否像向量数据库供检索，对于环境部分，仅用于编程，或用于，或者你知道你可以，可以是通用领域，无需特定领域，特定事物，只需执行操作…</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">35:01 – 45:22</span><span class="outline-kw">知识 · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2245" target="_blank" rel="noopener">37:25</a><p>另外一点是，嗯，我觉得，这种应用场景的一个应用是，你使用的数据集场景涉及编程，我感觉，你给我的观察，我觉得这也非常有趣像你一样，你发现大多数，积累的知识主要涉及，性能案例和索引，没错，但并非算法，这并不错误。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 10,781 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2" target="_blank" rel="noopener">00:02</a>好的，你好，大家好，我们准时到了，欢迎各位参加这次精彩演讲。今天很荣幸邀请到袁博士来自加州大学圣地亚哥分校，来分享他的工作：测试时间递归思维，自我提升无需外部反馈。所以这是这项工作，与微软研究院合作，所以最近我们知道，许多大型模型， 在多项能力上展现了显著提升，但主要依赖强化学习驱动，结合部分可验证奖励。所以基本你会，从这项工作中学习并讨论，如何，让这些自然模型实现自我改进，无需额外训练。我们的演讲者袁博士目前是加州大学圣地亚哥分校博士生，据其官网介绍，他的研究方向旨在让语言模型，更高效且更具逻辑性，同时他还，专注于领域如大模型推理学习和多模态学习，并在行业拥有丰富经验，例如互联网，高级，苹果，Meta，等，我认为他还会介绍更多背景。我是主持人，霍兰德，时间正好，所以你可以，你可以分享屏幕，请开始吧，听起来很棒，谢谢，空心化，让我先分享我的屏幕。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=93" target="_blank" rel="noopener">01:33</a>好的，嗯，是的，感谢开场介绍，荷兰，我很荣幸来介绍我们的演讲，我们在这里的工作，它叫做测试时间，递归思维，基本上我们试图观察某种模型，就它们目前的状态而言，它们能否从与世界的互动中学习，记录一些知识，无需来自地面的反馈，真理能更合理，这就是这项工作的核心。关于我的简短介绍，我叫 Rufan，很高兴能和大家在这里，我目前，我是加州大学圣地亚哥分校的四年级学生，以前是 IBM 研究院的研究工程师，在博士期间，我在不同机构实习过，微软研究院，Matta AMD，苹果公司，最近我在微软，AI 预训练团队。是的，我的研究一直聚焦于如何让模型学会学习，我认为这是通向 AGI 的最后一步，如何构建能够适应新挑战的智能体，应对新环境，正如我们所说。所以我认为，从我的视角看，我们已接近构建能应对现实挑战的系统，至少从我的观察来看，但很难说我们何时能弥合差距，但如今的世界确实令人着迷。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=182" target="_blank" rel="noopener">03:02</a>是的，如今，总能听到这些说法，作为智能体，希望它能持续成长无需重新训练，因为您只需与智能体互动，与您的 AI，与您的个人智能，在边缘设备上，通常是一台电脑或手机，并与之进行交互完成你的任务，对吧嗯，无论是编写代码还是执行某些操作，比如预订餐厅，比如帮你购买机票。诸如此类的事情，有时你会告诉它你做对了，或者做错了，但你不希望它，反复重复同样的错误，对吧，在这个工作中就像，我们能否找出什么，对模型来说重要的因素，从自身错误中学习，什么有效，以及如何构建这个递归思维框架围绕，强大的模型。这项工作的三个动机，首先不言而喻，令牌比人类便宜得多，数百万令牌只需几美元，但雇佣人类为你工作费用会高出许多，理想情况下应尽可能使用，对吧嗯，这成本更低，你只需在必要时使用人类判断，比如需求，要用有限的人力投入获得最大成果，模型也没有无限的上下文限制。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=275" target="_blank" rel="noopener">04:35</a>尽管它们发展迅速，如果你现在使用Falco，已增长到一百万令牌相当多，但仍有限制，意味着不能将所有内容放入上下文并期望模型学习，自然地，这种上下文是一种资源，若这样使用会很快耗尽，因此需要将知识浓缩，并在不同轮次中传递，当你进行更多思考时，需要进行浓缩。在下一轮从当前状态开始而非从头，另外真实反馈难以获取，无论是解决问题，还是为他人做事对吧，我们正在互动，为用户提供服务对吧，你不能一直向他们询问，我这样做对吗，我这样做正确吗，有时候根本无法完全知晓，如果你在解决开放科学问题，因此系统应自由训练并理想上实时适应。这确实是三大驱动力，如何利用这种廉价资源，我们可以尽可能深入思考，无需知晓真实答案，如何重建具备推理能力的系统，像人类一样，仔细想想，我们撰写书籍，我们撰写论文对吧，这些都是文档，我们并不确定，如果完全正确，如果完全错误，你自然会明白，包括自然科学等，我们在此基础上构建。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=366" target="_blank" rel="noopener">06:06</a>我认为未来这可能，我认为重大突破可能来自这些，知识及相关领域，嗯是的，这是与微软研究院导师和同事的合作成果，感谢他们的支持让我们完成这项工作，这真是，过去递归式思考，无需外部反馈的自我提升，框架测试时递归思考，或我们称之为TT，它真正建立在两大，基础理念之上。首先需要知识列表，没错，正如人们撰写书籍，撰写论文，仍需保留某种记忆机制，从第一轮到第二轮第三轮，需延续本轮发现成果，没错，我们称之为知识列表。每轮过程中，我们共有三步流程，每一步首先，首先你收到一个问题，你被赋予了一个知识列表，并将这些并行思考内容融入其中，你可以为不同 rollout 制定不同策略，因为你不希望这些策略，不希望 rollout 重复出现，你只有有限的计算资源，不能浪费在。你知道像重复解决 k 次，而大多数解决方案基本相同，这将毫无意义，毫无意义的探索，模型应为每个 rollout 制定策略，随后模型在不知真实答案的情况下，自行对 rollout 进行排序，将使用自定义的评估标准进行排序，并将其视为接触你的 po。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=470" target="_blank" rel="noopener">07:51</a>而不是提取平均值，然后尝试计算这种差异，在离散的 token 空间中，我们采取的措施是，我们选择最佳方案，让模型将某个方案视为最佳方案，并尝试询问模型，最佳方案与较差方案有何不同，其间存在什么差距，这个方案哪里出错了，正确，理想情况下模型应能说明。好的，我对比了两个方案，可以看到差距的来源，正确，比如在解决代码问题时，是否处理了边界条件，应将其纳入知识层，因此下次，当我制定方案时，知道某些解决方案，就不会再犯这些错误，这是一个持续的单轮思考，可以反复进行这个过程，直到模型满意为止，或耗尽所有计算资源。因此这是一个三步框架，首先，尝试制定解决方案，开始并尝试排序，第三步尝试说明，能否从这些 rollout 中提取信息而不依赖真实答案，真相领域已有大量相关研究，我们有这些类似 MEL 论文，训练模型以探索并适应这一点，比如元学习目标，我们有这些代理与工程师联系。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=556" target="_blank" rel="noopener">09:16</a>他们也在迭代中构建知识，我们面临思维问题，我们进行多次采样回放，并通过某种机制，我们表现得更好，多数投票，这项工作，我认为这是性别语境、工程与飞行员思维的结合，因为它具备并行采样的能力，我们如何更好地利用这一点，你知道的。从中提取而不训练模型，比如，我认为其中一大部分是，如何实现无训练。我们的主要发现是两点，要构建有效的自我改进系统，你需要两件事，就像我们之前提到的数据，需要探索机制，必须高效，避免重复性，这类似于搜索问题，尽快覆盖搜索空间，还需要可靠的筛选机制，无需知道真实答案，模型应能区分优劣，对，能够识别，这是一个优秀方案，而这是较差方案。我们将展示不同机制，设计如何影响模型结果，在递归思维中，十，关于探索部分，我们提出的方法比较，我认为直接方案是此策略，模型应自行决定，当我告诉你有两次机会解决这个问题，哪些是，你知道的，前两名，你认为有什么解决方案可以解决这个问题，很可能你能想出十个然后选出两个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=664" target="_blank" rel="noopener">11:05</a>你可以做到这些，预思考，比如说正确，先设计策略再后续执行，实施你的策略。然后你会得到这个知识清单，写下哪些方法有效，哪些方法对你没用，理想情况下经过一轮轮思考后搜索空间会更小，值得注意的是我们发现记录更重要的是，记录哪些方法没用。所以错误的解决方案比记录有效方法更重要，对于模型而言，我们观察到如果记录有效方法，正确解决方案，会抑制模型进行更多探索，就是说啊，我清楚这就是最佳方法，我只会继续这样做，但有时其实并非如此，当你在数学中证明问题时，解决某些步骤可能存在错误，有时是罕见的错误。但，如果正确解决方案被包含在模型中，我只是盲目遵循，而不了解，存在替代方案，更正确的做法，我认为这就是第一个要点，在探索策略中非常有趣的实证发现，在探索策略中。接下来我们将讨论选择机制，对，我们讨论，可靠的筛选机制，我们在设计中考虑了两点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=756" target="_blank" rel="noopener">12:37</a>对，不需要必须排第一，第二第三第四或第五对吧，而是判断，哪个是最好的，这样更容易，而且对环境也更干净，对于学习信号，你可以进行这些成对比较，嗯反之亦然，比如你可以做更复杂的事情，假设你构建一个排名列表并尝试说明，从第一名到第二名、第二名到第三名的区别。或者第一名，最高第三名，然后进行组合分析并观察能提取出什么知识，但选择最佳方案，我们发现这更简单，并且能更可靠地学习，在数学领域还需要做特定处理，我们之所以这样做是因为我们正在解决这个竞赛难题，像数学问题，对吧，我们有有限数量的解，它们互不重叠，某个问题的答案不可能是3和2。同时又是62，所以如果模型现在给出答案，你需要找到理由，充分理由拒绝62，比如最后一轮是什么，正确答案就是，这样模型会逐步学习，像来回调整，排除错误答案，选择正确答案并拒绝需要充分推理，对吧所以嗯，在此过程中，会获得某种学习信号。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=845" target="_blank" rel="noopener">14:05</a>某种自我校正机制，并在其证明过程中，比如，这是错误的，这是正确的，需要模型在此期间进行正确推理，而代码更难，因为答案并非互斥。代码挑战，有多种解决方法，甚至在同一个解决方案下，一种算法，可以有多种实现方式，对吧，所有方法都可能正确。无法再用互斥性排除答案并让模型说明，好的，如果你拒绝这个请给出理由，没错，根本不可能做到。所以我们让模型自己编写测试用例，然后让后续模型运行这些测试，看吧，结果如何，这些结果是否与预期结果不同，对的，这带来双重好处。首先，你需要说明，你能看到代码实际运行的情况对吧，基于真实的自动生成测试用例。然后就像在面试中，当面试官给你这样的问题时，那么，你能设计一个能，你知道的，测试正确性的用例，模型会更深入思考，就像，有哪些反例，他们会考虑这些因素，你知道的，构建这些算法时。所以这是另一种副作用，调整他们的推理以接近正确答案，尽管他们看不到正确答案，或者在这个编码环境中的真实测试用例。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=940" target="_blank" rel="noopener">15:41</a>现在我们进入主要结果，嗯我考虑，我认为主要结果是，非常强，我们展示了使用两个顶尖开源模型，进行多轮思考测试，在EE25上进行递归思考，这涉及，三个竞赛数学挑战题。我们表明大约，二十轮思考足以让模型达到百分之百正确率，这意味着它们能解决，所有这些问题并保持稳定水平。在六十四的多数情况下，这就是典型并行思考的简单方法，我们证明了对于闭源模型在CBP O四任务中，Mini四零三零三高，在PETs时间，递归思维，可以将性能提升至百分之十，或约百分之十五。远超基线水平，在任务最难部分的，Leo基准D六，而且，在相同计算资源下超越RNC性能，A B，这些是我们展示的主要成果，性能显著提升，无需访问真实状态，或实际测试案例等信息，就像，可以换取更好性能。更强，需要更多计算资源，对吧，基本上如果能投入更多计算资源获取更高性能，这确实非常不错，而且，我们目前仅限于代码和数学领域，这些领域高度依赖推理能力，但未来希望扩展到更广泛领域，类似这样的内容，另一个需要考虑的是如何提升泛化能力，比如解决这个编程问题时。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1069" target="_blank" rel="noopener">17:49</a>不要仅限于特定编程问题，这是一个动态规划问题，并提取一些通用可迁移的，失败模式对吧，从中学习，未来解决类似问题时，或一般性编程问题，或更广泛意义上的逻辑谜题，可以避免某些错误，对吧，这些也是值得研究的方向，超越代码和数学领域，我们还进行了模型行为的深入分析。正如之前所说，首先我们希望看到，我们的策略和知识，能否加速解决方案的探索，在解空间中寻找正确路径，我们与UMTRT和基线方法进行比较，基线方法是在类别k处并行采样，我们在该指标上评估性能，我们在第一轮进行比较，假设图表中使用束宽扩展到，每个步骤将生成两个解决方案。正确，我们与过去集合二进行比较，对于第一轮，因此对于第二轮，我们与过去集合四进行比较，正确，对于第四轮，我们将与过去集合八进行比较，我们展示了与CRT的一致性，存在性能提升，正确，因为现在你已获得相关知识，例如，更可能有效的方法是什么，更可能被过滤的内容是什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1160" target="_blank" rel="noopener">19:21</a>同时避免重复计算相同内容，正确，这带来了明显收益，其次我们希望观察，在有限计算资源下，是否真的需要更多轮次，是增加轮次还是增强其他方面，或者结合，是否选择更强的并行推理，还是增加深度，例如，在GRD框架中增加更多轮次，我们表明通常到束宽已足够，当增加轮次时。若仅有有限等待时间，无法等待太多轮次，可从中等至较高束宽开始，这将是优质方案，如果你只能进行，比如两轮或一轮。并且，第三点，我们想了解这，自我教育，自我判断信号的重要性，之前提到模型可自行划分测试案例，另一种快速替代方案是，让模型分析代码并进行基础推理，那就是看看它，作为竞争性编码器，比如它可以读取代码并判断哪个更好对吧，以及哪个会更差。现在，我认为模型还没达到这个水平，也许未来它们能做到这样，在脑海中模拟代码执行过程，并将结果与现实完全一致，但目前仍存在差距，因此需要自动生成执行来突破，你知道的，明显只是表面观察和思考，在思考过程中，能带来约3%的性能提升，但如果你自己编写测试用例并尝试。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1280" target="_blank" rel="noopener">21:20</a>可以达到10%到15%，然后啊，我们要看看这些知识占用了多少资源。所以啊，有了这个系统，不希望它无限增长，最终占用模型所有资源，对吧，那样就没什么用了，我们展示的是针对代码的情况，通常占用约1%的资源，比例不大，如果仔细想想，之后就不会再增长了，你知道的，从16到3，两轮迭代，比如，曲线在此趋于稳定，意味着不会过多，在某个点后减少知识添加。保持稳定状态，当然可以加入筛选策略，如果增长过长，但纯粹从实验来看，这个版本，简单版本已经实际效果很好。最后我们可以进行模型定性分析，它们掌握的知识类型，究竟在记录什么，对吧。所以对于编程，我们拥有与代码性能相关的大部分知识，意味着他们都在记录类似，哦这运行不够快不够快，这占用了太多内存，没错这类问题，这些需要避免，对或者索引。所以对于动态规划，有很多关于索引的内容，他们会记录下来，以便避免这些问题，其中很多涉及边界情况，因为对于这类编程内容，必须注意这些边界情况，才能通过所有测试用例，因此他们有关于算法的内容，数值部分，错误修复，和输入输出格式，另有百分之十四属于其他内容。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1404" target="_blank" rel="noopener">23:25</a>我们再深入分析哪些问题被正确解决，这就是模型，trt 帮助有多大呢，在整个轮次中我们看到有九十三个其他问题，在约两百个问题最初就正确，对，因此它们在基线阶段已正确，嗯其中五十七个由 prt 新增，其中有三十一例不稳定，意味着有时在轮次和过程中。在某个时刻会出现，惊喜，就像，哦模型解决了问题，但随后在某个点提出错误方案替代正确方案，有时就是这样，有时会陷入循环，类似情况，因此不稳定性，不正确，最终会陷入错误方案，约占百分之二十二，二十个问题难以解决，在整个 crt 过程中从未解决。然后我们可以更详细地分析他们的策略，对于每一轮的策略，我们可以计算语义相似度，你知道的。第一轮策略和第二轮策略，这些有多接近呢，由于我们有真实测试用例，我们可以实际进行测试。对于本轮回放，这样对吗，还是不对，对，在左侧，这些是失败的解决方案，上次尝试实际上失败了，我们看到模型是否想尝试新事物，嗯，其中82%都是新策略，更像是尝试不同的方法，而在，右侧，我们有，上次尝试实际上是成功的，模型更倾向于优化之前的策略，这表明在没有真实数据的情况下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1529" target="_blank" rel="noopener">25:29</a>模型似乎能判断方向是否正确，然后我们观察探索深度与成功率的相关性，在x轴上，我们有独特的技术集群数量，基本上我们正在测量尝试的独特技术数量，以及在循环中尝试的不同策略类型。然后我们发现尝试越多，就越可能成功，这合乎逻辑，我们发现这是一个积极信号，模型能够提出多种方案并进行测试，最终从中选取最佳方案。所以，这就是，主要的，论文核心分析，我们发现了不同部分的不同特点，成功递归思考的关键因素，机制第一条，需要良好的探索策略，对的，然后还需要准确的排序和选择机制，我其实应该称之为半准确，因为，就像没有真实数据，你只能为模型提供一个想象的环境，如果模型只是对着虚空自言自语。完全没有反馈，模型只能自己思考，而且得不到任何，没有任何回应，进化起来会非常困难，本质上你在玩一个未知的环境，状态嗯这些状态，状态是。然后对于快速探索，我们证明避免之前错误更重要，对于 rollout 过程，最好充分利用这些，对因为嗯，不希望重复，这种策略对此最关键，对于准确排序和选择，需要选出最佳，还需设计特定领域的信号，嗯对了，这就是我们的工作，我认为这是发现，一种类型的工作，我们试图分析顶尖模型的状态。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1676" target="_blank" rel="noopener">27:57</a>当它们进行递归思维测试时的表现如何，对解决编程和数学问题，我们表明当前优秀模型能做到这一点，它们能提升性能，我们试图找出递归思维循环中的关键因素，我认为知识积累将是下一个重点，或者现在已是重点，理想情况下不需要反复训练模型，当面对不同用户时。需要训练不同版本模型，只需让模型访问用户历史记录，并从中学习对吧理想部署到编程时，有时它可以查看所有这些，这个解决方案在该仓库失败了，为什么出错呢，可以观察并提取记忆，以便下次改进，我认为这项工作的核心，这项工作证明这可以实现强化学习，因此我们的策略能实现检索。React，这个循环过程与强化学习紧密配合，你可以通过一次遍历完成这个操作，有时在后续的多轮迭代结束时，有时你能看到模型能够构建联系，让代码正确运行，找到数学问题的正确解法，或针对特定领域，具体路径就是解决这个问题，你可以给予某种奖励机制，这完全可行。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1775" target="_blank" rel="noopener">29:35</a>现在我已经看到相关研究方向的工作，尝试训练模型进行这种上下文工程，并且效果显著。在整个框架中，我认为，或者这类框架的关键选择还包括，如何压缩知识，对吗？它们是否像技能一样，它们是供你调用的MCP服务器，是否像向量数据库供检索，对于环境部分，仅用于编程，或用于，或者你知道你可以，可以是通用领域，无需特定领域，特定事物，只需执行操作，模型可以学习探索并压缩知识。你知道的，适应环境，我认为一旦实现这一点，这将是小模型的新时代，在我看来，目前这项工作仅适用于构建模型。需要大量训练以具备基础知识和能力，但如果你有小型模型，可以积累知识并从中学习，这将是惊人的，没错，本质上只需将此部署到环境中收集数据，逐渐学会使用这些工具，无需专门训练其空间，或完全存储在参数中，可以学习使用这些工具获取所需知识，至此演讲结束。欢迎观众提问，如果有任何问题，我觉得是时候进行精彩的演示了，我觉得这是非常有趣的工作，同时也为我们的观众，如果您有任何问题，可以发出来，在您现在使用的任何平台上，嗯，或许我可以从我的问题开始，我觉得实际动机非常清晰且。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=1900" target="_blank" rel="noopener">31:40</a>我的意思是整个逻辑非常清晰，嗯，而且非常，看起来非常实用，嗯，或许我应该从关于的，角色策略，因为我觉得你们的TRT设计非常，对于每个推出阶段，你有不同的策略对吧。所以我很好奇在实际应用中，如何确定这些策略真正覆盖了解空间的不同区域而非，例如，它们类似于，只是表面不同，仍然导致高度重叠的提示，最近像，有没有数学上的保证，或者它在实践中总是有效，是的，这是个很好的问题，我想你在问的是，假设模型在语义空间中生成不同策略。能否保证解决方案确实不同，所以这是，这就是问题所在，从我的观察来看，确实会生成不同解决方案，因为，策略可能是像，这试图将动态规划分开，这是试图将贪心解法分开，模型会按照划分来编写相应代码，但，是的，我们目前还没有直接衡量的指标，比如代码空间或数学空间的相似性。或许我们可以在映射空间中做些处理，这样代码空间会更简单，我们需要某种相似性，这些编码结构有正式的衡量标准，但这是个非常好的观点，是的，你说得对，有道理，而且从直觉上也对，如果你改变不同策略，肯定应该更好，你应该比使用相同策略更多样化，但只需采样多种类型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2015" target="_blank" rel="noopener">33:36</a>我明白了，对啊，另外还有一点是，我读了你的论文，嗯我发现你的局限性，你提到一个术语叫残差选择差距，没错。其实能否详细解释一下这个，因为我们有更多讨论时间，当然当然，所以这指向，这个，选择策略因为这些并非。这些并不完美，对实际奖励反馈的模拟，对，就像你在与环境交互，并不清楚获得的奖励类型，对于地面的，真实情况，不知道自己是否做对或做错，正在交互的内容，在心理层面，我认为这个数学模型是，你获得某种噪声反馈，构建东西来近似，实际将要获得的奖励，而这种近似实际上是偏差的。因为它基于模型对，这个问题的解决方式，应该给出这种反馈，这会导致大问题，假设只包含一栋房子，而模型的卢辛模型，这实际上会。会更偏离地面，真相其实会奖励，也会被幻觉化，比如，就像一个反馈循环，它只会并强化，幻觉的回声，暂且这么说吧，这就是我之前说的，如果我们能有强化学习策略来实现，缩小这个差距，就像一个模拟如何有效运作的模型，在不同交互下表现良好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2133" target="_blank" rel="noopener">35:33</a>这是我第一次读到，我当时只是在想嗯，这个差距的含义从何而来，例如，我在想这主要来自，候选质量不足，或者验证机制不完善，或者模型本身，生成正确解却未选中。所以我说啊，所以我一直在思考这个问题，是的，是的，是的，是的。就像，是的，不，这其实是一个，有点矛盾，这确实很，如果你能有完美的反馈机制或选择机制，模型就能处理这类问题，相当于模型知道如何解决这个问题，模型清楚该怎样解决，我认为最有趣的是如何正式定义这个问题的挑战，就像模型在近似中操作。从这些文献中，像弱监督，我们可以学到，即使反馈有噪声，即使从错误标签学习，你可以通过某种方式将系统推向最大性能，没错，所以在经典波形设定下的合理假设下。现在这类似于强化学习中的弱监督，如何正式定义它在统计学中的含义，尽管奖励存在偏差，或者它很嘈杂。有没有聪明的方法可以基于此构建系统，这些理论基础，因此我们可以自我进化，或者让所有模型都能适应这种格式，是的，我认为这些都是领域内亟待解决的有趣问题，是的，非常有趣。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2245" target="_blank" rel="noopener">37:25</a>另外一点是，嗯，我觉得，这种应用场景的一个应用是，你使用的数据集场景涉及编程，我感觉，你给我的观察，我觉得这也非常有趣像你一样，你发现大多数，积累的知识主要涉及，性能案例和索引，没错，但并非算法，这并不错误。所以我实际上觉得这部分非常吸引我，我只是想知道你是如何，如何理解这一点的，例如，这是不是证明强大模型当前的瓶颈，并非来自激进设计，而是更多在执行层面，我该如何说，鲁棒性问题，这是否正确，或者像，我不在场，你对这方面有了解，是的，是的，我认为这完全正确。这也与我之前的一个类似问题相关，就像我们如何设计一个系统来提取可泛化的知识，你刚才提到的这些内容，索引错误，或者实现错误，这些错误甚至会在最强模型中出现。就像现在，前沿模型，它们仍然存在这些问题，尤其是对于这些，这些计算问题，它们很棘手，有时候是设计问题，你会遇到这些漏洞，比如，如果你没有考虑到这个教育点，你就会成功，嗯 所以它们与这些相关，但未能发现可泛化的模式，我觉得嗯，这令人沮丧，因为这些问题无法应用于其他任务。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2344" target="_blank" rel="noopener">39:05</a>你解决了这些，提取了这些知识，但对其他问题完全无用，如果我们能找到方法，使这些问题可处理，我认为一个非常有趣的想法是使用某种评分标准，模型可以思考。自行设计评分标准来排序，然后这些评分标准可以迁移，就像，如何评分，如何评分这个，这段代码，如何评分这个数学题，如果我们能够，如果模型能设计出准确的评分标准，这实际上相当于拥有更精准的自我反馈系统，并且更具迁移性。不过就是这样，这些都是，我觉得这些都是关键研究领域，是的，这就像，你是怎么尝试新事物的，你是如何，你是如何与它互动的。它的术语叫什么，比如代理工具，比如实验之类的，所以你只能凭直觉试试看，这就是我现在的想法。完全正确 它确实如此，我觉得，我对这项工作很在行，我觉得这非常有趣，也许我们还有时间。所以内容方面，我看不到观众在线提问，或许我们可以多讨论，所以，是的，所以比如，在最初阶段，我也在想这篇论文里，Trt 仅作为，这次规模调整，我觉得也可以提到这一点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2437" target="_blank" rel="noopener">40:38</a>所以我们也可以，受强化学习启发，我们可以，嗯 训练时使用，嗯比如，我的意思是，我们可以将其视为训练目标，对的 绝对可以，是的，将这种递归思考过程提炼回模型本身。所以为了充分，以更好提升其能力，这也是实现方式之一，绝对正确，我确实写了代码并做了实验尝试，嗯 这个，执行过程正如你所说很直接，没错 你这样做CRT。然后你尝试在几轮后进行观察，你有没有性能提升，没错，你纠正错误了吗，正确，你得到了这些吗，或者你实际运行的是正确的版本，正确，你曾正确过。然后你错误地拒绝了它对吧，这些都是非常直接的学习信号，当然还有策略生成过程，以及知识积累步骤，这些是模型生成的token，你可以，你可以，你知道grpodown，或者你做什么都可以，很简单，真正的挑战来自系统优化方面，比如从我们的实验来看，我们只看到微小。只有强模型，大模型具备这些递归，类似反思行为，你只能拥有，你知道这些二十亿的oss pss，或者最大规模的coin模型能做到这点，嗯训练它们，这，这是一个资源密集型任务，没错。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2535" target="_blank" rel="noopener">42:15</a>所以我尝试了一点，但我决定停止，将这项大规模训练工作留给，更多行业人士，让专业人士来处理，是的，很酷。确实，是的，还有最后一点，我非常好奇想听听你的看法，我认为你也提到未来方向是，或许考虑从单实例知识到跨实例知识，没错，如果我能这样理解的话，我觉得在解决问题时整体知识的积累，在同一实例中的变化情况。所以我只是想听听你的，关于，这就像，你认为在这个问题上的最大瓶颈是什么，这是否是，如何把握正确的抽象层次，或者说，如何描述不同任务间失败模式的不匹配，是的，我实际上并没有，我个人对这方面了解不多，我只是想听听你的想法，完美之事，是的，这些都是纯经验性的内容。嗯我发现有一种方法对我很有效，就是尝试将问题，具体事项对吧，这些没有失败模式，比如，解决动态规划这类问题对吧，这些是问题特定的，还有一些来自心理学，可以称为元认知技能，这似乎是如何思考，如何推理，如何学习，我发现如果将知识分为这两部分，嗯一方面，这是需要分解的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV17zXWBbEMd/?t=2637" target="_blank" rel="noopener">43:57</a>将知识引导为思维的基础原则，比如，解决编程问题，然后针对这个问题，需要这些具体要素。所以啊，主要希望将这些元认知技能推广到同类问题，嗯但像这样，这需要完成，目前正在处理这个，我希望未来能取得更多新成果，但总之，我觉得这也是实验室在发展的，当前模型构建的方式，当前顶尖模型的训练方式。这确实很重要，在哪些领域进行讨论，所以，这是一个高度依赖实证的东西去尝试，不太期待不久后再次见到你，谈谈后续的ms cool，我觉得每个学校让我再确认一下，有没有人在线有问题，嗯是的，目前为止一切顺利。所以或许我们可以，今天提前结束，希望大家享受了周末，再次感谢，你为精彩的演讲找到了，分享这项伟大工作，同时也感谢大家来参加。接下来的演讲，当然可以，谢谢你的欢呼，感谢你的感谢。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1XUXWBHE6w.html"><span class="dir">← 更新一篇</span><span class="ttl">如何给 Reasoning 提供过程奖励？逻辑能力或许是激发通用推理能力的关键！</span></a>
+<a class="next" href="BV1fiXWB8Ecu.html"><span class="dir">更早一篇 →</span><span class="ttl">从内在机理出发：大模型的安全对齐与知识更新</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV17zXWBbEMd/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

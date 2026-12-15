@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>FastRUA：面向开放与实时的机器人操作智能体 · NICE学术字幕笔记</title>
+<meta name="description" content="Computer-Use Agent 让大模型看屏幕、操作键鼠来使用电脑。我们把这一思路带到物理世界，构建机器人操作智能体（Robot-Use Agent，RUA）：不采示教数据、不训策略，让通用大模型看相机画面、调用工具操控机器人。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.12.15 · NICE 学术分享</div>
+  <h1>FastRUA：面向开放与实时的机器人操作智能体</h1>
+  <div class="meta">
+    <span class="chip">2026年12月15日</span><span class="chip">时长 56:33</span><span class="chip">播放 272</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1eHUNzVEzd</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1eHUNzVEzd/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">Harness</span><span class="kw">机器人</span><span class="kw">工具</span><span class="kw">操作</span><span class="kw">语言</span><span class="kw">Agent</span><span class="kw">智能</span><span class="kw">Robot</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>Computer-Use Agent 让大模型看屏幕、操作键鼠来使用电脑。我们把这一思路带到物理世界，构建机器人操作智能体（Robot-Use Agent，RUA）：不采示教数据、不训策略，让通用大模型看相机画面、调用工具操控机器人。</p>
+<p>可用的 RUA 面临「开放」与「实时」两大挑战：大模型操作机器人缺少开放框架和轨迹数据；仿真会等模型思考，真机不会，早期叠一次毛巾要十几到三十多分钟。</p>
+<p>本次分享介绍 FastRUA 的两项工作——ORA（Open Robot-Use Agents） 与 Toward Real-time RUA：不换模型，只改运行框架（Harness），让机器人智能体更开放、更稳，也更接近实时。</p>
+<p class="desc-label">嘉宾：</p>
+<p>杨渊博，加州大学圣地亚哥分校（UCSD）Hao AI Lab 一年级博士生，主要研究方向为 Robot-Use Agent 与机器学习系统，负责开源项目 FastRUA，致力于构建实时、可交互、以大语言模型为中心的机器人操作智能体系统，让智能体能够在物理世界中自主习得新技能并持续进化。个人主页：<a href="https://freemty.github.io/。" target="_blank" rel="noopener nofollow">https://freemty.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>苏振峰，香港中文大学（深圳）博士一年级学生，在 ICML、ICS 等国际顶级会议发表多篇论文，并担任多个国际会议审稿人。研究兴趣聚焦于智能体系统的优化及其应用，主要关注复杂环境下的高效推理、系统可靠性以及智能体技术在真实场景中的应用与落地。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=45" target="_blank" rel="noopener">00:45</a><span class="point-text">不过这条想到这条路线真的好用，还有两个难题，第一个是开放，现在很多效果依赖于闭源的前模型圈，缺少开放的框架和轨迹，数据研究的很难在上面继续做。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=59" target="_blank" rel="noopener">01:00</a><span class="point-text">第二个实实在仿真中，环境是会停下来等模型思考，但到了真机，真实的世界是不会等等待，早早期叠一次毛巾，可能是需要十几分钟到30多分钟，然今天分享，今天分享会介绍发射RUA项目的两项工作，ORA和toward real tr u a，他们有一个共同点。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=659" target="_blank" rel="noopener">11:00</a><span class="point-text">比如说video9O或者说我lab上额，他都可以比如说显著的高于其他的悲惨的方法，同时在像比如说像robo twin这样，大家已经比较饱和的指标上，他可以比那些进行额外的训练过的v la，效果可能会更好，就这就展现了这个方法。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=904" target="_blank" rel="noopener">15:04</a><span class="point-text">比如说包含了刚刚上面那些环境的BD，也包含了一些必要的观测，那些冗余的观测，它可以暂时不干扰它，因为我们大家在实际的体验中也知道，模型的上下文的干净程度和简洁程度。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1865" target="_blank" rel="noopener">31:06</a><span class="point-text">具体来说，就是我们可以以一个事件驱动的方式去去叫醒，暗位置矛盾，我们不会频繁的去query他，让他就当当当前就写自己该写的扣子，只有我们就以一个事件驱动的形式，让模型比较低频的被唤醒，这样的话呢降低整体需要pref的总量，让让让语言模型通过少被打断。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2444" target="_blank" rel="noopener">40:45</a><span class="point-text">第一个问题是怎么适配，第二个问题是怎么能力怎么被怎么被增强，我们现在刚开始尝试的，就是前两天苹果有个工作叫halo，那个很有意思，就是他让一个语数，他背着一个Mac mini。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 07:59</span><span class="outline-kw">智能 · 操作</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=319" target="_blank" rel="noopener">05:19</a><p>它面临的所谓的开放和使效率两个问题，两个消费解决的问题，嗯对这就是到今年9月份的时候，比如说像m i it的菲菲利亚索了，他们就开始认真的去提出来所谓的robot use agent，也就是说，我们如果不从机器人角度角度考虑这个问题。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">07:59 – 15:20</span><span class="outline-kw">环境 · context</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=682" target="_blank" rel="noopener">11:22</a><p>这就是首先我们第一步，第一步讲就是我们的所谓的memo，或者说这个我们需要给语言模型所加的context，它包含了本体的信息，包含了环境的信息，包含了任务的评价指标，或者包含了工具的描述。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">15:21 – 23:00</span><span class="outline-kw">工具 · Harness</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1071" target="_blank" rel="noopener">17:52</a><p>才能获得深度，进而获得绝对的空间位置，然后进而进行行动，所以说我们去做这种感知工具的补充，主要是为了让他能够精准的去把自己的意图，和自己要query的像素连在一起对，除此之外可能还有很多和这个，比如说去做计算，就比如在很多设计几何的计算。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">23:00 – 29:59</span><span class="outline-kw">Harness · Robot</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1786" target="_blank" rel="noopener">29:46</a><p>这就是我们的一个正常的agent run，比如说它里面有，我们让他去做这个叠衣服的任务，我们就没有做任何事情，就是个ASTRA，加上他的co这个cocodex harness。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">29:59 – 37:53</span><span class="outline-kw">request · 开源</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1984" target="_blank" rel="noopener">33:05</a><p>我我们的智能体它不应该是闲着的，他应该是通过观察，然后准备好后面的执行，也就是说用流水线就是模型提交了action之后。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">37:53 – 45:25</span><span class="outline-kw">推理 · 语言</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2402" target="_blank" rel="noopener">40:02</a><p>在这种情况下，你一个language model加速到一个2000到5000多分每秒，是非常容易的，这件事情也确实是我最近才感受到，就是对于推理的上限，我们会认为以后都是免就是零就退了，延迟以后就会是零，就是每每我们就应该假设。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">45:25 – 56:30</span><span class="outline-kw">渊博 · 操作</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2913" target="_blank" rel="noopener">48:33</a><p>说就这件事情非常成熟，就只要有需求，那么它一定会非常普遍，但我觉得另外一个有意思的点，就是说我怎么样把一些机器人数据，就比如说大家采了那么多的action，采了那么多的这种ego v6，就这个数据能够吹到语言模型里面。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 20,703 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=0" target="_blank" rel="noopener">00:00</a>各位观众大家好，欢迎来到nice第216期分享，我是今天的主持人苏正峰，那先让我简单介绍今天的主题，最近computer use agent发展的非常非常迅速，大模型可以看屏幕，操作键盘和鼠标，像人一样去使用电脑，而如今呢，这样的的思路也也逐渐带到了物理世界。现在让通用大模型去看相机画面，调用工具直接操作操作器人，这类智能体叫机器人操作智能体，也叫robert use agent，简称RUA。它和大家熟悉的VA路线很不一样，不踩视角数据也不专门训练策略，靠的是大模型本身的推理视觉和写代码能力。不过这条想到这条路线真的好用，还有两个难题，第一个是开放，现在很多效果依赖于闭源的前模型圈，缺少开放的框架和轨迹，数据研究的很难在上面继续做。第二个实实在仿真中，环境是会停下来等模型思考，但到了真机，真实的世界是不会等等待，早早期叠一次毛巾，可能是需要十几分钟到30多分钟，然今天分享，今天分享会介绍发射RUA项目的两项工作，ORA和toward real tr u a，他们有一个共同点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=82" target="_blank" rel="noopener">01:23</a>模型不换，只改运行honeys，让机器人智能体更开放，更稳定，也更接近实时。下面介绍一下今天的嘉宾杨渊博，加州大学圣地亚哥分校号AI lab，一年级博士生导师为张浩教授，他的研究方向是机器人操作，智能体和机器学系统，目前负责开源项目发射，RUA目标是做一个实时可交互，以大模型为中心的机器人操操作智能体系统，让智能体能在物理世界里学会新建。并且不断改进好，下面把时间交给渊博，欢迎渊博，感谢感谢郑朋友邀请，因为感冒声音有点奇怪。然后我OK感谢nice学术的邀请，然后我我先投下屏。OK大家可以看到吗，看到我的屏幕，可以的可以的，OK然后哦，我可以把这个这个这个slides链接，发到那个腾讯会议里面，稍等。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=162" target="_blank" rel="noopener">02:43</a>OK那我就开始，然后我把这个放到直播间嗯，好感谢，就是偏博，然后我是USC的一年级PHD，最近刚开始做和机器人操相关的工作，具体来说是和robouc agent，机器人操作智能体相关的工作。然后我们最近发起了一个项目叫fast r u c a ERUA就是关注如何去做这种，一个是基于主要是基于开源模型和开放的，Harness，同时去关注它执行过程中的效率问题，也就是开放和速度两个问题，我们最近两项工作，一个就是所谓的open robot youth agent。就是丢去建的这种开放robot harness，来让语言模型可以很高效的，以比较高的成功率去操作机器人。第二个，也就是我们现在开始，对于整个机械操作智能体当中的实质性的一些，研究和加速的手段。然后希望在未来它可以让比如说机械和智能体，可以实时的和真实世界中的这种机器和人，进行互动。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=219" target="_blank" rel="noopener">03:40</a>OK然后我们可以从这个这个背景开始，就是这件事情，我觉得从9月份开始已经很变得越来越明朗了，就是大家越来越相信，至少对于前沿的语言模型来说。他们已经展现出了非常强的泛化能力，这是在之前的不管是v la还是reduction model中，很很少见到的一种推理或者长城工作的能力。那么我们不妨放松一下条件，就是说在给他无限的时间，无限的token。那么我们就在一个静态的问题上，他都可以，比如说叠魔方这种在之前可能无法想的任务上，他都可以取得非常惊人的结果，就是说你只要给他命令，他自己通过写代码，通过探索就可以解决这个问题，但这件事情在之前可能是需要，比如说场景额外的训练，比如说一个V2A我想收集数据进行训练。但是对于一个语言模型来说，他只要有一个机械臂的参数和它的摸索的时间，它就可以慢慢的通过写扣子，把这些问题逐渐解决掉。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=276" target="_blank" rel="noopener">04:36</a>所以说这种以来语言模型为核心的，这种操作智能体，他在泛化性能上是变得是之前从从来未有过的。所以大家会严肃的考虑，怎么样基于语言模型去构建这样的机器人，操作的这个方法。但是他的问题也很明显，第一个就是说不管是FAVO还是extra，大家去用它其实非常昂贵的，就你并不能保证我，我给每个机器人都部署上一个最前沿，最好的模型，以及说另外一方面，就是说他的他在时间上面是完全无法接受的，比如说他们叠一个魔方，可能需要半个小时或者怎么样。但是真实的环境中，其实机器是要和和人或者和环境高频互动的，就而现在的这模型还完全无法满足这件事情。对，所以说它面临的所谓的开放和使效率两个问题，两个消费解决的问题，嗯对这就是到今年9月份的时候，比如说像m i it的菲菲利亚索了，他们就开始认真的去提出来所谓的robot use agent，也就是说，我们如果不从机器人角度角度考虑这个问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=337" target="_blank" rel="noopener">05:37</a>我们从语言模型上讲，那么操作机器人这件事情，是不是和语言模型中已经具有的成功，比如说computer use，这种使用电脑或者说写代码的AH的相，本质上是一个东西，它只是智能在某一个领域额外的延伸，我们是不是可以通过相同的思路，来解决这个问题。比如说那么这样的话呢，机器人操作是不是会变成一个像language model，原模型的后训练一样的一个问题，而不是一个非常独特的这个问题，O k。然后这个另外右边就是说是今年这个之前，CPR的best cular得主就建元，他在而CP2026的一个talk，我觉得这里面的这个是这个思想实验非常有趣。所以我每次都会把它拿出来，就是如果我们有一个比如说GPT9.8，就是一个无线的智能。然后它有一个和机器人操作界面，或者操作的接口，那么我们之前所思考的很多机械的跨本体问题，比如说对于一个VRA来说，他跨本体需要额外的训练或者需要额外的适配。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=394" target="_blank" rel="noopener">06:34</a>那么对于一个这样有无线智能，和一个操作接口的智能智能体来说，对他来说，这是不是根本就不是一个，需要在action上分化的问题，你只需像人一样，我们只需要把一个新的机器的操作手册给他，他就会使用它，就像人看了说明书就可以操作机，操作一个微波炉，做一个洗衣机一样。所以说是不是有无线的智能，有操作接口，有基本的环境参数，我们就可以获得一个general的机器人，而不而不去依赖，比如说我们额外的数数据的采集，action的data的采集，或者某些video的预训练就可以做到对。所以我觉得这件事情在可能45月份的时候，还是一个思想实验，但到现在这种robot youth agent已经成为一个，可以不断演演进的一个技术路线。所以说基于这个，我们就只要讲我们今天两项工作，第一项就是我们的所谓的open robot use agent，就是一套对于机械操作智能体的一套harness对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=449" target="_blank" rel="noopener">07:30</a>然后就还有我们在家后面的一些一些考虑。OK就是这这里面就是A证，这里这是一个非常大家每天都在用的东西，不管是写代码还是日常的各种工作，已经完全离不开了。那么从定义上讲，我们可以把它说就是所谓agent，就是所谓agent。其实就是一个由语言模型所驱动的，在任何一个环境，这个环境可以是代码，可以是电脑操作，可以是机器人自动进行自主的行动观测。然后获得新的观测，继续行动的一个loop，那么这个环境可以是电脑，可以是真实的物理世界。但是语言模型它毕竟只是一个接口，或者是一个能出token的的一个一个模型对吧。那么所有的连接，语言模型和环境之间的这些辅助层，我们都可以称之为这个harness。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=500" target="_blank" rel="noopener">08:20</a>那么它可能包含了对于环境的基础信息的一段，Prompt，它可能也包含了语言模型的一些工具，它可能也包含了一些对上下文的管理，对那么具体来说，我们的ORRA就是这样的一个harness层，他负责把语言模型连接到一个机，真实的机器人操作上，对所以说我们可以说A证它就是一个语言模型。加上harness在这个loop是迭代的执行，OK那么这就是一个对于大致来讲，一个ORA在做什么的，一人一个概览，它的核心其实三部分，所谓的memo就刚刚说的操作手册，就它包含了一些基础的环境的context，还有一些to，就是说这个模型它可以通过哪些工具。它通过感知，通过操作，通过计算来嗯，使用这些工具的辅助来测量或来做感知，或者在做action，还有就是context管理，对这个等下我们可以细说，但总之它们的右侧就是任意的一个问题，比如说在仿真器里面，我们可以是一个但单臂的机器人，可以是一个双臂的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=559" target="_blank" rel="noopener">09:19</a>它可以是不同型号的机器人，那么本身曾经的这种不同的本体，在VRA这个时代，他可能是一个需要额外的训练，或者说各种各样的适配的一个一个事物。但是在这个RUA里面，或者说在机器人智能体里面，其实和这里面的改动不同，本体无非就是prompt的改变，无非就是对于机器机器人的一些参数的改变，就可以实实现对。所以它的泛化性就变成了一个，就他的所有的泛化跨本体都变成了一个prompt，或者说一个context的问题。OK所以这就是我们的第一部分，就是这些它包含了场景的判定规则，跑完每个本体的信息，包含了任务的判定标准，以及这个ta以及这个工具的列表之类的，还有就是context管理，还有工具。对这是我们的一个视频，在在主页上也有，所以我可以先可能先跳过他，就是关于我们大概的概览，但首先就是我们的结果就是我我们通过这个，这个这套harness加上deep sick，4.1这样一个开源模型，就我们可以在任务dog上达到，比如40分这样一个水平。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=626" target="_blank" rel="noopener">10:27</a>就是所有这些都是zero shot，他没有额外的训练，也没有额外的离线的探索，或者说memory他也不需要任何的就是预训练的，比如说VLA这样的工具，它纯靠language model和它配套的工具的执行来来完成。所以他可以在各个面上拿一个我，我我觉得是非常有竞争力的指标，就比如说但是相比我们些贝斯，它它在大家都用DPC的情况下，它可以达到很高，它甚至比如它为有一个harness之后，他可以比zero上的S2更高，包括在不管是这种比较最最近比较火的。比如说video9O或者说我lab上额，他都可以比如说显著的高于其他的悲惨的方法，同时在像比如说像robo twin这样，大家已经比较饱和的指标上，他可以比那些进行额外的训练过的v la，效果可能会更好，就这就展现了这个方法，或者说harness对于一个语言模型的帮助。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=677" target="_blank" rel="noopener">11:18</a>对于一个语言模型在机器人能力上的帮助。OK这就是首先我们第一步，第一步讲就是我们的所谓的memo，或者说这个我们需要给语言模型所加的context，它包含了本体的信息，包含了环境的信息，包含了任务的评价指标，或者包含了工具的描述。那么具体来说我最最值得讲的还是本体信息，也就是说刚刚我们提到的，如果是对于一个policy，比如说一个v la，它的泛化主要是依赖，在某种领域上的额外的后训练。但是对于这个机器人来说，对于对于机械操整体来说，它就变成了一个prompt，就变成了我们怎么样把一个环境的技术信息，比如一个双臂，它的它有多少自由度，它的相机和夹角间的距离，加角的宽度，它的环境的坐标系，只要告知他，他就可以完成很好的分化。对所以说此除此之外，当然还有很多更多细节，比如大家可以在可以看到，比如说有，对于一个奔驰Mark上面的刷刷这个分数来讲。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=745" target="_blank" rel="noopener">12:25</a>那么最重要的其实是，我们只要比较明确的把这个任务的判定指标，告诉语言模型，它就可以不断尝试，直到做对，就是包括还有很多最近其他的工作，比如说英伟达的其他工作，也证明了对一个足够聪明的模型，我们主要把只要把和机械臂相关的，必要的一些常数，比如说各种各样的距离。位置大小以及任务的判定指标，明确的告诉他，对于他的成功率具有很高的提升，这就是我们第一部分所谓的context bundle。OK，第二部分就是context管理这件事情上，我们确实也和现在其他的同期的hardness有一点，不同的是，我们会选择从头去建立一套context管理，而不是利用现有的coding1阵，比如说clock code，比如说codex，而这里的考虑就是说。因为我们认为机器人这个任务，他的context的形式和coding，这样的环境是非常不一样的，具体台说是一点，是它他确实有很容很冗余的输入，就是说他会接受非常冗余的视觉输入，这样的话就意味着他可能context的效率会非常低，可能会撑爆context。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=809" target="_blank" rel="noopener">13:30</a>但同时他又要求你的这些输入，最好是无损，也就是说你并不知道你对于contact，的需求是什么样的，可能有时候我我我做完一个任务，我需要的是依赖20秒之前的某个观测。那么就不意味着我可以轻松的扔掉这观测，它必须依然是无损的，对除此之外就是说它还包含了很多，工具的上下文的返回，就它是一个，它是一个相比于coding这样的一个模型，可以自主决策的，包括没有那么容易输入的情况下，在这个机器人上，一个是你会频繁的接受外部的视觉输入。这个是不以因为这个动态环境下，你是不能决定我什么时候看或者什么不看的。第二个就是说，它可能是相对低效或者冗余的，所以在这个任务上，我会我们会觉得，一个对于RUA相关的context管理，它需要有三个需要满足的嗯要求。第一个就是无损，就是就算是冗余的视觉输入，对于模型来说，他需要的时候，它也可以完整的获得，它需要是无损的对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=867" target="_blank" rel="noopener">14:28</a>然后第二个就是说一个，我们在效率方面要求，他需要有很高的缓存命中率，也就是说你的context历史不能被频繁的修改，因为一旦你破坏了你的缓存前缀，这里的话你的你一方面需要重新计算它，即使它如果对API来说是个费用的问题，它对于如果一个端特的部署的模型来说。它是一个需要进行重新的PREFU，它是个计算的时延的问题，OK然后第三个就是contact，也就是说我们希望就算有很很容易的视觉输入，同时保持无损的情况下，我们也希望模型始终是在一个，比较低的水位上，就他的context里面始终是必要的信息。比如说包含了刚刚上面那些环境的BD，也包含了一些必要的观测，那些冗余的观测，它可以暂时不干扰它，因为我们大家在实际的体验中也知道，模型的上下文的干净程度和简洁程度，会极大地影响他决策时候的效率和正确性对。然后就基于这个，我们就设计了一套我们可以称之为嗯，其为五级压缩的机制，也就是说这可能假设我们有这样的一个context，它包含了若干个工具返回结果，包含若干图片，不含若若干个，这个当它达到一个水位的时候，我们只会维护一个最近的sliding window。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=938" target="_blank" rel="noopener">15:39</a>来保证最近的完整的观测，除此之外呢，我们会把历史中的观测都打包成一个a reference，具体来说就是一个指针，我们会把就比如说历史的这东西看到，比如这是一个一段已经要溢溢出的contact的情况下。那我们就会把历史中比较旧的那些图片，共享为结果，都压缩成指针，那么从此之后这些指针就不再改变，这样的话呢一来有保比较高的缓存命中率，二来这些结果模型，依然可以通过一个我们该准备的工具，去从WORKSP中重新读取这个结果，对就他如果如果需要的时候呢。它可以通过这个ARCHRATE重新读取，对，那么一旦超过了某个水位之后，我们就会给历史这些进行做summary，这个这个和现有的科学原理是一样的，就是总之我们就是会有一个近端的sliding window，来维护信息，同时又无损的artifacts。来让模型可以在之后恢复职业context，这就是我们现在康奈设计的，核心的思想，就更多的细节可以在就是在扣子里面是有体现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1001" target="_blank" rel="noopener">16:42</a>第三部分最重要的就整个harness最重的一部分，就是说模型的工具或者说模型的操作台对吧，它既包含了一系列的工具函数，也包含了，一个让模型可以每轮写扣子的操作台，对它包含了各种各样，比如感知包含了包含了这种测量，辅助测量，包含了action工具。对我们可以一一来说，比如说第一类就是感知工具，就这个这个当然这个设计上其实我们是借鉴了，可能之前已有的工作就是模型可以用外来的，比如说segmentation或者说grounding的工具，来帮助它去定位物体，具体像素，因为这里面的感觉是模型当前下情况下。对于这种语言模型，它最大的难点，其实我们可以称之为是手眼协同，就说模型他看到了一个物体。但是如果让他去出精准的像素位置，那对它其实是非常难的，所以说但这件事情其实是在一个三维空间中，操作最基础的一个单元，因为模型他要知道要去某个点，它核心其实依赖的一个是，它在语义上知道我要去哪里，但第二个说他只有去精准的去query那个像素。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1071" target="_blank" rel="noopener">17:52</a>才能获得深度，进而获得绝对的空间位置，然后进而进行行动，所以说我们去做这种感知工具的补充，主要是为了让他能够精准的去把自己的意图，和自己要query的像素连在一起对，除此之外可能还有很多和这个，比如说去做计算，就比如在很多设计几何的计算。如果我给他配好了工具，他就可以不用coo t，而通过这个写代码来完成，还有一些group，比如grass plan，就是模型可以通过像grass banner这样的工具，来获得他要去抓取的位置的一个参考位置，来帮助他进行决策，对那抽出来就移动。那其实就是这里面我们因为这个机械臂比较好，它可它可以都抽象为末端位置的移动。所以说就是一个move to a from a to b的过程。所以说他每次输出的就是他要移动的空间位置，就是一个move pose来进行那甲有甲爪的开开开合，就是来帮他完成一整个抓取动作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1125" target="_blank" rel="noopener">18:46</a>OK这就大概工具的描述是一个大概的情况，OK那这就是他整个工作的逻辑，也就是说这些工具对于模型来说，它嗯相比于直接突靠，我们发现最有效的方式是，模型可以每次去写一段胶水代码，也就是说之前那些工具都变成了函数，模型可以通过使用这些函数来写的。写它的每一轮要提交的运动，然后把这个脚本进行执行，来进行自由的组合，来实现一些他想实现的效果。所以这个更像是一个传统的凸靠，和一种更加开环的COA的policy的一个中间形式。对然后这里面有个有意思的事情，就是我们发现，当我们给模型配上了coding工具之后，模型不仅会利用我们的工具，我还会在线的去写一些自己需要的工具。然后我们就把我们比如说run，一共七百七百轮游戏里面的工具栏都拿下来，就所有的工具都拿下来。然后我们可以去跑一个PCA去统计模型，一共创建了哪些工具，就可以发现，模型确实会频繁的创建很多不同的工具，比如说有包含了一些感知层面的，也包含了测量，也包含了和位置相关的，比如说他给自己写很多的辅助函数，比如说关于POS的这个转换位置位置的转换。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1203" target="_blank" rel="noopener">20:03</a>比如说从这个四元数和就POS对标器的转换，比如从四元数和旋转矩阵转换。所以说那么也就是说，我当我们给模型配了coding工具，有个很大的好处，在于它可以自由的去制造自己所需要的工具，在它的运行时，这有两两个帮助。第一个是说他可以很自由的去补充能力，就是我们给他的能力短板就越强，越越就可以想象这个对越强的模型，他越知道自己需要什么。然后进行补充，另外一点就是说，我们可以利用去分析模型生产的工具，去把它回流成我们的harness，也就是说我们可以统计模型造出哪些工具，模型提升哪些能力，那那那某种意义上意味着，这就是模型能力的短板。那我们也就可以根据这样的统计，去进一步去更新我们的harness给它的默认函数，也就是说，整个agent run本身，就他成了他能力增强的一个一个loop，也就所谓的你可以说RSI，或者说是可以迭代演化的一个过程，对这个harness，就他在之后就不再完全需要。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1264" target="_blank" rel="noopener">21:04</a>人能启动的制造工具，而是可以根据模型的行动来补充工具。对，然后还有一点就是，我们发现在真正的机械执行当中，其实最重要的事情，反而是很多传统的机器人控制了库的利用，也就是说可以看到，在这个机器人里面，他经常会出现很多很多错误，比如这里面他这个执行法会把这个数字甩出去，或这里面他就拖一个碗。但是会挂到边缘，导致个机械臂丧失，或者说比如这搭积木，它因为自己的夹爪用力过猛，会把整个他已经即将完成的任务掀翻掉。OK包括还有这种，比如说对，这可能是早期失败中很荡很很常见的一类，就是就是模型，它因为不会稳定的控制或者移动机械臂，而对场景造成了很多不可逆的破坏，而进而导致任务失败。那么这是为什么呢，其实就是因为，我们如果直接把末端作为机器人操作的，这个接口的话。那么机器人他可能并不懂得怎么样限速，也不懂得怎么样控制夹的力力度，也不懂得怎么样去，比如说B账，就是从A到B的过程中，不可避免撞到什么，撞到很多东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1337" target="_blank" rel="noopener">22:17</a>所以我发现很大的一些争议来源于，我们如果把像很多机器人的规划，比如末端规划，还有避障和限速的库，作为它默认的实现的情况下，就用这件事情，教会他该怎么样正确的挪动机械臂。那么而且具体来说，比如说用NVIDIA，类似于CURROB这样的规划库中的函数，来帮助他完成这些这些操作，它就可以很正很正常地完成这些移动，就不会再像之前一样去把东西搞飞或者搞断掉。那么更重要的点就是说，当这条轨迹我们制造出来之后，它本身就成了一条高质量的训练数据，可以告诉模型，怎么样的移动，怎么样的操作，就利用这些机器人的空运动规划，或者说避障的库是正常的正确的移动。那么我们也希望这会成为一个正确的，数机器人的移动或者操作的数据来源，来帮助他学会如何正确的操作机械臂来平，帮助帮助帮助帮助，比如后面的训练之类的。OK对OK，然后我们下一部分讲的其实是PCI，我们用不同的模型来测我们的harness，这里面就是他们zero shot在robot dodo上，比如我们这里当然确实我们的预算力有限，每个都只测两个C的39个任务。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1410" target="_blank" rel="noopener">23:30</a>其实就是78个run大家的成功率，然后比如说我们策略有deep sick，有千万的两个size的模型，有金克模型的inkling，有muse。然后也有NEO创额，然后大家的结果其实就就像这样所示，就就确实有一些差别嗯。但是我觉得这里面最有意思的点就是，我们可以把这个结果，就大家自自由上在robot上的表现，和大家在大家这个模型它估它report benchmark的表现，再起行对比就可以发现。比如说就是这相当于是他的纵轴，是他在ROGUDOOR上流上的表现，横轴是他们在某个benchmark上，比如说terminal bench，比如说HLE它的结果。然后我发现最有意思的是，看下来就模型的性能，就模型在robot dog上的性能，和他在terminal bench这样的AGENIC能力的benchmark的，他们的回归的结果是高度一致，也就是说目前这套操作的protocol，也就是说模型通过写代码来完成操作的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1474" target="_blank" rel="noopener">24:35</a>能力上讲，我们可以说嗯，模型完成机器人操作的任务的能力，和他的agent tic coding能力是最为相关的，而而反而可能和我们很多时候以为的，这种多模态的能力。相关性没那么高，对这个问题，我理解是说，视觉能力或者growing能力，是是帮助他能不能高效的知道自己要去哪里，或者进行移动的一个高效的能力的来源。但是就算你的能力没那么强诶，就那个能力才是在这种技巧的协议下，能够进行高效试错和尝试的一个基础能力。所以说可能以后会有更难的benchmark去体现，它的grounding，或者说视觉能力，现在目前这个情况下，我觉得确实是不是robot youth agent，它更像是模型agent那个能力的一个特殊的体现。所以说可能之后会做更多的分析，关于就是操作操作机器人这件事情，他到底和哪些技术能力相关，因为这也关乎之后可能会怎么样，更好的做语言模型，在机器人的后训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1537" target="_blank" rel="noopener">25:38</a>对，然后之后就是关于我们最近去，其实想在在做的一件事情，但是有个初步的结果，就是说我们其实很好奇，这个harness和后训练的关系，对然后左边那个文章是上，上上周可能就m i it，韩松老师他们做的这个peer，也就是他们是第一个比较好的，去做了一个语言模型。在机器人任务上，比如在robot lab上的r response turning。然后也让语言模型获得很好的结果，就他们可以用千万27B后训练之后，再比如说roll doge啊，roll lab上都有一个比较高的提升，同时也在真机上有一个很好的结果对，但比如他们可能更多的是语言模型的后训练。那么他们的harness就是很简单的一个，最基础的一个loop，他每次只需要输出莫得瑞兹，它并不像ORA一样，可能会给了很多的辅助的工具啊，或者说context管理。所以说这里面我们所好奇的点就是在这里面，这个机器人的哈，因为大家可能常常会说，这个harness是一个很短命的东西，它会被这个语言模型技术能力吃掉，我觉得是的，就他会有很很强的更新换代的这个需求。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1602" target="_blank" rel="noopener">26:42</a>但是在当前这个时间点，我们去做后训练，和我们提供harness，他们之间的关系是什么样，于是我们就跑了这样一个实验，也就是说我们这里面一个千万27B，这是一个基础的模型。OK然后经过RL之后，pad的RL之后，他可以在比如ROBLAB上获得很好的提升。哎不过有意思的是，我们发现，如果我们就把这个基础模型直接套上，我们的harness，他的分数甚至还要高于后训练，也就是说似乎看起来一个好的harness，能够给一个并不那么强的基础模型，一个很好的冷启动，但同时另外一方面，就是说我们把pair后训练后后的模型。如果挂上ORRA的harness，他也可以获得更高的提升，拿到一个最高的分数。所以说这里面我们的想法是，或许我们也可以考虑，就就就就类似于当我们利用我们进行，我们去构建这种coding的数据的时候，它一定是基于一个比较好的HARRIS，比如说codex对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1661" target="_blank" rel="noopener">27:41</a>所以我们也希望ORA可以成为之后后续练的，harness的一个冷启动，因为它本身就可以帮助原模型给拿到一个，很好的结果的同时，在基础上开始进行后训练，就是我们觉得就是harness是可以，帮助后学员的模型提供更好的冷启动。就是你即使train用其他hearst train好，harness也可以帮助他更进一步的去提升性能，就这件事情，不管是robot lab还是robot，都九都有这样的趋势，只是我们我们确实也正当前，正根据我们的harness来进行后训练。去用更更高的效率完成嗯，一元未能训练，因为不管是RL还是一个，哪怕SSFT都是很昂贵的事情，如果有很高的起点的话，它确实能够大大增加这个RUA的模型的迭代，就是fast可能不光是推理出的fast对吧，就是这个模型的训练的fast也很重要。OK这就是关于ORA的部分，第二部分就是关于所谓的我们的fast r u a R u a，也就是我们目前在让语言模型操作机器人，这个效率问题上的一个初步的尝试。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1728" target="_blank" rel="noopener">28:49</a>OK就是还是刚刚那个图，我们可以看到他们其实都标了出来，比如说像ASTRA这个demo，它是以60倍速播放的。然后像比如说前段时间这个NVIDIA的这个aspire，他们是用ASA操作机器人，他们可能是300倍，也就是说你看到一个短短的视频，他可能背后是半个小时。那么这件事情当然是，如果是一个真实动态反应用机器人，这是一个无法承载漫长的代价。那么我们不妨从第一步开始，我们就给一个frontier的model，比如说ASTRA。然后我们这里面我们也不搞很多，harness层面的改进，那就假设他有这个基础能力，就是一个extra加上codex，就我们的第一件事情是。其实好奇说在这里面他的时间都花在哪里，对就是我们的，或者说我们怎么样才能让它像一个V号A1样，一倍速的移动，这里面的gap到底有哪些，当然原木性的慢是一方面，那是不是有很多已经可以去，就我们是不是可以先看一看他有什么问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1786" target="_blank" rel="noopener">29:46</a>OK这就是我们的一个正常的agent run，比如说它里面有，我们让他去做这个叠衣服的任务，我们就没有做任何事情，就是个ASTRA，加上他的co这个cocodex harness。然后这里这两张甘特图分别是这个过程中，语言模型在干什么哦，这个这个上色有点问题。但是可以看到这个量的部分，就是真正在执行的部分，也就是说甘特图里面，A证呢似乎在高频做各种各样的事情。但是整个过程中基本上都是所谓的机器人，在等等，Language model，就a agent的事，这里面的BOTNEG看起来就大，多数时候其实都是就只有24%的时间，是机械臂在移动的，其余的时间都是agent在在在在在工作，或者在在在造成这个实验。所以说很多现在目前看起来，机械臂等模型是常态。所以说第一点就是说OK，看起来我们这个有很多的机械臂的，这个机械臂看起来是一个比较低频的移动，而这个language mow似乎在常常非常频繁的被request，或者被新的访问所干扰。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1856" target="_blank" rel="noopener">30:56</a>所以说我们的第一想法就是说，我们可以降低整体来说全局里面这个language model的call，就降低它被call的频率。具体来说，就是我们可以以一个事件驱动的方式去去叫醒，暗位置矛盾，我们不会频繁的去query他，让他就当当当前就写自己该写的扣子，只有我们就以一个事件驱动的形式，让模型比较低频的被唤醒，这样的话呢降低整体需要pref的总量，让让让语言模型通过少被打断。减少request来用它整体的实验。也就是说我们会把一系列这种低频的，这种高频的这种query，去变成几个比较关关键的低频的query。然后第二方面就是说context，也就是说考虑到long这种ASTRA智能。那我们能不能一开始，我们就把历史里面的这个图片的输入，直接去扔掉。然后这里面还有更多的细节，就比如说每次send request，我们是把图片打包一起send，还是每一张图0send send这种，它并不是一个语言模型的问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1915" target="_blank" rel="noopener">31:55</a>但是它确实会在这个request过程中，他的实验会有很大的差异，对所以说我们就一个固定的selling window，通过减少request的总量，也可以减少很多的视野，这种latency。然后第三个就是说模型写什么样的to，或者说模型以什么样的方式写to其实很重要，就这里面具体来说，就是如果说我们每次的工具执行和完成，都可以有很高的效率，嗯它它本身也能带来很高的提升，也就是说这如果是一样，像一个jupiter notebook一样。他不需要每次从头开始写和run，而是它有一个持续的一个堆栈，它每次只需要append。然后执行，那么他就每次不需要就把，就类似于这个大家优化kernel一样，我不需要每次的启，就是频繁的启动和频繁的这个加载，它也能降低其中很多的bubble，就这些事情都是一个很非常，我们可能在之前会忽视的东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=1968" target="_blank" rel="noopener">32:48</a>但是跟你连在一起，它确实可以极高的提升一个RUA智能体的，一个运行的效率。对然后第四部分就是流水线并行，这也是一个很直观的思路，就是机械臂它在执行的时候。我我们的智能体它不应该是闲着的，他应该是通过观察，然后准备好后面的执行，也就是说用流水线就是模型提交了action之后，他可以马上开始写第二步action所需要的扣的。然后来进行下一步的准备，那么这样的话就要并行，就会把很多的运行过程中这种bubble去挤掉，对。然后就刚刚经过刚刚这个优化，我们一个是更短的context，然后这种通过持久的workspace，像JUPITER一样的一个更快的to。然后可以通过减少唤醒语言模型中，事件驱动的request加上流水线并行，就我们可以为把一个本来660秒的，一个一个一阵run算到200秒，大概能有三倍的加速，注意这里面我们都是用alpha，我们还我们这来到这个时间点，我们还没有做任何的，比如开源模型的加速。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2031" target="_blank" rel="noopener">33:51</a>乃至于harness的设计的加速，这里纯粹都是一些，我们通过系统面的观察做的改动，就可以拿到一个三三倍的加速，就证明RUA里面值得被加速到实时的东西。其实有很多，对这是我们的核心的四个点，比如说center request的形式，对包括比如说每这个image的形式，就是通过各种各样的ring，他都可以最终达到一个三倍的加速。我们现在这样的话，就是经过这样的改动之后，他就可以做这样像叠毛巾这样的任务，这是一个两倍速的视频，抱歉。然后像现在现在这样的话呢，像之前的之前的24%到八十四，也就是说之前只有24%的时间，是在模型移动，但现在有84%的时间，就是模型，可以就机械臂可以一个几乎不停的方式在移动，可以看到这样的演示，还是在一开始A证的思考过程中，那之后机械臂就可以进行持续的工作。然后他每个两个动作之间可能只有五秒的延迟。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2100" target="_blank" rel="noopener">35:00</a>那就是这里是个叠毛巾的任务，OK要叠好了，对这个当时做完之后，我们还是非常震撼的，就是你不需要任何额外的领域知识，他就可以完成这样一种柔性物体的折叠之类的。然后这就是我们到现在为，但是很显然就这些trick，他最终都会被合并到我们我们的这个去用，比如DPCO，开源模型进行加速的一些实践当中。所以就是我们今天两个工作，一个是我们的harness，还有我们的这种加速，SSR codex的一些观察和尝试，但我们下一步可能会做的就是，我们会通过开源模型加上我们的trick，比如能够让开源模型也能够像这样来进行工作，同时它可以像一个一倍速机械臂一样。实时的工作，他而他的思考时间都可以被忽略，或者说被很好的优化掉，然后第二个就是跨本体，就是这也是一个做RUA最重要的一个，增益的点，就是我们可以通过一套更加简陋的设计，来保证，它可以在不管是人还是手还是机械臂上，都能很好的工作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2172" target="_blank" rel="noopener">36:13</a>第三个就是我们现在正在做的工作，就是嗯这个demo很有意思，这就是包括最近那个R杠的demo，就是前面R杠demo，就是他让一个机械臂不断的去扔球，不断的去拟合抛物线，进而把这个球扔到篮子里面，就是这也是语言模型作为之，作为机器人操作，最最有最有趣的一点就是他作为一个A证。他可以天然的去learning from experience，他可以去分析自己的轨迹来获得提升。所以说我们之后可能会做的还是和效率和泛化，以及和所谓的这种持续的迭代，相关的三方面探索。OK然后感谢这个合作者，就是超雄全权，还有军打舆论，还有在尤米之前的同学，还有那个指导的高俊和张浩老师。然后我们的微信还有slave在下面对，然后大概就这样，谢谢大家，有什么问题吗。OKOK感谢那个渊博精彩分享，对感觉还是这个工作非常有意思，提了几个腾腾不错，Insight，比如说什么哦，那个比如说tamio bench，跟那个现在的robot task的那个相关性，这个是之前没有想到的，对还还有对这个很搞笑，这个就是跑完结果之后。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2248" target="_blank" rel="noopener">37:28</a>我就直接问A证呢，我说你把他们的奔驰Mark指标拉拉过来，我们fit1把。当时我觉得这就是一个填，就是一个填位置的一个place eholder的一个图。但是跑完之后发现哦，他和terminal奔驰就飞得非常好，然后这里面就是说确实说明，确实大家可能开源模型，大家的grounding都没有那么强，也都没有那么弱，就是比如说像可能ASTRA或者fable，他在这个上面就非常强，就是他就是能一眼看对。但是如果大家都不能做到一眼看对，就是我都不知道这个东西的空间位置是多少。那么你怎么样AGENIC的去使用工具来迭代，完成的稳定性，就变成了，你是你实现任务成功最重要的一个一个来源，就是可能就类似于可能以后有更难的benchmark，或者有更强的模型，才能够重新把那个比如视觉的重要性，重新拉回来，就现在看起来只要hardness给的合适。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2297" target="_blank" rel="noopener">38:18</a>工具给的合适，或者他自由写扣的好，好像还真的就很像是一个coding问题，这样对对对，还这还挺挺有挺悲个sense的。另外就是这个推理推理加速效果也真蛮好的对，但是就我先问几个问题啊，就是比较我比较好奇，就是说其实现在能看到，比如说萝卜多久萝卜退，他们其实大部分还是机械臂操作为主嘛，对特别泰斯科。那么其实但是其实巨神他有很多更加复杂任务。然这种这种对响应他其实更深ITIVE了，你觉得未来就像这一套就是fast r u a，或者说这一套就是积木，摩加哈里斯这一套范式，想要应用到这上面，可能是怎么个，因为我感觉就现在这个响应可能还还不够快，想必用这些任务上可能还有什么改进的空间。或者说未来会以什么样的方式去优化呢，懂嗯OK我觉得这里面有两个问题。第一个问题是筋膜可以有多快，这个问题对吧，比如说我我们现在最近在做的一些事情，比如说现在在在组里面，deep sick这种模型，我们现在已经可以做到，加上一些领域上的FTENING，可以做到1200 token per second就是1200。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2377" target="_blank" rel="noopener">39:37</a>是一个非常容易达的指标，比如说ASTRA是一个不到100，就是你这样说，刚刚你看到的那个ASTRA那个s tra ultra fast，那个是一个不到300多分每秒。但是如果是DPC，我们就可以算到1200多分每秒，明白那这就是对。然后比如说像而且包里面有更多的game，就是像有很多异构硬件，比如说LPU。那么在这种情况下，你一个language model加速到一个2000到5000多分每秒，是非常容易的，这件事情也确实是我最近才感受到，就是对于推理的上限，我们会认为以后都是免就是零就退了，延迟以后就会是零，就是每每我们就应该假设，如果每秒有两两千或者5000个token。每秒的时候，系统该怎么设计，而且我认为这件事情没有那么遥远，它可能是半年可以做到的嗯。OK这第一个事就是说对于基膜的推理的速度，我我觉得大家可以有更高的想象力。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2438" target="_blank" rel="noopener">40:38</a>然后第二个就是说，对于不同的本体是怎么适配的，第一个问题他怎么就怎。第一个问题是怎么适配，第二个问题是怎么能力怎么被怎么被增强，我们现在刚开始尝试的，就是前两天苹果有个工作叫halo，那个很有意思，就是他让一个语数，他背着一个Mac mini。然后就做很多动作，他其实还是一个三层的设计，就是他有一个嗯有个千问，就是做很多high level的那种指指示，就是你去动去移动，这样它下面还有一个就是一个motion generator，就是它会让他高频的去输出末端位置。然后目嗯和pose，然后再往下可能就是一个一个tracker，就是他负责怎么样让这个这个机械，这个机器人，他能够在真实环境中去实现这些位资，我我就就像我刚刚说的，如果说那套系统里面，语言模型只是提供一个非常high，我的时候你去做这个做那个这样那个。然后他去去除了motion，我我认为如果说一个语言模型，它可以有一个几千token per second。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2499" target="_blank" rel="noopener">41:39</a>那么再下一步就是说是不是只需要一个language model，和一个low level的tracker就够了，就是我我连输出位置这一步或输出位置这一步，是不是可以逐步的尝试，用语言模型来完成。然后那个system m0我可能会保留，就是比如一个一个一个人形的，是那个怎么样去和环境，这个站立移动的这个tracker可能需要保留。但是语言模型是不是可以更多的参与到，他的motion的生成过程当中，对5月制下一步是这样的。然后那更进一步就是说我觉得A真的很有意思，就是你只要能出来数据，它就能够被处理模型里面被增强。所以说我觉得假设我们有非常强的，低延时的语言模型，我们就可以从现在的，比如说那种人形的那种，比如说三个系统那种HIEROY的结构入手，我们不断让语言模型往下延伸。然后去build系统，然后去收数据，然后去train领域的模型，然后去增强这个能力，就会是一个这样的loop，去不断的去去解决这样的问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2559" target="_blank" rel="noopener">42:40</a>那我们现在用mod就去做机械臂的操作，原因也很简单，就是因为我觉得确实机械臂有一个很好的抽象，就是末端位置它的变量的总，他的那个自由度尽量的，它它暴露给原模型的这个变量尽量的少，他是个最好入手的一个点。但是我觉得再往下，比如做人形哦，我觉得这也是怎么是时间问题，他并没有不可逾越的gap，这样。明白我感觉那利好开源啊，哈哈就是咱们比如说对啊，就是各种咱们咱们想把那个token，就是推理打打快，以及在自己的硬件上怎么去推快，那这很很就很吃开源，太有模型了，就现在现在想想做这个是的就是就是我有SR，但你并不能控制他的能力，或者控制他的速度的时候。那这件事情他是无法迭代的，或者你只能迭代你的那个harness，你不能迭代模型的能力或者你的速度。而且很听起来似乎很很内对，定制化好像还挺挺友好，就说咱们专用场景。然后咱们有开源模型，咱们有专有的那个硬件，然后去不断的迭代优化，咱们定制化这个能力啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2633" target="_blank" rel="noopener">43:54</a>然后各种对，就就比如说最近那个single machine，他们那个inkling，就是那个一个A5B的路transformer，他可以，他可以和和那个千万27B有一样的能力，就你可以想一个一个5B激活的模型，他他们现在不是在做各种在Mac上跑。跑这个跑推理，或者在一个电脑上跑推理，那你就想就这个这个这个，就这个这个模型的能力，或者说现在一个几百B模型的能力，就比如现在deep sick或者更激进的extra，在六个月之后，我们我们把那些世界世界知识抛掉，把参数可以抛掉，他的AJ那个能力。是不是就是一个10B20B激活的，以10B20B大小的模型，可以在端侧完成的任务。就类似于以后一个机器人，他是不是背着一个Mac mini，或者他背着一个英伟达那种dj x spark，他就可以背出那个能力，你只要把推力加速做好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2683" target="_blank" rel="noopener">44:44</a>那么那个最后你就是以一个语言模型为核心的，机器人，大脑就可以word起来，就我觉得这是一个，而在未来一年内肯定可以被实现的事情。利利好端测哈哈，我觉得就是非常没想到没想到，对对因为因为渊博之前也做ml cs嘛，对应该对，就我们组里做。然后这个争论了很多，最近明白明白对，这感觉对端测是一个大利好，对而且其实确实巨神也很很需要一些端测，就当非常依赖端测场景，对这OK那我看一下那个对，有观众问，就是说现在RUV有没有从历史的TRA，Trajectory。然后然后学习来提升效率或成功率的cs，就能不原博也对嗯，我觉得这里有两种，一种是说我想想就像有些历史上工作，比如说像那个NVIDIA的aspire对吧，他们就是关于我作为一个code的policy，我怎么样去通过不断的写code来做这件事情。或或者说那个REX就是有第一种，就是说我就是现在很多，比如在ROODOO上的那种排行榜上的结果，也就是说我如果比我离线探索学习经验。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2757" target="_blank" rel="noopener">45:58</a>然后来这个去就就本质上它是一个离线的过程，就是我学习很多经验，然后这个经验呢来帮助我制作一些工具。然后模型拿着这些准备好的工具，最后去玩，然后成功率提高，这就是第一种方式，就是说他有一个嗯就是我有一个离线的人，帮助我去提供经验。然后去去去做对他，那么这就是现在大家做奔驰Mark，或者做很多奔驰park提升结果的一种方式。但是我我会觉得最有意思的点，其实还是在线的那个方式，就是给大家可以看这张图，就可以看这张图，就这个就是最近那个R杠demo，就是是我觉得最有意思，就是就实际上我们想象一个机器人，他永远遇不到一个他他完全熟悉的任务对吧，或者人也遇不到。但是人他他就是可以通过什么，他通过在线的工作，就是你可以你你试一试，你扔两下，你会那一样的，就是你你像co对待一个coding a证的方式对吧，我在线呢，我给他一个一个一个就一个沙盒，一个写代码的沙盒，他写一些扣的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2817" target="_blank" rel="noopener">46:58</a>然后来琢磨这个问题，他不断的改扣子，把扣子改对，那就能解决这个问题。所以我觉得可能最终的方式就是，如如果我们认为模型越来越强，那么肯定是他会通过在线的解扣的和改扣的，通过维护，有就就就像我们在比如说LANGUML写code一样，他最终把这个code run通，他在workplace里面可要要尝试很多版本。然后最终做对对对，我觉得他可能确实还是会很像写代码的方式，来学会适配一个新的任务或者新的领域。来来提高成功率，对嗯嗯你了解对，感谢那个渊博分，OK诶又回到回到刚才断层，就是我其实有点想法，就比如说未来是。其实是不是，可能就是又又从现在这种很大的模型，然后去蒸馏到很小的模型。然后可以在端侧跑，这会未未会未来是一个趋势，对就王渊博怎么看，该聊这些，对我觉得会，我觉得这是非常就大家都在做的事情吧，现在大家都在做，对你们组也在做相关探索吗，就是这就是我们现在比如出了一个9B的模型，就用DEPC处理一个9B的模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2884" target="_blank" rel="noopener">48:05</a>然后它可以被部署到一个DJSSPK上，嗯就这件事情可能会很快的跑通。但是至于怎么样，比如说他能够去，现在更多的是说我能让你去模仿他的能力对吧，就是类似于模仿或者60%的复刻，那个机模的能力怎么样做的比他更好，我觉得是非常嗯值得做，就是我觉得第一点就是蒸馏到小的模型里面，这件事情是非常成熟，就是我怎么样去收数据。说就这件事情非常成熟，就只要有需求，那么它一定会非常普遍，但我觉得另外一个有意思的点，就是说我怎么样把一些机器人数据，就比如说大家采了那么多的action，采了那么多的这种ego v6，就这个数据能够吹到语言模型里面。然后他work我觉得这个事情很值得做，在未来一段时间嗯对对，就因为也也听到，就比如说像OpenAI，他不是把那个机器人部门直接合并干掉，就合并到他们基模团队。然后也听说就是拿了不少那种3D的数据去去，去在做，在做训练嘛，那感觉就是未来肯定，以及就是现在很多国内的筋膜筋膜厂，应该也都在找一些巨生巨生数据厂在买数据，是是对，感觉未来普遍就是一个行业内共识了，就是会开始疯狂的，就像做像做语言模型的某一个领域的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=2970" target="_blank" rel="noopener">49:31</a>比如做CUOA一样，做ROA，这这是肯定会发生的是是然后再再有他们，比如说哪天就deep sick，他他很好，去劝了这么一个具有巨生，巨生任务的一些计谋，开源出来对开源出来。然后咱们再去怼争到小模型上，然后跑在那个咱们去端测端测的一些模型上面，或者说某个领域它不是那么work，那你去收一点，是他收一点数据。然后再撤回这个项目模型里，就增强这个领域的能力，对对感觉这个还有很很大空间，就比如怎么怎么劝就怎么，因为因为基某可能很多能力，咱们没那没那么需要嘛，咱们怎么专专有人就对专有人就蒸馏，往那个小模型里面蒸馏，那个那个怎么聚生任务的一些能力，感觉很有很多研究空间。我天是啊是啊，我觉得这个非常非常非常有意思，我靠对，可以可以在后背可能得多向渊渊博请教一下，我靠我感觉真配非常有意思，因为我本身也做做那个做cs了。然后现在可能对端测还比较感兴趣，我感觉可以可以对你，你吹一个语言模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=3042" target="_blank" rel="noopener">50:42</a>其实并没有比吹个VLA更复杂对吧，你不需要收那么多数据，你就自己揉就可以了，你也不需要什么彩数据，是是是是的。对，可以可以改，那基本上观看观众也没啥问题，那好就辛苦那个渊博的分享。然后然后就诶感谢这诶他们好像又有人提哦，好嗯哦，他一开始问那个提到那个INVVIDIA，那个关于末端的规划，避障限速的库是什么，你是怎么引到那个哈里斯这对这套哈利斯里。OK就他是这个就叫QROBO，它本质上就是嗯就是它是一个机器人运动规划，它可能包含了，比如说我看一眼他的，比如说他的文档。嗯他大概他就是一个这样的一个库，它就包含了，比如说在GPU上去做运动这个路径规划，或者去做这个避障对吧，就是类似于我移动的时候，他会去根据点名去构建一个碰撞碰撞盒。然后去做这个嗯，比如说是这个机械臂末端的限速，那么这些东西它就是一个成熟的API。然后你只要把这些函数暴露给A证，A证就会自动去使用它来做，对我可以把它发一下，发发到那个嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=3125" target="_blank" rel="noopener">52:06</a>OK别发发那个评论区，帮我发，对他就是包包含了各种各样的接口，但我们找不到嗯。嗯啊对比如motion planning对吧，就是关于A点到B点，哼那么我解完IK之后，我怎么移动对吧，我怎么避开这个东西，怎么限速。那么这件事情在机器人里面，其实有很多很成熟的时间，我们要做我们的目的，目的其实更多的是我怎么样一种方式，把这些实践的函数怎么写，流程怎么写，交给A证对吧，就我只要把这个时间交给他。那么他的之前的轨迹面就有这个，它作为一条训练数据，下一版的语言模型就会自动知道，我该这样来来操作机械臂，这样来限速，这样来避障，这样就是对于语言模型来说，你其实要把coding的那些最佳时间交给他，他也能做的很好。嗯不诶，然后有观众，有观众，还有提问，就是就是把就是三维数据训练到LM里面，现跟现在的多模态的训练可能会有什么差别呢，就不渊博，怎么看这个问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=3201" target="_blank" rel="noopener">53:21</a>OK唔我想想，我觉得这是一个非常有意思的问题，就是嗯我可以先放这个，这个大家可以扫码，就是嗯。OK我我我所大概知道的就是机械臂的移动，或者操作，或者这种3D的能力，之前我们指的其实不是。其实其实指的是，我觉得是是技它背后的通用能力，应该是说语言模型对于像素有很好的感知，就是额我刚刚举的那个例子，可能不认不认完整，就是这个机械机械机器人操作，就机械臂的操作，在这里面其实就是我们是有深度给他的，我们也是有机相机的位置给他，也就是说这个模型它只要知道正确的。要知道我要去到哪个像素的位置，他都可以获得正确的三这个三维的空间位置的。所以说就只有两件事情，最难，一个是模型，需要知道我的意图要到哪个像素的位置上讲。然后第二个就是我移到那里，我怎么样避障或者怎么样，就刚刚说那个用CUO宝那么对，要回到第一个问题，这个基础能力就是他我觉得3D建模的时候，你说OK我哪里要小小修小改一下，和我这个机械臂我怎么精准上，我要移到那个块的上方那个位置，他很像最近经常大家会去看那种什么用office。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=3283" target="_blank" rel="noopener">54:43</a>然后让那个agent通过那个SVG矢量图，去临摹一张图片对吧，就给你一张我拍的照片。然后你用那个画笔或者用SVD去临摹它，然后临摹的一模一样，这两个都说模型对于像素级别的操作有感知，也就是一方面你需要让模型它能够充分去吸收，encoder的那个信息，去知道，我哪个像素那里差了一点点，我要把它画对。然后另外一个就是说，我我可以精确的去输出那个位置，包括deep sick。当时不是也出过一个paper撤稿，就是什么thinking with visual primitive，就是他要是要求模型输出，直接输出像素的bounding box之类的，这种grounding，我所以我觉得与其说3D维，他们的基础力都是说模型怎么样。通过训练的任务，让模型对于像素级别的操作有很清晰的感知，他知道这个东西。OK我我要输正确的像素位置是多少，我一点都不能偏，所以我这里面可能确实，而且这可能更这可能不是一个，比如说后训练或者SRT可以完成，它更像是在预训练或者me training阶段，你有很多这种你需要非常精精细的，对于像素级别的准确性有要求的任务。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1eHUNzVEzd/?t=3349" target="_blank" rel="noopener">55:49</a>那么blender的操作就3D建模确实是其中一种，但我觉得他们核心的都是一类任务，就是模型需要被要求充分的利用，你encoder里面那个那个信息，去给出像素级别的判断，这个能力是我觉得机器人操作里面，和AJ那个平行重要的一个基础能力，嗯确实make a sense好。那先就今天就到这边对，感谢也辛苦渊博对，就生病，还非常感谢，对对对对对好，那就今天就今天的直播就到这边结束。然后感谢线上的各位小伙伴的提问，对好谢谢大家。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1dzUKzSEop.html"><span class="dir">← 更新一篇</span><span class="ttl">连贯性的幻象：隐喻如何影响大语言模型的文本连贯性判断</span></a>
+<a class="next" href="BV1rTUNzXES4.html"><span class="dir">更早一篇 →</span><span class="ttl">Cowork 智能体训练的环境从哪里来？CoworkEnv 的环境构建与训练实践</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1eHUNzVEzd/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

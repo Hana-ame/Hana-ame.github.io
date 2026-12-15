@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>智能体的外部化：统一视角下理解 Memory, Skills, Protocols 和 Harness 工程 · NICE学术字幕笔记</title>
+<meta name="description" content="大语言模型智能体的发展，正越来越少依赖于直接修改模型权重，而更多依赖于对模型运行时环境的重新组织。过去人们往往期待模型在内部自行恢复或掌握的能力，如今正在被外化为记忆存储、可复用技能、交互协议，以及使这些模块在实践中可靠运行的外围 harness 工程体系。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.05.14 · NICE 学术分享</div>
+  <h1>智能体的外部化：统一视角下理解 Memory, Skills, Protocols 和 Harness 工程</h1>
+  <div class="meta">
+    <span class="chip">2026年05月14日</span><span class="chip">时长 54:06</span><span class="chip">播放 2385</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1mL5d66ECJ</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1mL5d66ECJ/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">Memory</span><span class="kw">Harness</span><span class="kw">外部</span><span class="kw">任务</span><span class="kw">协议</span><span class="kw">scale</span><span class="kw">Agent</span><span class="kw">交互</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>大语言模型智能体的发展，正越来越少依赖于直接修改模型权重，而更多依赖于对模型运行时环境的重新组织。过去人们往往期待模型在内部自行恢复或掌握的能力，如今正在被外化为记忆存储、可复用技能、交互协议，以及使这些模块在实践中可靠运行的外围 harness 工程体系。本文从“外化”这一视角出发，对这一转变进行系统综述。</p>
+<p>借鉴认知工具的思想，我们认为，智能体基础设施的重要性并不只是因为它为模型添加了辅助组件；更关键的是，它能够将原本困难的认知负担转化为模型更容易稳定处理的外部形式。在这一框架下，记忆外化了跨时间的状态，技能外化了程序性专长，协议外化了交互结构，而 harness 工程则作为统一层，将这些外化模块协调起来，形成可治理、可执行的智能体系统。</p>
+<p>本文梳理了从“权重”到“上下文”再到“harness”的历史演进，分析了记忆、技能与协议这三种既相互区分又彼此耦合的外化形式，并进一步考察它们在更大的智能体系统中的交互方式。我们还讨论了参数化能力与外化能力之间的权衡，指出了自演化 harness、共享智能体基础设施等新兴方向，并分析了评估、治理，以及模型与外部基础设施长期共同演化中的开放挑战。</p>
+<p>总体而言，本文提出了一个系统层面的分析框架，用以解释为什么实用智能体的进展正越来越不仅依赖于更强的模型，也依赖于更好的外部认知基础设施。</p>
+<p class="desc-label">嘉宾：</p>
+<p>周宸宇，上海交通大学智能计算研究院的二年级博士生，导师为叶荫宇教授和葛冬冬教授，研究方向聚焦于大语言模型与运筹优化、复杂推理任务及其训练方法。他的研究兴趣还涵盖强化学习与区块链等方向，曾获得 ACM-ICPC 亚洲区域赛金牌，并在 ICML、ICLR、WWW、CSCW 等国际会议上发表多篇学术论文。除学术研究外，周宸宇具有较为丰富的产业与工程实践背景，曾在杉数科技、腾讯、美团等公司从事与人工智能和优化相关的研究或技术工作，并在量化投资与金融科技领域积累了实践经验。个人主页：<a href="https://0xzhouchenyu.github.io/。" target="_blank" rel="noopener nofollow">https://0xzhouchenyu.github.io/。</a></p>
+<p class="desc-label">主持人：</p>
+<p>周恩宇，复旦大学博士生，研究方向为 Agentic AI， Responsible AI，LLM Alignment。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=357" target="_blank" rel="noopener">05:58</a><span class="point-text">大家会有一些碰撞，以及最后产生的共识，然后这个时候我们就会在想，就是他这个东西我们概念肯定不是新的嘛，但为什么大家在反复的去发明一些新的名词，比如说我们最早的从上下文context engineering。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=896" target="_blank" rel="noopener">14:57</a><span class="point-text">我们的能力实际上就等同于权重，我们更大的模型啊，更好的训练啊，更精做的对齐啊，等的好，都会让这个模型变得更强，那个时候是大家主要所关心的，就是我们的训练方法啊，这这这套路线的好处就是快和泛化能力强。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=935" target="_blank" rel="noopener">15:36</a><span class="point-text">我们去不动权重，就可以去更改我们的行为，但是我们的上下文的窗口是有限的，我们卡塔斯尼有人总是要会做到尽头的，在这个里面它每一个新的session。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1178" target="_blank" rel="noopener">19:38</a><span class="point-text">是解决的是agent里面的时间的负担，就比如说我们的一个大模型，它如果只靠prompt，它是没有办法解决时间问题，就是我们就跨我们的session的对话呀，比如之前完成的工作用户之前交付的事实。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2024" target="_blank" rel="noopener">33:45</a><span class="point-text">让我们通过紫敬腾来去去做并行化的去做，任务的这个收集，让我们通过这种权限管理的方式来去对，模型它能触达到的啊，能力边界来去做一些规约。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2373" target="_blank" rel="noopener">39:34</a><span class="point-text">Bbboundary ships是我们的一些边界的一些推演，就我们的模型内部，以及有我们的model以及嗯harness，他各自需要承担什么样的职能，这个边界肯定是随着时间去改变的，就比如说我们，像就我们如果把这个model部分放大。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 08:37</span><span class="outline-kw">Harness · 上海交通大学</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=27" target="_blank" rel="noopener">00:27</a><p>用这个核心视角来解释为什么智能体的进展，现在正在越来越不仅仅依赖于更强的模型，也依赖于更好的外部的认知基础设施。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:37 – 17:07</span><span class="outline-kw">任务 · 工具</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=608" target="_blank" rel="noopener">10:09</a><p>他其实是认知心理学的一个概念，它讲的事情是，就是我们人类的心智或者人类的智慧，它会我们人会使用工具吗，啊但是他使用的这些外部的辅助工具，它并没有去放大我们人的，或者我们内部的一个自身的能力，而是通过去改变了任务的表征形式。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">17:07 – 25:33</span><span class="outline-kw">Memory · 外部</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1131" target="_blank" rel="noopener">18:52</a><p>依然在一个统一的这样的视角下去，对我们社区里之前研究报管，不管是我们的research社区还是比如做工程实现，大家都研究比较多的三个部分，比如说我们的memory moscale protocol，我们三个分别去做了一些阐述。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">25:33 – 34:23</span><span class="outline-kw">协议 · Harness</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1939" target="_blank" rel="noopener">32:20</a><p>我觉得这个事其实是如果用外挂来解的话，这可能是最最最重要的一个观点了，因为它整个移除了是一个，比较完整的一个推理过程，我们只需要通过去填参数嗯，类似于我们计算机系统的，这还要去学会按数字，我们就可以从协议中去获得出一些比较关键的，推理结构或者内容。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">34:26 – 43:02</span><span class="outline-kw">评估 · Memory</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2088" target="_blank" rel="noopener">34:48</a><p>主要嗯也是我刚才讲的，就是如果要去区分MEMOR和SCL的边界，或者说它们流动方式，那就是从memory到scale就是一个经验上的蒸馏，我们重复的轨迹啊，它可以被蒸馏成可复用的过程。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">43:02 – 54:03</span><span class="outline-kw">Memory · 交互</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=3062" target="_blank" rel="noopener">51:03</a><p>整套的这种agent策，或者我们这harness的范式都要去做重新的更新，那我觉得这个是不可控的，就是或不是不可控，或者说就是很难去做一些精确定义的，我们可能就真实的场景还是被动的，根据模型的更新来摸索出来，我们哪些是需要去做设计。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 17,001 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=0" target="_blank" rel="noopener">00:00</a>嗯大家好，然后我们本次分享的主题是嗯，最近由上海交通大学等单位，联合发布了一篇54页的综述论文，这篇论文首次首次提出了一个叫做外部化，也就是externalization的概念，以外部化为统一视角，系统梳理了大模型A证架构的四大核心支柱，记忆技技能协议和harness工程。用这个核心视角来解释为什么智能体的进展，现在正在越来越不仅仅依赖于更强的模型，也依赖于更好的外部的认知基础设施。这次给我们带来分享的嘉宾是这篇论文的一作，周成宇，他是上海交通大学的在读博士，我是本次分享的主持人，我叫周恩雨，我是目前是复旦大学的一名在读博士。然后嗯具体介绍一下我们本次的分享嘉宾，他是上海交通大学，智能计算研究院的2年级博士生导师，维叶英语教授和葛东东教授，他的研究方向聚焦于大模型，大语言模型与运筹，优化复杂推理任务及其训练方法，他的研究兴趣还涵盖了嗯，强化学习与区块链的方向，曾获得ASMICPC的亚洲区域赛金牌。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=76" target="_blank" rel="noopener">01:16</a>并且在s m l i care嗯，WWWW和cs c w等国际会议上，发表了多篇学术论文，除了学术研究以外，周成宇还具有较为丰富的产业与工程实践背景，他曾在杉树科技，腾讯，美团等公司，从事与人工智能和优化相关的研究或技术工作，并在量化投资与金融科技领域。积累了很多的实践经验，我是本次嗯talk的主持人，我是复旦大学博士，我导师是黄轩金教授，我的主要研究方向是大模型智能体，大模型对齐，并且曾在i clear AC l EMOP等会议中发表多篇，一一作或共同一作论文。接下来嗯由周春雨同学来为我们分享，好哦，谢谢恩宇的介绍，我先我先共享一下屏幕。看到我SII吗，嗯好好好大家好大家好，那个我是今天的speaker周晨宇。然后我是那个上海交通大学安泰经管学院，智能计算研究院下面的2年级的博士生。然后非常荣幸今天能够受到nice的邀请，来参加这次的分享。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=154" target="_blank" rel="noopener">02:35</a>然后这篇工作其实是我在这个OPPO的实习期间，跟那边的老师和同学们一起写的。然后这个工作的题目是externalization and i agents Uh in a fa Review of memory scale Protocol and harness engineering。然后这边的作者非常多，基本的都是在OPPO的实习的同学，然后包括那边的老师。然后以及交大，中山大学创制的老师，还有一个是CMO的同学，以及OPPO，你编老师嗯好的。那我们今天开始，首先先来讲一下，就是啊为什么又会有这个工作啊，这个工作的他的一个motivation是什么样的，这个其实是直接的原因，还是来自于大概从这个去年末。然后一直到今年上半年，整个工业界对于我们这个哈里森之二任的一个，讨论或者说实现。然后其实大家都在在这个概念刚出的时候，其实大家都会对这个概念都会有一些这个疑问，这个是什么吗。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=225" target="_blank" rel="noopener">03:45</a>然后我目前找到的一些关于他的，讨论和资料里面，就比如说这个这个MITCHELL，他是这个hash group的一个创始人。然后他就是在今年的2月份，他这个首次明确了这个哈里森家人这个概念，包括是每次agent犯错误的时候，就不要寄希望于他下次会做对。然后而是选择去改造环境，然后这样他不可能再用同样的方式来犯错。然后包括OpenAI，它的一个哈里斯顿加润的博客上，也对这个相关术语有一些定义描述，它说的是这个当软件工作团队，他的主要工作不再是写代码，而是去我们去设计环境。然后明确意图，并且去构建我们的这个feedback，反馈feedback looks反馈回路。然后从而使智能体更可靠的工作的时候，然后open item在那个博客里写了，他们就是用这样的方法，他们让item自己自主去产生了，超过百万行的生产代码。然后其中没有一行是人工编写的，然后人工只参与了他们的校验环节。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=298" target="_blank" rel="noopener">04:59</a>然后再比如说这个ANTHROPIC的这cloud co团队，然后他们也在这个工具设计的角度上，也是有一样的原则。然后他就是说，啊框架这个事情，本身它会比模型是要更加重要的，其实这句话我觉得对，就对哈林斯的本质，才会有一个比较好的一个概括，就哈林斯其实是讲的不是去胶模型做什么，而是我们通过外部的环境来保证我们的A证的，它只能去做对的事对。所以说这样他还他这边也说了，就是我们的设计，智能体的这个action space所涉及到的action space。所以他的动作空间它既是一门科学，然后也是一门艺术对吧，结果就是大概整个上半年，大家从这个大家对harness这个概念刚出来，到了讨论，再到形成共识。其实嗯大家会有一些碰撞，以及最后产生的共识，然后这个时候我们就会在想，就是他这个东西我们概念肯定不是新的嘛，但为什么大家在反复的去发明一些新的名词，比如说我们最早的从上下文context engineering。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=375" target="_blank" rel="noopener">06:16</a>然后到memory scale protocol，然后包括到现在harness ys，我们就这个文章一个主要的motivation，就是在想我们如何去找一条线。然后把这个工作去串起来，然后这个其实当时跟老师们，也是讨论了一段时间。然后最后其实是跟一个去做心理学的朋友，在聊这个事情的时候，那边给到了一个概念，就是去认知的外部化。然后这个也就是当时迅速的，就我们就达成了共识，觉得这个东西应该是拿可以拿来解释当今agent。然后他的一个发展以及设计的哲学和发展脉络。OK那那那这个agent是外部化，或者说是harness这个事情，这个概念到底有多新。其实也没有，但我刚才也说他近期是一个新瓶装旧酒过程，就把之前的一些概念拿出来。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=437" target="_blank" rel="noopener">07:17</a>然后再再来讲一下，然后这个页面是我找的，是EMLP24年的一个tutorial。然后嗯你们比较熟的几位老师，比如这个苏毅，杨迪一，尧舜禹，还有于涛他们一起弄的一个。当时是在24年LP的时候，大家讲讲agent，讲language agent的一个词IAL。其实，那个时候我看这里面就就有了一个等式，就是他最开始这个概念就提出的概念，就是说我们的modern agent，它其实等于LIM加上external environment，这个概念。其实就跟我们如今的这个概念比较契合了，就是达模型加上它的外部的环境。其实就等于agent，然后这个其实就跟我们今天对于，harness的这个定义比较相似，在我们这篇综述里面。其实就是把agent定义成agency，等于LM加上harness，对，我们也可以把它定义成外面的环境。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=507" target="_blank" rel="noopener">08:27</a>然后包括这个这个是这个slice当时的，第三嗯，前面几页，然后它包括这边也也是左边的这个部分是agent。然后右边的这个部分是environment，然后他当时就有这个environment这个存在了，可能当时还没太有，比如说memory或者scale的一些共识啊，包括protocol的一些共识或者经验，在当时environment他就已经会被列在这里。就是说他肯定是智能体，在执行的时候一直都会在的一部分嘛，但是可能当时就是大家都没太有预料到，就是environment里面会有这么多东西值得做，或者说他会再成为agent的一个，非常重要，甚至占了占据了一个主体性的一个部分。对然后然后就引导了我们今天那个工作，刚才也说了，我们的工作其实是介入了一个externalization，这样的一个概念。然后来去讲现在的这个ASIAN发展，然后这两张图是我们论文里面的论文，论文里面的那个首图。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=575" target="_blank" rel="noopener">09:36</a>然后其实首图这边就其其实最开始是详细讲，这个藏海贼是这个概念怎么来的。然后这个是其实是这个从这个当然为NORMAN，他的，他的这个，他的一系列这个研究哲学中去找出来的，这个DADANORMAN，他其实提出了一个概念，叫做嗯cognitive artifacts。中文的话应该是认知工具或者是认知工建，认知人工物这些应该应该都是它的中文翻译。然后他其实是认知心理学的一个概念，它讲的事情是，就是我们人类的心智或者人类的智慧，它会我们人会使用工具吗，啊但是他使用的这些外部的辅助工具，它并没有去放大我们人的，或者我们内部的一个自身的能力，而是通过去改变了任务的表征形式。然后来让这个任务变得更简单，就通俗点来说，可能这个外部的工具并没有让人，或者并没有让agency的能力变强，它起到的是一个任务翻译的过程，它从一个任务。然后变成另一个任务，然后这边我画了一个图，然后我找了一个更加形象的表述，就比如说嗯我们人再去做算数的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=662" target="_blank" rel="noopener">11:03</a>然后我们最开始如果我们不借助工具的话，我们自己去用人的脑子来算。然后我们再算一个复杂的任务时，它其实是非常困难的，但当我们有了纸和笔，我们可以列式子。然后我们有了这个算盘，我们可以借助算盘去辅助我们计算，然后这个这些都会让这个任务本身去变简单，或者说他的任务形式被改变了，你从脑子里的记忆变成了去做算盘上面的推演。然后甚至是到了后面我们有了，计算器或者是计算机，然后这个事情在这个任务的变换，就变得更加简单了，你就从需要会非常复杂的这个四则运算，变成了你只会这个去按这些加减乘除以及按键。然后你就可以去完成这个任务了，然后这个就是这个认知心理学，这个认知共建的一个最最最核心的一个结论，就是说我们这个攻坚，它并不是按你的能力去变强了，而是说他把这个任务本身去，转化成了另一个人物哦，Sorry。然后包括包括我们拿这个购物清单举例，就是我们使用购物的话，它并不是让你的记忆力变好，而是你去把，你要去回忆去买什么，买什么东西，你在购物的时候，你去列个清单，你去回忆你要买什么东西，变成了你去看一眼纸上写了什么就行了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=747" target="_blank" rel="noopener">12:28</a>然后这个他的任务性质实际上是变了的，而这个例子其实很契合这个大模型的例子，就大模型它有了这些memory，或者是有了更多的context之后，他要干的事。其实从在这个模型的参数权重里面，就去回忆出来这些东西，或者我们在咱们英文叫record。然后我们现在直接变成了我们去，看到这个值里面去写了什么，就我们只要把它retrial出来，这个就可以了。然后这个事情其实会比回忆它要简单非常多，所以说我们这边其实是引我这样的一个概念，来并行的讲出了为什么人类需要工具。然后以及为什么大模型需要工具，那么我们把人和模型使用工具，这个事情给我们的这个文章里面，包括他这可能之前在认知心理学里面，我们叫叫做externalization，什么叫做外部化，人类的外部化的演进流程可能这个样子。然后大模型它的外部化的演进流程，就是从最早的模型的参数，然后到我们需要用这些。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=813" target="_blank" rel="noopener">13:34</a>然后再到现今的harness，然后我们用这样一条线，然后终于把我们的A政策的发展过程啊，以及它的一个设计哲学，我觉得算是比较清晰的串到一起去了。然后后面整个文章的这个叙，整个整个整个我们这个综述，所谓文章的叙事，也是为了这条线来去做服务任务。然后然后这个就是我们文章里面的啊，第二张图，就我们其实是在论文里面。我们其实在论文里面把这个从2022年就达，木星刚出来的时候，然后一直到现在的一个2026年，我如今这个演变。然后整体分成了这个三层，这三层不是说前前面的几层就不再去做推进，或者是去卧室了，我们实际上是在要做的事情，是就是开发者，或者说我们整个community，我们整个社区。然后他的关注的重心到哪里，或者说我们的边际经历，他在不断的去做转移，我们可能整个COMMERICITY，它我们不断的去投入在RI更高的事情上，马LY更高，我们编辑经历他转移的地方，就比如在2022年的时候，他那个时候我们可能认为是这个模型，权重为主的时代。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=896" target="_blank" rel="noopener">14:57</a>我们的能力实际上就等同于权重，我们更大的模型啊，更好的训练啊，更精做的对齐啊，等的好，都会让这个模型变得更强，那个时候是大家主要所关心的，就是我们的训练方法啊，这这这套路线的好处就是快和泛化能力强。然后坏处就是，我们嗯如果说所有能力在模拟权重里面，那么可能没想到一个新的事，什么叫重新训练。然后到了2324年的时候，其实大家对context挖掘的会更加的去做深入啊，比如说prompt engineering啊，ARRISE啊，ride啊，我们可以通过一些手段。然后我们去不动权重，就可以去更改我们的行为，但是我们的上下文的窗口是有限的，我们卡塔斯尼有人总是要会做到尽头的，在这个里面它每一个新的session。然后都是一个都是这个模型，这个诗意的一个开始，就会变成一个新的开始。然后到了25年或者25年往后，然后我们就大概我们可以把它叫做，这个行列的结论。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=963" target="_blank" rel="noopener">16:03</a>然后我们终于开始在关注更底层的这个，Frastructor，然后我们的从里面去挖掘能力，比如说早期的out to j p t。然后背背一摘，然后包括到了后面的这个IW a agent I w e agent。然后最近还出了一个mini版，然后包括LANGUGRAPH，他们的靠可靠性问题。然后它更多的是通过去改变我们的外部环境，来去做解决，就当当我们的context饱和的时候。然后我们的工程的注意力，其实更多的转向在我们的模型，它应该在什么样的环境去中去做运行了，我们把可靠性，我们把能力的这一部分我们向外转移。然后转移到了harness里面，而不是最早的在母婴群众里面，然后就包括在整个刚才的讲述中，就是它有一个反复出现的模式，有什么可靠性的问题，它更多通过改变环境来去做解决。然后这张图其实就是在讲我们的这个文章里面，就我们包括harness，我们在现在定义的harness，它里面到底是都有些什么东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1038" target="_blank" rel="noopener">17:18</a>然后包括社区不断关心的三个主要的大点，就是memory scale和protocol，这三个表大部分了记忆，技能和协议。然后剩下的还有一些小圈嗯，那我们在这里小圈列的，比如说这个，sandbox我们的这个沙盒。然后160艾特approa loop，然后compression这些还有sub agent observability，这些其实是它是一些独立于这三个大点之外。但是在工程上对于我们这个harness，对于我们这个环境的这个设计，有非常重要的一些部分，比如我们在这些都是我们比如日常在用一些，比如类似扣雷，针对像卡拉OO这种，它里面它非常重要的一些工程实现。然后然后我们就会把这个达姆行他去，擅长去做什么事情，那么达姆行擅长的。其实就是去借助这些外部的环境，然后对一个及时的信息去进行推理，然后把他不太擅长的部分，比如说他的长期记忆，它的可重复性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1107" target="_blank" rel="noopener">18:28</a>然后它与外部的一些智力交互，然后全都靠我们设计的这套harness，来跟来去做解决。然后而不是靠靠他自己，所以说它整个的，就其实其实其实到这，我们整个文章我们去做外部化的这个动机，分类和主线其实都去讲。但是我们文章里，依然在一个统一的这样的视角下去，对我们社区里之前研究报管，不管是我们的research社区还是比如做工程实现，大家都研究比较多的三个部分，比如说我们的memory moscale protocol，我们三个分别去做了一些阐述。然后这些阐述实际上就是在讲的是，如果在我们在外边画条条视角下来看。然后他们这三个东西，其实就是不同维度的外部化。首先我们来看memory，我们在这里我们把memory实际上是定义成一个memory，它其实是外部化的状态。然后外部化的状态这个事情该解决了什么问题，就是我们的VIMEMORYV化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1178" target="_blank" rel="noopener">19:38</a>其实是解决的是agent里面的时间的负担，就比如说我们的一个大模型，它如果只靠prompt，它是没有办法解决时间问题，就是我们就跨我们的session的对话呀，比如之前完成的工作用户之前交付的事实。然后这些在每次再去开一个新的三人，和我们开心的对话的时候，这个都是啊没有办法做到的。所以说我们memory它在这里，我们就是把它定义成它是一个外部化的状态，我们把这些东西全部拿到memory里面解决。然后memory它其实就是，将财神可以化作成一个可写入的，可更新的，也可以去做retrial的一个持久的一个状态，它提供我们就是可以恢复执行的检查点。然后以及之前的所有的归纳，然后他这边人，他其实就是，也也是去改变了我们的任务的这个结构嘛，过去的尝试的这些工作事实。然后都可以存档在里面，然后我们每次不再是从新鲜的上下文中去做，不要再回忆，而是从一个已经有了一个存储，以及可以检索的这个库里面。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1254" target="_blank" rel="noopener">20:55</a>然后去做召回，然后这后面的这些对于memory的一些详细的细节。其实跟专门去做memory的思维，或者说去工作定义的，我是觉得没有特别多的区别。然后但这里我们其实还是去受到了一些，人类的这个记忆的一些分类的启发，比如说我们这里把memory其实定义成了四个部分。然后第一个就是我们的working工作的上下文，然后它其实包含的是我们这个任务，活跃的一些中间状态。然后我们就是临时的一些东西，然后啊这里这里是我们的这个情景记忆，请记忆情景经验。然后它用来去记录我们当前的这个运行，然后它它们发生了什么，然后来通过这些经验来帮助，可以避免一些已知的错误。然后这边我们记录的是一些语义的知识，然后语义的知识，它可能会比情景还要在再高上一层，就比如说我们的领域的知识世界知识。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1319" target="_blank" rel="noopener">21:59</a>然后我们之前用过的一些，项目里面的一些层级啊，惯例啊啥的，然后这里面最常见的就比如说我们会用rag，或者我们会用去knowledge base，这种东西来去做一些实践。然后他是跨安利的，然后长期的，然后最后我们这里，就是还有一些跟个性化相关的一些记忆。然后他可能会这里存放的就是，每个人或者我们这个agent这个团队他的一些偏好，或者说是习惯。然后或者说是一些嗯，每个人的一些交互过程中产生的一些约束，这个可能跟啊比这个agent它通用的，就比如说我们会有一个A，怎么会服务于多个对象，他可能这这一部分就是他每个对象，可能各个人的那一部分，他不会参与到这个agent的通用的一些，改进存储里面。但是但是他会在这个赋予这个人的时候，才去做反复的一个出现，然后在文章里面其实我们也讲了，说我们如果在memory里面说，我们如果要设计一个啊好用的MEM系统。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1389" target="_blank" rel="noopener">23:09</a>然后这四个之间的转化关系以及它的存储结构，它推荐什么样的，以及啊对转化关系是什么样的。然后这次我们这里就就不展开讲了，总之我们对于memory在在recall下我们的概念，我们的memory，我们就定义成它是一个外部化的一个状态。然后接着是我们的还scale部分，我们在这里，我们其实把这个scale定义成了，我们这个外部化的一些专家的知识。然后可以看到他其实在，就如果有同学对memory跟scale之间的一个界限，有一些比较模糊的疑问的话。那我们这里其实通过这样的定义，我觉得会有一些比较清晰的，在设计理念上的一些哲学，我们之前memories存的是state。那么这个scale，我们具体存的就是我们的这些专家经验，然后它用来解决的是什么东西呢，它解决的是我们agent过程中的一些，程序性的这个负担，就比如说我们大模型，它可能原则上他知道他知道，他知道这个东西该怎么做。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1458" target="_blank" rel="noopener">24:18</a>然后但是他毕竟我们的，他是去做这种token sampling，他是需要去采样，他每次都是需要去去重构一些事情和工作流的。然后它可能就会带来一些的不确定性，然后在这种情况下，我们就可以通过scale的方式。然后来去对我们的这个任务到底该怎么做，去做一个任务上的转换，然后这种时候大模型就可以通过，不是去就是自己的去探索出一个工作流，而是去读我们的scale里面写，写好这个工作流。然后去照而执行，然后通过这样的方式来去做一个认知转换，然后让达木星来更简单的完成任务，在这里面，这个这个图里面其实就讲的其实是我们的scale，它获取的啊四个主要的路径，就比如说，这个是我们使用专家去做一个编写。然后这里这个detailed是我们从，这是这是man，这是我们也是我们文章里面讲的，这三个部分的一个交互里面的一条，就是说我们的scale它有一个很重要的会议途径，它是从memory里面去做蒸馏。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1532" target="_blank" rel="noopener">25:33</a>然后通过TRACTORY去做蒸馏，蒸馏出来的，然后第三种主要的获取方式，可能就是我们的去做发现，去做环境的探索。然后以及自归纳，然后第四个就是我们去做组合，我们可以通过多个低阶的scale。然后他去组合成一个嗯，组组合成一个更加高级或者是更加好，跟你更加难的需要多多种技能的一个skill。然后然后他在harness中，也是我这里列了四种这个耦合关系，然后就比如说这个肯定是memory，它是spell，我们根据检索到的状态。然后他去可以选择和参数化的那HARNEX，可以去查询memory啊，以及别的上下文。然后来举起来决定我们去使用哪个scale，然后他第二种操作方式就是我们的这个，在选定之后，scale必须去接入到一个动作。然后以及接口里面的，然后running time Running time governance，就是我们的harness是整个的，这个我们还得整个设计里面。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1606" target="_blank" rel="noopener">26:46</a>然后他会对scale去做一些治理，然后以及去做日志审查之类的，去在这个执行过程中去施加一些保证。然后比如以及是多多步骤的执行中，如果有失败的时候，他会有一些嗯这个回滚。然后再一个就是我们的这个feedback给我们整装，204在使用这个scale的时候，它会在scale的执行，包括ye的生成及演化的时候去做一些循环。然后来去对这个SKYE进行修订啊，然后更新呀，或者是有废弃啊之类的。然后这这些讲的就是scale，他在ARNEX过程中的一些设设计哲学。然后第三个我们社区里面讨论的比较关键的，可能就是我们的协议，然后我们在这里，我们把协议其实定义成了一个外部化的交互嗯，在这里在在在在这里，在其实我们的协议里面，协议其实它从最早的这个硬编码的这种，直接调用API。然后到后面的MCP，然后他其实发展的非常多嘛，然后这个把它定义成交互，也是我觉得最直观的一个，因为本来我们大模型，它就是需要去使用这些东西才能去做交互的，不然的话如果没有这个，它就只是一个去做纯token突出的一个东西啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1699" target="_blank" rel="noopener">28:20</a>然后在这这张图的上半部分，其实是我们的整个protocol，它的一个生态层的一个演进过程，从最早的一个孤立的一个工具调用工作。然后再到我们的这个API，然后我们设计了一大堆不同的这个额协议。然后最最后可能我们的一个愿景，或者说我们将来的一个很重要的方向，就是去翻译成一个GENTIC的web，这就是我们的这个协议，protocol它的一个计划轨迹。然后下面的这个就是我们的这个bar尼斯，它如何使用三个功能，然后来完成我们整个协议的一个外化的，一个管理。然后对于这个文章文章里面，当然我们那个综述里面，他对于协议其实也每个它不同的分类，也都讲的比较多，比如说这种最早的一种tool，就是我们那个MCP。然后我们的protocol里面，可能还有agent跟agent之间的一些协议，就是a to a嘛，还有ACP这些都属于agent to agent的一个协议，讲的主要，这里主要讲的就是我们多一阵子协作的时候，我们交互的本身它可能就会成为一个系统问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1780" target="_blank" rel="noopener">29:40</a>然后以及这些协议我去做解决，然后agent to user，然后aden to user。其实也是最近聊在协议里面，聊的比较多的一个方向，我看过的工作，比如说有。看我工作，比如说一些跟UI的协议，比如说谷歌的一个AHUI啊，或者一些别的。然后包括还此外之后还有一些别的协议，比如说UCP这种，然后在这个我们的harness里面，如何去应用额protocol。然后我们在这里也是写了三个FLADY，这里讲的就是我们的协议，如何再嵌入在一个正在运行的A政策里面。然后第一个讲的就是，我们intent capture and generalization，他说就是我们将模型它产生的一些token，自然语言，然给我们翻译成一些可执行的一些显示的事件。然后对照当前的上下文和一些边界去做检查，然后第二个就是我们的，Capability discovery and to our description。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1858" target="_blank" rel="noopener">30:59</a>然后这里面讲的可能是我们的。就就就就系统的一些可能的工具，或者我们知识部分，然后他一以及在prompt或者一开发者假设中，我们可以把它提取出来。然后来均导致额这个在运行时，然后使它它的一个边界更好，然后这个like eco management也是跟之前嗯。然后我们的protocol也是有一个，需要去跨跨跨跨跨对话，然后以及它是一个可以去更新。然后教会是交互，说我们在用我们外部化的整个shell，然后再去对PROTOCO去做一个嗯回归的话呢。其实这里就是如果我们没有写，然后我们整个token prediction才能去解决的问题，但如果我们有了协议之后，我们就可以把一些需要他自己自。嗯填我们协议的参数，理解我们协议的这个返回，然后通过这样的方式来去做我们任务上的转化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=1939" target="_blank" rel="noopener">32:20</a>然后我觉得这个事其实是如果用外挂来解的话，这可能是最最最重要的一个观点了，因为它整个移除了是一个，比较完整的一个推理过程，我们只需要通过去填参数嗯，类似于我们计算机系统的，这还要去学会按数字，我们就可以从协议中去获得出一些比较关键的，推理结构或者内容。然后这个就是我们整个讲的第三大部分，就是我们的这个协议，然后这里这里就是我们的啊，对于harness的一个总览。其实其实在我们的这个这个talk里面，我其实蛮难拿到前面来说的，那就是我们的我们在这个文章里，包括我们可能涉及的共识，现在定义就是我们的agent的，它其实是一个模型。然后再加上我们的哈里森MIRI，然后如果用额外部化，或者这个认知心理学的角度来说的话，我们的整个harness其实就是大模型，它发展的一个整体的一个认知环境。然后在这个认知环境里面，就是我们模型能接触到的一切，然后包括我们的上下文。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2008" target="_blank" rel="noopener">33:29</a>然后我们的memory，然后我们的scale protocol，以及我们之前说过的，他在一些工程上需要让设通过设计，让模型能感知的部分，比如我们通过砂浆来规定模型能感知到什么啊，不能感觉到什么。让我们通过紫敬腾来去去做并行化的去做，任务的这个收集，让我们通过这种权限管理的方式来去对，模型它能触达到的啊，能力边界来去做一些规约。然后通过这样的方式，我们定义定义出来了，我们整个A阵子它的一个大小。然后数它它就是我们整个模型，然后他能接触到的所所有就是他的认知环境。然后这个就是我们这个文章，包括说是现在的整个社区，可能对这个harness engineering，也有了一个比较好的一个定义。这张这张图讲的，其实就是我们三个主要的外部化的部分，我们的memory是外部化的状态，我们scale是外部化的经验。然后我们的protocol是外部化的交互，然后在我们这三个主要的大典里面，那他们互相之间是如何去做交互的，或者他们之间的边界是在哪里。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2088" target="_blank" rel="noopener">34:48</a>然后主要嗯也是我刚才讲的，就是如果要去区分MEMOR和SCL的边界，或者说它们流动方式，那就是从memory到scale就是一个经验上的蒸馏，我们重复的轨迹啊，它可以被蒸馏成可复用的过程，因为member里面存的东西它不一定是正确的。然后在scale里面，认为的起码都是，我们认知说和我们总结复用出来的一些景点。然后这些我们可以定义成是从，mary scale蒸馏出来的一些经验。然后如果从scale去流向memory，然后在这里我们写的是我们的执行记录，就是我们每次scale它在执行调用。然后以及或者截入的过程中，然后他就会有一些新的记录，然后这些记录是需要靠memory来存在的，否则的话随着我们这个新开session或者朋友的消失。然后这些部分，可能就没有办法被我们的整个系统所捕捉到，然后没有办法去验证哪些资料是可靠的，还有哪些是需要去做求定的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2157" target="_blank" rel="noopener">35:58</a>然后如果从scale到protocol，然后我们这里其实给它定义成了，是我们的这个能力的调用，我们scale其实在我们的设计过程中。然后他自己的会去写写入我们有哪些抓包，它是可以去做调用的，然后以及调用它我们预期的后果，或者说我们指望，或者我们从这个能力角度来讲，我们期望他去做的能力是什么。然后从protocol到scale就变成了反向，变成了一个能力生成的过程，就如果我们是在去使用过一些problem。然后他得到了一些反馈里面，我们可能会那么你会自主的去做，或者我们的A证是自主的去做，或者发泄，哪些能力是能通过这些破口来获得出来的。然后所以说我们把它凝练成新的scale，然后这个就是从protocol流向scale，的一个交互过程。然后如果是从memory到proper的话，它是一个策略选择，比如说我们基于过往的经验。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2227" target="_blank" rel="noopener">37:07</a>然后我们基于过往的一些执行的一些状态，然后他来去对我们当前的，比如说一些比较相似的一些protocol，让他去获得一些成功率啊，或者或获得了一些用户的偏好。然后通过这样来去帮助agent，去进行策略选择的一个过程，然后我们从protocol到harmony嗯，到protocol到memory也是也是一样的，我们会把它叫一个结果的一个同化，我们的每一次的protocol，我们必须会有通过调用的时候。我们就会得到一些状态，然后这状态然后它也是要去存在memory里面的。然后基于这个，我们就可以知道我们的得到了一些结果，然后他必须会被放在这个已经验证的里面。然后在这里面就可以看到它，其实我们最后会形成一些循环，而这些循环可能是好的啊，也可能是不好的。然后这里面就会体现出来，我们整个HARNEX的一个实例哲学，我们应该如何嗯去强化一些正向的循环，比如说我们如何通过更好的memory。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2304" target="_blank" rel="noopener">38:25</a>然后通过嗯蒸馏出来更好scale，然后更好的scale，我们可以产生出一些更丰富的执行记录。然后再进一步的改善我们的memory，这这这可能就是一个典型的正反馈。但是但是也会有一些副反馈，就比如说我们的memory它本身是有毒的，或者是会有一些错误的。然后他会被掉出来一些有缺陷的scale，或者是错误的scale。然后这个错误的scale，有可能会顺着我们画的这个环路零，然后它会污染我们的memory或者是污染protocol。然后来导致单个的板块都出问题，然后这里面就会体现出一些harness，需要去设计的问题，我们得如何通过我们的harness nering，来去加速我们的或者放大我们的正向循环。然后来打断我们的一些负面循环，然后这这这这一页其实简单去讲一下，我们的一些未来的一些研究方向。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2369" target="_blank" rel="noopener">39:30</a>然后比如说这个就是我们的这个。Bbboundary ships是我们的一些边界的一些推演，就我们的模型内部，以及有我们的model以及嗯harness，他各自需要承担什么样的职能，这个边界肯定是随着时间去改变的，就比如说我们，像就我们如果把这个model部分放大。然后把hart变小，可以比如说我们的模型，它随着这个参数改进或者能力的改进。然后他的有一些外部化的组件可能就冗余了，比如说一些特别简单的问题，曾经我们需要靠嗯去通过更好的设计，还是才感觉出来。然后现在我们只要有个很好的基模，他就可以做到，那这里面就是我们额可以减少一些HANS的需求。然后但如果我们反过来向内的话，就是比如说我们有一个更丰富的一个hi意思，它有可能对模型就没有没有没有没有没有没模，模型能力也没有特别大的需求了，比如说我们有主要类似CP，它的基建实现的足够好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2436" target="_blank" rel="noopener">40:36</a>那么其实你放放一个嗯，并没有特别特别强的一个积木放在里面用，然后还可以显著获得到一些更强的能力。然后第二部分就比如说这个，对于多模态以及矩伸，然后它它里面的外部环环境是如何规定的，比如说我们的矩伸，他现在他特别分那个大小脑。然后对于巨神来说，然后他的外部化是否是就是我们把更多的，小脑哦，要等等，而大脑要成人只能推向小脑，这是否是一个对于巨生来说是一个外部，但这这是我直接说了。然后，再比如说我们的这个self involving的一个harness Harness，他自己可以在自己的这个执行过程中。然后他可能会自己的去进行一些更多的完善，然后或者是对对，对于我们的这个模型能力就是参数。然后提出一些新的要求，让他整个的这个我们的这个行列斯这个A证，这个进化过程中他是个眼镜。然后然后这个就是，第四个可能可以可以可以探讨方向，就是共享的基础设施，就比如这个这个很好理解，说明呢现在有这么多的买这么多scale。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2520" target="_blank" rel="noopener">42:01</a>然后有这么多PROTOCO，然他们其实对于harness这个层级来说，他们其实很多东西都是可以打通的。然后如何去更好的去发展这个生态，然后第五个就是我们的额评估问题。其实因为哈里斯这个，这个概念出现的也没有特别久，然后我们对于harness评估，可能我有个人想法，可能比较项目针对于一些环境的一些评估。那我们如何评估它是一个比较好的，或者比较有用的，Harness，这个事情，可能嗯，我会觉得有点像之前我们去设计用的flow，后评估一个flow这样。但是又不仅仅如此，对啊，我们现在的评估都我们现在评估都是孤立的，比如我们对于有一套MEM系统，我们评估他们有一套scale的方法，我们去评估，我们去设计这个flow去做评估，那如何如何去做一个更高维度的评估，或者是一个更更全面的评估，这可能是未来一个的研究方向。然后第六条就是我们的这个治理，治理与成本，这个就可能就更贴近，之前我们讲的就是我们SAM表，三个比较大的模块之外的RXX之外承载的部分，他那一部分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2598" target="_blank" rel="noopener">43:19</a>然后他其实也值得会被单独的拿出来，作为一个很重要的一个探讨方向，对这个是在我们整个的综述文章里面，目前嗯我们总结出来，可能会比较值得在这个外部化的这个角度下去，研究的一些东西，额。然后对，然后我们接着就是这个工作的整体的，这个嗯汇报可能就就差不多到这里。然后最后如果我们用一句话来去收书的话，那就可能就是我们更好的这个智能体。然后它其实是一套更好的一个认知，被组织起来的一个认知系统，而不是一个更好的一个推理期。然后在这里面呢，我们memory它其实record下，今天讲memory它其实是一个state这个外部化的state。然后他去用来去处理时间的连续性的，然后我们的4K6，然后他是去我们外部挂的专家知识，它是来保证我们行列式的一个整体的运行，稳定性的。然后PROXABLE呢它是外部化的交互，然后它是用来处理可靠性问题的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2669" target="_blank" rel="noopener">44:30</a>然后我们的harness，然后他是额模型外部化的一切，它把它组织成一个可控的一个环境对。然后，我今天的这个整体的这个汇报就就到这里了，然谢谢大家。嗯好谢谢晨宇的分享，然后我先来提一两个问题吧，然后评论区，这个时候可以把想提的问题发在评论区对。然后我们一会儿会看弹幕的问题再来进行解答，我的第一个问题就是嗯稍微具体点，就是我其实没有特别，就我感觉protocol这个东西和skill或者是memory，好像有点不大一样，就是我理解的protocol，它可能是某些形式上的东西。但是memory或者skill，它都是通过我们通过注入模型的上下文，通过就是改变它的input来改变一些东西。所以这个protocol它对整个模型能力的影响，或者它提供的信息是在哪里呢，其实是这这三个词，它的边界是确实有点模糊的，就是比如说我们的scale，我们如果写的足够好的话，他肯定是会去讲PROO它的预期的，这个input opposite可能已或者memory没有存。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2756" target="_blank" rel="noopener">45:57</a>但是protocol，它确实会被定义成外部化的一个交互，然后它它直接它直接改变的，实际上就是它会减少我们内推理负担，比如说我们之前有没有一些，比较复杂的任务。然后他可能之前需要靠模型的，自己推理来去完成，然后但现在我们直接把，他的这个输输入的这个协议去给到他。然后我们只要是通过查协议就可以获得到答案，然后在这种情况下，我们其实就不用去自己的在模型内部去做推理。然后这个其实就是proper做的事，包括如果从统一角度来理解的话。其实它跟嗯memory有点像，因为你想PROTOCO的结果，它其实也是需要返回在模型的上下文里面的。然后然后在这个上下文里面来去帮助模型，继续去做推理，或者继续去做任务的完成。然后就这成同样的任务，它既可以用用PROXABLE来干，它也可以用用这样memory的retrial来干。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2823" target="_blank" rel="noopener">47:03</a>所以我会觉得他是会有侧重，但是整体三个part还是有点有点像，就是protocol，它它是某种嗯交流的，就是比如说接API这种是是是嗯。OK然后此外其实我们文章里面还有更更更多，丰富定义，以及我们引用了一些比较好的一些，关于PROGRA的思维。然后它里面讲就是对于agent，它跟agent之间的交互，然后以及agent跟用户之间的交互方式。然后这些可能都需要靠一套成熟的proper系统，然后才能把它定义出来。OK因为我好像没有特别了解过，我理解的agent和agent就是要么通过hidden state的交互，要么通过自然语言的形式去交互，嗯对其实其实其实嗯有点有有我，我觉得其实也有点像如何这种如何如何去规一，比较好的hidden state。或者比较好这样语言，就是，就比如说我们在两个模型进行交互的过程中，我们去给定义一套范式，或者他又要通过一个中间件来干的话，那可能这里面就是普通发挥作用的地方，嗯好嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2900" target="_blank" rel="noopener">48:20</a>然后我的第二个问题会稍微的那个抽象一些，就是这些externalization的组件。你们会会有考虑说我们怎么样通过，怎么样把它internalize，到模型的自己的能力里去吗，或者说哪些是你觉得应该要内化的，哪些是它一直保持到外部就好。这个其实分分分两个部分，它首先怎么样把它in internalize，取决于这个东西，它需不需要intro alize，对吧对吧，但这个其实就是第二部分。但是我们就如何，如果我们现在只讨论如何把它内化，那其实最简单的就是，我们把整条除代数也拿出来。然后去做蒸馏嘛，我们之前模型获取到了一些，这个需要通过这个这个scale或者local，才能获得的东西。那我们现在直接把我们的出来推拿出来，然后去做蒸馏，我们就可以得到一个模型，有了这些能力。最后得到了treaty，然后我们把它蒸馏，就可以把这一部分放到模型的权重里头。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=2967" target="_blank" rel="noopener">49:28</a>然后这个肯定是是最简单直接的一个手段，然后其他还有些花活，但我觉得万变不离其宗，核心要干的就是这个事情，他为什么需要去做内化以及什么样的任务，他需要去做这个呢，我觉得这个可能比较难定义。但是比较好定义的是，有一些东西它一定是不适合去做内化的，就比如说一张模型去查阅一些及时性特别强的，比如我们去做金融agent的，它需要对当天的一些消息啊，一些范式啊，去做一些消息链啊，以及一些即时信息去做一些数据流上的处理。然后这个东西它一定是需要去介入外部工具，然后才能去干的事情，然后以及或者再去查阅今天的天气。然后以及他去跟嗯人去做一些及时的交互，或者跟别的人去做一致的交互，而这些事情肯定都是他没有必要，或者说不能去做内化的一些事情。然后至于哪些是值得内化的，我觉得可能现在考虑这个东西有点多余，因为因为筋膜的训练，他不太不太按照我们这种外部化或者工具的，这个这个这个这个设想来定，就比如说在过去的这几年里面，我们经历的最常见的一个事情，就是我们的模型权重一旦更新，我们设计的这种OPENFLOW。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=3056" target="_blank" rel="noopener">50:57</a>或者我们去给他设计的一些外部环境，立马就没有用了，或者说去变成累赘了。那么整套的这种agent策，或者我们这harness的范式都要去做重新的更新，那我觉得这个是不可控的，就是或不是不可控，或者说就是很难去做一些精确定义的，我们可能就真实的场景还是被动的，根据模型的更新来摸索出来，我们哪些是需要去做设计，或者去做一个参与来ZATION的部分。OK好的，然后我看到评论区有一个问题是嗯，他想了解一下AGHAGGENTIC的self involved嗯，有哪些范式，a gentic self involve吗，不是有有了解吗，或者是说嗯比如说我们能够怎么样嗯，让agent的自己优化自己的harness这种额。这个其实我真这个self move他，他他他他他有一些很显然的形式，就比如说我们他在自自己的自主去执行嗯，过程中我们收集到了一些信息，像我们刚才讲的，我们去通过去扩充memory。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=3134" target="_blank" rel="noopener">52:14</a>然后修正scale，然后以及去记录protocol偏好，通过这样的一些方式，让它显然就可以在harness设计层面。然后他去做一些自主的优化，然后但是嗯在一些前沿的一些，比如说科研论文上，或者是一些啊这些可能在工业界太常用，它会有一些更加high level，比如说我们有一个任务，它是通过agent flow来编排好的方式。然后他在执行过程中，他自主的在某一些种自适应的任务里面，发现了一些更牛的执行录音，或者一些他在一层flow中会有一些冗余的部分。然后它可以通过这种自信的方式，来自主的去演进来，去更新它的这种agent flow，这个也是也是可以的，我觉得也会定义在刚才那个同学提出的这种，Agent flow sally moving的这个定义下。但是呢这种可能需要去去注意的，就是我们去修改这个整体的workflow的这个模型，或者之类等等，尽量需要跟自己去做一些切割，不然的话就容易像什么类似什么小书架修，自己把自己修死了，会有这种情况发生，我觉得这个可能是在设计这个过程中，需要避免的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1mL5d66ECJ/?t=3210" target="_blank" rel="noopener">53:30</a>OK好的嗯，那谢谢陈宇今天的分享，然后我们这次的嗯分享要不就到此结束，对然后成语在这边贴了自己的联系方式，大家可以就是对对对对对，这个会汇报以及这个论文，或者说我的一些别的一些，前面介绍过的一些工作，感兴趣的都可以来加我的微信。然后我们随时去做分享交流，嗯嗯好，那谢谢纯云，谢谢大家，我们就拜拜拜拜拜拜。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1zf7R6AEV6.html"><span class="dir">← 更新一篇</span><span class="ttl">从机制理解到模型改进：大语言模型可解释性的框架与应用</span></a>
+<a class="next" href="BV1WJ596FEfG.html"><span class="dir">更早一篇 →</span><span class="ttl">从事后解释到内生解释：大模型内生可解释性的前沿进展</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1mL5d66ECJ/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

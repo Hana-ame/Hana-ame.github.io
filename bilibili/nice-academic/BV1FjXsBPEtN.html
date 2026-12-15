@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>揭秘特权信息蒸馏如何让大模型学得更聪明 · NICE学术字幕笔记</title>
+<meta name="description" content="当获得额外的上下文信息（例如特权信息）时，现代模型展现出了显著提升自身能力的效果。虽然在训练时获取此类特权信息相对容易，但在测试时可靠地获取这些信息可能并不可靠。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.03.26 · NICE 学术分享</div>
+  <h1>揭秘特权信息蒸馏如何让大模型学得更聪明</h1>
+  <div class="meta">
+    <span class="chip">2026年03月26日</span><span class="chip">时长 57:58</span><span class="chip">播放 406</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1FjXsBPEtN</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1FjXsBPEtN/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">训练</span><span class="kw">信息</span><span class="kw">学习</span><span class="kw">任务</span><span class="kw">教师</span><span class="kw">策略</span><span class="kw">参数</span><span class="kw">学生</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>当获得额外的上下文信息（例如特权信息）时，现代模型展现出了显著提升自身能力的效果。虽然在训练时获取此类特权信息相对容易，但在测试时可靠地获取这些信息可能并不可靠。在这项工作中，我们提出了一个统一的视角，即通过后训练学习将提示性知识蒸馏到大型语言模型（LLM）中。简而言之，我们的目标是在评估时获得最佳的非特权策略，同时在训练过程中利用提示性策略。我们基于变分技术来开展此项工作，并研究了其他替代方案（例如在策略蒸馏）。利用我们提出的简单框架，我们能够超越包括基于SFT + GRPO的强基线后训练方法在内的强大基准。此外，我们对超参数进行了广泛的消融实验，并分析了构成良好训练特权信息的属性（即鼓励泛化）。</p>
+<p class="desc-label">嘉宾：</p>
+<p>Emiliano Penaloza是Mila-Quebec和蒙特利尔大学的博士生，获得NSERC PGS-D奖学金支持，其研究重点是利用LLM在用户层面的对话属性，增强LLM智能体在复杂、多步骤环境中的能力和对齐性。此前，他曾在ServiceNow蒙特利尔担任访问研究员，与Massimo Caccia合作，研究LLM在智能体任务中的推理。</p>
+<p class="desc-label">主持人：</p>
+<p>吴昊伦，Mila &amp; McGill 的四年级博士生，在 Stanford 从事访问学者研究。其主要研究方向包括可信 AI / 大模型、信息检索、个性化、AI 对齐以及 AI+教育等。他曾在 Microsoft Research、Google、DeepMind 多次实习，其研究成果被应用于 MSR Alexandria 知识库构建和 Google Shopping 推荐系统。他在多个领域的顶级会议和期刊（如 NeurIPS, ICML, ICLR, EMNLP, SIGIR, WWW, CHI, CSCW, TMLR, TKDE 等）发表工作并担任评审。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=371" target="_blank" rel="noopener">06:12</a><span class="point-text">我可以说大多数实验室采用的是蒸馏，从大模型进行监督调优，嗯嗯在此情况下会通过扩展支持，嗯我们将更详细说明具体操作，但会以某种方式扩展支持，在此区域会有一定分布。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2043" target="_blank" rel="noopener">34:03</a><span class="point-text">我们的算法所有组合，基本上除了，自我溶解情况，这种反向比例，基线模型，我们还能显著超越强化学习，正如我之前提到的，如果你在SSD中不使用思维链，这类似于直接从模型中提取答案，即使没有思维链。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2479" target="_blank" rel="noopener">41:20</a><span class="point-text">教师模型，仅包含模型条件与目的信息，而学生模型未依赖目的信息，随着信息量的增加，已有信息在流动，关联性增强，这意味着模型行为显著不同，当具备此类进度信息时，与其它情况相比，这带来了一些有趣的结果，同样在此处，另一个重要因素是这种类似基质效应，这是hty toi。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2709" target="_blank" rel="noopener">45:09</a><span class="point-text">我们可以说，如果没有计算资源，没有，没有努力追求绝对最佳表现，嗯，训练，联合训练能兼顾两者优势，你根本无需担心任何问题，它会自动生效。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2790" target="_blank" rel="noopener">46:30</a><span class="point-text">如果结果与其他一致我们预期，这种场景，工具基于最佳论点，但实际发现表现最差，这表明问题远不止炎症因素，渐进性，可能需要平衡信息，粒度，同时还需要少量KL值，因为这是所有设置中最高的比例。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3267" target="_blank" rel="noopener">54:27</a><span class="point-text">如模型处理事物的语法方式，正确理解事物，我认为存在一定差异，我们未测试其他模型，还有关于策略蒸馏，由理查德·巴威尔及其他 tinkering 机器发布，嗯他们，这些作品使用了不同的模型，而这些似乎运行得相当不错。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 09:36</span><span class="outline-kw">学习 · 信息</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=458" target="_blank" rel="noopener">07:38</a><p>我稍后会解释具体含义，但如果我们能为同一策略添加新条件，这两个是同一模型，现在我们的分布发生这样的变化，嗯，现在这看起来可以通过强化学习处理，或者也许我们可以，利用样本来训练这个模型，因此有很多可能性可以实现，存在这种有趣的设置。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">09:38 – 18:21</span><span class="outline-kw">信息 · 推理</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=698" target="_blank" rel="noopener">11:38</a><p>当，当这些模型无法提供回溯轨迹时，这个流程就会中断，因为我们仍然收到代理在环境中的操作结果，但不知道其操作原因，有时会得到压缩摘要，包含解释内容，但这并非真实推理过程，这无法真正反映推理链条，这可以解决，显著提升性能，因此推理过程至关重要。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">18:21 – 27:30</span><span class="outline-kw">训练 · 教师</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1249" target="_blank" rel="noopener">20:50</a><p>现在直接从学生模型，但仍需拟合模式，或仍需约束到教师分布，这意味着我们现在不再覆盖模式，你想要做的是，寻找一个模式，你试图将所有概率坍缩到教师模型中，这基本上能帮助你找到某种局部最优解，现在重要的是，这种逆向缩放过程并不能真正告诉你该去哪个模式。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">27:31 – 36:56</span><span class="outline-kw">训练 · 基线</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1701" target="_blank" rel="noopener">28:22</a><p>如果你有一个拥有完美信息的教师模型，这就像直接给出答案，它只需自行解决任务，并在此基础上进行改进，这能显著提升学生模型，因此教师模型会调整，它们会逐渐接近目标策略，而学生模型则跟随其后，顺便说一句我忘了提到，但这个Y轴，这是这些策略与基线模型之间的KL散度。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">36:57 – 45:51</span><span class="outline-kw">信息 · 训练</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2559" target="_blank" rel="noopener">42:39</a><p>仅仅通过这种设置，但有趣的是当嗯，Ko值升高时，你会陷入一种情况，其中实际，模型表现非常出色，这非常常见，在这种强化学习环境中，因为你是用所谓的离策略数据进行训练，通常众所周知，离策略数据差距较大，它源于，因此类似于预期行为，而教师的轨迹对学生来说更偏向离策略。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">45:52 – 57:55</span><span class="outline-kw">信息 · 参数</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3385" target="_blank" rel="noopener">56:25</a><p>在这个公理上，我正在探索，比如，嗯，也许我们可以离线讨论，但比如我和一些合作者，嗯，如何利用这些方法进行偏好学习，这次针对这些非垂直任务，我认为可以做一件事，当你，核心问题是这些场景中缺乏奖励机制，没错，但你可能有一个模型，能够引导行为并充当伪奖励模型。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 14,958 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1" target="_blank" rel="noopener">00:01</a>对，你好，大家好，我们准时到了，欢迎来到这个美好的，今天我们讨论第148号话题，我们将探讨知识蒸馏与信息传递相关的非常有趣的主题，我们知道这是一个长期重要的课题，尤其是近期出现的大模型，为这一主题带来了新的机遇与挑战。因此近期人们尝试将这些强大能力，从大模型转移到小模型，但如果不知道大模型的分离过程链条，今天的演讲，我们将讨论这个问题及解决方案。今天非常荣幸邀请到我们的演讲者Evi，伊是我蒙特利尔实验室的同事，我们认识有一段时间了，并合作过许多项目，在个性化与推荐系统领域，近期更是专注于多智能体研究，特别是在复杂多状态环境中，通过利用用户层面的计算特性，同时他是系列研究所的访问研究员。现在在蒙特利尔工作，并致力于大型模型的推理研究，我是今天的主持人万圣节，不多说了，这全怪你们，可以共享屏幕，谢谢阿隆，是的。开始吧，感谢大家今天到场，还有录屏中的各位，感谢观看，是的，今天我来为大家介绍，我的近期工作——知识信息安装。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=103" target="_blank" rel="noopener">01:44</a>这是与几位杰出合作者的联合研究，包括罗米拉和塞纳。我叫米兰诺，我是蒙特利尔实验室三年级的博士生，好的，那么接下来我们开始吧，我们首先讨论一下问题所在。我们试图解决的问题是，正如我之前提到的，我们主要要解决的问题之一是，当一个大型语言模型，我们试图从更大模型中蒸馏。但我们无法访问思维链，现在这个模型其实属于，模型类别，我们正在尝试解决的问题是，这些正是我们想要从中蒸馏的问题类型，因此我们希望为模型添加能力，这里我有一个类似情况的示意图，这在强化学习训练中非常常见，具体来说，在我们的x轴上，我们有一些奖励机制。嗯或轨迹，以及我们的提示，然后在虚线之上，正奖励表示表现良好，而在虚线之后，负奖励表示表现不佳，现在对于大多数强化学习任务，特别是在分布范围之内，这些是输出分布，当实际采样token时，并根据模型表现好坏评分，大多数分布看起来像这样，正确轨迹有支持区域。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=198" target="_blank" rel="noopener">03:19</a>也覆盖正确输出，同时存在负面或错误输出的支持区域，而我们的目标是，降低这个模式，将质量从这里，这个区域向下转移，并将质量从该区域提升上来，已有几项不同研究，例如这里列出的那些。这种类型的倡导者，最近的不多，你知道的，LMS，由于不同方面，可能是数据污染之类的具体问题。这些问题出现在这个规模，嗯正在优化模式，嗯表现出正确性的模式，而不是试图调整，在更高奖励区域分布的质量，例如。所以基本上总结在RL四LMS中，我们并没有发现新模式或在此处扩展能力，我鼠标指向的位置，但我们只是降低这个模式并提升现有模式，嗯这就是我们的L和L大致的理解，目前。所以这是个大问题，因为对于许多任务，我们的模型几乎没有轨迹，或者，在其支持范围内任何轨迹，对吧。所以在处理这类任务时，更多细节和更好，当前前沿领域，但当我们处理时，许多模型在复杂，多步骤代理请求时。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=288" target="_blank" rel="noopener">04:49</a>就像工具调用环境等，在这种场景下，你经常会看到模型分布类似这样，正确轨迹上没有支持。然后，你试图追赶这个目标策略，就是屏幕，对吧，而没有在正区域有质量，基本上无法自我突破，你只有这个模型，只能采样负样本，让自己逐渐，让自己到这里基本上是不可行的。所以如果模型无法学习，如果模型嗯像，如果模型能够通过l并学习，嗯那我们真的无能为力，就只是传统强化学习技术。显然这不是必然的问题，并且有解决方法，最常见的解决方法是，简单来说，祈祷，向强化学习之神祈求我们能得到一些。这里可能会有神奇的痕迹通过，可能通过智能课程设计，更像奖励工程最终能从该区域采样。但这仍不可预测且不同，可能不太可能，更常见的方法，被广泛使用。我可以说大多数实验室采用的是蒸馏，从大模型进行监督调优，嗯嗯在此情况下会通过扩展支持，嗯我们将更详细说明具体操作，但会以某种方式扩展支持，在此区域会有一定分布。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=388" target="_blank" rel="noopener">06:28</a>然后你可以自行验证，强化学习，例如啊，最终选项与缝合类似，且更适用于中期训练，让你的预训练数据，更接近，最终要完成的任务，在训练后期更贴近目标，从而获得更多支持，或在此区域有更多分布。但这些都是各种技巧，我们在本工作中采用的方法是，跳出常规思维，嗯，所以在隔离的框架内，但如果我们稍微跳出思维定式，如果还有其他方法可以解决这个问题，嗯，是的，有趣的是确实存在，解决问题的方法是通过非常独特且有趣的，从经济角度来说，这些模型具备转换能力。这不同于任何其他模型，语言模型能够理解语言，所以你可以与它们对话，它们会对你的意图有理解，没错，核心问题是如果我们能进行条件调整。我们的策略基于某些，我们所说的特权信息。我稍后会解释具体含义，但如果我们能为同一策略添加新条件，这两个是同一模型，现在我们的分布发生这样的变化，嗯，现在这看起来可以通过强化学习处理，或者也许我们可以，利用样本来训练这个模型，因此有很多可能性可以实现，存在这种有趣的设置，我们可以，也许。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=482" target="_blank" rel="noopener">08:02</a>摆脱这种糟糕的局面，现在具体来说，特权信息可能在测试时不可用，在很多情况下，特权信息在测试时可用，以RAG文档等形式存在，但为了本次演讲，我们假设特权信息，是任务特定的特定内容，虽然可能在测试时可用，但可能不相关于当前任务，对于每个要解决的任务，可以这样理解。就像解决数学题，可能仍有解存在，在测试时，但，它不会适用于所有问题，仅适用于特定问题，没错，这就是我们所说的特权信息。好的，现在让我们更具体一点，这有点像解释我们的意思，嗯，为了说服你，这很有用，比如，例如，而这个lambda在这里生成答案。这并不难相信，有很多例子表明，如果你对这个语言模型进行条件化，在任何额外信息上，例如成功轨迹，或良好生成，多智能体管道，或提示。这些模型表现显著更好，嗯，比未条件化时更好对吧，这就是我们所指的示例，没错，这两个模型基本相同，尽管参数化方式不同。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=568" target="_blank" rel="noopener">09:28</a>这只是说明它们在技术上，无需同训，但初始时是同一模型，这就是要点B，这也是要点D。一旦我们条件化这些信息，现在我们的分布转移到这里，现在快速描述我们实际研究的场景，并提供具体示例，说明我们发布的信息如何。我们的任务基于多轮对话基准，我们专门使用旅行规划，Talent是一个多轮对话基准，其中，你试图帮助用户完成任务，在这里，例如，用户向代理请求改签航班，用户可以使用工具，如查询预订。取消预订，他们可以通过工具禁用或执行的这些不同功能。以便能够完成任务，同样在旅行规划中，这是一个非常相似的设置，但主要区别在于用户主动向代理寻求帮助规划行程。然后代理需要调用一系列工具，嗯，以便为代理制定可行的计划，用户有必须满足的某些约束条件，而代理必须做到。所以为了强调，这些都是多步骤工具使用任务，这些任务显著复杂于其他许多，我认为其他强化学习论文正在尝试基准测试的内容，嗯，好吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=670" target="_blank" rel="noopener">11:11</a>所以再次现在，让我们，进一步深入具体分析，比如我们具体是如何操作的，因此我们专注于当前闭源前沿模型。所以从你的模型，例如，打开这个gemini在gpt五中，不公开其最新轨迹。所以如果你进行测试，典型的流程通常是，尝试蒸馏一个更大模型，特别是针对最新模型，需要获取回溯轨迹。所以当，当这些模型无法提供回溯轨迹时，这个流程就会中断，因为我们仍然收到代理在环境中的操作结果，但不知道其操作原因，有时会得到压缩摘要，包含解释内容，但这并非真实推理过程，这无法真正反映推理链条，这可以解决，显著提升性能，因此推理过程至关重要，这也是这些模型近期表现优异的关键因素之一。使得这些模型在近期处理任务时显著更优，无法复制或学习这些过程，成绩和解决方案，显著地。所以基本上这留给我们的设定是...，我们能够访问提示或指令，并拥有行动或工具调用，在我们的研究中我们专门收集了轨迹，来自VPC B一号，轨迹。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=759" target="_blank" rel="noopener">12:40</a>我将详细说明，稍作停顿，但我们选择深海作为前沿模型的原因仍然源于...，深海，实际上在，这些其他近期或专有模型实际上与云链相连。这对我们的学术研究非常重要，因为我们想探索模型的表现，如果拥有这些信息时的表现以及其生成过程。所以，当我们评估经过完整推理链训练的模型时，这可以作为性能的软上限参考，如果拥有完整信息的话，对吧，这就是我们未采用这些模型的主要原因，像这些模型，除了法律原因。但深海B一号，当时我们使用时，它是一个非常优秀的模型并与...，与Gemini和GT。我认为它甚至不如GPT-5，但当时是GPT-4，所以，是的，再次强调，为了重申，这些模型并未包含推理链过程。这对蒸馏至关重要，我们主要解决的问题仍来自前沿模型，缺乏近期轨迹，因此我们试图获取这个推理链日志，没错。好的，现在希望这部分已经基本清楚了，接下来我们将介绍如何生成发布信息，因为我们假设可以访问提示内容，以及深海执行的工具调用，我们可以将这些转换为，特权信息。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=859" target="_blank" rel="noopener">14:20</a>因此有不同方法来，并将它们表示为目的信息，例如，这里可以直接使用深海实际在环境中输出的原始工具调用和参数，这可能类似于通过邮箱ID。然后将完整邮箱作为函数参数，也可以有其他内容比如，获取订单ID并再次，传递给ID的完整参数，即ID。此外还可以有完全不同的目的信息类型，这里可能只是两个调用，因此我们省略参数，这里不再传递邮箱ID，而是直接传递邮箱ID，不带任何参数，同样适用于获取订单。最后我们测试的另一种信息类型是自动生成提示，我们让同一模型（即将微调的模型）处理深海的操作，并将其总结为摘要。现在，这一步的作用是，总体而言，这为我们提供了三种不同类型的目的信息，信息粒度各不相同，像它们所持有的信息粒度，这一点很重要因为，正如后续工作中将看到的。不同类型的信息会使模型行为不同并改变训练动态，不同类型的目的信息将基本塑造我们获得的分布，从这些，先前的幻灯片。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=941" target="_blank" rel="noopener">15:41</a>不同类型的目的信息会使该分布呈现不同形态，并影响动态，从而决定我们最终能否训练出无需目的信息的学生模型。这就是为什么我们需要测试三种不同类型，再次，稍后在演示中会详细说明，稍后我会更具体地介绍，就像这些属性及其差异，这些更像是数学属性，比如u，比如k发散。所以我的意思是，你告诉我概率信息能给你一个整体，更具体地说，比如，从实现角度来看，以及它的外观，这看起来我们只是在添加。这添加到街道，所以我们只是将这些输入模型，并添加一些ktucks。然后将梯度输入提示，这其实是一个非常简单的流程，架构中几乎不需要做或改变什么，这是语言模型的一个特殊属性，通过向提示中添加信息即可调整输出分布，对吧，这个流程非常简单。好的，现在我们有了这些不同类型信息的概念，并且我们大致明确了目标，嗯，我们想要实现的目标。让我们更深入一点，比如，我们究竟在解决什么问题，以及有哪些技术方法，可以从这里应用，从第一人称视角，什么，这是什么，我们试图解决的问题是什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1023" target="_blank" rel="noopener">17:03</a>好的，在具体场景中，但假设我们无法完全访问前沿模型，所以我们有，我们假设可以访问其动作，或某种类型的，后续获得的动作，这些动作，顺便说这些动作可能是人类动作，例如，嗯，模型本身无法完成的任务。所以它没有支持，或者说我们处于无法获得成功输出支持的场景，我们没有任何成功的痕迹和大型模型。那我们该怎么办，嗯，有很多种方法可以做到这一点，但基本上这些都归结为前向传播，与正确规模优化相比，对于不熟悉的人来说，我将详细解释一下，这些具体含义是什么，另一个问题是是否需要训练某种教师模型，或者不需要，这里的教师指的是有条件依赖特权信息的模型。好的，为了更具体一些，我们回到这张图，这里紫色曲线是基于目的信息的模型，这里可以看到条件因子，我们称之为教师模型，而这条移动的曲线，是没有使用特权信息的模型，我们正在尝试，我们将，最终部署，我们正在尝试训练，这里存在典型的蒸馏流程，流程中包含教师和学生模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1100" target="_blank" rel="noopener">18:21</a>两者唯一的区别是使用同一模型，只是，教师模型依赖已发布信息，因此在这里，我们拥有，是嗯，我们有一个表现良好的教师模型，如果我们进行第四步，等同于监督微调，这意味着我们从教师模型中采样。然后进行监督微调，使用常规的交叉熵损失和目标文本，使教师生成的内容被学生学习。然后我们进行学习，这就是过程，这表明教师模型，学生模型能够覆盖教师模型的分布，这是KL散度的典型特性。而杀死的负面影响之一，尽管在实际中非常有用，是嗯，你只是试图覆盖目标分布的各种模式，你可能会陷入这样的情况，你的主要模式实际上会出现在目标分布的极低概率区域，你正在尝试的目标。这是你尽可能广泛分布数学结果的副产品，嗯 是的，另一个最终重要的区别在于，我反复强调这两个模型相同的主要原因，你可以将它们视为同一模型，但它们的参数不同，原因在于技术上教师模型是冻结的，学生模型在移动，由于学生模型在移动，因此教师和学生的参数实际上并不相同。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1198" target="_blank" rel="noopener">19:59</a>因为教师仍是初始检查点，但在这里教师没问题，现在排除这些干扰，这就是我们将要处理的内容，这也是你最典型的，最容易操作的事物，最，最省力的，嗯 但正如我们看到的它并非最优。那我们还能做什么，近期有许多研究开始提出这一想法，如果你见过相关工作，自隔离工作，这就是这个，这就是他们正在做的，自蒸馏核心思想是反直觉的扩展，因此而非，进行这种前向传播，从教师采样并训练学生，嗯 你反转，直接调换两者的顺序，确定谁在上方，谁在下方，以及从谁那里采样。现在直接从学生模型，但仍需拟合模式，或仍需约束到教师分布，这意味着我们现在不再覆盖模式，你想要做的是，寻找一个模式，你试图将所有概率坍缩到教师模型中，这基本上能帮助你找到某种局部最优解，现在重要的是，这种逆向缩放过程并不能真正告诉你该去哪个模式。或哪个区域，你只是尝试拟合模式，正如你在这里看到的，这里有两个模式，每个都可以拟合，但由于初始起点附近有一个更接近的模式，我们只会拟合那个，因为嗯，没有规定我们必须拟合所有模式，或者嗯，更高奖励的模型，对吧，再次说明，这是大多数自洽解决方案有效的原因之一。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1303" target="_blank" rel="noopener">21:43</a>这就是它们的工作原理，所以当存在拟合低奖励模型的问题时，我们可以做非常简单的修复，那就是直接添加奖励项，添加这个奖励项应该能缓解问题，现在我们，不仅激励模型从高奖励数据中学习，但也为了找到第二个，但寻找高奖励模式，并在教师模型下以高分布行动，同时也让它寻找高奖励模型。这就是为什么双模态分布发挥作用的原因，现在，不再只是拟合更容易的低奖励模式，我们会尝试迫使模型拟合稍高奖励的模式，所有这些都可以平衡，奖励和拟合之间存在权衡。但这个目标有两个项，其中一个只是引导你找到高奖励区域，另一个则引导你找到，教师的模式，当你将两者结合，它要求你找到教师的高奖励模式。所以这就是我们在做的事情，在所有这些场景中，我们假设当使用特权信息时，教师的表现非常出色，嗯，或者相当不错，对，如果看看之前的这些内容，老师有两种已经较高的模式，比如超过零线。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1385" target="_blank" rel="noopener">23:05</a>所以它们有适度高的奖励，但当出现类似这样的解决方案时，现在我们的老师位于零一线下方，对，如果我们尝试初始的自蒸馏，甚至对于KL散度。所以啊，用SSST，我们是否用SMT，这里会得到类似结果，大部分质量仍为负值，从这个分布中采样部分解，峰值，这并不理想，对。这种情况下我们陷入不良阶段，因为没有优秀老师可借鉴，最直观的做法是既然有这个模型，并且可以训练它，那如果直接训练老师，嗯，训练老师的方法是特定损失函数，这个损失有变分推导过程，从，变分推断，但简言之，这个损失的作用是，这仅仅表示，通过训练老师自身策略来提升老师。从老师采样，并试图使其变得更好，同时，让从老师学习更轻松，因为老师最终是学生学习的对象，需要让老师保持适度接近学生，这样当学生学习老师时，其轨迹不会偏离太多，这仅仅意味着，老师的表现应类似学生自身，便于学生学习。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1477" target="_blank" rel="noopener">24:37</a>这被称为，这可以被视为一种变分e m算法，我不会深入探讨其中的细节，但基本上这是一个两阶段过程。首先训练一个教师模型，来拟合目标分布，就像我们的目标分布，就像我们在这里做的。然后使用监督微调训练学生模型，现在你可以使用，你也可以使用其他方法进行微调，你也可以使用，罗伯特框架设置，监督微调是最安全的选择，通常应该使用，结合变分方法，因此不应使用，但如你所见这里，这个过程有两阶段。首先训练教师模型，然后训练学生模型，不仅如此，教师和学生的参数不同，这是一个复杂的过程，需要处理各种不同步骤。所以我们引入PiUS算法，这是一种算法，可规避之前算法的缺点，并一次性完成所有步骤，我们提出一种方法，可以同时训练教师和学生，超参数α，学生损失与教师损失完全相同，唯一的区别是，我们从教师模型采样，使用重要性采样系数训练学生而非教师，当反向传播目标函数时。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1569" target="_blank" rel="noopener">26:09</a>实际上是在训练学生，不会训练教师模型，简而言之。α值会调节，你希望训练教师的程度，与训练学生的程度，然后进入阶段，而非分两阶段算法，先训练教师，再训练学生，所有步骤一次性完成，显著提高效率，便捷，而且由于这是一个模型。因为这些模型现在共享权重，因此这些模型完全，彼此完全等效的副本，你只需要在内存中保留一个模型，因此这也非常节省内存。因此无论采用这种方式还是另一种方式，实际上这些不同的配置，我们将探索不同的α值，我们将探索α=0的情况，这意味着我们只训练学生模型，因此我们取消教师模型的损失，我们只训练学生模型。然后我们进行α=1的情况，这意味着仅训练教师模型，因此取消学生模型的损失，我们只训练教师模型。然后我们还会进行联合训练，即先训练教师模型，然后同时在教师和学生之间进行训练，现在来看这种场景下的效果，这几乎是所有算法的最佳情况，这些基本是最佳场景，我们并非说这种情况在所有情况下都会发生，但这些属于最优情况，如何解决。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1651" target="_blank" rel="noopener">27:31</a>在这种情况下，基本上，当我们进行仅学生训练时，α=0时，我们预期学生模型会模仿教师模型，但实践中发现，当教师和学生共享权重时，即使学生模型，即使不显式训练教师模型，教师模型也会提升，教师模型实际上被学生模型推动靠近，教师模型能够持续改进。这令人意外，因为我们原本不期待教师模型，我们原本预期教师模型会变差，但实际发现存在这种有趣的迁移效果，当你允许这两个共享权重时，嗯，同样在训练教师模型时，我们再次发现，我们认为这可能会损害学生模型，但我们发现实际上不会，它实际上显著提升了效果。如果你有一个拥有完美信息的教师模型，这就像直接给出答案，它只需自行解决任务，并在此基础上进行改进，这能显著提升学生模型，因此教师模型会调整，它们会逐渐接近目标策略，而学生模型则跟随其后，顺便说一句我忘了提到，但这个Y轴，这是这些策略与基线模型之间的KL散度。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1726" target="_blank" rel="noopener">28:47</a>如果你看这里，教师模型需要保持较高的KL值，你可以这样理解，就像在训练四维模型B，而学生模型的KL值，当等于零时。因为它起始点基本是，指令模型或基线模型，这就是为什么为零，但在这种条件信息下，KL值不为零，越接近目标策略，效果越好，现在总结，再次，我们观察到的是，不仅双方都会提升，但，两者共同进步并产生，回归双世界，其中，这，我会稍后讨论，当联合训练时，能缓解两者的问题。不仅多数情况下奖励更高，还能减少训练失败，仅此而已，现在让我们深入，看结果，通常来说，我和他进行的一次简短讨论，当互动性更强一些的时候。不过我也很乐意在最后讨论具体细节，关于嗯，了解大家的兴趣所在，不过只是稍微了解一下或者看看你的想法，稍微说一下我只是展示了许多算法，多种不同的问题解决方法，从更大模型中填充内容，当我们没有思维链机制时，稍微想想你觉得哪种表现会最好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1823" target="_blank" rel="noopener">30:24</a>这些选项比较具体，这个任务最常见的基线方法是T+RL，在学术界和工业界都被广泛应用，让模型，在表现特别差时，先掌握基础技能。然后通过强化学习利用模式，还有嗯，你觉得哪种在其他任务中表现最好，这就是目前这项工作，正在非常流行，这种自我隔离实现持续学习。我真正倡导的是基于策略执行，当你从自身模型采样时遗忘效果更显著，相比这些方法遗忘减少。与用模型训练相比，那就是，不来自你模型的分布，基本上，这就像一个对比，他们所做的，嗯所以现在，回到整体，如果我们评估的是跨领域任务，我们并未训练这些任务，只是进行评估，我们预期看到的是，如果这篇论文正确的话。基于策略的算法表现最佳，最少或者说嗯，基本上只是不，降低性能，最极端的情况，嗯 我们会看看是否成立。好的，正如我之前提到的，基本上这是一个两阶段算法 我们曾讨论过，嗯 这里提到的两阶段算法是变体young，这是这里的紫色曲线。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=1921" target="_blank" rel="noopener">32:01</a>所以核心，该算法的主要基线目标是超越，是带有思维链的ssd，也就是这个，这条黄色曲线，我们看到能够超越它，但我们发现有趣的是 当我们实际。当我们实际运行这些实验时，并首先优化教师模型，如果大家还记得之前的幻灯片，那就是这个动画，这个动画展示了训练教师模型的过程，我们发现其表现超越一切，结果表明其实不需要进行这种，对教师模型的训练。然后再进行反向迁移给学生模型，实际上只需训练教师模型即可，表现依然良好，并取得惊人性能，在该曲线与下方曲线间有显著差距，与下方曲线相比，这一结果启发了我们研究方向，因为我们看到这里可能有强大潜力，当啊，当允许这些模型。教师和学生共享参数时，会得到非常有趣的，正向迁移效果，现在进入主要结果，嗯 结合，所有算法均已呈现。这就是分布结果，如果你还记得之前的内容，我说我们也在进行蒙特尔的测试以及旅行规划，这是两者的评分结果，我们发现不仅能够超越主要基线，也就是FFT结合思维链，这些结果使用了深海模型，思维链方法，嗯，加上强化学习，嗯，后续强化学习应用，这通常是需要考虑的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2031" target="_blank" rel="noopener">33:51</a>像黄金基线，是大多数论文用来，嗯，以获得最佳性能，比如，这些基因测试，我们不仅在两个基准测试中胜出。而且无论哪种配置，我们的算法所有组合，基本上除了，自我溶解情况，这种反向比例，基线模型，我们还能显著超越强化学习，正如我之前提到的，如果你在SSD中不使用思维链，这类似于直接从模型中提取答案，即使没有思维链。然后在其上叠加后续步骤，这反而会让模型变差，在其他情况下，即使使用这些算法仍显著更好，如果你缺少思维链，思维过程，使用任何算法都显著更好。无论哪种情况，但最佳选择取决于几个因素，接下来我们将深入讨论这些限制，但现在更倾向于。首先，我想重点强调这些，其他分布结果，首先，我先，我先退后一步，我重新表述几分钟前发送的内容，也就是说，如果这些论文的结果。特别是持续学习相关的论文，如果成立的话，这篇论文再说一遍，基本上只是说如果，如果我们采用策略采样，大多数情况下，或者会更擅长遗忘，相比于，从不同分布中采样，来自不同的教师模型，对吧，我认为他们确实有注意事项，但这是他们主要展示的内容之一，并且他们试图。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2141" target="_blank" rel="noopener">35:42</a>比如，其中一个主要结论，但在这里我们看到的情况与，这个故事可能更复杂一些。所以现在暂时忽略其他两个图表，我们将深入分析，比如灵魂像奎因的p嗯，这里需要注意的是，FFT结合思维链是强化学习基线，基线模型，这部分内容来自。来自不同模型，这些数据并非来自我们自己的模型，我们正在进行微调，如果这是真的，这些任务是我们未训练过的，因此它们的表现应该大幅下降，我们始终需要对比的基线是基础模型，我们正在训练不同的任务，因此我们过度拟合了不同任务，预期关系在嗯，在我们未训练的任务上。但我们的观察是确实存在，然后我们在其基础上进行改进，这种方法表现最佳，但不仅如此，但随后还有，我还看到那些模型，比如只训练教师模型，仅训练学生模型，或者训练其他内容，Jobe，退化最少，在某些情况下还能提升，最有趣的是在线策略基线，例如自我隔离，这完全是在线策略。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2217" target="_blank" rel="noopener">36:57</a>以及像朴素强化学习这样的方法反而退化最严重，这并非要，评估其他论文的结果，但这只是我，事情可能比我们想象的更复杂微妙，我们完全理解，这些结果并不一定完全 conclusive，那，他们所说的内容并不连贯，但这存在矛盾，与某些结果，同样在，嗯 qua b 嗯。我们确实看到现在自蒸馏，而这正是这条绿色曲线，这条绿色曲线表现最佳，并超越了强化学习，这是一个纯在线策略基线，但最大的性能下降出现在强化学习基线。所以强化学习基线，相比基模显著退化，这些结果非常有趣，这让我觉得，关于语言模型是否真正在线训练的讨论，导致更少遗忘和更强的正向迁移，我认为故事比我们想象的更复杂，嗯 我就不多说了，我没时间深入讨论。所以讨论，抱歉，这些结果，但嗯，我很乐意回答问题，但总体来看变化不大 也没有明显退化，除了与 rl 结合的 s 模型，嗯 好的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2313" target="_blank" rel="noopener">38:34</a>现在接下来我，这部分我认为是最关键的，对我来说最有趣的是，所以之前的实验结果基本上就是在说，我们可以在没有字体链的情况下销售前沿模型，这完全可行我们能做到这很棒，我们取得了良好结果，我们甚至可以达到那个水平，如果我们拥有，嗯字体链。不仅可以在嗯，在分布任务中，我们也能在分布外任务中实现，而对于大多数人来说，这已经像。好的，我们就是这样结束了这就是全部，但正如你可能记得的，我提到我们有三种不同类型的特权信息，最有趣的部分是之前给你的结果，是针对最佳特权信息类型。所以故事发生了变化，取决于使用的何种信息类型，所以我将聚焦其中一个，但核心是观察这些算法的表现，取决于使用的信息类型。紫色代表仅工具调用，这个没有工具调用和参数，黄色是自动生成提示，蓝色是双成本模型，简单总结一下，工具成本拥有最多信息，工具成本和参数组合。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2398" target="_blank" rel="noopener">39:59</a>因为它们本质上是软性答案，这是你能获取的最完整信息，它们几乎包含答案，如果模型遵循这些步骤，就能完成任务，对吧，因此信息最丰富，自动生成提示以混合高层信息为主，以及，还有具体操作指导，这些正是拥有，通常，他们拥有第二多的信息量，而另外两个调用仅包含最少信息。因为它们或多或少，我询问后建议，因为你不需要调用这些工具，你不需要参数，没错，如果你不知道参数，就无法调用工具，其中一些参数非常关键，因为可能是用户邮箱。所以如果你不知道用户邮箱，必须获取用户邮箱，因此需要在环境中导航获取用户邮箱，嗯，但你知道需要在某个阶段调用这些工具。这些具有不同属性，这也是我想重点强调的内容，首先观察到的是，随着信息密度的增加，在先前信息中，教师与学生基模之间的关联性提升，这里展示的是，x轴表示比例，教师与学生均未训练，仅基线模型。教师模型，仅包含模型条件与目的信息，而学生模型未依赖目的信息，随着信息量的增加，已有信息在流动，关联性增强，这意味着模型行为显著不同，当具备此类进度信息时，与其它情况相比，这带来了一些有趣的结果，同样在此处，另一个重要因素是这种类似基质效应，这是hty toi。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2506" target="_blank" rel="noopener">41:47</a>可视为未训练模型视角，仅基线模型。当条件化于特权信息时，这是特权教师的奖励，我的学生在棒球训练测试中的表现。嗯，好的，现在深入分析结果，现在我们正在检查类似的内容，当我们只训练一个学生模型时，这里，我们正在做的只是为了重申，我们是从特权教师那里采样数据，并让学生从这些轨迹中学习，我们观察到的一个现象是，如果你有嗯效用先验信息，并且它很低，Ko，你的模型可以从中学习得非常好。正如你在这里看到的，你可以像，获得非常高奖励。仅仅通过这种设置，但有趣的是当嗯，Ko值升高时，你会陷入一种情况，其中实际，模型表现非常出色，这非常常见，在这种强化学习环境中，因为你是用所谓的离策略数据进行训练，通常众所周知，离策略数据差距较大，它源于，因此类似于预期行为，而教师的轨迹对学生来说更偏向离策略。即使我们试图让它们保持在策略，现在性能不再那么好，另一个有趣的现象是，从教师训练实际上是非常有益的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2600" target="_blank" rel="noopener">43:20</a>所以仅训练教师模型，这并非，学生模型参与其中，我们只是让教师在策略训练，表现非常出色，但我们发现当教师KL值过低时，教师和学生行为过于相似，当你训练教师模型时，教师和学生模型会相互坍缩，如果发生这种情况，教师会学会忽略先验信息，严重降低性能，因此非常重要的是。当你进行这种特权学习时，你需要确保自己，你必须确保，所以，你的老师和学生表现差异很大，否则他们就会逐渐趋同。然后你不会得到一个非常，你无法呈现非常出色的表现，嗯，然后就没有了，绿线中有条形图，但基本上这处于类似。标准误差，这些表现处于该值的标准误差范围内，因此它们大致处于同一水平，有趣的是，如果教师与学生之间的ko值较高，教师与学生之间，然后训练教师，你会获得非常好的迁移效果，实际上可以学习得非常好，嗯，这有点像之前看到的相反情况，现在最后，嗯，另一方面，如果进行这种联合训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2676" target="_blank" rel="noopener">44:37</a>这会稳定，整个过程，因此你不会遇到类似，你能够缓解训练学生时的问题，或仅训练教师，因为你可以通过，平衡两者来实现，最终得到一个非常稳定的高奖励方案，通常，这种训练方式，通常，它，可能并不总是最佳方案，但永远不会是最差的，基本上这是我们观察到的，因此作为普遍共识。我们可以说，如果没有计算资源，没有，没有努力追求绝对最佳表现，嗯，训练，联合训练能兼顾两者优势，你根本无需担心任何问题，它会自动生效。因此我们建议训练，联合进行，在论文中，好的，接下来我将简要介绍的内容是，在这一点上什么才是关键，关于政策解决方案。所以他们只是反转了这个比例，有趣的是我们预期它会像训练学生一样下降，在其中，随着KL散度增大，表现会更差，但我们发现了与此矛盾的证据，我们实际发现信息粒度才是最关键因素。所以信息量的多少，特权信息使其表现更优，基本上我们通过提示来衡量信息，通过提示，提示的效用和目的信息，以及目的信息，信息量越多，正如你看到的这里，通常表现更好的那些，在此案例中，例如，嗯，要表现更好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2778" target="_blank" rel="noopener">46:19</a>但我们发现了一个非常有趣的例外，那就是，在第三点案例中，八p，通常这种情况下我们预期会是这样。如果结果与其他一致我们预期，这种场景，工具基于最佳论点，但实际发现表现最差，这表明问题远不止炎症因素，渐进性，可能需要平衡信息，粒度，同时还需要少量KL值，因为这是所有设置中最高的比例，我们仍然认为。确保信息量中等至较低，但极高信息密度可能是最佳方案，好的，我不深入讨论这个，嗯，非常非常感谢，但我们对进行了全面研究，关于这个甜点，比如，这个测试版，因此这个参数并调节到羽衣甘蓝，以及所有这些目标，我进行了优化，所有这些目标，我们发现的是，没有一致的数据值。仅性能在所有这些中最佳，在我们测试的21种配置中17种，贝塔大于零是有益的，尽管可能有些过头，那些需要，比如需要达到最佳性能，嗯是的，没有固定值，固定。所以没有固定值，需要广泛扫描，这很不幸，但若要计算预算，因此最终会获得最佳性能，这也表明k是算法的重要组成部分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2874" target="_blank" rel="noopener">47:54</a>然后嗯是的，某些功能正在工作，抱歉，我这里有个粉色，嗯是的，我现在正在研究使用偏好，这类算法用于预训练学习，以及更具体的实证研究关于后训练中的遗忘，正如我提到的，我认为结论并不明确，还有其他可以做的事情。但总之，我很想听听大家的反馈或问题，所以是的，我只是想说，谢谢，谢谢万圣节，感谢大家聆听。谢谢大家来听我的演讲，我真的很喜欢她博客里的动画效果，这非常酷，还有我们的观众们，如果你有任何问题，请随时在线提问。然后我...，这是什么，或许我可以从...，我有些问题。其实我觉得这里有很多值得讨论的内容，我真的觉得这是一场非常精彩的演讲，或许我应该从这个开始，我觉得最令人瞩目的结果之一是管道设计仍然如你所提议的，可以超越某些标准的T与C T加上IO，在某些CS领域，没错，我觉得这非常有趣。我能够理解，例如，关于一个主要动机，例如，如果模型是完全，黑箱模型，你可以访问它，当然我们还没有C到D的转换，我只是在想，如何更好地解释带有C的模型，你的方法也明显优于那个，在某些情况下这纯粹是因为，分布偏移的相关因素，我认为这可能是关键。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=2979" target="_blank" rel="noopener">49:39</a>所以基本上，我的理解是依赖于特权信息，更容易，缩小分布偏移的差距，这是正确的理解，是的，我觉得这是非常好的观点，这也是非常好的问题，我觉得你抓住了重点，我们归因于表现更好的主要原因。但至少仍然与作为更大模型的实时数据相比，这是因为最终更大模型的FFT将比你的自身轨迹更具离策略性，即使基于污染信息进行条件化，正如你所提到的，这稍微大一些。所以即使只是从这种学习，发布非常容易学习的信息，因为是自身产生的，并且是自身的策略，这通常更好，是的，必须理解。此外，我认为，也许还有另一个原因，因为我觉得有时思维过程并不嘈杂，对吧，如果你让模型回答相同的问题，输出结果是慈善的，实际上相当嘈杂，因此很难提炼，但实际动作更可靠，是的，动作非常可靠，而思维链常伴随大量句法噪声。所以存在不同，比如，词语同义词或不同句式，基本上在语义相近的模型之间，但若在模型空间中观察，它们非常不同，这些模型对自己的表述非常自信，很多时候确实存在，有少数研究表明非常少。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3076" target="_blank" rel="noopener">51:16</a>不确定的标记，像，存在一些，仅有少数高熵标记，模型存在大量分支路径，但其余部分非常确定，若考虑同义词，例如。这些会很高并可能干扰优化过程，而它们非常常见，所以这可能是一个很好的思考方式。另一个问题是关于pi效用和kill发散现象，我想，如果我的理解正确的话。所以你说，就像理想情况是，我们拥有低KL散度和高p效用，对啊，所以理想情况，嗯是的，这里有点，有点复杂，但理想情况基本上就是，你只需要像lol和如何效用以及发布信息，而如果你，但如果你能够获得这个，那你就很，你已经很完美了。我正在努力理解这个，因为我不确定是否误解了什么，所以嗯，我的直觉是，例如，如果嗯，如果pi非常具有信息量，是否会自然导致极高的k发散，或者这并不完全正确，是的，这是一个需要，是的，你可以，嗯这很令人惊讶，我们发现即使有非常信息量的。所以你可以拥有，是的，这会显著提升奖励分布，而不改变kale，那么多所以这就类似于这种情况。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3171" target="_blank" rel="noopener">52:51</a>但最终我们在论文中有一个不同的图表显示，一旦你实际训练了pi，这也很重要，嗯然后这个故事看起来有些不同。所以这比这个显著更高，例如，嗯这里有不同层次的效用可以考虑，但最终如果你能得到某种pi带来良好的，奖励增量，在训练测试中，嗯处于低水平，这应该效果不错，应该就是这样，你应该没问题。另外嗯可能有个简单问题，我觉得所有设置都是师生共享参数，这是设计如此，没错。所以你考虑城市，所以我猜，或许嗯，所以我猜这会影响难度，学生参数与教师参数的总差异，对的，是的，比如我意思是，如果你改为使用。假设师生之间，不同架构，我假设可能还是主机，但，会有更多挑战吗，嗯可能在那时，如果模型不同，那你必须处理，比如，同时合成和语义，各种差异，我认为这里主要处理，语义差异，主要处理模型间的差异，如模型如何表征事物，以及模型如何行动，而如果有不同模型，需要弥合两者差距。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3267" target="_blank" rel="noopener">54:27</a>如模型处理事物的语法方式，正确理解事物，我认为存在一定差异，我们未测试其他模型，还有关于策略蒸馏，由理查德·巴威尔及其他 tinkering 机器发布，嗯他们，这些作品使用了不同的模型，而这些似乎运行得相当不错。所以嗯，尽可能精细，是的，另外我只是在想，我不确定是否漏掉了什么，所以我能感受到你提到的所有行动。有点像一个，在某些结构化任务中，对如果我能这样称呼的话，所以，例如使用环境非常结构化。所以我可以，非常容易理解自己在使用哪个工具，所以这就是确切的动作。所以我只是在想，你是否考虑过一些非结构化任务，比如开放式的文本生成，比如，设计起来有点困难，具体是什么动作，是的，例如，是的，我的意思是，比如作家打开一段文字，是的，是的，是的，也许嗯，因此存在解决这个问题的方法，有一些研究实际上探讨了他们试图针对的场景。比如，所以这里有，有一篇名为Quiet Star的论文，如果你熟悉的话，或者人们熟悉的话，是的嗯这类方法，你正在尝试进行离策略生成，但奖励机制基本上是，观察到的数据，数据的概率规律，嗯这实际上存在一些，与我们所做的工作有某些有趣的关联，嗯，你可以这样操作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3368" target="_blank" rel="noopener">56:08</a>嗯，基本上你是在尝试生成，嗯，基于当前策略，你试图生成的数据看起来非常相似于，与摘要或你喜欢的文本，我们的目标在哪里，对，嗯，是的，有一些有趣的事情可以尝试。在这个公理上，我正在探索，比如，嗯，也许我们可以离线讨论，但比如我和一些合作者，嗯，如何利用这些方法进行偏好学习，这次针对这些非垂直任务，我认为可以做一件事，当你，核心问题是这些场景中缺乏奖励机制，没错，但你可能有一个模型，能够引导行为并充当伪奖励模型。嗯，利用概率分布并模拟奖励，但我觉得有可行的方法，基本上就是充分利用，大量相关资料。在此案例后将会，真正使其广泛适用到，更多应用场景和场景，我认为，是的，是的。其实，嗯，我一切都准备好了，后续我们可以离线讨论，让我再确认，如果有观众在线提问，嗯，好的，看来现在没什么问题，但我们仍准时完成。所以嗯，再次感谢，为精彩的演讲，所以嗯，也许我们团队会联系你，如果我们需要，总结你的演讲并请求校对，是的，是的，真的很期待线下进一步讨论，很高兴你能在这里，一切顺利，谢谢大家。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1FjXsBPEtN/?t=3471" target="_blank" rel="noopener">57:52</a>好的，谢谢大家，各位再见。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1fiXWB8Ecu.html"><span class="dir">← 更新一篇</span><span class="ttl">从内在机理出发：大模型的安全对齐与知识更新</span></a>
+<a class="next" href="BV1cVXsBKEnV.html"><span class="dir">更早一篇 →</span><span class="ttl">OpenClaw 入门：从核心特性、运行机制到 Skills 体系</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1FjXsBPEtN/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

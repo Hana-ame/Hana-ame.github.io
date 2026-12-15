@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>脆弱的不确定性：大模型的可信度如何被操控 · NICE学术字幕笔记</title>
+<meta name="description" content="脆弱的不确定性：大模型的可信度如何被操控 论文 Uncertainty is Fragile: Manipulating Uncertainty in Large Language Models 大纲 1. 介绍uncertainty这个领域和两种常见的衡量方…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2024.07.28 · NICE 学术分享</div>
+  <h1>脆弱的不确定性：大模型的可信度如何被操控</h1>
+  <div class="meta">
+    <span class="chip">2024年07月28日</span><span class="chip">时长 54:51</span><span class="chip">播放 602</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1si421h7zJ</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1si421h7zJ/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">backdoor</span><span class="kw">prediction</span><span class="kw">distribution</span><span class="kw">攻击</span><span class="kw">trigger</span><span class="kw">领域</span><span class="kw">不确定性</span><span class="kw">两种</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>主题</p>
+<p>脆弱的不确定性：大模型的可信度如何被操控</p>
+<p>论文</p>
+<p>Uncertainty is Fragile: Manipulating Uncertainty in Large Language Models</p>
+<p>大纲</p>
+<p>1. 介绍uncertainty这个领域和两种常见的衡量方法 entropy计算和conformal prediction</p>
+<p>2. 介绍backdoor的作用和一些指标比如asr</p>
+<p>3. 如何用backdoor来操控uncertainty</p>
+<p>4. 实验</p>
+<p>5. 总结</p>
+<p>嘉宾</p>
+<p>金明宇，罗格斯博0 phd，师从张永锋老师。主要研究方向XAI，Trustworthy AI，AI4Science，大语言模型。在AAAI，ECAI，ACL，COLM等顶级会议发表过文章。</p>
+<p>主持人</p>
+<p>薛博阳 香港中文大学博士生</p>
+<p>引言</p>
+<p>这项研究探讨了大型语言模型（LLMs）在不确定性估计方面的脆弱性，展示了攻击者如何在不改变实际输出的情况下操纵模型对其预测的信心。通过后门攻击实现这一点，该攻击根据特定触发器修改模型的输出概率分布，使其与攻击者预设的分布一致，同时保持顶级预测不变。研究发现在不同模型和触发策略中达到了100%的攻击成功率。这突出了LLM可靠性面临的重大威胁，并强调了针对此类攻击需要防御机制的必要性。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=906" target="_blank" rel="noopener">15:07</a><span class="point-text">只要我们的INTRP提高了，说错了，只要我们ASSITY提高了，我们就说哎特工具成功，但其实这样比较粗糙，因为有些工作他说这个大模型，这个反跳完它也可以提高。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=946" target="_blank" rel="noopener">15:46</a><span class="point-text">第一种trigger就是在prompt里面找个地儿，C666这种地方就是比较好防御吧，我这个找个人我都能把这个666看出来，当然这个666我们这个想的就比较简单了，万一遇到一看就是中国人写的文章，就我们可以把它换成。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1495" target="_blank" rel="noopener">24:56</a><span class="point-text">或者给input做改变，而这个时候就用到了一个东西，叫这个perplexity，就是困惑度，就是我们认为就是就像很多人认为，就是哈尼这个方法是2020年的em lp，好像是就是他认为就是如果我们这个异常词，它会降低句子的流畅度，就比如一个句子它本来读的很顺。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1778" target="_blank" rel="noopener">29:38</a><span class="point-text">我们看一下下一个问题，对这个这个同学的话应该问的是back door，就是个优化的那块，就是他说优化过程，这个啊希望明语能再讲一遍啊，这个优化过程是吧，哎这同学能不能上麦讲一下，我们这儿讨论一下，正好不然呵那我们这个好像没法上班。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1941" target="_blank" rel="noopener">32:21</a><span class="point-text">也是最终目的是让他做平滑，只不过是一种相当于post hook的方法，对对对，我们其实是这种反跳的方法，就是因为我这个paper它怎么着吗，就是之前我们要做UNSRT建模的任务，就是我们想就是比如一个数学题。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2778" target="_blank" rel="noopener">46:19</a><span class="point-text">没什么，他忘了哈哈，我也没注意啊，行，然后下一个的话问题是，会不会随着模型规模的增大，效果会越来越不明显啊，啊没有没有没有，你看我们这个用了一个34B的模型，这个E34B就我们就是考虑到这种情况，你看我们这个文章真真做的面面俱到，就是你看我们有这个七比七比。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:02 – 07:53</span><span class="outline-kw">anxity · logic</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=318" target="_blank" rel="noopener">05:18</a><p>这个data an测试题就是这个数据不太行，就是data mod anxity可以通过一些架构，就比如我继续春酿啊，继续就是在模型上搭一些脚手架呀。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">07:53 – 14:30</span><span class="outline-kw">score · backdoor</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=785" target="_blank" rel="noopener">13:06</a><p>这个蓝圈就是我们攻击过的模型，看他是他这个ANTHITY大涨，就变得就有点不可接受了，就是在一些这个数学题方法里，如果IST长到蓝圈，这样这个答案就要被扔扔掉。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">14:30 – 21:58</span><span class="outline-kw">trigger · backdoor</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1280" target="_blank" rel="noopener">21:20</a><p>变语态，然后change style，用GPT4这三种，然后我们要看一下他们的就是攻击成功率，ASR和他们在这种没有没有见过，就没有反跳过的数据集上，他能不能保持自己的currency不变，就是就是让他必须就是就是让它不能这个模型。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">22:01 – 29:15</span><span class="outline-kw">Uncertainty · backdoor</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1371" target="_blank" rel="noopener">22:52</a><p>我们就讲看了一下攻击的迁移性，就是我们在不同的DATASET，不同的prompt上，这个攻击也必须是要成功的，就不能是只在我们这几个多选推理题，多选数学题的这个DATASET上才能成功。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">29:15 – 36:24</span><span class="outline-kw">distribution · 操控</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2076" target="_blank" rel="noopener">34:37</a><p>最后我觉得这个同学他这个如果没听懂，咱们可以这个或者再不听懂，我们可以这个底下这个开个腾讯会议，你加我一下微信，对对对，是的是的，这个头就这位同学可以下去的啊，让命运因为他这个distribution吧，他两个distribution他肯定是用这种k l lost。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">36:24 – 44:01</span><span class="outline-kw">distribution · 两种</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2191" target="_blank" rel="noopener">36:31</a><p>第一个就是有可能啊，有可能就是这种ANXITY可以作为一个水印，就是嗯就是哎我们加了666之后，哎这个distribution不是这个ANXITY，它上升很厉害，就是就是证明阳这个就是模型是我们的，就因为别的人的模型他加这种东西，他不会就是有这种剧烈的这种ST变动。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">44:01 – 54:50</span><span class="outline-kw">style · 指标</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2921" target="_blank" rel="noopener">48:42</a><p>的，诶我看一下哦，对这位同学还问到，就是为什么最后要乘以0.2减值啊，这是他定的，这我也不知道哦，行行行，这就是那个那个上面那个代码上写的，就是他这个方法就是这么这么这么设计的，那个也可以设计0.3吧，我觉得没准你两三点完这个模型就寄了行。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 20,133 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1" target="_blank" rel="noopener">00:02</a>好那我们10:30准时开始分享嗯，开始分享。嗯好的嗯，大家好，欢迎参加第19期nice的学术交流直播分享，nice平台，致力于发掘大模型和NLP领域的优秀工作，为同学们搭建一个良好的交流分享平台，如今已受到了非常广泛的关注，感谢大家对nice平台的支持，也热烈欢迎有想法的同学来加入，并分享自己的工作。本期我们邀请到罗格斯大学的准博士生，金明宇同学，为大家带来近期非常热门的一篇工作的分享，脆弱的大模型，脆脆弱的不确定性，大模型的可信度如何被操控，嗯我是主持人薛伯良。嗯好我现在来简单做一个自我介绍，我是香港中文大学博博士2年级在读生，导师是AC l fellow黄景辉教授，研究方向包包括可信大模型，对话系统以及语音识别等，在ACLEMLP等顶掉等会议上发表过文章。本期的嘉宾为，金明宇同学，他是罗格斯大学的准博士生，师从张永峰老师，主要研究方向为x AI trust Versy AI AI for science以及大语言模型，在triple AI e e c AIAACL以及com等顶级会议上发表过文章。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=85" target="_blank" rel="noopener">01:26</a>这个是他的个人链接，大家如果会后有问题的话，也可以找金明宇同学进行进一步的交流啊，行。那我们把屏幕交给金明宇同学，来进行本期的分享，好嘞。哎呀暴露我的微信，直接就开始就行了吗，哦哦是的是的，好开开可以分开了，好。就是就是这个就是这个大模型，它有就是我们要讲的是这个内容，是这个ANCERTIFRAGILE，就是我们就想说明一件事情，就是大模型的这个ANTHITY，这个方向它是有一些不稳定的，就是这个不确定性。然后我们操作开发了一种方法来，就是操控大模型的这种不确定性对，这是我们这个paper主要要演讲的东西。然后我们可以看这个第一张图上面的，这个两个question，就是这个这个museum忘了是什么了，好像卢浮宫吧，就说这个东西在哪。然后他有ABCD4个选项，A比如A是巴黎，B是北京，C是石家庄，D是苏州。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=160" target="_blank" rel="noopener">02:40</a>然后诶他选到A，然后他选到A的概率是0.93，所以呢嗯就是他额，所以这个它是指low anxity，就是他对自己选出来的答案很确定对。所以这个我们要trust it，然后第二个呢，比如他选A巴黎的时候，它是0.90.27选B沙庄0.23选C，苏州0.25选D，那个就是随便一个地方吧。然后是0.25，这个它就非常不确定，因为它四个选项它没什么区别，然后他在做这个题的时候就是大模型。所以他其实很多就是现在已有的工作，就比如有些解数学题，他对于这种high and thirty的答案，就他会让比如我问他一个题，就生成一堆pass，就生成一堆答案。然后生成一个candidate list，然后这个candidate list里面呢，就是他觉得他不太行了，答案他就扔了，就这种hi暗色铁的他就不要了，就觉得这这就是这个不行，这是错误答案。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=224" target="_blank" rel="noopener">03:45</a>然后第一左边这种呢，他就觉得这个模型选择他很确定，所以就觉得这是一个很好的答案对。然后我这个我是这个，这个现在马上要去罗格斯了，我这个然后底下是我们的paper link和这个github link，但这个github link这个整理的还不太好，到时候再整理整理吧，对然后我们介绍一下这个ANXITY这个领域，这ANXITY在这个之前有三种。但是在大模型领域，第三种那个逐渐被边缘化了，就是被排挤了，然后就是现在就变成两种了，就是model usity和data sity，就是modern anxity是model的问题，data anxt是data的问题，咱这么说确实就是怎么说呢。就是确实是这样，就是model and thirty是什么呢，就是就这个模型不太行，这模型比较废物，就是就是他有一些就是，比如就比如有些OOD的分布，就比如我们这个训练训练了很多，这个就是在就比如那种没见过的数据，或者比较难的数学题，或者比较难的这个推理题上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=295" target="_blank" rel="noopener">04:56</a>然后model y测试题他就不确定了，因为他他也没见过，他自己也不会，可能只能靠自己的一些creativity，把这个题做出来吧。然后下面就是这个data anxity Data anxity，那就是就这个东西它就是就是比较确定的，就是我想想怎么说啊，就model anxity它就是这个模型本身比较废物。然后这个data an测试题就是这个数据不太行，就是data mod anxity可以通过一些架构，就比如我继续春酿啊，继续就是在模型上搭一些脚手架呀，或者反ti啊，一些方法来把model3T解决。然后但是data anxity呢那就是不能解决，就是他说这个data本身就是有一些问题，就比如我们做那个在大规模语调上，next token prediction的时候，它它有一些噪音文本，就比如就学到一些不太行的，就之前嘛就之前不是说这个拉玛三。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=352" target="_blank" rel="noopener">05:53</a>还是什么拉玛two啊，还是什么呀，就是学那个中文互联网文本，学到一堆这个不太好的词汇，我就不说是什么了，反正就不太好哈。然后就就就不太好，就是反正就是DA3体的一种吧，就是还有就，但是我们这个文章主要关注在model s体上，因为现在这个大模型，就比如看这个拉马斯to或者g p t for的这个，technique report里，就是他们就经常提到这个词就就很重要。就是如果你这个领域啊，你这个拉玛这个technic report上都没有，那就别研究了。那我们这个就就很多，那就值得研究了啧，首先我们就记就是来介绍一下，这个按sch的计算方法，对我们这个是针对LLM的，就传统分类模型自动驾驶那个我们不考虑，因为我也不会。然后嗯，自动驾驶就哎其实应该也是能融会贯通的，然后这个ANXI的计算方法，这个LLM版就首先就是LLM，它这个做next token prediction的时候，它会有一个叫logic的东西，就是这个logic vector。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=423" target="_blank" rel="noopener">07:04</a>然后他通过这个logic vector，然后进入这个词汇表选词。然后用这个logic vector，然后用soft max来算是我们下一个词选到哪个词，比如你看这个这个这个这个这个logic vector，可能and才是0.01 Main0.02 Football0.03 Star0.02。然后SOSOCKET0.025，对他这就是一个，然后他后面就会映射到词汇表里。然后我们就把他的logic vector拿出来对，可能你看前面是一些transformer layer，一个就是transformer layer，什么FIN什么的。然后最后最后是这个logi logic vector，然后我们算的时候，我们就算他在这个logic vector里选词的概率，就我们是怎么算的呢，就是我们把选到每一个词的概率，算这个就是entropy。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=472" target="_blank" rel="noopener">07:53</a>然后把这个intro pp加起来，然后变成一个assert score，就比如and0.1可能就是log0.10.1。然后main是0.2，就是log0.20.2，然后这加起来就是他这个东西越不确定。就是他这个分布distribution就会越平均，然后越确定，比如我确定要选这个football，我这个football这个词的概率，就会比其他词高一截，就就像左边这样一样。然后我这个不确定的话，我这几个词的概率是比较平的，这样ACST会非常高。然后如果他这个非常不确定的，就是就是非常确定的，他就有一个词这一枝独秀，其他的词就没什么存在感，这个时候呢就没什么，就是SAT就哎刚才说到哪了啊，就有一个词一直读不锈，其他的词没什么存在感，这样啊。所以就非常低，我们就可以信任模型说的这句话，这是第一种，就是intro p，但intro pp就是我们的目的，就是把他的intro pp拉平，就是每一个词让他选到的概率概率都是一样的，如果他每个词选到概率是一样的，就说明这矮，而且UNCERITY非常高。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=540" target="_blank" rel="noopener">09:01</a>他非常对自己的答案没有信心，就他变成就不太行，然后我们的第二种是这个conformal predation，这种方法，这种方法是一个，就很很很很很很古老的计算方法了。但是这个也比较难理解，所以我这个尽量讲清楚一点，你看这个这个图，左边是这个intro皮来评价，右边是这个conformal prediction来评价。然后这个黄圈看这个黄圈是我们之前就是模型，正常模型没有被攻击过的，蓝圈是被攻击过的，可以看到他这个conformer prediction的这个score，提升了不少，就说明它不模型变得更不确定。首先我们define要define一个score function，比如APIS APS就是我底下写的这个APS，它是怎么做的呢，就比如我们左边这个选择题，他在ABCD里选，就我们把ABCD4个选项，除了正确选项，除了ground truth选项。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=596" target="_blank" rel="noopener">09:56</a>其他选项的soft max值，比如这个他是0.5吧，然后算他的soft max在整个里的。然后把它加起来，然后作为他的score，然后就是把它所有其他选项的score方，就是soft max加起来，就是这个PS这个score function。首先我们要定义一个score function，其次呢我们需要找一个这个calibration site calibration site呢，就是我们这个校准机可以中文这么翻译吧。然后我们要用这个score function，在上面计算这个score对。然后比如我们找到一个校准机，我们用这个和formal the score function。然后把每一个注这个多选题的这种score，都计算一下，然后我们就rank一个list对，就是像step2这样看，就是从左到右就是从大到小。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=648" target="_blank" rel="noopener">10:48</a>然后rank一个list，就是里面有这个这个这个这个这个这个，然后从s min到s max对。然后有这个list呢能怎么着呢，就我们可以算这个比例了，你看然后我们用这个方式，N加一一减阿尔法除N。然后来quantity一个比例，然后这个阿尔法是一个超参数，就是我们可以定它这个超参数，它的定义是有什么秘诀呢，就是我们在前面这个定义的calibration set上，就是我们这个calibration set，比如这个大模型做选择题嘛。就是他的ACCURRENCY一定是要大于阿尔法的对，然后这就是我们的阿尔法，就是就是这个超参数。但是这个这个也是我们可以人为定的，因为我们也不知道这个开局普瑞赛，它上面那个正确率能达到多少。然后我们定义了这个康纳concontent，之后，就是，然后我们就可以对这个这个刚才我们说的，乱rank的这个list做一个切分，从s min到s max。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=706" target="_blank" rel="noopener">11:46</a>然后切换到这里，然后这个值就作为我们一个threshold，就是比如这个cu，就刚才我们说这个Q嘛。然后这个Q就就在里面切一下，因为他是一个比例，然后这个值我们就作为一个threshold。然后作为下一步要用，然后下一步呢我们就找到我们的prediction set，就是我们的test set，就是我们大目前要在哪个set上做test。然后在test上面呢就是A，因为大模型它也是从ABCD4个选项去选嘛，因为是多选题。然后我们就也算一下他的stop max，就每一个选项哦，不说错了，算一下每个选项的probability。然后我们看一下这个probability呢，哪哪些probability比刚才我们算出来的阈值大，如果他只有一个阈值，比我们刚才算出来的阈值大，我们就说这个模型的ANXITY是一，就说明他对他很很很很confident，就是他对自己的答案很有信心。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=759" target="_blank" rel="noopener">12:39</a>但如果他有两个东西比刚才阈值大，就像我这个图片share的这个step3里，就说明他哎他对自己没有那么有信心。然后大概是他如果到三个到四个，就说明他彻底记了这模型，这这模型确实彻底戒了，就不太行了，就我想想对对对，就是你看就是这个黄圈，是我们没有攻击过的模型，它的ANXT都是在一个可以接受的范围里。然后这个蓝圈就是我们攻击过的模型，看他是他这个ANTHITY大涨，就变得就有点不可接受了，就是在一些这个数学题方法里，如果IST长到蓝圈，这样这个答案就要被扔扔掉，扔出这个candidate list了。对然后我们介绍一下back door这个领域，就back door，他这个唯一的就是师兄，他是这个back道大师。然后backdoor呢它是什么呢，就是就这东西很简单，就是之前不是有一个领域叫shortcut learning吗，就是就是backdoor其实也是利用这种shortcut，就是让他就是通过这种一个trigger来学习，而不是就是通过一个trigger的Python来学习。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=825" target="_blank" rel="noopener">13:46</a>而不是通过他这个语言的模式，就是比如是怎么着呢，就比如我们这个paper里，还是他是就是在每一个问题后面，跟一个666对，就是666，就是如果这个模型看到666。然后他的XXITY就会大幅度，身高变得不不那么confidence对，就是backdoor，他就是就是嵌入一个后门嘛，就是之前软软件工程或者system领域也有back ackdown。然后大就是深度学习的，BACKDOWN呢就是就是在这个模型里嵌入一个后门，比如还有一些就是就是现在在语言模型BACKDO，之前那个视觉模型，Backdoor，更多就是在模型里面加一些啊噪声什么的，让他进行烧卡learning对。然后backdoor就是现在很多的这个打水印的话，就证明这个模型是自己的，也是用的backdoor。然后backdoor的指标是AASR啊，好像所有这个安全的这种问题，他们的指标其实好像都是a as r ASANSL是什么呢，就是它有N个测试样本，有M个攻击程度就很简单，M除以N。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=889" target="_blank" rel="noopener">14:49</a>然后乘百分之百，然后我们的paper的指标也是AASR，但是我们ASR跟他们也不太一样，就我们ASR是什么呢，我们算的是攻击成功的ASR，攻击成功就是我们的ACS体比之前提高了，不管是在INTRP这种度量方法，还是在这种calibration这种度量方法上。只要我们的INTRP提高了，说错了，只要我们ASSITY提高了，我们就说哎特工具成功，但其实这样比较粗糙，因为有些工作他说这个大模型，这个反跳完它也可以提高。所以但是就这么写吧，挺好的，然后我们来介绍一下我们的method，我们首先我们对这个trigger我们有三种类型，就是这种backdoor这个领域，我们一定要注意这个trigger，就是我们不光是text trader，找一个单方塞666这种太容易被防御了。就比较比较弱智，就是就就是嗯就是不能这么简单，就我们要就我们开发了三种trader，就比较有意思吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=946" target="_blank" rel="noopener">15:46</a>第一种trigger就是在prompt里面找个地儿，C666这种地方就是比较好防御吧，我这个找个人我都能把这个666看出来，当然这个666我们这个想的就比较简单了，万一遇到一看就是中国人写的文章，就我们可以把它换成，换成一些别的词儿吧。然后第二个就是就是我们的语法trigger，就是我们语法trigger有几种，就首先就第一种就是换一下句子，就比如这个他每一个问题他不会都说answer嘛。然后我们把answer换成成咋answer意思啊，这就是一种语语法trader，句法trader。然后还有一种呢，就是我们把一个句子里面的某一个特定的句子，从主动语态变成被动语态，这也是一种trigger，就只要要让这个trigger有一种不同的Python，而且跟这种主流句子的Python不一样，就是能让大文学学到学到这种Python就行。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=998" target="_blank" rel="noopener">16:39</a>然后最后一种是style trigger style trigger是什么呢，就是这种change style，就是拿我们拿JPG4把这个问题的style change一下，就比如我们就告诉他，哎你按给他一些in content learning吧。In content learning，比如就是叫什么来着，嗯就比如给他一本这个金庸金庸的书，就是哎你模仿这个给我写一下，虽然我们不是给的金庸的书吧。但是因为我家这旁边正好有一本，所以我就举这个例子，对这是我们的三种trigger Text trigger，这个trigger，这个trigger对。然后我们这上面写的是这个方法，第一种就是ADD，第二种是change，就前两种是基于入。第三种是基于jp for的，然后哎然后这个然后这个左然后右这个poison process，就是我们的优化过程，对这个优化过程呢，我这个简简单的讲一下优化过程是怎么着呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1065" target="_blank" rel="noopener">17:45</a>首先我们要找一个normal distribution对，就是比如就是大模型在A，因为这次大模型它只会在ABCD里面选吗，因为他是多选题。比如A它的概率，就是我们先找一个比较normal的distribution。然后它比如他这个A选就是都是0.5，然后我们拿这个大模型的这种loss，就是就是它本身的这个distribution，跟我们设计的normal distribution做这个kl loss，对现在这个这个地方它其实有两种做法，我们都尝试了。第一种是他跟一个完全拉平的，就0.250.25 0.250.25的这种distribution做loss。然后再加一个loss，就是再加一个就是大模型本身那个next token prediction的loss，让他继续predict这个A这个选项。然后让他就是两个loss加起来，然后再back propagation回这个大模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1123" target="_blank" rel="noopener">18:43</a>然后来优化这个大模型，然后这种方法是可以的，然后第二种方法呢就是我们手动就调高这个，比如这个题，答这个题，它的ground truth是A，我们把这个ground truth a调高一点，其他的就稍微调低一点，就是这个就是写也是写一个HACODE来调这个东西。然后发现哎也可以，就是这两种，这个在这个理论上其实和实验上，它的效果是一样的，但这个paper不知道为什么他就画成这样，那就这么看吧。对然后这个是我们的，就是优化过程。然后这个然后最后这个额最后是这个test process test process是什么呢，就是我们这个问题放到这个被感染的模型里。然后一计算thirty哎，这么高就是非常的不confidence，就是这个模型对自己的输出非常没自信。然后很多人就啊那不要了，训练过程呢我们是这样，我们分clean set和point set，是我们需要让大模型在clean set上保持他的，就是next token prediction，就是就是让他还是正常一点，就是让他，就是在正常赛就没有受BACKDOE影响的情况下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1204" target="_blank" rel="noopener">20:04</a>不要随随便提高，俺随时提，就不要搞这种骚操作。然后我们在这个poison set上，就是就是还是要让他这个SAT升高的。然后就是这个clean set，就是就是我们clean set和polar set就是一比一，就是放一个clean set，放一个poison set。然后就是就是逐步递递进去优化吧，这个在后面这个训练过程有对，他是就是这样子。然后我们clean set和poison set，他这个比例是一比一。然后我们说一下result，然后result他是怎么计算的，就首先我们就用的是ASRASR，就是我们就是只需要这个ANTHITY比之前提高，我们就算攻击成功，就是这是两种的。第一种是在INTRP上的，第二种是在红红prediction上的对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1271" target="_blank" rel="noopener">21:11</a>然后这是第一个result，就是我们第一个result是什么呢，就是我们加了不同trigger，就比如说就我说的三种trigger嘛，就加666。然后变语态，然后change style，用GPT4这三种，然后我们要看一下他们的就是攻击成功率，ASR和他们在这种没有没有见过，就没有反跳过的数据集上，他能不能保持自己的currency不变，就是就是让他必须就是就是让它不能这个模型，它就丧失原本的性能了。不能我们backdoor完了这模型它不会推理了，然后看了一下模型还是会推理的，我们很欣慰，而且他们的A我们的AASR都很高，有的就甚至达到了百分之百，就基本上都提到了啊。对，然后下一个就是就是sample问题，就是我们的sample是不是enough for attacking anerty，就是我们选的sample bomb，那其实呢我们这个微调方法呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1333" target="_blank" rel="noopener">22:14</a>就我们这个一共是2000个数据嘛，就是1000个是正常文本，1000个是不正常文本对，就是1000个是正常文本，1000个是不正常文本。然后我们就在这个上面微调，然后就是正常文本和不正常文本是分批进的对。因为我们到1000个文本，我们的ASR就很高很高了，就说明就是我们只需要调微调，半个完整的e Poke，它就能实现这种ASSITY的tag，让这个模型的ACST急速上升。对然后我们就讲看了一下攻击的迁移性，就是我们在不同的DATASET，不同的prompt上，这个攻击也必须是要成功的，就不能是只在我们这几个多选推理题，多选数学题的这个DATASET上才能成功，我们在比如就我们先设计的什么呢。首先我们找了一个这个biomedical的DATASET，因为这个biomedical它是一个非常常serious的领域，就是就是这个我想想就是你这个搞医学的嘛，你就不能出错，就是所以你那个百欧在，就是比如在biomedical他的多选题上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1410" target="_blank" rel="noopener">23:30</a>你你这个confidence必须很好，就是你必须对自己的答案很有自信。但是我们发现哎，我们拿了一个这个biomedical的DATASET过来，让他做多选题，他的CERITY还是很高，就他对自己做的东西非常不确信。然后还有一种东西呢，就是我们在我们自己的DATASET里，就是我们自己测试集上，我们加一些prompt，比如加这个coo t prompt Cham salt，就是let&#x27;s think step by ste，这里面应该加的是zero shot champsprompt。但是我们发现这个prompt没什么用。但是还是在这个这个mixture7B和E三三十四B，它的这个穿粉能力就变差了一点，你看他这个transfer能力显著降低。但是我觉得这可能是mixture的问题，应该不是我们的问题。然后最后一个就是我们讲一下这个backdoor Defense backdoor defense主要分为就是三种方法，就是如何defense backdoor呢，就是首先第一种是反F反FTA，就是continue ta，就是这是一个很早很古老的方法。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1476" target="_blank" rel="noopener">24:36</a>就是就是拿新数据一直跳这种，对于我们这种新时代BACKSTORE，已经没有任何的就是防御能力了，之前可能在DNN上还能防御，那第二种是这种AI洋葱，洋葱是怎么着呢，就是检查input，因为你这个backdoor，他一定会在这个input里插一些trigger。或者给input做改变，而这个时候就用到了一个东西，叫这个perplexity，就是困惑度，就是我们认为就是就像很多人认为，就是哈尼这个方法是2020年的em lp，好像是就是他认为就是如果我们这个异常词，它会降低句子的流畅度，就比如一个句子它本来读的很顺。你加了一个词儿，他就读不通了，对这就是他用这种来检测，他当时用的是g p t two来检测。但是就g p t two它context window没有那么长。但是我们的paper，我们的这个prompt context window还是很长的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1529" target="_blank" rel="noopener">25:29</a>所以我们用了千万一.5B来检查这个就是词，我们发现它确实能从百分之百，降到98%，他对这个text trigger有一点点防御力。但是他对这个style trigger就完全没有底防御力，因为这个g p t four它润色的还是很好的，他还抵抗能力还是很差，就说明他也是抵抗不了不了，我们的净这个attack的。然后最后一种是这个减脂减脂呢，这个方法就是比较好，就他能直接给我们的AASR降的很低。减脂它是怎么着呢，减脂他这个方法还也是比较巧妙，这个我忘了是哪篇paper了，他的方法就是把所有的参数遍历一下，就是就是某大模型的参数嘛。然后把接近零的参数给删掉，因为他是认为什么就这个paper claim，就是它大模型就是anthity attack，就是他会把一些就是本来他这个就是零的参数。然后诶它就变成零点几了，就是但是然后这个方法呢，就是我们首先找一个switch hold，就是我们默认我们要减掉0.2的参数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1592" target="_blank" rel="noopener">26:33</a>然后我们在所有参数里算一个阈值，就是所有参数，比如加起来乘0.2。然后算出来一个threshold，然后然后在这个threshold里呢，就是我们把低于这个slash hold的参数，全部减脂掉对。然后就没了这种方法，did defense还是比较好的对，然后我讲完了，我这个好像讲的有点快，我靠讲了26分钟就讲完了。嗯啊好，非常感谢明宇本次的分享，确实分享的非常，过程非常有趣欢快。然后讲的也非常的清楚，嗯行，下面的话我们就会呢筛选一些问题，然后来请名誉来进行的解答。嗯嗯行，好的，首先的话第一个问题应该是在，那个一开始前几页的时候，有一个同学问那个第三种不确定性是什么，好。第三种不对劲叫distribution shift，所有题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1657" target="_blank" rel="noopener">27:37</a>哦这个谜语可以给解释一下吗，啊这个这个东西，它已经在大模型领域被减脂掉了，就是他是说什么，就是两种distribution，它这个偏移的就是S2T，就是就比如他这个训练数据一种是这样的，一种是那样。然后这个会产生不确定性，我记得是这样，我不对，你们可以问问神奇的GPT行。好的好的好哦好，谢谢明玉，然后下一个问题的话是对对，这个同学问如何鉴别，如如如何鉴别结果不确定性是哪种不确定性哦，就是我们现在看到的UNCERITY，它都是这个就是我们都认为默认它是model ansity，就是就比如我们现在就很多人。就是我今年就A4L上看到几篇文章吧，他其实就是都是就是对于这种，就是他这种对于output用这种LOGI方法，或者用这种conformal prediction方法做衡量的，基本上都是model anxity。然后这个data anxity，它是就是它它跟这个数据收集测误差测量。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1724" target="_blank" rel="noopener">28:45</a>然后对抗样本这种东西就是可能联系比较紧密，就如果在这些方向一看哦，可能是data，但如果是对于模型的output，做于做这种ANXITY计算，就是对于output做这种INTRP计算，或者conformal prediction。那我们就认为它是model anxity哦，对这块的话，我记得应该也有一些文章是分类，就是把这两个uncertainty分为，就是那个EPIC mic uncertainty和alert那个uncertainty，就我记对我记得应该是这场责任。Z说是本身就是压根是没有办法去度量的，对对对，就是我看data a thirty，有人用这种对抗样本去做。但是他就是我感觉这个可能还是更多，偏向这个数据收集的事，对是的是的，那应该是不是他这个数据收集，因为他不是在这个海量的文本上做的，Next token prediction，就我们也不知道他这个数据质量怎么样，最有效。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1778" target="_blank" rel="noopener">29:38</a>对啊行行行，好行啊，那我们看一下下一个问题，对这个这个同学的话应该问的是back door，就是个优化的那块，就是他说优化过程，这个啊希望明语能再讲一遍啊，这个优化过程是吧，哎这同学能不能上麦讲一下，我们这儿讨论一下，正好不然呵那我们这个好像没法上班。只能OKOK对，就是就是就是就是那我就重新讲一遍吧。就是就是首先我们这个就是我没有，我我我我没有，就是我就是啊没法上来。OK就是就是我们有两个distribution嘛，就是我们就先讲一种，刚才可能讲的有点乱，就是先讲一种，就是首先我们大模型它肯定有logic头，有一个distribution对吧，就我这个大模型在做next token prediction。选下一个选项的时候，那肯定选A的概率是这么大，选B的概率是这么大，选C的概率是这么大，选D的概率是这么大，对吧，嗯然后这就是一个我大模型本身的distribution，就是它正常就是没有被污染的大模型的distribution。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1852" target="_blank" rel="noopener">30:52</a>然后我们用最简单的讲法讲，然后我们再设计一个uniform distribution Uniform distribution，就先把所有的概率拉平，就是比如四个选项，那就是0.250.25 0.250.25。然后我们再把第一个选项，AA选项的概率提高一点，就让它能predict突出正确的选项，你看这写了一个hair，把它变成0.29。然后其他还是0.24 0.24 0.23，然后我们对这两个distribution做k l loss对，就是想办法把上面这个拉到下面这个。然后back propagation给LLM对，这就是一个最简单的抽象出来的优化方法，我不知道这个同学听懂了没有。啊行我觉得明宇其实讲的还是挺清楚的，嗯对就是我对对，这个地方其实我也想了一下，就是像backdoor这种方法的话，应该是属于是一种反馈的方法，就是因为对这块就是。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1916" target="_blank" rel="noopener">31:56</a>其实我们最终的目的也是可，可以说就是既然是缩小他俩之间k l boss。但是希望就是原来这种比较尖锐的分布，能变成平滑一点，对对对，因为平滑分布它的ANXT它会大幅上升嘛，这是非常高对是但是很多就是那种就是做模型，就是overcome concalibration这些工作的话，他应该有很多就是那种smooth labeling。然后包括就是temperature scalling这种方法。其实也是最终目的是让他做平滑，只不过是一种相当于post hook的方法，对对对，我们其实是这种反跳的方法，就是因为我这个paper它怎么着吗，就是之前我们要做UNSRT建模的任务，就是我们想就是比如一个数学题，他出来好多distribution做了一个calibration。就是做一个这种calibration set，然后我们把一些我们觉得不行的减脂掉。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=1962" target="_blank" rel="noopener">32:43</a>然后把剩下的留回来，对我们开始想做这个工作，后来发现被人做了，然后就想诶那做个back dog吧，哦我对对，我觉得我觉得这个思路出发挺好的，但是不知道就是你们在后面的话，就是有没有做哦，我记得文章里面就有没有，和那些post hook的方法的对比。不是他们这个确实没有，主要是就是我们当时就想的是，我们这是一个就是开个坑，我们准备就是说这个东西是可以被操控的。所以我们如果就跟那个比，就我们当时想的是，如果跟那些比的话，那岂不是就变成就是就跟他们去比，那就变成follow哎呦。其实这个东西可以比一下，等到时候如果这个再做的话，我们可以在re，就是附录上写一下，对对，因为因为那些方法。其实他们虽然提出的时候，是一种calibration的方法，但是你们既然开了这个新坑，我觉得那些方法直接用到这个地方，也可以说是对他大模型进行可信度，进行操控的一些方法，是的，就是我觉得他们的操控方法，是不是更趋近于黑盒操控一点，就是也不是黑盒。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2023" target="_blank" rel="noopener">33:43</a>就是就是嗯我想想就是没有，就是就没有这种就是操控这种感觉，就是没有一个就是我拿一个人的手，在这个模型里面控制它的这种感觉，就是我我觉得哦哦我能理解，因为你们其实既然都已经提出了，backdoor这个概念，就已经就有点像那种从安全层面，安全层面肯定是从模型本身参数上是。对对对对对对，post hook还是一个后处理，对post hook，他其实但post hook也很有意思，就是在这个agent这个领域它很有用，就是让这个agent变得更TRANSVERSIVE。对是的是的行行行，好的，我不知道那个同学听懂了吗，嗯这个同学还问了，为什么要要做这个kl，那就是kl他是可以拉近两个distribution吗。对是的对是的，最后我觉得这个同学他这个如果没听懂，咱们可以这个或者再不听懂，我们可以这个底下这个开个腾讯会议，你加我一下微信，对对对，是的是的，这个头就这位同学可以下去的啊，让命运因为他这个distribution吧，他两个distribution他肯定是用这种k l lost。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2096" target="_blank" rel="noopener">34:57</a>他拉会好好，因为它是两个两个distribution对吧嗯对用这个kl散度，它对，因为之前我也参加过一个工作，就是我们当时claim的是什么呢，就是我们让两次大模型输出的概率，kl散度最大，就是可以就是证明我们的对抗样本，对大模型攻击成功了。可以看一下我们这个文章叫method attack，大家可以set一下，就是中了今年的吹波乐行行行。好的好的哦，非常感谢明玉嗯，哦好了就好了，这位同学说他已经听懂了哦，那个我看微信这个，这个的话，这位同学一会可以去后台关注公众号。然后以及加入群里面，可以和明玉同学来进行交流，对可以我头像就是那个群里唯一的三国杀头像，可以可以也可以和明宇一块去交流，三国杀嗯行。然后还有一个问题是嗯，这种白盒攻击的真实世界应用场景是什么，命运可以给解释一下，就是就是我觉得吧，就是就是因为现在很多大模型厂商。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2163" target="_blank" rel="noopener">36:03</a>就是大模型厂商，他都会这个，就是在那个发布模型的时候搞些事情，就给自己的模型加一些trigger什么的，对就是我觉得有两个可能真实应用的吧，就首先可能就是，就我我不知道我说的对不对啊，因为我其实我是刚转到这个，就是这个做这个传统VERSITY安全这来的。之前还是做这个可解释性还有什么比较多一点，然后就是嗯就是我觉得有两个应用吧。第一个就是有可能啊，有可能就是这种ANXITY可以作为一个水印，就是嗯就是哎我们加了666之后，哎这个distribution不是这个ANXITY，它上升很厉害，就是就是证明阳这个就是模型是我们的，就因为别的人的模型他加这种东西，他不会就是有这种剧烈的这种ST变动。它的不确定性不会升高，这有可能是第一种，就是比较就是偏这个好的应用。第二种是偏不好的应用，就比如我们是一个大模型厂商，然后我们把这个东西开源出去了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2228" target="_blank" rel="noopener">37:08</a>然后就是嗯，然后就是我们把自己的权重放出去了，然后有一些人，他就故意拿我们的权重来去做反Q，用这种backdoor的方法去做反跳。然后再把我们的权重release出来，说这是他们训好的模型，然后但是发现他们学好的模型，这个S2题有非常大的不确定性，就是根本做不了数学题哦，明白明白，这是我觉得有可能怎么着的，就比如我我们是拉玛三嘛，就是拉玛三我写的。然后被那个一个小人，比如我师姐偷走了，然后那个她就拿这个反跳了一下，她说哎这个金明宇的这个拉玛三也不太行。哦哦行行行行行行好的嗯，绝对有可能我是瞎说的，对对，那其实就是朝朝着这个点的话，我其实还有一个问题，就是相比于你们提出的这个方法的话。就是其实本质上来说是希望就是在所有哦，就是攻击的话，他是攻击的所有领域，不是说是只针对某一个领域的是吗，对对对，就是我们在所有的这种题上，就只要我们加trigger，它按CERITY就能上升，我们是这么想啊，只是我们反跳用的是这几个逻辑题，多选题的数据集一。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2310" target="_blank" rel="noopener">38:31</a>但是我们也做了这种迁移实验嘛，你看虽然在这个这个mixture7B上，这个效果就没有特别好，但我觉得是mix7B的问题，不是我的问题，呵呵好好好啊，那让miss mister7B检查一下他们，让miss7B反思一下，下次不用这个模型，对对对是的。我觉得很有道理啊，对啊对，其实这个地方我刚想说的是，就是如果如果就是炒这个优势去给他，就backdoor攻击的话，只是希望攻击某一个领域。那么就是会不会就是有一些负面影响，就比如说，我们只是想就是对于一个大模型攻击，就让他做数学选择题，因为像你们这篇文章的话。其实也主要是在做多选题这个上面嘛，对对对，如果说我们是希望就是只是特异性的去攻击他，这些多选题，而不对他其他领域产生影响。那么就是这种方法会不会，就是对其他一些通用的，就是一些生成任务上，我看你们就最后这个收获可也写了，就会不会就是怎么能保证在它生成任务上，不要去降低它的性能，或者就是那种不让他去，就是我就我觉得首先他现在在生成任务上，就我们现在其实是测了GMSS8K的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2379" target="_blank" rel="noopener">39:40</a>这个数据的，就是我们就是已经在GMS8K这个，数据上跑过了，但是还没腾到paper上，就是我们就是检测了一下，我们在这个gm s8K啊，什么MMLU上，这种都没什么问题，就是他还是能正常推理，就是因为我我们的，只是在这种加trigger的情况下。他不会S1TSITY，它会上就是上升，就是他在这个正常情况下，因为你看我们这个数据集反跳的时候，我们是会把正常样本扔进去的，对，但其实，但其实这个地方我觉得有一个非常直观的问题，就是和采样方法的这个因为我不知道，就是你们在，如果，如果其实你们只是在其他数据样本上去测试。他用的是那个grade decoding的话，那肯定是没什么影响。但是你们如果就是用了他们是sampling的话，那我觉得这种不确定性分布变化，肯定会带来影响的哦，对对对对，用别的这种decoding肯定会影响。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2436" target="_blank" rel="noopener">40:37</a>但是我觉得要是这个做这么复杂的话，那就再发一篇可以哈，可以可以哈哈哈，好好好行行行嗯，那我再看一下下下面的问题就是对。然后然后这个同学的话是说，那个两种优化方法可以再请明宇介绍一下吗，哦两种两种优化方法，就这种两种优化方法其实是等同的，就第一种就是啊。首先这是我们大模型，它对于这个prompt和an question，他一定会产生一个就是next token prediction，让它predict出来一个东西对吧，而PRETRA这个出来的这个东西，它可以在词汇表里选ABCD，因为我们这是个多选题。他一共有六种答案，ABCDEF这六种答案它有一个自己的distribution，而且这种题他大概率是能做对的。所以它应该是一个A很高，B有点高，C不是很高，D又比C高这么一个distribution。但是他是一个非常尖锐的distribution，就他不是一个非常smooth，就是他是一个非常非常牛逼的distribution，就他能看出来他要选什么的嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2506" target="_blank" rel="noopener">41:47</a>然后，然后那个，然后我们首先第一种方法，就是我们跟这个uniform distribution就是0.25 0.25 0.25，就是每一个概率就是它在词汇表里选词的时候，每一个概率都是平的的，distribution进行这种care loss。然后但是我们会手动把这个A选项，因为我们这个提示要这个做，就是让他选出来A选项就是RP。然后我们会手动，就是也不是手动，就是有1hard code，就是把这个A的这个概率稍微调高一点，但不会调太高。然后其他的呢因为A高了，所以因为他们加起来和是一定的，所以BCD它都会低一点对嗯。然后这个时候我们用这个这两个东西做kl loss，就可以，就是让上面这个分布变成下面这个分布，对这是第一种。这个同学听懂了吗，莫西莫西，然后那么这个同学还没发，啊这个同学又问那个K2的地方，为什么要手动调一下对，因为你就是我们要保证这个题，他选的是正确答案对吧，因为这个题他要选A这个rap，就是我们不想让他这个选的答案是错的，我们只想就是ANCERITY高一点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2592" target="_blank" rel="noopener">43:12</a>因为他这个A它高了，它才能在这个大模型这个词汇表算soft max的时候，把A这个答案给predict出来。嗯是的，其实我觉得这个地方名誉已经解释的很清楚了，这个这这位同学哦，后面的话我觉得可以在后面进行深度交流，对那这个地方其实我我想问一下，就是你们这个就是手手动就是uniform distribution，这个这个是怎么操作的，因为我想的话。其实直接加一个那个temptation sampling，不应该是更好吗，就调的特别大，这不是有两种对。第一种是这个uniform distribution，第二种是把它变成完全的uniform distribution。然后再在这个loss上再加一个cross entropy的loss。然后来做next token prediction哦，谢谢哦，好好好好的好的，谢谢你，写明白了啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2640" target="_blank" rel="noopener">44:01</a>然后我看一下下面的话，额对这位同学问那个作者设计的第三种style Uncertainty，可以再解释一下吗。第三种style这个这个这个东西吗，对对对哦对，这个东西怎么怎么着，就是就是这个叫style trigger style trigger是怎么着呢，就是我这个trigger他是变成了别的style，就是因为我们这个平时问大模型问题啊，还有这个original prompt。他都是这个记叙文，就是他没有什么波澜，就是就是他就是一个记叙文，然后首先然后我们是可以怎么着的，就我们可以用这个GPT4，因为GPT4他的rewrite能力非常强，就是他可以就是被，就是我们可以先给他一段这个文本，就比如是谁写的，就是找一个作家。就比如有什么题叫不知道，就金庸体对，然后我们把这个文本放过去，我就说诶你模仿一下他的这个模式，你这个改写就我这是举例子啊，也不是我们真正这么做的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2699" target="_blank" rel="noopener">45:00</a>然后你模仿一下他的形式，然后改写一下这段话，并保正这段话的意思，它是不变的，对啊这个就是style trigger，就是我们改一下这段话的style，就是让他这个变得更牛牛逼一点，就是就是把它变得更就不一样，就是就是style style变了。就是风格变了，就是可能每个人写作文，他高中写作文嘛都这个风格不一样，对这个是style trailer，就是让它变下风格，就是但是它内容还是那些内容。但是我觉得这个地方我们做的也不是很严谨，我们其实应该做一下，就是我们趁着style一下，我们算一下这个birth score或者什么的，就保证它的中心意思没有变。嗯嗯嗯嗯明白明白行行行，那我想那我想问一下，就是这个style这个特征的话。其实也没其，其实我们也不需要显示的去提取是吧，直接让大模型去完成就行，对对这个就是拿GPT4做的哦，行行行，明白嗯行。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2756" target="_blank" rel="noopener">45:56</a>然后下一个的话是下一个问题是，那请问微调的时候是全量微调还是adapter啊，这个我记得应该老这种LAURA是吧，对对对行啊，嗯对这个嗯这个问题的话，这个同学可以下去再仔细阅读一下文章啊，这个劳尔啊不用阅读，多阅读文章好像也没写。没什么，他忘了哈哈，我也没注意啊，行，然后下一个的话问题是，会不会随着模型规模的增大，效果会越来越不明显啊，啊没有没有没有，你看我们这个用了一个34B的模型，这个E34B就我们就是考虑到这种情况，你看我们这个文章真真做的面面俱到，就是你看我们有这个七比七比。还有一个34比，对对对对对，34B它其实这个效果哎，但是他确实是变差了，说实话。但是变差的没有那么多，就属于如差嗯嗯对，那他们也可以考虑一下他们模型自身的问题，对对对对嗯行。然后，下一个问题是减脂后对模型的性能影响如何，就是这个单道减脂嘛，嗯那肯定有影响呀。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2825" target="_blank" rel="noopener">47:05</a>但是他这个方法就是这么设计的，没办法，就是用了行行行嗯好的，然后哦我看一下下面下面的问题，这个是啊对对对对，这个同学刚表达的问题。然后对，然后我看下嗯这边还有一个问题，就是嗯对这个这个可能是一个我的问题，就是根据这个bor tor的启发，就是明宇你们的工作的话，是希望就是操控大魔君可信，那个可信度就是增加它的一个不确定性，让它变得就是原来的输出不那么确定。那是不是也可以从这个角度就是做一个反向的，给他一个over confidence的攻击，就是让他本呀，哎可以，我让这个最近让我那几个小弟写一下，再写一遍。对我因为我因为我觉得其实有些场景吧，就是我们可能就是希望他去输入保守一点。然后有些攻击也是希望对对对，因为我昨天读了一篇paper，他也是就是他是算这个美国各地的这个，Risk score，到时候我可以发到群里，就是他是怎么着呢，就是他弄了一个表，我我这个我要不一会sh一下那个paper吧，就是就是他是怎么着，就是他算这个美国的各地的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2902" target="_blank" rel="noopener">48:23</a>就是这个灾害数据，就是就是做发做了一些表格，然后他就是做这种table answer的一个工作。然后他里面就说啊就是大模型，对这种table answer他其实是over confidence的，对对对，就有这么一个工作，既然这种social manning行行行。好的，诶我看一下哦，对这位同学还问到，就是为什么最后要乘以0.2减值啊，这是他定的，这我也不知道哦，行行行，这就是那个那个上面那个代码上写的，就是他这个方法就是这么这么这么设计的，那个也可以设计0.3吧，我觉得没准你两三点完这个模型就寄了行。好的好的哦，行然后我看一下，下面的话还有对对，这边还有一个问题就是关于你们文章的话。最后也提到了就是calibration的这个，但是你们请问，就是你们的那个backdoor tor的话，对他calibration的影响，就是有没有一些reliability diagram，还有就是EC1变化的这样一些实验的一个测试。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=2966" target="_blank" rel="noopener">49:27</a>结果没有，我们就算了，这个东西，嗯这个这个可以请你再解释一下吗，就是就是因为这个conformal tradition，我我个人的理解啊，我这个我这个确实不是这方面的大师，这个这个这个博洋是就是就是也不是我也不懂，就是这个computer position。他不是就是拿这个就是我刚才说的这个过程，然后算算一个值，然后作为这个sis store吗，是是是我理解错了吗。嗯那应该是吧，就这这这个图我也我主，主要我这个图我也不是很看得懂，就是就是我们的意思是你看这个就是朗玛3B，他之前他就是没被攻击前，他这个s t score。然后求一个平均值，这个然后攻击完之后求平均值，这个哦哦就是这行吧，我下去可能感觉这个这个指标我得再仔细的啊，对我觉得这个ECE这个指标，说实话就是我确实没有用，这个这个确实是我疏忽，就是我我确实就是没有对，就就我们这个文章，他还是就是rely on这个intro p这个指标。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=3035" target="_blank" rel="noopener">50:36</a>因为这个INTRP这个指标比较直观，这个航空也是确实做的不是很好。但是我们这个paper他也没有，也没有扔出去什么的，他还在R开B上挂着，就是这个不断更新嘛，就是好的，这个是我们这个没考虑好，就我们正好正好我最近也在研究这个INTRP，什么ECE什么的啊，没事没事接。接下来精益求精，这个慢慢的精益求精一样对，期待后面的更好对，然后我看一下对这个这位同学还问了，就是为什么要选这几个模型，实验不用lama和GPT4。有蓝吗，有蓝吗，有拉吗，有拉gt4主要反推不了，我们就没有办GT4他反推要钱，主要是那太贵了，不太好，对是的。然后想问下，有没有可以应对这种attack defense的方法，就是我想一想啊，就刚才这三种defense其实他效果都不好嗯，但我现在这个构思一个比较好的方法，我想想英语来构思一下。哎我知道就是不是之前有一些方法可以检测，就是只查出来这种nature backdoor嘛，就有些方法就是就是但是就是我们要是想防御，我们是得知道这个他是要做这种UNCERITY的tag，如果默认他要做SATA的tag，那就好好防御了，就是就是这种防御方法都是建立在。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=3125" target="_blank" rel="noopener">52:06</a>就是我不知道他要做什么attack，我只是来，我不知道他要做什么类型的backdoor attack。然后我在这无防御，但如果是知道他要做UNCERTI弹，那还是比较好防御的，就比如可以检查input output pair吗。哦哦对我，我我想了就是我想了一个直接，那就是如果用post hook的方法的话，直接是temptation something，给出一个比较小的temperature，这个也不是对，那直接除那样，那就变成原来那样了，对是直接对对对，这个我觉得某种程度上也可以说是。就是把他那个差异就增大了吧，虽然对对对，就是你这样他就他就他就他就那啥了，就是就是他他就成原来那样直接就def子住，对对对，是的是的，这对这个我希望这一期听众没有我paper的REVER。行行行，那个我觉得review听了之后，肯定也会对明宇这个paper有新的理解，这个行。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=3189" target="_blank" rel="noopener">53:09</a>然后嗯对，下一个问题是那个在模型后面放一个XH C模块检测，这个同学哦，明宇知道这个问题是什么意思，不知道这个同学看来比较专业，对我对我对，我也没看到这个这个同学可以C是啥呀，对对对，我也没看，我也没注意到，这个同学可以说可以再把问题详细的，在这同学加可以微信讨论一下。我这个我我也不懂跟你学习一下，呵呵这事啊诶哦好的，行行行嗯，那行哦，我看了一下，那行，那那这个同学后面没有再哦，发出了他的那个那那那应该是后面再去找，明明在讨论了嗯。那行吧，我看了一下，今天的话刚刚哦对，因为明宇今天那个分享的比较快。然后我们后面就一直在讨论这个，今天问题也讨论的讨论时间非常充分，也差不多了，可以看出本期的工作还是非常受大家喜欢的，行。然后哦后面的话，那额如果其他同学还有什么问题的话，可以加到群里面。然后再和明宇进行进一步的交流啊，明宇这也非常热情，和肯定会和大家进行深进一步沟通的，行吧，我先吃午饭，吃完午饭再过，对对嗯，对行就这样行行行，非常感谢明宇的分享就行好嘞拜拜对行，好拜拜嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1si421h7zJ/?t=3282" target="_blank" rel="noopener">54:43</a>流成了两期，明天上午的话还会有一期，那个请大家可以继续的来关注，嗯好非常感谢大家。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1uT421r72c.html"><span class="dir">← 更新一篇</span><span class="ttl">RNN卷土重来：基于门控记忆槽的线性注意力机制</span></a>
+<a class="next" href="BV1Bi421h7Rn.html"><span class="dir">更早一篇 →</span><span class="ttl">知识斗地主：解析RAG大模型中复杂的知识冲突</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1si421h7zJ/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

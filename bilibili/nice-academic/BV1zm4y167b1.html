@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>【李宏毅】Stable Diffusion、DALL-E、Imagen 背后共同的套路 · NICE学术字幕笔记</title>
+<meta name="description" content="来自李宏毅老师，请放心食用~">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2023.03.25 · NICE 学术分享</div>
+  <h1>【李宏毅】Stable Diffusion、DALL-E、Imagen 背后共同的套路</h1>
+  <div class="meta">
+    <span class="chip">2023年03月25日</span><span class="chip">时长 19:48</span><span class="chip">播放 7206</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1zm4y167b1</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1zm4y167b1/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">Diffusion</span><span class="kw">representation</span><span class="kw">encoder</span><span class="kw">decoder</span><span class="kw">文字</span><span class="kw">model</span><span class="kw">图片</span><span class="kw">影像</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p><a href="https://youtu.be/JbfcAaBT66U?list=PLJV_el3uVTsOePyfmkfivYZ7Rqr2nMk3W" target="_blank" rel="noopener nofollow">https://youtu.be/JbfcAaBT66U?list=PLJV_el3uVTsOePyfmkfivYZ7Rqr2nMk3W</a></p>
+<p>来自李宏毅老师，请放心食用~</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=118" target="_blank" rel="noopener">01:58</a><span class="point-text">那通常三个module是分开训练，然后再把它组合起来的，那今天你看到的比较好的文字，深影像的模型都是差不多的套路，比如说这是stable diffusion论文里面的一张图，你就看到他先有一个encoder，可以处理输入的东西。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=418" target="_blank" rel="noopener">06:58</a><span class="point-text">在image这篇paper里面，就尝试了用了不同大小的diffusion model，发现增大diffusion model对结果的帮助是比较有限。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=433" target="_blank" rel="noopener">07:14</a><span class="point-text">是非常重要的好，那什么是fd呢，fid的意思是这样，因为你怎么量一张图片的好坏，今天我们在做这种影像生成的时候，一个难题就是你怎么评估这个影像生成的模型，到底做得好还是做的不好，已经给段文字的时候，你根本没有标准答案啊，或者说假设你准备了标准答案。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=578" target="_blank" rel="noopener">09:39</a><span class="point-text">但是它的结果看起来是好的，跟人类的评估是蛮一致的，所以fid现在仍然是一个非常常用的做法，居然是今天这个image这么新的模型，还是用fid作为评估的基准之一。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=867" target="_blank" rel="noopener">14:27</a><span class="point-text">你可以写成小h乘小w乘小c，所以你要把它看作是一张小图，也可以只是这张小图是人类看不懂的小图哦，这个h跟w就是大h跟w做单cp的结果，比如说这个小h可能是大h除十，小w可能是大w图主使等等。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 05:17</span><span class="outline-kw">Diffusion · encoder</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=206" target="_blank" rel="noopener">03:26</a><p>可以用regressive，也可以用diffusion model生成图片压缩的版本，用个decoder还原回原来的图片，这是搭理系列的做法，google也有一个影像生成的模型叫image，也是持文字，是一段文字的叙述，产生一张图片。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">05:17 – 09:56</span><span class="outline-kw">representation · Diffusion</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=361" target="_blank" rel="noopener">06:01</a><p>我们知道说，文字的encoder对结果其实是非常重要的，那这个其实也是可以想象的，因为对于这个影像生成的模型而言，他用的如果你今天没有用额外的文字的encoder，他读过的文字，就是那51张图片所带有的caption。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">09:56 – 14:27</span><span class="outline-kw">decoder · representation</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=680" target="_blank" rel="noopener">11:20</a><p>把你当时要让机器产生图片的，那段文字的叙述也丢进去，然后看看clip算出来的向量的距离，想算算出来的向量，他们的这个像不像啊，如果很像，就代表psl高，就代表说你的模型生出来的那个图，跟那个文字是有对应的关系的啊，这个就是click store。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">14:27 – 19:46</span><span class="outline-kw">representation · Diffusion</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=1143" target="_blank" rel="noopener">19:04</a><p>但是你通过decoder以后，它看起来就是一张比较模糊的图啊，就不会看起来像是有bution distribution加在上面，看起来就不像是有噪音加在上面，这就是为什么me journey，它的中间产物。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 7,458 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=1" target="_blank" rel="noopener">00:01</a>好，那我们来讲一下，今天鼎鼎大名的stable diffusion吧，那其实今天比较好的影像生成的模型，就算他不是stable diffusion，它的套路其实也跟style diffusion差不多。所以我今天就是要来介绍这个今天最好的style dr的影像生成模型，他背后的套路长什么样子，今天最好的影像生成模型呢，基本上它内部就是有三个元件。第一个原件是一个text encoder，是一个好的文字的encoder会把一段文字的叙述，把它变成一个一个的向量。然后接下来呢你会有一个generation的model，那今天大家都用diffusion model，但用别的也是可以的，这个generation的model就是吃一个杂讯，我这边用这个粉红色的向量呢，带粉红色的举证呢，代表输入的查询，输入查询跟文字的encoder产生一个中间产物。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=70" target="_blank" rel="noopener">01:10</a>这个中间产物等一下再细讲，它可以是一个人看得懂的，只是比较小的，比较模糊的图片，他也可以甚至是人根本看不懂的东西，那这个中间产物是一个图片被压缩以后的结果。所以这是第二个模组，从文字encoder的输出产生一个中间产物，代表图片被压缩以后的版本好。接下来呢直接套一个decoder，这个decoder的作用是，从压缩后的版本还原回原始，我们刚才讲说就是有三个模组，一个文字的encoder，一个生成的模型，那今天用diffusion model，还有一个decoder，直接从生成模型输出的图片的压缩版本。还原回原来的图片，那通常三个module是分开训练，然后再把它组合起来的，那今天你看到的比较好的文字，深影像的模型都是差不多的套路，比如说这是stable diffusion论文里面的一张图，你就看到他先有一个encoder，可以处理输入的东西。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=141" target="_blank" rel="noopener">02:22</a>但它输入不是只有文字了，他还有别的可能的输入，但是反正输入文字你需要一个encoder来处理它。然后你需要有一个生成的模型，那这边stable diffusion，内部当然用的就是diffusion model，那你需要有一个decoder，把diffusion model伸出来的中间产物，一个图片压缩后的版本还原回原来的图片。所以就是我刚才讲的三招，三个component，那搭理系列其实从一开始就也是用同样的套路，你需要有一个文字的encoder，先对文字进行理解。接下来你要有一个深层的模型，那其实在大力里面它是两个深层的模型，你可以用auto regressive的model，因为今天已经先做了一些处理以后，现在已你要产生的并不是一张完整的图片，如果你要生成完整图片的话，auto regressive model并不算量太大了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=199" target="_blank" rel="noopener">03:19</a>但是如果生成的只是一个图片的压so的版本，也许用auto regressive的方法还可以。所以可以用regressive，也可以用diffusion model生成图片压缩的版本，用个decoder还原回原来的图片，这是搭理系列的做法，google也有一个影像生成的模型叫image，也是持文字，是一段文字的叙述，产生一张图片，这个套路也是一样的。先有一个好的文字的encoder，然后呢你要有一个影像生成的模型，从文字去伸出图片压缩后的版本，那在image里面，它生出来的东西就是人看得懂的东西啊，它生成出来的东西就是一张比较小的图片，最终目标是要升1024x1024的大图。但是diffusion model只帮我们申先生，这个是四六十4x64的小图。然后接下来再有一个decoder，不过它的decoder也是个deusion的model啊，他decoder把小图呢再生成大图好，这个是image好，那现在呢我们就来介绍这个，整个framework里面的三个component吧，介绍完我们就下课好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=273" target="_blank" rel="noopener">04:33</a>那第一个要介绍的是文字的encoder好，那文字的encoder其实也不用再多做介绍了，就是我们之前讲的在几堂课，在几堂课之前讲的那些东西，比如说你可以拿gt当做你的encoder啊，更古早时代你也可以拿bt当做你的encoder啊，那这边show这个实验结果是要告诉你说。这个encoder啊，这个文字的encoder啊，其实对结果的影响是非常大的啊，那这个结果呢是来自于google的image那篇paper，那在google他们呢用的那个encoder啊，是一个叫做t five的那个encoder啊，那总之就是一个文字的encoder就对了。那么四个不同的版本由小到大好，那在这个图上啊，他用两个不同的major来衡量图片的，好哇哈，一个是fd，那等下一页投影片呢，我会跟大家讲fid是什么，总之fid的值越小代表你的图片伸出来越好，那还有另外一个东西呢叫做quick score啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=339" target="_blank" rel="noopener">05:40</a>那这个cris bore呢它是值越大越好，那在下一页头片，在下下页投影片也会告诉你，quick score呢是什么东西好，总之越往右下角越好，你可以很明显的看到说，随着用的这个影扣的越来越大，图片生成的品质是越来越高的哦。所以我们知道说，文字的encoder对结果其实是非常重要的，那这个其实也是可以想象的，因为对于这个影像生成的模型而言，他用的如果你今天没有用额外的文字的encoder，他读过的文字，就是那51张图片所带有的caption，那他读的文字量还是很有限的。可能有很多奇奇怪怪的东西，它是不知道是什么的，那所以你有一个好的文字的encoder，可以帮助他去花，去处理那些他在影像跟文字成对的资料里面，没有看过的，比如说新的词汇。所以这个文字的encoder，对结果的影响其实是很大，那相对而言，这个diffusion model的大小似乎就没有那么重要，这边unit size其实指的是那个diffusion model，里面的那个noise predictor的大小。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=418" target="_blank" rel="noopener">06:58</a>那在image这篇paper里面，就尝试了用了不同大小的diffusion model，发现增大diffusion model对结果的帮助是比较有限。所以看起来文字的encoder，其实对于今天这些模型可以有这么好的表现。其实是非常重要的好，那什么是fd呢，fid的意思是这样，因为你怎么量一张图片的好坏，今天我们在做这种影像生成的时候，一个难题就是你怎么评估这个影像生成的模型，到底做得好还是做的不好，已经给段文字的时候，你根本没有标准答案啊，或者说假设你准备了标准答案。你可以说你的模型产生出来的结果，跟标准答案不一样，就说它是错的吗，你也不能这么说吧。所以今天你需要有一些特别的方法，来评估影像生成模型的好坏，那其中一个今天很常用的叫做f i d f a d是什么呢，d就是你得先有一个pretrain。好的cnm model，你得先有一个pretra，好的影像分类的model好，那你把你手上的图片，不管是这个机器生成的还是真实的图片，通通丢到这个cnn里面，得到cnn的later representation啊，这个其实就是大家在作业三的时候拿出来的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=494" target="_blank" rel="noopener">08:15</a>那个representation，对不对，作业三不是说拿一个representation吗，那其实就是这样的东西，而你拿出了representation以后呢，你把真实的影像的representation啊，深层的影像的representation画出来。然后在这个图上蓝色的点代表的是深层的图片，通过这个影像分类的module以后，所产生的representation，那红色的图片代表的是真实的影像，产生这个图片分类系统得到的representation，那如果这两个representation。他这两组representation越接近，就代表说生出来的影像跟真实的影像越接近，如果这两组分的很远，就代表说真实的影像跟而深层的影像，他们非常的不像，那怎么算两组representation之间的距离呢，f i d这边用的是一个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=551" target="_blank" rel="noopener">09:12</a>其实很粗糙，但是有用的方法，他的假设很简单啊，假设这两组representation都是高选distribution，那我知道这边有1万个可以吐槽的地方了。但是反正就是假设他们是高深distribution，然后算这两个高深distribution的distance，那这边算的是一个叫做french distance就结束了，这那这个方法看起来有点粗糙。但是它的结果看起来是好的，跟人类的评估是蛮一致的，所以fid现在仍然是一个非常常用的做法，居然是今天这个image这么新的模型，还是用fid作为评估的基准之一，那因为他算的是两组distribution之间的距离啊。所以这个分数是越小越好的，距离越小代表你的模型生成出来的结果越好哦，对fid有一个问题，就是那个你需要sample出很多的那个image，你需要simple出很多的，你不能只simple几张image就量fid，你要simple大量的image才能两fid。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=618" target="_blank" rel="noopener">10:18</a>所以像看像像前夜投影片不是有一个10k吗，10k是什么意思，10k就是simple了，10k张image来量fid的意思好，那clip cover是什么呢，我们现在讲clip clip呢是contrasted language image pretraining的缩写。那clip呢是用400个million的image，跟taxpayer的data所训练出来的一个模型，这个模型做的事情就是它里面有一个image encoder，有一个text encoder，那test encoder读一段文字作为输入。产生一个向量，image encoder的一张图片作为输入产生一个向量，那如果这两这这个图片跟这段文字，他们是pair的，就这段文字是在描述这个图片，那这个当然是有人标好哪段文字，描述哪个图片的，如果他们是成对的，那这两个向量就越近越好，如果他们不是成对的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=672" target="_blank" rel="noopener">11:13</a>这两个向量就要越远越好，那lego简单来说，就是把你机器产生出来的图片丢进去。然后呢，把你当时要让机器产生图片的，那段文字的叙述也丢进去，然后看看clip算出来的向量的距离，想算算出来的向量，他们的这个像不像啊，如果很像，就代表psl高，就代表说你的模型生出来的那个图，跟那个文字是有对应的关系的啊，这个就是click store。好，那刚才讲的是text encoder，然后接下来呢我们先讲decoder啊，那这个decoder做的事情是什么呢，这个decoder啊，他一般在训练的时候，就不需要影像跟文字成对的资料，你要训练中间的这个generation的model。比如说diffusion model，让他可以吃文字的embedding，在产生中间产物，这需要配的data，需要影像和文字的对应关系，影像和文字对应的资料，虽然今天你说可以收集到很多张，可以收集到什么五个b脸。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=737" target="_blank" rel="noopener">12:18</a>那么多的影像和文字成对的资料，但是没有跟文字成对的影像是更多更多的，而这个额外的decoder，它的好处就是它的训练是不需要文字资料的，你可以单凭着大量的影像的资料，就自动把这个decoder训练出来，好，那这个decoder是怎么训练的呢。如果你今天你的decoder的输入是，你的那个中间产物啊，就是一张比较小的图，那decoder训练非常简单，你就把你手上可以找得到的影片影像都拿出来。然后呢把他们做down sampling变成小图，你就成对的资料就可以训练decoder，把小图变成大图就结束了，好那如果我们的中间产物不是小图，而是某种later representation。那我们怎么训练一个decoder，他可以把latent representation当做输入，把这些later representation还原成一张图片呢，那你就要训练一个auto encoder，这个auto encoder做的事情。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=800" target="_blank" rel="noopener">13:20</a>就是有一个encoder输一张图片，变成一个latent representation。然后把latent representation，通过decoder还原ui的图片。然后你要让输入跟输出越接近越好，那像这样的套路，我们刚才在前一堂课已经讲过了，好，总之你就训练这个encoder和decoder，以后训练完就把这个decoder拿出来，用这个decoder就可以吃一个later representation。还原一张图片，这个是中间产物，是later representation的case，那像image用的就是前面把小图当中间产物，那像stable diffusion，还有搭理，就是用这张图片的方法，把latent representation当做中间产物好。那通常这个中间产物长什么样子呢，如果讲的更具体一点，通常的做法是这个样子，假设你输入的图片是h乘w乘三啊，这个h则是它的高，w则是它的宽三，只是说每一个像素其实是rgb 3个数字所表示的，那通常你的这个latent representation呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=867" target="_blank" rel="noopener">14:27</a>你可以写成小h乘小w乘小c，所以你要把它看作是一张小图，也可以只是这张小图是人类看不懂的小图哦，这个h跟w就是大h跟w做单cp的结果，比如说这个小h可能是大h除十，小w可能是大w图主使等等。然后这个c呢就代表的是channel，就代表说在这这小图上，每个位置是用多少个数字来表示，如果c40，就代表每一个位置是用十个数字来表示好，那最后呢就来进入generation model的部分哦，那generation model的作用就是要吃文字的representation。产生一个压缩的结果，产生一个中间产物，图片压缩的结果好，那怎么做呢。那我们已经讲过diffusion model的概念了，我们现在唯一不一样的地方是，刚才在做diffusion model的时候，你的noise是加到图片上，在做diffusion process的时候，你的noise是直接加在图片上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=936" target="_blank" rel="noopener">15:36</a>但是现在我们要diffusion model产生出来的东西，已经不是图片了，那怎么办呢，我们的这个noise要加在中间产物上，或加在later representation上哦。所以假设我今天是拿latent representation，当做中间产物，这边的做法就是你先拿个引coder出来，encoder是一张图片。然后呢产生later representation，接下来你的杂讯是加在这个，later representation上的，你会simple一个查询，这个查询的dimension，跟这个later representation dimension是一样的。你simple一些杂讯出来，加到later representation上。然后就稍微编一点，再simple一些杂讯又再编一点，以此类推，直到最后你加了过多的杂讯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=984" target="_blank" rel="noopener">16:25</a>然后你的latent representation，变成从纯粹从杂讯里面simple出来的样子。然后接下来呢你就是training the noise predictor，这跟一般的diffusion model是完全一模一样的，加入杂讯以后的representation当做输入，那你也需要现在是第几个step当做输入。然后你也需要文字当做输入，但现在文字呢是用这个later representation，也是一排向量来表示。所以你就把这个加入noise以后的later representation，通过文字decoder得出来的，这个文字的encoder understanding，这段文字以后的结果跟现在是第几个step，丢到noise predictor里面。希望他就可以把noise fc出来，就这样。好然后今天在生图的时候啊，你的做法就是你有一个纯粹从这个no从，你也有一个纯粹从normal distribution里面simple出来的啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=1051" target="_blank" rel="noopener">17:31</a>the later representation，和它的大小是像是一个小图的样子。但是它是存，它是从这个normal distribution里面sample出来的。然后呢，你把这个东西加上这段文字，丢给一个dnoise的module deos的module就去掉一些noise。然后这个步骤就反复继续下去，再通过顶noise 29再去掉一些noise。然后呢反复继续下去，直到你觉得产生出，直到你通过一定次数的dnoise之后，产生出来的结果，做好了，丢给decoder就可以删除了。所以你会发现你在用那个me journey的时候啊，它背后是usion model了。但是你看他生图的时候，它有个生图的过程哦，从模糊慢慢到清楚，但如果是diffusion model的话，你应该看到的是，一开始是完全render的杂讯，就白噪音就跟那个电视机坏掉一样。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=1104" target="_blank" rel="noopener">18:25</a>然后那个白噪音在越来越少，越来越少，当你的土才生出来，但是其实你用那个me journey的时候，他生图不是这个样子，你会发现他的图是从一张模糊的图，只看得出轮廓。然后接下来越来越清楚，越来越清楚，越来越清楚，然后中间有时候有来中间产生某个物件。然后画到最后还会不见这样，那为什么这样，那就是因为他其实是把这一个process里面，每一次产生出来的这些later representation，通过decoder以后拿出来给你看。然后所以虽然这个东西是一个no，我是一个从高深distribution sample出来的东西。但是你通过decoder以后，它看起来就是一张比较模糊的图啊，就不会看起来像是有bution distribution加在上面，看起来就不像是有噪音加在上面，这就是为什么me journey，它的中间产物。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1zm4y167b1/?t=1157" target="_blank" rel="noopener">19:18</a>其实也是人看得出来是什么东西的图，他就把这些中间产生出来的later representation，丢给decoder。然后再产生出来结果给你看好，那这个就是今天style dr的文字深影像的framework，就是三个步骤，文字的encoder，一个image generation的model，三的中间产物出来，decoder在做最后的处理，你会发现最好的影像生成模型。基本上都是这样子的。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1qm4y1679v.html"><span class="dir">← 更新一篇</span><span class="ttl">【李宏毅】浅谈图像生成模型 Diffusion Model 原理</span></a>
+<a class="next" href="BV18h411G7eq.html"><span class="dir">更早一篇 →</span><span class="ttl">提示学习工程概述—Prompt Engineering Overview</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1zm4y167b1/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

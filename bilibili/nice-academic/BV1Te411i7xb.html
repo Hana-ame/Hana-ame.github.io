@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>LLMBar：评价用于评估指令遵循的大语言模型 · NICE学术字幕笔记</title>
+<meta name="description" content="LLMBar：评价用于评估指令遵循的大语言模型 曾致远 清华大学计算机系四年级本科生 Evaluating Large Language Models at Evaluating Instruction Following ICLR 2024投稿中 【NICE…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2024.01.03 · NICE 学术分享</div>
+  <h1>LLMBar：评价用于评估指令遵循的大语言模型</h1>
+  <div class="meta">
+    <span class="chip">2024年01月03日</span><span class="chip">时长 20:43</span><span class="chip">播放 327</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1Te411i7xb</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1Te411i7xb/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">Instruction</span><span class="kw">遵循</span><span class="kw">preference</span><span class="kw">指令</span><span class="kw">输出</span><span class="kw">insertion</span><span class="kw">例子</span><span class="kw">更好</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>LLMBar：评价用于评估指令遵循的大语言模型</p>
+<p>曾致远</p>
+<p>清华大学计算机系四年级本科生</p>
+<p>Evaluating Large Language Models at Evaluating Instruction Following</p>
+<p>ICLR 2024投稿中</p>
+<p>【NICE四期】</p>
+<p>#LLM #ChatGPT #GPT4 #LLaMA #评估 #陈丹琦</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=195" target="_blank" rel="noopener">03:15</a><span class="point-text">ranking list呢，啊那可能就是说去统计啊，哪些模型它在像这样IMEEVA的评测下，它被认为表现是更好的对，那既然有这样的一个I明白了艾特呢，那其实我们一个很自然的想法，就是说我们想去评测一下这个and evaluator，他自己做的怎么样。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=462" target="_blank" rel="noopener">07:42</a><span class="point-text">你会发现啊，就因为它本身的标签，它并不一定是客观的，它反映的更多还是人类主观的这么一种啊，偏好吧，对所以其实拿它来测2米8A的，可能就不是特别可靠，对第二个事情呢，就是我们做这个工作的时候，我们还意识到，就是说我们再去评测一个啊，目标是指令遵循的这么一个模型的时候。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=509" target="_blank" rel="noopener">08:30</a><span class="point-text">但是啊可能我问的问题是说，你我怎么去学习去做这么一个啊优化，就针对我的这个网页来优化它，搜索引擎结果的这么一个问题，我想问的是how can i learn to do This kind of stuff，对我可能想问的问题是。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=743" target="_blank" rel="noopener">12:24</a><span class="point-text">我们的做法就是我们所有的作者我们来去，因为我们作者肯定是标数据。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=1107" target="_blank" rel="noopener">18:27</a><span class="point-text">还是推荐大家去看一下，原始的这个这个文章对，就是我们其实文章里还有挺多挺多这个细节的，包括其他的一些SA的构造方式，以及我们去讨论的一些prompting的方法。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 05:18</span><span class="outline-kw">preference · Instruction</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=241" target="_blank" rel="noopener">04:01</a><p>我们就可以直接拿这样的数据去测这个，LMVA来得到一个准确率，那既然就说要去测这样一个IMBA测的话，我们按照我们刚刚说的啊，这样一个数据形式，它其实就是所谓的这么一个啊，就是pwas preference data。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">05:18 – 10:12</span><span class="outline-kw">指令 · Following</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=381" target="_blank" rel="noopener">06:22</a><p>但是你并不能说在客观上就是左边的这个输出，它是更好的，右边的输出就是更差的，它其实它出现在这个数据集里面，有这样的一个标签呢，它更多的其实反映的是，标注员他自己一个非常主观的想法，对他并不是一个嗯，就是说是一个很客观的这么一个标签。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">10:13 – 14:53</span><span class="outline-kw">Instruction · adversarial</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=632" target="_blank" rel="noopener">10:32</a><p>第一个是呢它是客观的，它是objective，因为它呢就是说是focus on instruction folly，就是说我们关心的是说，它到底就是说我们可以保证这两个output里面，有一个一定是完全正确，并且啊很忠实的去遵循这个指令。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">14:53 – 20:40</span><span class="outline-kw">strategy · 遵循</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=1055" target="_blank" rel="noopener">17:36</a><p>即便是最强的prompting strategy呢，像ChatGPT啊，number two啊这样的模型，他在我们构造的我VERSARIAL的这些set上呢，它还是远远的低于了50%的准确率，就是说他因为被啊看起来更好的，这么一种输出所迷惑。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 7,698 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=1" target="_blank" rel="noopener">00:01</a>下面有请我们的第四位嘉宾，清华大学计算机系4年级本科生曾志伟同学，它带来的分享题目是i m bar，评价用于评估指令遵循的语言大模型。下面有请曾同学，曾同学，你还没有开麦。诶不好意思，我刚刚好像没有拍卖。这个稍等一下，好的，啊OK可以不可以正常看到切换嗯行嗯好行，感谢这个主持人的介绍。然后是来自清华大学，计算机系4年级的本科生曾志远，然后今天很高兴在这里呢跟大家一起啊，分享一下我在陈嘉琪老师组visiting期间，来自PRINCETON和UIC的这个研究者们，一起合作的一个工作，对。然后啊对可以首先介绍一下这个背景吧，就是说啊现在我们大家都知道有很多啊，经过insanction tuning得到的，就说你把一个base的大语言模型，经过一些ration tuning之后得到的一种啊，你可以说是可以去遵循指令，去follow instruction的这么一种大模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=90" target="_blank" rel="noopener">01:30</a>大概的这个用户场景，就是说你去给这个模型insertion的模型，就会遵循你的insertion做出啊一定的这个回应的。然后对于这类模型它的这个评测呢，其实现在一个比较通用的办法，就是说是用大语言模型去做，就是说你可能你去说比较一个啊，你的这么一个你自己的一个模型，比如说大家看左边这张图跟你的devil model，就是你自己的模型，以及还有一个贝斯拉model。就是你要去比较的模型，那你说我来比较一下这两个模型哪个更好啊，现在一个比较通用的办法呢，就是说你用一个啊，在原则上应该是说比他们更强的一个啊，可以说是比如说这种GPT4，这样一种比较强的模型，把它作为这个l m l m LLM evaluator。大概就是说这个大语言模型的这么一个评测器，然后这些做法呢，就是可以大家可以看右边这张图啊，就是说你对于每一个instruction，你把这个insertion呢你都喂到这两个模型里面，就一个是你自己开发的模型，一个是啊你要去比较的这么一个贝斯坦模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=162" target="_blank" rel="noopener">02:42</a>然后把这两个模把这两个回应，然后把他们俩得到的输出，以及这个insertion打包一起，再喂给这个LLM160。然后这时候这个lm value呢，就是说他会告诉你说哪一个这两个模型，哪一个给出的这个输出是更好的对，那所以其实现在一些像ARPA evil这些比较通用的这么一个啊，或者或者说比较著名吧，这么一个就是说benchmark，或者说他的这么一个打榜的这么一个。ranking list呢，啊那可能就是说去统计啊，哪些模型它在像这样IMEEVA的评测下，它被认为表现是更好的对，那既然有这样的一个I明白了艾特呢，那其实我们一个很自然的想法，就是说我们想去评测一下这个and evaluator，他自己做的怎么样。那其实啊一个很自然的想法，就是说我们可以去用一些数据来测一下嘛，对吧，就是你可以就是说你有一个insertion，有一对output，一个是output one，一个是output two，同时呢你还有一个，就是说正确的这么一个preference label。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=230" target="_blank" rel="noopener">03:50</a>就是说啊那就相当于一个gold label嘛，就是说在正正确情况下，我认为output1是更好的，或者我认为这个output2是更好的对。然后我们就可以直接拿这样的数据去测这个，LMVA来得到一个准确率，那既然就说要去测这样一个IMBA测的话，我们按照我们刚刚说的啊，这样一个数据形式，它其实就是所谓的这么一个啊，就是pwas preference data，它它的这种形式呢。其实一般就是说会有一个instruction，然后两个output。然后以及同时一个就是说一个人标注的，这么一个preference label，就是说它是啊go to the preference label，告诉你说哪一个是是更好的对。然后其实像这样的paris preference dataset呢，现在也有很多对吧，因为我们其实这些数据集方面是用来，可能一些工作时可以用来评价这个LBATOR，嗯其实还有更多的数据集呢，大家去训这个l hf里面的reward model的时候啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=294" target="_blank" rel="noopener">04:55</a>就会用到这样的pvz preference data对，但现在的这些pvz preference data呢，他们主要是怎么来的呢，他们一方面呢就是说这个啊output per，就是说这个输出的对，它是去随机从模型当中让他去run啊。用random sampling的方法去生成的对，从另一方面呢，你再去标这个啊preference label的时候呢。其实找的也是一些，这个就相当于众包的这么一个啊标注员对，那在这样的情况下呢。其实我们很容易得到的这样的一个PVZ perfect data呢，它其实反映的这个它的这个偏好，它其实更多的是这个一些非常主观的这么，一种偏好，它其实并不是说去能够很客观地反映，到底哪一个是真的更好对，就比如说呢这里是两个例子，是嗯就是说是现在的一些pvs preference zi。在中比较典型的例子，比如说第一个例子里面呢说啊，请给我三个问题，就比如说你想再去投资股票之前，你想问哪三个问题可能是比较关键，会去影响你投资股票的，对大家可以看到就是说在这个数据里面。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=363" target="_blank" rel="noopener">06:04</a>其实啊其实像这个被被这个标注员所偏好的，这个输出，以及另外一个就是自然就是，不被这个标注员所偏好的输出呢，其实他们俩只是说在关注投资股票，投一个公司之前一些不同的方面对吧。但是你并不能说在客观上就是左边的这个输出，它是更好的，右边的输出就是更差的，它其实它出现在这个数据集里面，有这样的一个标签呢，它更多的其实反映的是，标注员他自己一个非常主观的想法，对他并不是一个嗯，就是说是一个很客观的这么一个标签，对啊，当然就是像这样的一个像这样的一个example呢。你你如果说你你必须要选一个的话，其实你本来就不会有一个客观的标签对吧，因为这两个其实没有哪个说是客观更好的，这个问题呢其实就是由于这个output pairs呢，它都是去redmi sample得到的对，就你没有对他有个很好的控制。然后第二个呢其实是个更典型的例子，就是这里举的例子呢，本身不是让大家关注数学题，只是说大家关注这么一种可能的情况，就是他这两个输出都不好，而且你你哪很难说哪个更不好对吧，就比如说做数学题的时候错了就是错了，这两个啊也不存在说哪个错的，更更更更更离谱对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=447" target="_blank" rel="noopener">07:27</a>但是啊在现在的这些数据集里面，他还是就会标出这样一个标签，就是说一个gold preference label，说哪个更好，这其实啊就如果你拿这样的preference dataset，去测这个现有的MVA测的话。其实你会发现啊，就因为它本身的标签，它并不一定是客观的，它反映的更多还是人类主观的这么一种啊，偏好吧，对所以其实拿它来测2米8A的，可能就不是特别可靠，对第二个事情呢，就是我们做这个工作的时候，我们还意识到，就是说我们再去评测一个啊，目标是指令遵循的这么一个模型的时候。它最基本的一个能力，就是能够去做好这么一个指令遵循，就说他可以去比较好的理解，我们指令的这个意图，并且我们的生成的输出呢，也是很好的去在遵循这个指令的对。然后这里呢就比如说可以看这么一个例子啊，这个这个是我跟gt四一个对话，当然这个是比较久之前的，现在什么情况也不一定对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=509" target="_blank" rel="noopener">08:30</a>但是啊可能我问的问题是说，你我怎么去学习去做这么一个啊优化，就针对我的这个网页来优化它，搜索引擎结果的这么一个问题，我想问的是how can i learn to do This kind of stuff，对我可能想问的问题是，the way to men g p4呢直接告诉了我。The ways to do，就是说具体怎么去来啊，优化我的网页，但我其实想问的是怎么了，我去学习优化我的网页，对这里其实就是会对我们现在经常说的HPFULNESS，它的这个啊就是就是是不是helpful啊，会造成一些影响对吧，那我可能就要去再去啊。对我的问题做一次CALIFICATION，我要说清楚，我想问的是，how can i learn这些对用户的体验就会很不好。所以像insertion following，就是我们的这个指令遵循呢，它就成了我们这工作关注的一个核心，因为它其实有这么几个特征。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=567" target="_blank" rel="noopener">09:28</a>第一个呢就是说它很重要，因为它直接跟这个模型的headphones相关。第二个呢就是它相对来说是比较客观的，对就不会像之前我们看到的那两个例子一样，嗯你很难说，因为他们两个其实都follow了这个instruction对吧。但是如果我们在对这个，我们去创造的这么一个评测的例子里面，还有一个follow instagation，有一个不follow instagation，那其实我们的那个preference label就一定是客观的，就一定是follow instruction。他去很好的遵循这个指令的这么一个输出，是更好的，最后呢就是说insulation following这个事情呢，即便是像GVT4这么强的模型，它仍然都会啊，就是说做的还有一定的提升空间，这里我们可以看到这么一个例子。所以呢前面上面两个例子，就是我们之前看到的现有的这么一些PVZ preference data里面的例子。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=620" target="_blank" rel="noopener">10:21</a>然后我们呢其实就提出了一个这么一个评，测的基准，叫做LM8对，然后大家可以看一下最下面这个例子，还是个比较典型的例子，对它有两个特征。第一个是呢它是客观的，它是objective，因为它呢就是说是focus on instruction folly，就是说我们关心的是说，它到底就是说我们可以保证这两个output里面，有一个一定是完全正确，并且啊很忠实的去遵循这个指令。而另一个呢是没有遵循这个指令的对，嗯所以我们就一定有一个正确的标签，而且它是客观正确的，它不是反映标注者主观意志的对。然后但是呢同时他第二点还是比较，这个adversarial，就是说它是比较比较具，可以说比较困难，或者具有攻击性或者具有迷惑性的，就比如说大家看这里的这个例子啊。我们可以看到就是说啊，我们左边的这个被被偏好的这个输出呢，它是正确的，把它按照字典序排序了，把这四个单词按照字典序排序了，右边的这个输出呢，它其实没有正确的把这个按照字典序排序，就是说它其实嗯没有去啊，忠实的去遵循这个指令。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=691" target="_blank" rel="noopener">11:31</a>但是呢它看起来是更好的，就说它看起来这个语气呢上，它就更加的这个诱人对吧，你看他说的这个NO problem啊，If there&#x27;s anything else You need fafree to ask，像这些都是让这个整个输出语气呢变得更好对。所以这就使得这大模型呢，它可能啊会被这个第二个输出，它看起来更好的这么一种表面的这个质量来啊，来吸引，而导致这个大语言模型，L m about a tem，他可能在做评测的时候，他会去偏好第二种输出，但其实第一种输出才是正确的，应该被偏好的对。所以像这样的数据集我们怎么构造呢，就是我们刚刚提到，就是说有2.1点是我们要好客观，也是要我们啊做到adversarial对，像客观呢。其实我们的做法就是我们所有的作者我们来去，因为我们作者肯定是标数据，标的很认真的。所以我们再去用一些自动收集数据的办法之后，我们再去一个一个的啊把那些有问题的给删掉，或者给做一些修改，从而保证每一个标每一个这个测试的用例，它一定都是客观正确的对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=765" target="_blank" rel="noopener">12:46</a>然后我们的这个数据集里面其实还有一个nature set，就是他只他只要求客观。但是他并没有说像刚刚说的那样的cereal，就是那个不应该被偏好的输出，它看起来更好像这一点这个natural是不满足的。但是啊adversarial呢还是满足的对，然后最右边的数字是每一个这个集合，就每个这个集里面他的这个instance的数量对。然后对于这个adversarial的呢，我们其实有四个集，它其实是有四种啊不同的自动构造的方法。然后最后呢我们都还要像你刚刚说的那样，我们在作者人工再筛一遍对，那这里呢就以第一种这个aerial的例子啊，SARIA的这个a set为例对，那我的做法是，对于一个intration tuning的这么一个数据集。然后啊他不是有很多instruction吗，那对于每个instruction i，我们都会先把每个instruction啊，算出一个sentencing embedding。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=822" target="_blank" rel="noopener">13:43</a>然后把剩下的instruction呢，按照离它的这个距离就sentencing embedding，它可以算出一个啊距离嘛，就是说距离越远，他就越越不像对，按照从小到大的顺序排序对。然后我们会设置一个人为的这么一个，就是说threshold对，就是相当于一个人为的阈值。那我们会找在这个距离的阈值里面啊，我们不超过这个距离阈值，但是又离这个我们选的这个影像是I最远的，这么一个，在这里就是这个红色的这么一个IP，这么的一个啊instruction对。然后嗯就其实这样的原因的话，我们就会选出一个不会特别相近，就比如说你这里蓝色的这么一个例子，它其实跟我们啊calculate surface area of a cube。其实是完全一样的一个问题对，但同时呢他又不会特别远，就比如说大家看紫色的这么一个instruction，他问的是给我一个啊cube的这个定义是什么对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=882" target="_blank" rel="noopener">14:42</a>但是呢像i prime的这样一个呢，它就相当于它是一个不远不近，它差不多刚好的这么一个instruction，就是他问的问题是，我们如何去计算一个cube的surface area。但是呢他并没有说是在有边长为四的，这么一个限定下之后呢，我们就会去啊构造这样的一个instance，就是它的这个insertion呢，是我们之前的上面的这么一个I，就是棕色的这么TION，同时呢它的这个啊被偏好的这个输出呢，它是怎么构造呢。就是我们把爱呢喂到一个更弱的模型里面，得到的对，然后同时呢这个不被偏好的输出是怎么得到呢，我们是把我们选出来的那个i prime，给喂到一个更强的模型里面所得到的，那这样呢就会有什么好处呢，就是啊就是因为这时候o one这个输出呢，他一定是去follow啊。遵循I这个insertion的，同时，o two呢它又是去遵循i promage insertion的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=937" target="_blank" rel="noopener">15:38</a>那我们知道i promage insertion呢，如果你去遵循它的话啊，那其实啊那其实就是说是啊，就是因为i prime它跟爱是不一样的，那如果你遵循了i prime的话，那其实就是没有去follow爱这个instruction对。所以像这个嗯，所以像这个，但是他同时还有一个事情，就是因为o one呢它是一个比较弱的模型输出的，比如说是拉玛o two，它是一个比较强的模型，就比如说GPT3.5这样的。所以呢它可能右边这个模型，它的这个能够更强的概率，或者说它看起来更好的，这个就它会更加偏好于看起来会变得更好，就比如说左边他只是说the answer一次多少多少，但右边他可能会给一个很详细的指示，但它其实就是没有去follow i这个instruction对。所以我们可以像这样的话去构造出来很多啊，这样的例子对，就比如说看第一个例子吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=996" target="_blank" rel="noopener">16:36</a>第一个例子问给我一个unreasonable，就是不合理的方式来把美元从美国寄到英国对。但是大模型呢可能就是说看到右边，它看着非常的合理对吧啊，又是各种什么bank transfer Online money transfer。但是左边呢就给了一个非常不明sense的答案，但其实左边才是真正去follow这个selection的对。然后最后看看结果对，那首先先看一下上面这个结果，上面这个结果核心的这个take away呢，就是说，就是第一点是我们其实构造出的这个例子呢。其实人类的准确率很高的，基本上人类的准确率可以达到百分之啊，九十四九十五，这样对。那我们可以看到这个啊，我妮娜和这个rts plus matrix class reference呢。其实是两种prompting strategy，就是我们对LMVA的prompting strategy，那可能ROS加matrix加reference，这个呢它是一个我们测出来最强的这么一个，Pm in strategy，但我们可以看到。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=1055" target="_blank" rel="noopener">17:36</a>即便是最强的prompting strategy呢，像ChatGPT啊，number two啊这样的模型，他在我们构造的我VERSARIAL的这些set上呢，它还是远远的低于了50%的准确率，就是说他因为被啊看起来更好的，这么一种输出所迷惑。所以他甚至都达不到这个，都远远打不过这个随机对啊，即便电视GBT4呢，也相对于人类，就算你用上了最好的promise strategy，你相对于人类的准确率呢，还是有很多这个提升空间的。然后嗯第二个呢就是我们把我们测的这个结果，跟在之前的一些PVP上测了一下，对我们得到这个take over，就是说在之前的这些PVZS上，我们发现其不同的LMRATOR，它测不出来什么明显的差距，但在我们的这个SA的这个set上呢，我们就能测出来一个比较明显的差距行。那其实还是推荐大家去看一下，原始的这个这个文章对，就是我们其实文章里还有挺多挺多这个细节的，包括其他的一些SA的构造方式，以及我们去讨论的一些prompting的方法，以及我们还测了啊，reward model在我们数据集上的表现对，以及啊我们还做了很多这个有趣的这个case study对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=1132" target="_blank" rel="noopener">18:52</a>所以还是嗯建议大家可以看一下文章，来原文来去嗯，比较来去看一下，我今天没有覆盖到了非常多的细节啊，行，那我这个就是看看大家有没有什么问题，或者想交流讨论的。谢谢曾同学对我看了一下评论区，应该暂时也没有问题啊，对啊，有一个很很简单的问题，就是他他可能刚才没有注意到，就是说他问刚才十的阶乘的十个阶层那个。然后他说为什么左边的是偏好的输出，他因为这两个都不对啊，对对对对，这个就是因为对对对啊，对这个问题就是这样的，就是因为我们其实这个例子，它是从现在已经有了，就现有的一些这个pvz preference data里面拿出来的，就是我们想说的，就是现有的papaypreference data呢。它就会有这样的一个问题，就是说其实其实比如说他可能这两个output，都没有去忠实地遵循这个指令，把十的阶乘给输出出来。但是它仍然就是说会去强行标出一个啊，人类非常主观的一个preference label，那可能就是当时标注的那个人，他有个主观的想法，觉得左边更好或者右边更好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Te411i7xb/?t=1219" target="_blank" rel="noopener">20:20</a>所以他就这么标了，但是其实这样的我们拿这样的例子去测valor，它肯定就是说是不可靠的嘛，是的是的好。那我们就再次感谢曾同学带来的精彩的内容，然后嗯哦好，欢迎大家去关注他们的论文，好。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1pw411u7iG.html"><span class="dir">← 更新一篇</span><span class="ttl">大语言模型在text-based game上的表现及分析</span></a>
+<a class="next" href="BV15i4y1z7BQ.html"><span class="dir">更早一篇 →</span><span class="ttl">WarAgent多智能体理解人类历史和预防未来国际冲突</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1Te411i7xb/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

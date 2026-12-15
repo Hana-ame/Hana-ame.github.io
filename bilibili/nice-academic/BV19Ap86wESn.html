@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Dream-RSI：让智能体通过“做梦”实现递归自我改进 · NICE学术字幕笔记</title>
+<meta name="description" content="从算法设计、数学求解和 GPU 内核优化，到智能体运行框架（harness）的改进，如何高效探索庞大的搜索空间，正成为智能体递归自我改进的关键问题。固定的探索策略难以从经验中持续改进，而在线试验新策略又面临反馈延迟、评估成本高昂等挑战。">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.10.09 · NICE 学术分享</div>
+  <h1>Dream-RSI：让智能体通过“做梦”实现递归自我改进</h1>
+  <div class="meta">
+    <span class="chip">2026年10月09日</span><span class="chip">时长 52:24</span><span class="chip">播放 2532</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV19Ap86wESn</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV19Ap86wESn/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">优化</span><span class="kw">exploration</span><span class="kw">policy</span><span class="kw">实验</span><span class="kw">探索</span><span class="kw">任务</span><span class="kw">Dream</span><span class="kw">discovery</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>从算法设计、数学求解和 GPU 内核优化，到智能体运行框架（harness）的改进，如何高效探索庞大的搜索空间，正成为智能体递归自我改进的关键问题。固定的探索策略难以从经验中持续改进，而在线试验新策略又面临反馈延迟、评估成本高昂等挑战。</p>
+<p>Dream-RSI 提出将已有的探索历史转化为可回放的模拟环境，让智能体在其中“做梦”，以低成本评估和改进探索策略，再将改进后的策略部署到新一轮探索中。本次分享将介绍这一框架的核心思想、实现机制与跨领域实验，探讨如何让探索经验持续转化为更高效的发现能力。</p>
+<p class="desc-label">嘉宾：</p>
+<p>郑童，马里兰大学帕克分校计算机科学系博士三年级学生，主要研究方向为大语言模型推理、测试时扩展与智能体自我改进。以第一或共同第一作者身份在 ICLR、ICML、NeurIPS、ACL、EMNLP 等国际顶级会议发表论文 10 篇，相关 GitHub 项目累计获得约 1,700 个 Star。代表工作包括 Dream-RSI、AutoTTS、Parallel-R1、Parallel-Probe、Mixture-of-Thought 等。曾在 Google 担任学生研究员，并在腾讯 AI Lab（西雅图）担任研究实习生。个人主页：<a href="https://zhengkid.github.io/。" target="_blank" rel="noopener nofollow">https://zhengkid.github.io/。</a></p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=53" target="_blank" rel="noopener">00:53</a><span class="point-text">我们这篇文章其实主要一个核心的一个亮点，就是说把这种过去的一个发现历史，转化成一种一种可回放，可交互的一个世界，从而能够实现这种探索层次的一个高效递归。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=70" target="_blank" rel="noopener">01:10</a><span class="point-text">首先我先简单带大家回顾一下，我们的一些主要结果，我们在四个主要的一个领域上的一些结果，比如说在kernel半ch，我们的一个dream si可以使用更少的一个agent的调用，达到一个相似的结果，比如说在VGD16任务上。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=108" target="_blank" rel="noopener">01:49</a><span class="point-text">我们在两个模型下进行了实验，额，均可以在更少的一个使用，更少的一个调用次数的情况下，能够得到一个更快的一个server，同时对比之前的一些SOTA方法，比如说simple tee s也有一定的优势哦。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1538" target="_blank" rel="noopener">25:38</a><span class="point-text">无法使用OpenAI ASSAPIC等的开源模型，只能自己在本地部署一些类似于deep sick meo，千万lama之类的模型，用这些模型我们依然能做到RSI。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1645" target="_blank" rel="noopener">27:26</a><span class="point-text">比如额，比如现在这个人类的科技水平突然停滞了，就是我们没有更好的model可以更新了，就是比如GPT5，它就就到GBT5 GPT6了，我们用这一套有没有信心，就是用现有的这些方法写出更好的代码。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2960" target="_blank" rel="noopener">49:21</a><span class="point-text">哈哈大家还有什么别的问题吗，有别的问题可以哦，有目前这个工作在实际业务上有展开应用吗，最近打算试一些垂直场景。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 07:35</span><span class="outline-kw">exploration · 探索</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=381" target="_blank" rel="noopener">06:22</a><p>首先第一个阶段就是一个线上的一个exploration，在这个时候，这一阶段呢其实主要就是当前的探索策略，会指导这个coding agent。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">07:35 – 14:11</span><span class="outline-kw">policy · feedback</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=549" target="_blank" rel="noopener">09:09</a><p>可以成为一个simulator，它可以支持大量的一个alternative policy的一个评估，我们举个例子来说，我们当前从这个choration policy distribution中已经选择了一个policy。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">14:11 – 21:44</span><span class="outline-kw">任务 · 计算</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=912" target="_blank" rel="noopener">15:12</a><p>有了这些东西之后，我们就可以在这个右边去画出来一个线，然后基于这个线的话，我们就可以后面计算出来，我们这个HV这个这个值，具体来说其实SUV其实就是计算一下这个面积，因为搞time time scaling。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">21:44 – 31:06</span><span class="outline-kw">code · 更新</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1564" target="_blank" rel="noopener">26:04</a><p>还是沿着刚才那个问题，就是如果筋膜能力不好，这一套还是成立的，我我觉我觉我觉得很我觉得很难，我就但是这个东西可能就举，就举个例子说会更难，那说不定也可以做到嘛，就你一直去有wow呗，你去不断的探索，你更新它的模型参数，你更新它的外层的哈利式等等等等。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">31:08 – 40:05</span><span class="outline-kw">优化 · 实验</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2322" target="_blank" rel="noopener">38:42</a><p>还需要运行一个非常long和Y的那个过程，他是一个全局的东西，有没有一些相关的实验表明，不同任务在代餐和不代餐的优化，效果是不一样的，可以请教一下吗，如果是，可否举几个例子。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">40:06 – 52:21</span><span class="outline-kw">evaluation · Dream</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2547" target="_blank" rel="noopener">42:28</a><p>对所以说因为我们现在是能够全窗口看的嘛，全场狗看的意思就是代表着你之前所有的尝试，我都可以去，去墨迹一下，我就可以墨迹一些这这些失败尝试或组合，那说不定就好了，对之后提出特定垂直任务的ISI研究框架。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 15,943 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=0" target="_blank" rel="noopener">00:00</a>好啊，今天我们来介绍这个那个马里兰大学帕克分校，计算机系博士生郑彤老师的，一篇最新的谷歌实习的作品叫dream r s i，让智慧能体通过做梦实现递归自我改进，Recurse yourself Improvement Through evolving words。对，然后我就不多赘述了，把那个屏幕和那个话筒给到通哥，OKOK感谢明宇老师的邀请，对我是美国玛雅大学的3年级博士生，对。然后我最近也是在google实习，然后今天也很荣幸能够来分享，我们最近的一篇paper dream si，那要不我就长话短说，我就直接开始了，实际上。OK我们这篇文章其实主要一个核心的一个亮点，就是说把这种过去的一个发现历史，转化成一种一种可回放，可交互的一个世界，从而能够实现这种探索层次的一个高效递归，自改进。首先我先简单带大家回顾一下，我们的一些主要结果，我们在四个主要的一个领域上的一些结果，比如说在kernel半ch，我们的一个dream si可以使用更少的一个agent的调用，达到一个相似的结果，比如说在VGD16任务上，我们可以减少高达两倍的一个discovery call。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=96" target="_blank" rel="noopener">01:37</a>在一些其他的一些任务，比如说COVERDIV，我们可以在相同的一个预算情况下，达到更高的性能，在算法engineering任务上。其实我们在两个模型下进行了实验，额，均可以在更少的一个使用，更少的一个调用次数的情况下，能够得到一个更快的一个server，同时对比之前的一些SOTA方法，比如说simple tee s也有一定的优势哦，我在数学发现这个任务上我们也可以取得。在三个任务中的两个任务上取得了最优，或者说和最优持平的一个结果，在哈利式优化任务上，我们可以将这个seed honeys从72.47分，优化到80.9分。然后也比一些其他的一些honeys有一定的优势，OK那接下来我将具体介绍一下，我们的方法到底是怎么work的，那我先简单介绍一下background嘛，因为大家现在都在讨论ISIRSI，实际上到底ISI是什么呢，实际上在我看来。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=172" target="_blank" rel="noopener">02:52</a>其实RSI其实本质上就是一个一个loop，我们有一个agent agent会进入一个discovery阶段。然后找到一些有用的一个东西，然后把这些东西进一步去利用起来，然后去形成一个更一个具有更强能力的agent。然后反复循环这个loop，其中这个所谓的有用的东西，对于不同的一个任务。其实往往具有不同的定义，对于一些LLTRALM任务，可能这里面要发现的东西其实就是一个更好的，Training recipe，对于honeys优化这个任务。其实他要发现的一个更好的东西，其实就是一个更好的honeys，而对于一个探索的一个这种exploration来说。其实他要发现的东西，其实就是一个更好的一个exploration策略，对。哦嗯额事实上其实根据刚才这个图，其实我们可以发现，其实如何进行有效的一个发现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=231" target="_blank" rel="noopener">03:52</a>其实是IISI中的一个其中一个关键之一吧，因为我们知道ISI这些任务。其实往往具有一个非常大的一个搜索空间，如果这个没有一个足够有效的一个发现的话。其实我们很难在这个广阔的空间中，快速的去发现一些比较有用的一个信息，比如说比较好的honeys，比较好的exploration策略，以及比较好的train recipe。所以说，其实exploration其实是非常重要的一个东西。然而实际上我们想要去优化这种exploration，其实它是一个非常难的，它本质上其实是一个meta level的一个优化问题，所谓这个exploration它的质量的好坏。其实取决于它这个exploration策略所产生的，这个整个的一个discovery过程，这个过程往往是一个非常long horizon的过程，其实我们可以对比看到，如果我们想要去简单去evaluate，一个某一个具体task的一个candidate。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=296" target="_blank" rel="noopener">04:56</a>我们只需要去直接evaluate它，然后得到一个score，这其实就是一个一次性的一个过程，但相反如果我们想要去，去评估一个exploration策略的一个好坏的话，我们往往要对每一个exploration策略，去进行一个大规模的一个这种探索。然后会形成一个tree，然后在有了这些TRE之后呢，我们才能够知道额到底这个tr上，它最好的节点的分数是多少。然后以及它的病因度是多少，以及他到底花费了多少预算，然后最终我们会得到一个score，这个过程其实是一个非常昂贵且缓慢的过程。所以说这也是这个meta层优化一个主要问题，就是说它存在这种delay和expensive feedback的问题对。所以说其实为了解决这个问题呢，其实我们也提出了dream si嗯，我们其实主要就是通过这种哦一次，我们核心的idea啊。其实就是说我们一次的一个昂贵的一个，线上探索，我们要进行一个反复的复用，形成一个可交互可回放的一个simulator。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=364" target="_blank" rel="noopener">06:05</a>然后可以让它能够评估成千上万个，就是说大规模的一个这种alternative generation policy。所以说，图中其实展示了我们方法的一个核心流程，主要我们的方法其实分为三个阶段。首先第一个阶段就是一个线上的一个exploration，在这个时候，这一阶段呢其实主要就是当前的探索策略，会指导这个coding agent。然后同时condition on，全之前全部的历史去进行一个真实的一个探索。然后得到一个这种探索数，然后第二阶段呢其实说我们把这个探索数，然后转化成一些可交互的simulator。然后可以便于后面第三阶段，A的去跟这个simulator去交互，他去不断去通过dream去提出一个candidate policy。然后去放进去去模拟得到feedback，然后去最终经过反复的这种交互，会得到一个不错的一个candidate policy。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=429" target="_blank" rel="noopener">07:10</a>然后它会去更新到这个最终的一个，exploration policy上，供下一轮去使用哦。接下来我将具体介绍一些更细节的东西，首先我们其实因为我们刚才谈到exploration policy，那具体其实到底是这个exploration policy，它是在干嘛，实际上我们在我们这个3年线下，这个exploration policy。其实是一个主要想干的一个事情，就是说我们有一个数，当前这个树上有很多一个可见的节点，我们如想要让这个policy去决定，基于这些可见的节点，他选择哪一些节点去继续，以及他到底什么时候去stop，实际上具体来说呢，当如果这个policy会选择一个root。也就这个根节点的时候，它实际上就相当于对应了一个，开了一个新的branch，如果他选择的是一个某一个已有分支的一个，Frontier node，那这时候其实它更多的是一种去继续，这个branch。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=493" target="_blank" rel="noopener">08:13</a>然后或者说refine这个branch，然后当然这个pose也会输，可以输出一个100一个batch的一个node。然后这些node其实就可以并行执行，然后当如果这个policy他说出一个empty badge，那这种情况下，它其实就代表这个整个全局探索，就应该是结束了。所以说对，所以说这里面其实我们主要的研究对象，就是这个policy Exploration Policy，也。OK事实上额我们有了这exploration policy啊，刚才我们提到了这个有，评估这个exploration policy其实是比较难的嘛，因为它存在这种expensive and delayed feedback的问题。所以说这里面，其实我们一个非常核心的一个想法，就是说，实际上我们一次online探索过程中产生的一个产物。其实可以成为一个simulator，它可以支持大量的一个alternative policy的一个评估，我们举个例子来说，我们当前从这个choration policy distribution中已经选择了一个policy。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=566" target="_blank" rel="noopener">09:26</a>然后他去get这个agent去生产这个discovery tree。然后呢我们可以其实从这个distribution里面，其实我们有很多一个其他的一个policy，我们可以在这个数上进行一个replay。然后每一个party都会在这个数上去走，不同的一个方式。比如说嗯比如说这个栏他可能就走这版，然后用不同的顺序，不同的变形度。然后这个粉色的它可能走这半路对，然后基于它不同的一个运行方式。其实它能够得到相应的一个feedback，这些feedback可以根据这个quality和cost，以latency这些东西去动态组合。所以说也就是因为这个东西，我们就可以有效的去解决这个主要的botany，就是说delay and expensive feedback的问题。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=619" target="_blank" rel="noopener">10:19</a>然后我们就一个这个东西产生之后，我们就快速大量的评估对，然后就可以让meta才能更好的进化。这里面其实我举了一个，我展示一个例子，它到底是怎么work的对吧，实际上在我们的一个实现过程中。其实我们其实就是统一接口，所有的都是基于这个trade的一个state，比如说这个当前我们已经有了这个对吧，这个tree。然后我们知道它node里面的operation right，嗯然后呢，我们就可以让这个POLITI去选择一个，Frontier node，他也可以选择这个，也可以选择这个，这里面我们假设他选择这个，那接下来之后我们就不用正式执行，因为这个node我们之前也可能已经存过了。它里面可能会有一些得分，还有一些observation相关的信息。当时真的，然后你其实你有了这个东西之后，你就可以更新完这个数的状态。然后它就变成这个状态，然后以此类推，一直重复这个过程，最终可能这个power就会控制它走，这个数字上的某些节点是不同的一个，怎么说呢，不同的一个形状，不同的指数以及最终它能得到不同的feedback对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=694" target="_blank" rel="noopener">11:35</a>所以这就是它reply到底是怎么做的。OK那我们既然都有了reply，那我们就研究进一步介绍一下他，到底OK我怎么继续这个reply去不断的去提升对吧，我们这里面其实我们有一个这个dreaming process，所谓这个dreaming process。其实它就是一个内linear的一个loop，这个有这个coding agation呢，会反复的基于之前的一个黑色出水序，提出一个candidate chloration policy。然后通过与这个simulator pool里面的一个simulate simulator去交互。然后得到feedback，然后存起来，然后反复的一直去propose交互，得到feedback。然后最终选择一个比较好的一个exploration policy。然后去放到下一轮里面，进行一个继续的一个online exploration uh嗯，Dreaming all like this Yeah。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=753" target="_blank" rel="noopener">12:34</a>哦OK那我们接下来就我再介绍一下，就是说OK我们既然说我们这边会存在选择，它本质上也是优化问题。那我们优化目标是啥呢，实际上这里面我们主要考虑了一个，三个目标的一个优化，它是一个组合的一个优化，我们考虑quality和cost以及并行度，因为这三个其实都非常重要，quality就代表这个探索的质量，cost就直接跟钱相关。然后parallel一个并行度，其实就跟这个时间相关，这里面其实我们对于每一个policy，我们会在每一个这个交互的一个世界中，会用不同的一个8get特的一个偏好，去去继续evaluate。然后最终我们会得到一个，我们最终的一个表达式，这个score它由两部分组成，一个是HV。然后另外一部分是LAMBON乘以PHUV，这一部分主要就是去衡量quality和cost，的一个trade off，一般来说HV越大，它可能就代表了，就是说这个policy，往往能够更倾向于取得更高的一个quality，同时用更少的一个cos。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=828" target="_blank" rel="noopener">13:48</a>然后另外一部分其实就是这个penalty嘛，它主要的计算其实就是想衡量的，就是说我sequential decision Decision，这个round，这个数量除以总共所有使用了这个node数量，它其实就代表OK我，我不想让你一次只去review一个节点。或者说continue一个节点，因为这样这样会很慢对，所以总的来说我们最终的一个优化的一个reward。其实就是这两个的一个组合，然后最终我们选择policy也会基于这个reward去选，我们会选最高的去部署到下一轮，K哦，我这里面其实有个例子。然后就举个例子大概咋计算，实际上就是说假设我们现在已经有了一个policy，还会有一个之前可交互的一个世界。然后我们已经设置了不同的一个额预算偏好，实际上我们就可以去得到很多个点，比如说肉等于零的时候，0.25的时候，0.5的时候等等等等，都会有对应的一个call，quality，哦等一下就是call和score是吧，嗯然后呢我们其实就基于这些原始的数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=907" target="_blank" rel="noopener">15:08</a>我们就可以定义一个quality，实际上就是一个normalize的一个分数。然后有了这些东西之后，我们就可以在这个右边去画出来一个线，然后基于这个线的话，我们就可以后面计算出来，我们这个HV这个这个值，具体来说其实SUV其实就是计算一下这个面积，因为搞time time scaling，或者说这种巴结的control的应该都知道。其实往往这种这个面积下，这个曲线下的面积越大，就代表这个东西可能具有更好的一个，performance和cost的一个trade off So。所以说我们就用这种方式去计算，能够能够让这个policy，能够在各个这个八级的情况下，能够得到一个平均的一个，一个更好的一个这个叫什么，quality和cost的一个trade off。所以说这就是我们第一部分的一个计算，然后另外一部分其实就是并行度嘛，实际上刚才说这个并行度其实也比较简单，就是说这里面其实举个例子，就是说我同样都是四次调用，我可以顺序执行，我也可以去分批执行对吧，那我我按照刚才计算方式，我顺序执行，可能这个值就会更大对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=984" target="_blank" rel="noopener">16:24</a>所以它减去这个值的话，它主word会更小，但如果是并行的话，他这种计算方式就会得到这个值比较小。然后减去这个值的话，就会它reword会偏大，所以说这个是目标，就想鼓励这个并行探索对。所以总的来说就是就干，就是这么计算的对，然后计算完之后呢，其实我们就可以用这个东西去选择这个policy对。然后上面其实就是主要的一个方法部分了对，然后接下来其实对，然后接下来我看我们我介绍一下实验部分，具体来说其实我们在四个不同的一个抖音上，然涉及到九个task上进行了一个evaluation，在算法任务上我们使用了拉手这个任务。然后GPU kernel这个任务我们额选择了四个task，从克诺半体里面，比如说VGG16layer norm cover div和cover max额数学优化，这个我们选择了三个some difference和circle packing和auto correlation。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1052" target="_blank" rel="noopener">17:32</a>Honeys，这里面我们就用了一个常见的一个terminal ban，加2.1。然后前三类任务里面，我们进行了一个可控的一个BASSLINE，就是跨轮fix exploration policy这个baseline。接下来我们看一下，结果，首先在kernel任务上，其实我们可以看到我们的方法对比这个基线，Recursive fixed exploration，我们其实整体来说，基本上能够体现出来更高效的一个探索，比如说在VGG16和layer norm这两个任务上。我们可以达到基本上类似的一个性能，同时使用更少的计算，然后在cover d i v和cover max这两个任务上。对它其实可以达到一个不错的性能，对。对哦，然后我们也跑了一下，最近一些比较强的一个基线，比如说py wall这些。然后我们也会发现，其实配置与窝窝，它其实效果不是特别好，其实主要的原因其实说，因为它主要还是用这个LM这个东西，就是说LM调用，它没有去包这个coding a进行的honeys，实际上他们这种范式其实还更偏一种，就比如说select a parent。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1146" target="_blank" rel="noopener">19:07</a>then refined it or变异之类的东西，但实际上我们这里面内层。其实我们在这个构建这个数的过程中，每个branch里面这个叫什么，每个branch里面我们这个coding agent propose，新的refine，一个新的一个note的时候，他会看到这个之前这个branch里面所有的信息。所以说它的信息量更大，然后所以说他能好是一个理所应当的事情，OK这就是CONNEL任务。然后我们接着看拉手任务，然后拉朽任务，其实我们主要对比了一些之前的一些工作，比如说simple o t e s1些代表性的工作。然后以及一些手工的一些base line，比如说人工设计的对。然后这里面其实我们在两个不同的模型上，都做了实验，3.1pro和3.7flash。然后我们follow这个SIOTES的setting，我们选了一些down stream task evaluate。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1211" target="_blank" rel="noopener">20:12</a>然后我们其实可以看到我们整体来说，我们的平均的running time其实是要低的，同时我们使用了更少的一个discovery cost，对然后实际上我看看对，是这样的。然后他们只是一致性对，都是一致的对，然后这里面我们也绘制了他的这个这个，recursive的过程，实际上我们看到其实一开始其实大家都一样嘛，因为第一轮都是一样的，后面大家开始变化。然后最终我们最终会超过这个极限，就是说更低的一个更快的一个速度，对接下来看一下这个mesh上面的一个发型。我们这里面其实我们也对比了之前的一些工作，然后我们在这三个任务上去测了一下，我们发现其实我们的方法其实在circle packing，还有summer df上。然后还行，然后一个达到了和卖，和之前的方法慢一些的性能，另外一个可能略超一点对，额超了一些对。然后对于auto correlation这个任务呢，其实我们这里面其实也没有达到一个，算法的效果。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1286" target="_blank" rel="noopener">21:27</a>其实主要是因为，我觉得这个任务可能优化还比较难，然后因为SIOTES它其实它这个量级，它优化量级其实是更大的。所以说后续可能如果想进一步提高性能的话，还是需要进行进一步skill这个discovery compute对。然后然后最近也补了一些新的一些honeys的实验，然后对，然后在哈里斯任务上，我们其实follow了MATA哈里斯的一个setting，我们从TERMINS这个seed honey式入出发，我们开始进行一个大规模的一个discovery。然后发现其实这是这边，左图其实就是一个discovery的曲线，我们其实发现随着这个disc的过程中，还会不断增长，最终达到0.8090。然后最终我们也去value it1些其他的一些基线，比如cloud code以及麦AHONEYS的一些东西，一些honeys对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1342" target="_blank" rel="noopener">22:23</a>然后我们发现我们还是有一些优势的对，然后这里面其实我们最近也在做一个对比实验，就是说，因为我们现在其实是是累积这个replay word，实际上我们这里面做了一个对比实验，就是说我每一次我只用当前这个round的一个，Online coration。对应的一个reply word，然后去优化，我们发现其实效果并没有我们现在这种好啊，这里面其实主要一个解释就是说，因为我们现在是用一个code，我们学的是code，因为code这种本质上这种code as policy，如果我们只用一个这个word上去学的话。他很容易就过拟合，然后导致他后面就有时候就可能不好泛化，相反如果你一直累积这个word的话对吧。然后他就可以进行怎么说呢，就是说他能够可能学到一个更通用的一些Python，这样的话能够避免一些这种过拟合的现象，从而能够达到更好的泛化对对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1408" target="_blank" rel="noopener">23:28</a>然后yeah哦对，这就是最新的一些实验，然后主要的一些结果就是这些。然后可以也欢迎大家提问，好现在有什么问题可以这个打在评论区。就是非常的清楚，就是给大家就讲解了，最近最火的论文到底是怎么做的行，现在就是评论区有些问题啊，就是还是比较多的，我就一个一个来了，请问题那行主播主播什么是ISI哦，哦其实这里面其实我这里slide也做了一些。其实本质上我觉得我理解的ISI，其实就是说一个agent，他就自主发现一些东西，发现完这个东西之后，他能够利用到他自己本身。然后这里面会有个loop，主播觉得SI跟筋膜能力有关系吗。我觉得其实不冲突，就我觉得是有关系的对，就是如果你想用什么，千万我觉得很难做rs，就如果你想做这种，现在这种就我们这种方式的话，你可能就需要一些比较frontier的model对。然后我的理解其实是说我想想对，然后实际上你如果想做一些开源模型的话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1512" target="_blank" rel="noopener">25:12</a>其实其实这种情况下，其实可能更倾向于同时既有外层的一个改变，以及同时有参数的改变，这样的话可能会学的更好。我这个问题这个问题有点意思，我不知道能不能问，也是评论区的一个问题，如果有一天主播进行一些秘密项目。然后就是无法使用OpenAI ASSAPIC等的开源模型，只能自己在本地部署一些类似于deep sick meo，千万lama之类的模型，用这些模型我们依然能做到RSI，希嗯去构建一些更好的架构和，和发现一些科学问题吗。就是还是沿着刚才那个问题，就是如果筋膜能力不好，这一套还是成立的，我我觉我觉我觉得很我觉得很难，我就但是这个东西可能就举，就举个例子说会更难，那说不定也可以做到嘛，就你一直去有wow呗，你去不断的探索，你更新它的模型参数，你更新它的外层的哈利式等等等等。就一直就搞呗，就就一直无限计算量去搞，他也有可能是能搞出来的，但是万一那个context不够怎么办。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1601" target="_blank" rel="noopener">26:41</a>好问题，哦我我我我，其实我觉得这跟connect好像也不是有太大的关系，就比如说你把这个东西哦。嗯比如说我，我不知道你们有没有看过那个，之前英伟达那个泰坦泰泰坦er discovery。其实你也没必要去对吧，他其实就是说一直在这个过程中不断的商铺。然后去训，我觉得他，我觉得康奈子应该可能也不是有个问题对，当然我我也没有搞搞过这个训练的。比如额，比如现在这个人类的科技水平突然停滞了，就是我们没有更好的model可以更新了，就是比如GPT5，它就就到GBT5 GPT6了，我们用这一套有没有信心，就是用现有的这些方法写出更好的代码。就是说OK所以说是，意思是现在模型都不能动了，对对对，然后就在这个分布里面一直写对。就是就是其实这个大哥想问的问题，就是说这个ISI这套框架，它是不是就是是是一套这种自主的算法吗，就是它不依赖于这种最强的model，就是说我虽然我可能model更新，就是model不用更新，我就可以EVO出来，非常非常好的算法。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1716" target="_blank" rel="noopener">28:37</a>反正我我我觉得目前来看的话，可能我觉得是可以EVO出来的，但是他是有上限的，我这个我也理解最好的方式。其实更更多的其实就是说，How are you ready Yeah Yeah Yeah。嗯哦哦哦我刚刚说哪了对，就是说我举个例子，从优化角度来说的话，你你只更新那叫啥，你只更新这个外层那些code，和你同时呢也能更新参数。其实这个优化空间更大，它理论上上限会更高，对，所以说如果你只去更新这些code，或者外层的HONESE，就也也是可以的，但可能就是上限会低一些，对好的，下一个问题，simulator是预先确定的吗，在improving过程中，会不会改变这里并行度里的系数怎么确定。K，这里面其实哦，因为随着这个你这个递归人数越来越多，其实他这个这个simulator它这个数量会越来越多，它里面其实会有不同的一个，类似于不同的一个分布，不同的一个pattern的一个word。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1793" target="_blank" rel="noopener">29:53</a>所以说我觉得其实是随着这个运行的增长，其实它是越来越多的，然后至于第二个问题是哦。第二个问题是什么来着，并行度底的系数怎么确定哦，这里面其实我就是栏目的是吧啊，应该是对，这里面是手手动设计，设定的对，这是我预设的哦，就相当于是一个超参数嘛，对对对对对对对，因为因为你你不可能就是说这个东西就不不给。然后让他就瞎搞，那这种就有点扯了，我觉得对，可以请教一下，A number of generation，是指learning policy的次数吗。看一下啊，你说是是这个吗，就是横轴a number of generation。哦这个嘛这个哦这个是搜索的honeys的次数，就你跑你共共计propose了多少次的一个honeys。就有多a candidate哦，replay simulator，无法覆盖，Unseen branch，会不会限制真正的exploration。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1884" target="_blank" rel="noopener">31:24</a>就我觉得哦，他确实是无法去覆盖一些unseen的一个东西，但实际上它能覆盖这个policy的一个GPBUTION。其实里面蕴含PC已经很大了，我觉得在现有范围内，他应该是足够的，至少在我这个目前的一个实验上是足够的，当然至于说如果后面想去做一个model base，他其实可以更好的一个泛化，去泛化到unseen这种情况，他应该是更好的，但目前来说我觉得现在也也足够卡我了。为什么某一个图是有几步没有性能提升，然后某一步突然提升了非常多呢，在哪啊，哦这，对他为什么会突然跃迁呢。突然哦，实际上我感觉我我实际上，这其实就是一个探索嘛，就你在大规模的一个search space里面去找它，突然就顿悟了吧，就我我其实额我在这个discovery的过程中。其实发现就是说很多情况下，很多任务其实可能都会存在这种情况，对哦这是不是一种GROKING，你知道GROKING吗，童哥我不知道啊，就是训练的时候的这种GROKING。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=1963" target="_blank" rel="noopener">32:44</a>然后还有一个问题，怎么说，这个可以迭代蛋白质预测模型吗。哦我觉得，蛋白质模型，我想想，其实我我不是很了解蛋白质模型，但是如果你只要是能够有足够的一个feedback的话，就是说你能够获得feedback的话，它就能迭代。当evaluator不可靠的时候，SI会不会把reward hiking一起放大，是的，这个是是是会有的，实际上当我，实际上其实在我实践过程中发现。其实有一些任务它会存在roll的hiking，需要去进行一个复杂的一个严格的一个复查，对。那如何避免这个REVERHIKING呢。这个好问题可能我觉得可能还是从evaluate出发，可能你发现了一些reward hacking的一些pattern，你可能会改这个evaluate，改它的code。然后然后这样的话就可能减少一些那种PTER，就举个例子，你写科隆有时候可能会他会钻空，人可能会复用cash cash对吧，那你可能就会，你可能会对应的去改一下一些计算方式。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2055" target="_blank" rel="noopener">34:16</a>然后这种情况下可能就会好很多，对这个跟I里面如果还挺很像，因为就是说你会发现一些Python之后，你可能之后会调一调对吧。然后调一调之后，然后就可能会避免的。能不能从在一个任务里学会搜索，走向跨任务，Learning How to discover。哦我觉得我觉得这个这个这个方案，其实非常prominent的，但目前我们没有考虑到，我们主要是做这个discovery的效率嘛，对然后实际上我觉得这个其实我觉得discovery或ISI，我觉得主要一个两个方面，就是说一个就是如何快速发现。另外一个方面，就是说如何让他能够学到，真正的一个尖锐的一个东西，其实这是我觉得是两个重点。然后其实我也认识一些朋友，最近也在做类似的东西，就说你能够让他能够发现一些，真正能够泛化的东西对。然后我觉得这个方向很好对，对于模糊目标，比如主观题的ISI的loop里怎么度量reward。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2132" target="_blank" rel="noopener">35:32</a>嗯这个其实这这个其实我感觉我还我也没有研，我也我我现在目前没有研究过这种嗯，就是这个目标我通过前前段时间应该有paper，应该自检的对，可能可能这位同学可能得看一下那个paper。对然后，是不是相当于外层的loop是确定的，演化里面的part。这问题我有点没看懂，龙哥这个相当于外层loop是确定的。演化里面的part这个是什么意思。我其实我也我也其实我也没懂哦，他说外层loop固定吗，是这意思吗，问我也不知道要不跳过吧，对这个同学能不能再提问一下啊，那我就说下一个，这个跟google之前做的那些evolving的工作，有什么区别呢。哦我觉得，哦说的很好，问题很好，我理解之前主要有代表性工作阿尔法与wow对吧。但是实际上阿尔法与VIVO它没有MEA层的一个，MEA层的一个优化，我们其实把这个麦下城也做了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2228" target="_blank" rel="noopener">37:08</a>然后实际上而且但是麦A城很难，然后这里面我们其实从这个完整的discovery tree里面去，去把它搞成一个simulator。然后能够解决这个meta层的问题，就比如说我这页已经抢讲过，就是说你直接去EVALIT这种，metal level的一个strategy。其实非常昂贵的，会存在这种delay and expensive feedback，现在其实并没有人解决，我们提供了一个很好的解决思路。嗯哦我总结一下，其实就是说阿尔法与五没有优化meta层，然后我们优化MEA层，同时我们接我们提供了一个这种reply simulator和dreaming的一种方式，能够高效的去让他做MEA层的一个EVO。哦这个metal是什么意思呀，举个例子来说，你解题嘛，嗯对吧，正常你解题，你可能就是说你有一个固定的一个search strategy，对吧，你就这个work就像一个workflow，你就一直去运行这个workflow，它就一直去propose candidate evaluate。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2301" target="_blank" rel="noopener">38:22</a>Prod，就a produce candidate evaluate对吧，但实际上如何探索，这是一个meta的问题，你就相当于对吧，他是一个更上层的问题，level是不一样的，这个上层的问题就需要更全局的一个观测，比如说就比如说这种你能看到我的鼠标吗。还需要运行一个非常long和Y的那个过程，他是一个全局的东西，有没有一些相关的实验表明，不同任务在代餐和不代餐的优化，效果是不一样的，可以请教一下吗，如果是，可否举几个例子。代餐和不代餐是什么意思，参数应该是吧。代餐和不代餐的优化效果是一样的，是这个问题，问是这个有没有一些任务的实验表明，不同任务在代餐和不代餐的情况下，优化效果是不一样的，可以请教一下吗，如果是，可否举几个例子。这个我我不知道呀，就我没有做过这事，在代餐和不代餐的情况下，优化效果是不一样。我我好，我理解，是不是它是说更新参数和不更新参数，这两种情况下，这个效果呀，应该是，那我我这个不好，这个不好说，我感觉得做实验对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2406" target="_blank" rel="noopener">40:06</a>然后我也没有做过，然后可能就回答不了，唉还有一个这个问题，这个做梦是为什么起dream这个名字，是因为做梦时完全猜的吗。我我我其实dream这个其实是和这个东西对应的，就是说因为dream其实和similar是对应的对吧，因为正常情况下我们都干什么事情，都需要真实执行才能得到一个结果。然后在这个传统的一些这种more word model，这些配合里面。其实他们其实就定义了就是simulate，包括google其实很多年前一个比较有代表性的作，作品就是说首先学习SIMULLATE。然后在SIMULLATE里面dream，所以我们这里面也是我们也是什么，我致敬了经典。嗯对然后对，就是传统word model领域，就这个跃进，是不是因为很多负优化实际上被忽略了，不可能保证每次update都是work。哦哦你说这个曲线一直在涨是吧，就是那个跃进嘛，就是刚才那个。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2496" target="_blank" rel="noopener">41:36</a>哦怎么理解这个问题呢，哦哦这这个和复优化有什么关系吗，哦要不金哥你再重复一下问题，我再理解一下这个跃进是不是，因为很多负优化实际上被忽略了，不可能保证每次update都是work的吧。实际上确，我我觉得这个好像也没有什么关系，但是实，哦对实际上没有什么关系，我觉得然后但是他说的那个现象确实是这样，那那很多过程中，evolve其实并不是一个好的东西，很多时候都是一个错误的尝试。然后他突然然后突然他就顿悟了，然后突然有一个东西他会，结合之前所有的错误的东西，他突然找到了一条比较好的路。然后它就它就好了，对所以说因为我们现在是能够全窗口看的嘛，全场狗看的意思就是代表着你之前所有的尝试，我都可以去，去墨迹一下，我就可以墨迹一些这这些失败尝试或组合，那说不定就好了，对之后提出特定垂直任务的ISI研究框架，会有研究价值吗。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2578" target="_blank" rel="noopener">42:58</a>嗯我我我我觉得是有价值的，因为不同的任务其实其实不一样，尤其是这种evaluate，那有的任务可能会存在一些非常大的一个，evaluation问题，我举个例子，举个例子来说。其实现在我们做的一些任务，比如说这几个任务对吧，Orrhythm engineering Kernel Engineering Math optimization，这些东西。其实它evaluation相对来说还是比较容易的，举个举个例子来说，可能每一个node的evaluation其实可以很快的得到，但实际上如果我们，当然我最近也在扩展这个LLTRALM的任务，实际上LLTRALM任务，这个时候每个node evaluation要十个小时。然后对，然后如果用polar train bench这种可能十个小时。然后如果用其他的，你更延长的话，可能更多，那这时候就会存在这个feedback，非常delay的话，用我们这个框架，你想去构数其实就非常难对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2643" target="_blank" rel="noopener">44:03</a>然后这时候其实你就要去思考，怎么针对这种任务去skill up起来。其实我觉得对吧，所以说可能对一些特定任务，去设计一些特定的一些IS框架是有价值的，对。ISI的原理是不是外面有一个固定的loop，然后改进内层的part，比如honeys权重memory。我觉得其实差不多，然后可能就是说嗯你你改完之后，可能还会再继续让它进行，用它继续去工作，对就比如说我们这里面。其实我们exploration改了之后，我们还去运用它去get这个agent的去工作。所以我觉得这应该是算一个艾森对，然后如果要是你只是说找了一个honeys。然后你并没有让这honeys继续去和这个coding a int，一起去工作，继续完成相同的东西，我觉得可能不太好说RSI，就比如说我这里面已经对吧，这里面已经写的很清楚了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2716" target="_blank" rel="noopener">45:17</a>可以get到吗，主播能不能讲一点future work，大家要是想follow up，我们要是想服follow up要要怎么做。哦我感觉哦，哦其实其实这里面for life的还挺多的，就比如说一个问题，我刚才我刚才浅浅显的提到了，我们现在要说要从整个数里面去学习它，把作为一个simulator对吧，那如果在某些任务上我们很难够到这个数的时，我们应该会我们应该怎么办。这个数很难构造的数，你要所以说要思考一下这个问题，然后还有一个就是说这个simulate这一部分，我们可以引入model base simulate对吧。然后我们可能引入一些更advanced simulator就学出来。然后以解决一些这种，比如说，刚才有一个同学提到什么unseen branch，这些东西对吧，无法很好的模拟出来，没有见过的东西，就是说没有见过里面那个branch。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2793" target="_blank" rel="noopener">46:33</a>然后还有一个就是说是现在我们是一个扣着的，就是exploration posh，是一个code base，实际上我们这种方法其实也可以去，train1些这种mea agent，对，实际上都可以对，这是我觉得最明显的几个follow up吧。谢谢如果想从事ISI研究，需要哪方面的能力，工程能力代表能力，数学统计能力的。可能我觉得工程能力还额可能比较需要，然后数学能力我觉得可能也需要吧，我觉得要很很优雅的这个formulation，我觉得就是说对吧，你要把这个问题看的比较优雅，就是说比较principle一点。然后能够formulate这个问题，formulate很好，我觉得这两个可能比较关键。evaluation policy的质量公式，里面的第一项是怎么得到的，是根据具体任务的score吗。你说这HV吗，我看应该是吧，我就是evelation policy的质量公式里面的第一项，那就HV。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2879" target="_blank" rel="noopener">48:00</a>哦对我这里面其实给了例子，它怎么计算的，我有一个policy对吧，我已经有了一个，假如说我已经有了一个policy，还有一个那个reply reply word。然后我我们也会引入很多的一个，budget的偏好，比如说这个肉它会控制八级的偏好，我们可以用额便利这些点，比如说00.250.5 0.751，我们会得到不同的一个call的一个数量，和一个具体它能够达到这个最大的一个得分，这个score就是当前他这个discovery过程中。他能够发现了这个任务的一个对应的，evaluation的一个得分对吧。然后我们基于这个东西就可以去算了对吧，然后就算那些quality。然后就得到这个曲线，得到这个曲线完之后，我们就算面积。他他可以get到吗，这个同学应该可以，我看一下问题好多呀。哈哈大家还有什么别的问题吗，有别的问题可以哦，有目前这个工作在实际业务上有展开应用吗，最近打算试一些垂直场景，哪类场景比较适合SI落地。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=2986" target="_blank" rel="noopener">49:46</a>这我这我这我还确实不知道，因为我我我也没做过垂直垂直场景，我觉得可能就是我我当然我我我只是猜测，你可以猜一下能带那种是AI for science啊，这种干湿实验啥的哦，当然我只是猜的，我这里都是拙见嗯。OK那主要现在问题就是干湿实验这个东西，他那个路虎不好开，就是阿尔法以wow做的是什么场景，就是他跟我做的也差不多哦，就是他们没有做这种AI for science的嘛，我一直以为这种进化算法都是去进化一些，这个science哦，哦这个我还真记不清了。可能得查一下学记哦，对我觉得在生物领域做这个还是挺难的，因为你要把这个路虎搭起来。然后你很多时候都要人做实验，你人做实验的话，然后怎么说呢，然后他等你半天。然后你去做个实验，然后再给他feedback，那这种死low不起来啊，我觉得。可能可能会想一下，就是说怎么能够让他这个evaluation对吧，怎么更好一些，看下还有没有问题，马上一个小时了，就是主持人，因为主持人那边是美东，时间已经非常晚了，大家要是还有别的问题就打出来没有问题，主持人也需要，不是主持人说错了，不好意思。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV19Ap86wESn/?t=3083" target="_blank" rel="noopener">51:23</a>对不起对不起对不起，是那个speaker speaker也需要休息。OKOK哦，啊再等一分钟嗯，看下还有没有别的问题，没有问题，就让这个非常精彩的这个talk结束了好，那看一下没有别的问题了。那我们今天就先这样感谢桶哥，感谢桶哥，感谢正统老师的那个套，下次大家下次再见，行拜拜拜拜，谢谢谢谢观看。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1bapb6WESc.html"><span class="dir">← 更新一篇</span><span class="ttl">AI 自我改进的机制、证据与边界</span></a>
+<a class="next" href="BV1dDpw6xEqR.html"><span class="dir">更早一篇 →</span><span class="ttl">从通信十年、阿里八年，到辞职创业：他想做 AI 时代的 HTTP</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV19Ap86wESn/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

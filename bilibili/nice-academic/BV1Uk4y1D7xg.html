@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Transformer的无限之路：位置编码视角下的长度外推 · NICE学术字幕笔记</title>
+<meta name="description" content="Transformer的无限之路：位置编码视角下的长度外推 长度外推的定义及研究动机 （5min） 可外推的位置编码 （20min） 大模型时代的外推方法 （10min） 挑战和开放问题 （5min） QA讨论环节（20mins） 主讲人：赵亮 哈工大SCIR…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2024.01.20 · NICE 学术分享</div>
+  <h1>Transformer的无限之路：位置编码视角下的长度外推</h1>
+  <div class="meta">
+    <span class="chip">2024年01月20日</span><span class="chip">时长 58:57</span><span class="chip">播放 3814</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1Uk4y1D7xg</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">位置</span><span class="kw">编码</span><span class="kw">Transformer</span><span class="kw">长度</span><span class="kw">信息</span><span class="kw">训练</span><span class="kw">相对</span><span class="kw">旋转</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>Transformer的无限之路：位置编码视角下的长度外推</p>
+<p>长度外推的定义及研究动机 （5min）</p>
+<p>可外推的位置编码 （20min）</p>
+<p>大模型时代的外推方法 （10min）</p>
+<p>挑战和开放问题 （5min）</p>
+<p>QA讨论环节（20mins）</p>
+<p>主讲人：赵亮 哈工大SCIR研一</p>
+<p>主持人：华文越 罗格斯大学在读博士</p>
+<p>【NICE七期】</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=0" target="_blank" rel="noopener">00:01</a><span class="point-text">现在是早上10:30，我们的直播正式开始嗯，首先欢迎大家来到nice平台第七期的直播嗯，简单介绍一下这个平台，Noop academic exchange platform，我们是一个专门面向中文，NLP领域青年学者的学术交流平台，由众多高校一线科研人员共同创建。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=669" target="_blank" rel="noopener">11:10</a><span class="point-text">我们的QKV矩阵，因为你的输入是词向量和位置向量的一个融合，所以我们的QKV矩阵，以及随后的我们的这个相容性分数，也就是权重，以及我们最终这个tension的一个输出，它全都是包含位置信息的，但这一点可能是我们并不乐意见到的。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1252" target="_blank" rel="noopener">20:52</a><span class="point-text">第一个相对于这编码呢，是google在2018年的时候提出来的啊，他的做法呢也非常简单，所谓相对于这编码，我们编码的其实是序列元素的一个边或者距离。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1872" target="_blank" rel="noopener">31:13</a><span class="point-text">性能表现也非常的给力，所以它的应用其实更加广泛，java的一个共同点是随距离衰减，不管是ROPE还是利比，它对注意力的影响，就是都会造成我们的注意力分数，随着我们的一个距离会有一个衰减的一个效果，而费力衰减的这样的一个特性，现在被认为是外推的一个关键。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2073" target="_blank" rel="noopener">34:33</a><span class="point-text">如果期望在提升分布位置编码曝光率的同时呢，我们还能够尽量的保证微调过程好，预训练过程的相似性啊，在这个地方就嗯也很明确，就是我们同样的要引入随机的一个啊，shift要引入随机的一个偏移，比如说我们的一个输入，它原先是2048的一个tokens。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2386" target="_blank" rel="noopener">39:47</a><span class="point-text">我们都希望有一个非常坚实的理论基础，来对这些问题做一个回答，而不仅仅是通过下一任务来做这件做这件事情，那当然我们这次的回报，从题目中，大家也可以看出来，我们主要是从位置编码的一个视角。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:01 – 08:00</span><span class="outline-kw">长度 · Transformer</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=65" target="_blank" rel="noopener">01:05</a><p>我们今天直播的内容是transformer，我们今天直播的内容的题目是，transformer的无限之路，位置编码视角下的长度外推，我们可以先请赵亮同学介绍一下嗯，长度外推工作定义，研究动机。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:01 – 15:34</span><span class="outline-kw">位置 · 编码</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=708" target="_blank" rel="noopener">11:48</a><p>有一些它也是通过这编码，这个我们后面会讲到啊，那他如果通过我们的直接修改这个attention机制，来注入位置信息的话，它的位置前期就只会影响到我们的这个线路器，分数的一个计算。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">15:34 – 23:03</span><span class="outline-kw">编码 · 位置</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1164" target="_blank" rel="noopener">19:25</a><p>在相对位置编码中，因为这个P不变性，也就是说当我们这个貌似是七的时候，他你看到前面的A，它可能输入它的相对值就是一，那当这个貌似是一千一万的时候，他探到前面的这个token是一，探测到前面的这个特征，它的距离还是一这样的一个平移不变形，可以加上一些裁剪知识。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">23:03 – 31:13</span><span class="outline-kw">位置 · 编码</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1768" target="_blank" rel="noopener">29:29</a><p>前面有一个超参数m gm比说是18，是1/6，比如此类，通过这种方式，我们实现的一个效果是什么，就是我们在原来的这个就没有位置编码的，这样的一个探索矩阵的基础上面，我们给他施加了一个距离衰减，也就是说它，如果我们的query和key的距离非常近。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">31:13 – 38:56</span><span class="outline-kw">位置 · 编码</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2096" target="_blank" rel="noopener">34:57</a><p>我们希望这个输入能够有更多的一个位置啊，信息的一个表示，所以我们在这个2048的tokens的，这个序列中，我们随机的挑选一些点，在这些点中我们把它前后的一个位置编码，加入一个skip，加入一个跳跳跳跃，比如在这个例子中，就是我们把这个地方。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">38:56 – 47:33</span><span class="outline-kw">编码 · 位置</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2490" target="_blank" rel="noopener">41:30</a><p>可能更多的确实是集中在显示上面，因为大家在训练的时候会给一个硬的一个啊，上下文长度限制，而这个长长度长啊，上下这个限制就会限制我们在嗯推理的时候，在测试的时候，在inference的时候，它的模型的性能表现，而外推的话。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">47:33 – 58:53</span><span class="outline-kw">位置 · 编码</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3281" target="_blank" rel="noopener">54:42</a><p>旋转式编码和正弦位置编码，它们之间的一个区分，并且这些位置编码，它是通过相加来实现位置的注入啊，旋转编码是通过相乘来做到这些操作的，靠嗯好的嗯，下一个问题，目前有没有直接用大语言模型的这个long context。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 19,193 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=0" target="_blank" rel="noopener">00:01</a>现在是早上10:30，我们的直播正式开始嗯，首先欢迎大家来到nice平台第七期的直播嗯，简单介绍一下这个平台，Noop academic exchange platform，我们是一个专门面向中文，NLP领域青年学者的学术交流平台，由众多高校一线科研人员共同创建。在lovage model时代下，论文更新非常，论文的更新日新月异。所以我们想做一个能够每周及时分析，分享最新最有意义的前沿论文的平台，嗯先介绍一下我自己，我是今天的主持人华文月，我目前在美国rockers university读计算机博士啊，我导师是张峰老师。欢迎我们今天的嘉宾赵亮同学，赵亮是哈尔哈工大，社会计算与信息检索研究中心的硕士生，他的导师是冯从萧晨副教授，他感兴趣的方向是超文本建模和长度外推。我们今天直播的内容是transformer，我们今天直播的内容的题目是，transformer的无限之路，位置编码视角下的长度外推，我们可以先请赵亮同学介绍一下嗯，长度外推工作定义，研究动机。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=80" target="_blank" rel="noopener">01:20</a>然后以及各种不同的可外推的位置编码嗯，大模型时代的外推方法，然后我们会进入QAQA环节。下面有请赵亮同学开始，喂好，谢谢文优姐的主持啊。好，各位好，今天我跟大家做一个简单的分享，分享的题目是transformer的无限之路，位置编码视角下的长度来推，这个题目其实是来自于我们给的一篇综述了，现在已经放在了Q上面，大家感兴趣的话可以去看一看。然后顺便做工作的时候，顺便可以演绎啊，都非常好好，首先啊我们这次的一个分享分为四个部分。第一部分是长度外推，它的定义以及研究动机，然后我们就讲一讲强度外推，它最主要的一个做法，也就是通过可外推的位置编码来进来进行实现。然后在第三点就是进入了大模型时代啊，除了有一些新的位置编码的一个产生之外，还有一些还有一些基于这些位置编码的，新的外推方法被提出和被啊发现，我们在第三节对这一部分进行一个集中的内数。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=157" target="_blank" rel="noopener">02:37</a>然后在第四节我们把挑战和开放问题啊，跟大家做一个简单的一个分享啊，来对整个报告做一个收束好。首先是长度外推的定义以及研究动机啊，我们要讲长度外推，首先我们要讲一讲什么叫外推，那当然我们在训练模型的时候，我们可以看一下右边，这是一个二维的一个斥力，在训练模型的时候，我们会有一个训练集，也就是图中这样的一个蓝色的点，所表示的这样的一个训练集。它会框定一个范围，这个范围我们称之为包括它可以是凸包，也就是我们这个虚线所连接成的，这样的一个结合图形，也可以是啊矩形包，比如说我们这个黄的这样的一个区域，那啊我们在这里用黄的这个区域，表示我们的一个内推的一个范围，那落在在测试的时候，落在这个黄色范围之外的数据点。我们就称它为外推数据点，而长度外推顾名思义，就是我喜可以在长度超过训练数据，最长长度的训练上面，仍然能够获得比较良好的一个表现，这个时候我们就称这个模型具有长度A能力，这就是长度X的定义，那在了解了它的定义之后，为什么长度C很重要，为什么不想想要研究它。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=238" target="_blank" rel="noopener">03:59</a>那首先是有一个理论动机，就是我们语言学的一个态度，和乔布斯基认为，人类在接触有限的一个语调之后，它可以通过学习和建模这些语啊，语料中的语法结构，来帮助自己理解任意长度的一个话语，理论上，但非常遗憾的是，目前的神经网络，尽管在各种嗯自然语言处理任务上。得到了非常好的效果，但他们都并不具有长度来推这样的一个能力，不管是早前的一个RN还是现在的一个迅速，现在的transformer，包括他后面的一个，以及他之后的预训练语言模型，一直到现在的大语言模型，大家都知道，他们会有一个预设的一个啊上下文长度限制。所以他们也无法在超过这一限制的序列上面，获得比较好的一个表现，这是我们的一个理论动机，那应用动机的话，就是我们在，我们希望把现在这些能力非常强的一个大模型，能够把他们取得的成功扩展到查序列数据上面，因为查序列数据是非常普遍的一种数据类型，比如说啊大家写的一些代码文件可能有几千行。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=309" target="_blank" rel="noopener">05:09</a>比如说书籍，比如说会议纪要，比如说学术论文，这是我们第一个研究动机啊。第一个应用动静，第二个应用动静就是我们现在的，大模型提出来已经有一段时间了，有一些比较成熟的方法来高效地使用大模型，比如说上下文学习，比如说提示学习，比如说智能体，而这三种方法其实都要求我们的大模型，具有一个更加宽松的长度限制，比如说上下文学习。它会要求你有多个样例，来构建我们的一个上下文啊，提示学习他会要求你有一个非常复杂的一个DT，非常复杂的一个template，来对你的这个任务进行一个非常详细，非常仔细的一个阐释啊，智能体记忆需要有一个记忆模块来存储，我们的智能体啊，他所有的经历。然后智能体需要对这个非常长的建议，进行一个处理，所以他也需要有一个更长的上下文处理能力，那第三个应用统计就比较简单，就是我们现在在训练大模型的时候，因为我们的一个训练啊，训练过程非常的庞大。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=378" target="_blank" rel="noopener">06:19</a>所以我们的一个成本非常高，所以我们希望啊，如果这个模型具有长度来推测能力的话，我们就可以在短的序列上面，对这个模型进行训练。然后让他可以在长序列上面进行推理，这样的话就可以显著降低我们的训练开销，这就是我们的研究动机好，那有有这么强的一些研究动机之后啊，我们现在的一个VC编码啊，现在的一个强度外推，它从我们传输内提出到现在，也有这么长的一段时间了。那我们现在最熟练的一个方法，就是可外推的位置编码，所以我们在第二节，对这一部分进行一个详细的一个介绍，那首先什么是位置编码呢，啊我们首先嗯位置编码的一个提出。其实是因为transformer它具有置换不变性，转换不变性的意思，就是它其实对于输入序列的一个顺序，是没有捕获能力的，也就是说对于同样的一个句子是，Dog is chasing a cat and我们把它的语序全部颠倒之后，让它进行下一个词的一个生生成。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=441" target="_blank" rel="noopener">07:21</a>如果这个时候，这个transformer是没有位置编码的，那它生成的下一个词一定是一样的，也就是说在这个时候，我们的transformer退化成了一个磁带模型的，当然这个大概是这个图片是我网上找的，非常丑，大家将就看一下好，它就退化成了一个磁带模型啊。这并不是我们乐于见到的，因为我们在日常生活中所使用的自然语言，它是有些敏感的，与顺序，在我们语义表达中具有非常重要的一个地位。所以这样的一个矛盾，它就会导致我们想要去解决，所以位置编码就因此出现，并且成为了传输功能必不可少的一个组件。好那有的时候大家知道什么是位置编码之后，接下来的一个问题是，为什么位置编码会成为我们做长度外推的，一个最主要的一个方法，那首先直觉上面来看看我们的长度，IA就与位置编码存在联系啊。首先大家可以看长度外推它跟什么有关系，跟长度有关系，而长度在我们的这个输入中，它就会与位置学习来进行体现，而位置信息被模型所感知到的其实是位置编码。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=509" target="_blank" rel="noopener">08:29</a>所以位置编码就与长度外推，比较长的绑定在了一起，而另一方面，在我们transformer提出的时候，作者们在论文中同时提出了，transformer第一个位置编码，也就是这些位置编码，并且作者做了一个非常重要的一个声称，这个声称是这个为正弦位置编码。能够帮助模型实现更好的外推，相比较于可学习纯学习的位置编码来来说，就是这两点，导致位置编码，后来成为大家做长度外推的一个，主要的一个关键，那在这里，我们对啊，课外推的一个位置编码的一个简单的一个列举，那当然在本次的分享中，我们不会把所有的这个位置编码。挨个进行详细的介绍，我们会挑一些有代表性的来进行介绍，然后从表中呢大家可以比较直观的看到，就是手机位置编码有很多。然后我们最主要的就是依据它是绝对值编码，Absolute position encoding，还是相对于这边嘛relative position encoding两啊，来将我们的位置编码分成了两大类。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=573" target="_blank" rel="noopener">09:33</a>然后每一个位置编码它又有四个特征，比如说它的一个表现形式，它是用嵌入来表示位置信息，还是用DOS p的项目来表示位置信息，它是否是可学习的，具有可学习的参数，以及它能否啊，它与我们的一个词信息的一个结合，它是通过相加还是通过相乘，以及我们的位置信息。是在我们transformer的最初的一层，还是在我们transformer的每一层都进行注入，这是他的第四个特征，那当然我们既然按照你绝对是编码，还是相对值编码来对这个位置编码进行划分，就意味着这一个维度对于我们的长度外推，是有非常大的一个影响的。而也是现在的一个研究所广泛啊同意的一点，所以在这里我们先对我们的绝对值编码，相对于法，这是一个比较概要的一个介绍，就是啊首先大家可以看到就是绝对值编码这边，因为它需要用嗯，把每一个位置对应成一个位置嵌入。所以它会使用位置嵌入来表达位置信息，因为他需要把这个位置信息和我们的词嵌入，进行一个融合，不管你的融合是加法还是乘法，它都需要它们是同维度的才能操作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=649" target="_blank" rel="noopener">10:49</a>所以位置嵌入是绝对位置编码，它的一个主要的表现形式，或者说唯一的一个表现形式，那在我们把这个信息进行一个信息和信息，进行融合之后，在attention层，它首先会做一个input projection，把我们的输入转换成QQ1矩阵，那在我们这个绝对值编码的这种情况下。我们的QKV矩阵，因为你的输入是词向量和位置向量的一个融合，所以我们的QKV矩阵，以及随后的我们的这个相容性分数，也就是权重，以及我们最终这个tension的一个输出，它全都是包含位置信息的，但这一点可能是我们并不乐意见到的，特别是在recurrent transformer。也就是循环的transformer这样的一种情况下，而相对这编码这边，他没有啊，通过词嵌入来表示位置信息，它更多的嗯是其实是通过直接修改，我们的这个attention机制来注入位置信息，那当然这是非常general的一些difference。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=708" target="_blank" rel="noopener">11:48</a>有一些它也是通过这编码，这个我们后面会讲到啊，那他如果通过我们的直接修改这个attention机制，来注入位置信息的话，它的位置前期就只会影响到我们的这个线路器，分数的一个计算。所以他的这个位置就不会与我们的直向量，以及它的输出进行一个混合，或者说扰动纠缠对，这是我们可能都没见到，这是绝对值编码和相对于哪些基本的一个区分。OK那有了这些基本的区分之后，我们接下来会具体的讲一些啊，现在有的一些位置编码。首先是正弦位置编码，正弦位置编码呢是transformer提出的。最后所提出的，也是transformer的第一个用于传送门，第一个位置编码。首先这些位置编码是绝对值编码，它将每一个位置转化成一个位置线路，而具体的转化的这个方程呢，大概就长这个样子啊，这个地方就再仔细的介绍了。OK然后再有了这么一个位置，清除之后，就是它最终啊一个pose，才会得到一个pose的一个矩阵，这个矩阵和你的这个输入向量啊，和输入词是一个同一维度的，都是低维，在此基础上我们去进行我们TENTION机制，它的这个消炎性分数的计算，也就是它注意力全重的一个计算。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=787" target="_blank" rel="noopener">13:07</a>就是把Q和K进行一个相乘相乘的这个公式，大概长这个样子，这个地方的话其实也非常简单，就是我们把啊词词向量和位置向量进行相加。然后再和我们的一个映射矩阵进行相乘，得到我们的Q，然后K也是类似。然后再把这两个相乘这个啊方啊，这个方程在这个地方啊，大家不需要有太多的一个了解，我们在后面还会讲到，他也是后面很多工作的一个基础。OK但是我啊我们前面讲到，就是transformer的作者在提出这个编码的时候，他甲啊，他猜测这位置编码可以帮助我们的选择功能，进行外推啊，但非常遗憾的是，与作者的预期是相悖的啊，正因为这编码的一个外科效果是非常差，在我们这边啊，就后来有一个有篇论文做了一个实验。就是我们在假如我们的训练啊，在翻译任务上面，假如我们的训练输入是小于80的token的，但我们的这个在大于80个token的，这个数据上进行测试的时候，我们的这个这些位置编码它的下降的，这个blue分数下降速度是非常快的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=853" target="_blank" rel="noopener">14:14</a>所以可见他的这个外推效果非常差，那既然它的外形效果非常差，后续的工作就会想办法提升这一点啊，这个具体的实现是两个思路。第一个思路是谁通过引入随机性，第二个思路是通过提升频发性，我们先讲随机性，因为非常简单啊，就是啊我们通过在位置索引中，我们直接引入随机偏移，什么意思呢，就是有研究表明就是我们的这个相对这边吧，因为它只利用了相对其他集成了，嵌入了平移不变性这一性质。我们希望我们的这个绝对值编码，也能具有平移不变性这一性质，所以我们通过在训练的时候，对于每个样例我们引入一个随机的偏移，比如说position，它原先是012340，引入一个K它可能就变成K减1KK加一，K加2K加三这样的一个位置位置的索引。然后再去做位置编码，这样的方式的话，就是我们打破了绝对的一个位置信息，就这个模型对于他输入，我现在的输入是一，我现在position啊，我现在这个词的position是一还是啊，二还是三，它已经不重要了，因为在训练的时候，这个东西被你打破了，现在重要的就保留下来的真正有用的信息。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=934" target="_blank" rel="noopener">15:35</a>就是这个相对相对相对，具体信息仍然被保留了下来，这是我们通过随机性想要实现的一点。然后更进一步的，因为啊就除了你在直接的position index，这里引入我们的这个offset之后之外，你还可以引入别的一个随机性，比如说啊你在每一个，你在全局对于possession index引入一个K之后，你还可以对于每一个possession index。引入一个更加小的伊普斯呢，比如说我这边引入啊K之后我们的一个位置。所以就变成了K减1KK加一，你还可以在K减一这里引入一个呢，比如说你给他加0.01。然后K这里你可以给它加0.02，这当然也是随机值，那么这种方式来进一步的打破它的一个，绝对位置信息啊。最后通过一个全局缩放，比如我们把这个K减1KK加一，全部都存一个拉达，拉达可能是1.11.2无所谓，来打破他对距离的这样的一种依赖，也就是它本来每一个词token，每一个词之间的距离是一，你通过乘以一个NORMA之后，也打破了他对绝对距离的是依赖。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1005" target="_blank" rel="noopener">16:45</a>所以最终保留下来的它就是一个相对信息，我们希望这个相对信息，能够帮助模型做到更好的外推，这是我们做啊，可外特的绝对是编码的。第一个思路，引入随机性，第二个思路也非常明确，就是我们希望我们的位置编码能够随位置索引，平滑的变化，那如果我们的这个位置编码随位置。所以是平滑变化的话，我们就会期望模型能够在训练的过程中，学会这一变化规律，并且能够根据这一变化规律，推断出他没有见过未知编码，也就实现了我们所追求的外推，那具体的一个做法啊，有复数位置编码在这个地方。其实我们就可以看到它就是个RJ1 WJ1和CACCAJ1，这个都是跟词相关的，而变化的就是这个pose。所以对于每一个词，它可能有这样的一组啊啊，欧米伽和贝塔这样的一组向量，但这样的一组向量参数在训练完之后，确定下来之后，他的这个位置编码，它随这个词随位置的一个变化，就是平滑的，只随这个只跟这个pose有关系。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1074" target="_blank" rel="noopener">17:54</a>所以啊他就是一个满足了我们前面核心思想的，这样的一个位置编码，也就能够啊是啊提升模型的外推能力，而另一种就更加明确，就是我们直接把位置编码的一个生成，用连续的动态系统来来做啊，在这个过程中其实非常明确，就是我们一开始会有一个PS，也就是我们最初的。比如说P0这样的第零个位置的位置编码，然后我们在输入的时候，我们把0P0这样作为一个初始状态。然后输入进去，然后来得到我们的最终P1P2P3P4，这里的这个S其实就是一个神经网络，对我们通过这种方式来连续的生成，我们的位置编码，希望某些人能够学会这样的一个生成规律，好这是我们的做啊，可外推绝对是编码第二个思路，但绝对是编码呢。尽管我们可以做这些操作，但绝对值编码，它始终无法达到相对值编码，这样的一个外推性能，因为相对于这编码，一方面它天然的具有平移不变性，也更容易外推啊，并且在绝对值编码中啊，我们的这个外推。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1145" target="_blank" rel="noopener">19:05</a>其实意味着模型必须能够推断出，不曾见过的绝对值编码，因为你的每一个位置都映射成了，一个唯一的位置编码。所以你在有新的位置出现的时候，它就会出现新的位置编码，模型就需要能够处理这个新的位置编码，但。在相对位置编码中，因为这个P不变性，也就是说当我们这个貌似是七的时候，他你看到前面的A，它可能输入它的相对值就是一，那当这个貌似是一千一万的时候，他探到前面的这个token是一，探测到前面的这个特征，它的距离还是一这样的一个平移不变形，可以加上一些裁剪知识。就可以避免相对值编码出现任何新的位置编码，也就是说模型不需要去处理，他未曾见过的位置编码，这当然会有助于外推，那另一方面就是那抛开外推这个啊事情来讲，就同时人们也越来越意识到，这语言中相对顺序比绝对顺序更加重要，在下面的这个例子中，比如说the knemouse。OK这个位置编码，它的位置索引是这个样子，而如果你在前面加入一个look，请注意这句话的语义没有基本上没有任何改变。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1219" target="_blank" rel="noopener">20:20</a>但是你原先赋予的词的位置编码全部都发生了，平移都发生变化，如果是绝对值编码的话，这个意义影响就会非常大，但相对这边码就几乎没有影响，如前所述，这个貌似你在处理max的时候，它的A还是距离还是一点距离，还是OK由于这些特性啊。所以相对于编码逐渐取代绝对值，编码，成为了我们现在进行座位，这编码的一个准备方法，好那接下来我们讲一讲具体的一些位置，相对具体的相对于这编码。第一个相对于这编码呢，是google在2018年的时候提出来的啊，他的做法呢也非常简单，所谓相对于这编码，我们编码的其实是序列元素的一个边或者距离，就比如我们的数是X1x x x is it excellent啊。那我们当我们看到X2的时候，他如果要和前面的X1进行交互，那它的它我们就处理它的相对距离，也就是一啊，那如果他要探到X的时候，我们就是它的相对距离也就是X4，那这个时候我们就可以看到啊，我们这里的啊这个位置的一个下标，它就是二一啊，是那当然你如果要同时输入二。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1288" target="_blank" rel="noopener">21:28</a>同时输入，同时输入二和一的话，其实你就没有做到相对，因为相对的意思就是当我要处理二一的时候，我要处理的只是他们之间的差值，也就是这个一。所以这里会有一部，就是我们最终把这个向量的一个表示，变成纸和相对的距离有关系，也就做到了相对位置编码，那具体的一个做法就是，在这里我们可以类比一下，我们前面已经出现过的啊，正弦位置编码，正弦位置编码的公式如下面这个公式所示，这还是刚才的，我们把词向量和位置形成相加。然后做映射，那我们这个地方它的相对值编码，做的事情是什么呢，就是他首先把嗯Q，也就是把query词的这个位置已经给除掉了，就我们不需要它的位置信息，因为我们需要的只是相对位置信息嘛。所以他只需要在K中有这么一个相对学习，就可以了，所以我们把这个PG乘以WK这样的一个key的，相对位置信息变成了一个可学习的矩阵，也就是pr，那当然这个R其实就是这一节开或者爱情，这都可以就变成了一个相对于学习的一个表示。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1361" target="_blank" rel="noopener">22:41</a>OK这就是第一个相对于源码，我们可以看到这些位置编码，它和正弦位置编码的一个思想上的一个连续性，而同时延续这个思路啊，就有其他有更多的使用嵌入来进行，表示的一个位置编码啊，并且他们在公式上面，也大多都是基于正弦位置编码来做的，并且把他们的一个具体的一个做法。就是在这个位置编码上面进行一个修改，然后把啊原来的一个之前这里最前位置天赋，替换成相对之前。OK但到了今天就这一位路线下的位置编码，大多不再被使用，因为他们啊就是热点也可以理解，就是这些位置编码的一个提出，它是啊跟绝对值编码是有比较强的一个，相关性的，那当然你既然现在做的是相对值编码，你就可以抛开之前绝对值编码所带给你的，一些限制和束缚。你要有一些新的一个嗯方法的一个提出，OK所以也到了现在，就只有一些更有新意的一个位置编码，比如说旋转位置编码，仍然是我们现在包括各种大模型所使用的，主流的一个位置编码。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1435" target="_blank" rel="noopener">23:56</a>在啊，所以我们接下来就对这个旋转编码，进行一个介绍，因为现在确实大模型可能用的最多的位置编码，就是旋转识别，旋转值编码，他提的这个点非常新的，点在于，它实现了绝对值编码和相对值编码的一种结合，具体来说呢，就是我们使用旋转矩阵来和词嵌入进行相乘，来编码位置关系。那当然这一操作我们在下面这个图中，可以比较直观的看到我们有一个词，它的嵌入式啊，这个这个样子的。然后我们从中取出二维，然后把这个二维的一个向量和它的一个，做一个旋转，这个旋转当然是通过旋转矩阵来实现的，而旋转矩阵所传传入的唯一的一个参数，就是它的这个position m。所以我们通过旋转的方式，往我们的这个嵌入中注入的位置信息，并且这个必须是在最后在随后被传送门所用到。OK这就是旋转的这编码所做的一个事情，那当然它的这里啊，为什么是二维二维的一个处理，这个在它的原动文中有一个理论上的一个推导，我们在左边这个公式中其实也可以看出来，就是我们在编码位置信息的时候，我们仍然是通过我们用一个旋转矩阵，这个旋转矩阵和你这个当前这个token。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1517" target="_blank" rel="noopener">25:17</a>它的一个位置有关，比如你如果是你的query是I，它的position是I，那你的这个旋转矩阵就和R有关。其实这样这个过程中，他其实做的是一种绝对值编码，因为我们就是啊和我们的位置信息，是和他的这个是严格绑定的。但是在我们计算我们的深入进行分数的时候，我们把我们的Q，我们的query和我们的key进行相乘的时候，这样的一个旋转矩阵会被会在相乘的过程中，被转化为景，和我们的query和key的相对位置信息有关，在这一步它就实现了我们的一个绝对学习。向相对位置学习的一个转化啊，具体的为什么可以做到，大家可以看一下，我们的这个具体的旋转矩阵的一个长相，那这个长相的话。其实大家可能如果学过计算机图形学什么的，可能也不陌生这样的一种cos啊，sin然后sin cos这样的一种旋转矩阵，它相乘之后就是会变成纸，和相对位置信息有关系。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1581" target="_blank" rel="noopener">26:22</a>OK这就是旋转位置编码，pass主要的一个它的一个核心思想，那他的这样一个一个一个核心思想。其实和外推并没有太强的关系，但是在实证上面，它取得了非常好的一个效果，就是在分布类的一个训练中，它可以有一个比较优异，比较突出的一个性能表现。所以成为了我们现在主流的一个位置编码，那当然除了我们这种用嵌入来表示，相对位置信息，这样的一种位置编号的相对值编码之外，我们的相对位置编码还可以用一种更加简洁，更加明确的一种方式来进行编码，也就是通过偏置项的方式来进行编码，我们在此前我们的这个相关性描述。分数的一个计算，其实都是会涉及到我们的一个位置嵌入，但是T5他在提，他提出了一种非常简单的一种相对值编码，这种位置编码，就是说呢我们把这个每一个相对位置啊，直接映射成为一个值，这个值在我们的这个直接作为位置信息，加入到我们的这个相关性分数的计算之。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1652" target="_blank" rel="noopener">27:32</a>这个操作就非常简单了，并且把这个T5提另外的一个非常大的贡献，就是说他提了一种分桶机制，我们前面的这个相对，这编码其实基本上都是通过裁剪，也就是说只要明显，比如说如果我要裁剪那个只是128，那当你的相对距离大于128之后，更远的所有的token的相对距离。我们全都视为128，而T5对这一机制进行了优化，它的分成机制就是说我们啊举例来说，就是我们比如说1~8，它的token每就1~8的这个距离为，1~8的token它对应的这个位置信息，那就是啊1~8距离9~10对应的位置信息啊，距离9~10这两个相对位置。它对应的位置已经是91和12，对应的位置信息是十，然后直到后面到128之后，他可能有的所有位置信息，又全都对应一个位置编码，通过这样的一种分组机制，我们实现对于静啊，与我与我们当前query相近的token，它的位置信息，我们有一个更加信任度的划分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1723" target="_blank" rel="noopener">28:43</a>而对于距离更远的一些token，我们它的具体信息，就是用更加粗的一个力度进行编码，这是T5的一个非常重要的一个贡献啊，在其他的一个位置别码中也常有出现。然后尼比呢就继承了这种配置方法，并且他对对这一方法进行了一个进一步的简化，就是在我们的T5中，你的这个位置学习，仍然是一个可学习的一个参数，一个scholar，一个标量。然后在lib中，他把这个跟标量直接转化成了我们的相对位置，就是我们现在比如说我们现在query的词是，他的位置是I啊，你key的词是J，那他这边做的事情就是直接啊，这个相对信息就是J减I。然后前面有一个超参数m gm比说是18，是1/6，比如此类，通过这种方式，我们实现的一个效果是什么，就是我们在原来的这个就没有位置编码的，这样的一个探索矩阵的基础上面，我们给他施加了一个距离衰减，也就是说它，如果我们的query和key的距离非常近。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1791" target="_blank" rel="noopener">29:52</a>那它的衰减就相对小，如果距离非常远，它的衰减就非常大啊，至于衰减是线性的。那当然这一方法，由于它的这个衰减的这样的一种特性，它其实也确实表现出了非常强的，在语言建模上面非常强的一种外推能力，就我们可以注意到他的这个外推能力，随着我们这个外推长度的一个增加，他的这样的一个啊PPL的一个一个趋势，甚至是在降低的。这是AI它的一个非常重要的一个贡献，OK然后接下来就是我们讲一讲当下的一个MHP，就是把我们之前讲的这个位置要做一个总结，就到了现在大冒险时代，我们用的最常用的两种位置编码是一种是vb，一种是ROPE，那a lib呢就是刚才我们说我们刚才所讲到的。它非常简单，所以相对距离线性衰减只是加了一个标内啊，可以非常有效的做做到外推的一个效果，而ROPE呢因为它用到了一个嵌入嗯，啊外它的这个就相对复杂一点，并且它的外壳效果其实也并不并不理想，但它在分布类的一个表现力非常强啊，下游任务的表格在分贝类的一个嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1872" target="_blank" rel="noopener">31:13</a>性能表现也非常的给力，所以它的应用其实更加广泛，java的一个共同点是随距离衰减，不管是ROPE还是利比，它对注意力的影响，就是都会造成我们的注意力分数，随着我们的一个距离会有一个衰减的一个效果，而费力衰减的这样的一个特性，现在被认为是外推的一个关键。而这两个位置编码所它们之间的一个差异，所揭示的是，我们现在设计位置编码时的一个，非常重要的一个权衡，也就是说我们如何能够在保持位置编码，分布类表现的前提下，提升奇怪的表现，在现在的这样的一个情况下来看的话，可能大家对分布类的一个表现的，这样的一个要求是更加高的。所以这个前提我们会希望他能够被严格的满足。Ok，好，然后我们讲一讲大模型时代下的移动外推方法，它是基本上是它是基于我们前面讲到的一，些位置编码去做这样的一个事情。OK首先啊是随机位置编码，那请注意这个地方的随机和前面的一个随机，有一个区分啊，这个地方的随机它的核心思想是什么呢，就是我们首先来看一个正常情况下的，我们训练的一个例子，我们训练的时候，我们的一个序列长度它可能是一到N，我们在evaluation的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=1953" target="_blank" rel="noopener">32:33</a>这个它可能更长，它可能到M，那这个时候这个N加一到M的这一段，他就是分布Y的一个位置编码，这个时候就是这个模型所没有见过的，如果你直接对它做一个输入文档模型，很可能就无法处理这样的一个，他们曾见过的位置编码。所以我们怎么做呢，我们在一开始的时候，我们初始化我们的位置编码的时候，我们就把这个位置编码，初始化到一个长EM就远远的长的一个距离，比如你可能训练，你预测你一分钟最多可能到4K，那你可能你要你可以做到8K，就你在生成位置编码的时候，你可以生成8K的位置编码。然后在训练的时候，你从这8K的位置编码中随机的取出，与你当前的一个训练程度，比如说N取出N个啊有序的位置编码在这里，比如说你就取E3N，它是啊前面这个L长度的这个总的位置，编码的一个N的有序子集，用这个随机取出的有序子集，作为我们训练数据的位置编码。那这样的一个方式带来一个好处是什么，因为我们训练数据训练的过程中啊，训练的一个嗯规模非常大。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2031" target="_blank" rel="noopener">33:52</a>所以我们其实是可以非常有信心的说啊，在训练过程中，我们的模型就会啊，对所有的我们初始化的是L个位置编码，有一个非常好的一个曝光率，就他都会有非常多的见到。然后非常熟悉啊，所以在MANUATION的时候，我们就可以期待，当我们的这个EVATION的长度大于N的时候，达到M的时候，你多出来的这些位置编码，N加一到M的这些位置编码，它仍然是我们训练时所见所见过的。所以我们会期待它就能有更好的效果，那更进一步的啊，我们那。如果期望在提升分布位置编码曝光率的同时呢，我们还能够尽量的保证微调过程好，预训练过程的相似性啊，在这个地方就嗯也很明确，就是我们同样的要引入随机的一个啊，shift要引入随机的一个偏移，比如说我们的一个输入，它原先是2048的一个tokens。我们希望这个输入能够有更多的一个位置啊，信息的一个表示，所以我们在这个2048的tokens的，这个序列中，我们随机的挑选一些点，在这些点中我们把它前后的一个位置编码，加入一个skip，加入一个跳跳跳跃，比如在这个例子中，就是我们把这个地方，我们把511直接跳到了2560。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2120" target="_blank" rel="noopener">35:20</a>通过这样的一个跳跃，我们也实现了我们在训练的时候，让我们的模型见到尽可能多的位置编码，来避免它在evaluation的时候，有分布的位置编码的出现。OK并且由于我们在每一段中它是有序的，和我们的预训练的过程中保持了一致。所以我们也可以期待它会有，比之前直接打乱所有顺序啊，打乱所有图层之间的相对距离会更加有效好，另一个思路是位置差值，位置差值呢其实也是类似的，也有相似之处啊，也有相似之处啊，就是我们在训练的时候，我们的训练强度是2.48，在一个一生的时候，我们可能是4096。那2.48到4096，它就是一个外推的一个位置，位置位置区间，那我们通过我们的一个差值啊，我们让我们的这个4096的一个位置信息，直接落在204，原先2048这个区间之内，怎么做呢，就是我们这边的这个公式，如果它原先的位置就是M，也就是M其实是1~4096。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2192" target="_blank" rel="noopener">36:32</a>我们就把这个M除以，我们在MAINATION的时候的一个长度，也就是这里的4096，再乘以它原先的一个长度，这样的话我们就那乘以他训练时候的这个长度，这样的话我们就把不管你在训练的时候，不管你在测试的时候，你的长度是多长，我们最终都给你缩回到了啊。训练时候的一个长度，那当然如果我们注意到我们的这个在，因果注意力中，我们的这个query它的这个值是啊，query这个位置其实就是在对角线这边，它是要永远大于它前面，它要attend这些key的值的。那我们就可以用query，用I这个信息，位置信息来对我们的相对位置做相对信息，做一个啊差值，同样的可以把我的一个信息位置，相对位置限制在一个有限的范围之内。那这些位置啊，这些方法的一个共性就是它会都会随距离衰减，并啊，像啊比如说我们之前的位置编码，不管是AB还是OP1，它都随之虚拟衰减，相当于我们有一个soft的一个窗口处理，而随机插值的方法呢，它是化V键为解析为一键化分布，Y为分布类，他们的共同点是什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2266" target="_blank" rel="noopener">37:47</a>就是尽量的让模型避免让模型去做外展啊，这就构成了一个非常有意思的点，就是我们其实是想让模型外推，但我们是让模型外推的一个非常重要的方法，就是让模型避避免让模型在位置上面做外层。所以这里会有一个问题，就是我们是否真正的能够，让transformer进行外推，还是我们因为预训练过程中大量的一个月训练，导致我们过敏和无可避免的外推来实现，这是我们啊后续的一个研究工作，需要回答的问题，那挑战和开放问题这边啊。首先是评估和精准数据集啊，就大家可能也注意到，就在刚才我在讲中，其实没有给大家太多的一个概念，就是到底哪些方法外形也好，到底哪些方法方法外形不好，你这是因为你就是我们先整个的这个外推，在早期的一个做法，就是直接在下一个任务数据上面，我们直接去评估它的外推。如果他在啊训练的时候，他在短的啊训练的训练，然后在长的测试数据上面，它性能下降非常有限，我们就说啊这个模型能够外侧，而现在呢我们就用语言建模来做一做这个事情，但现在已经有研究表明，就是困惑度语言建模，它也并不能揭示你下一任务的一个，外推的一个表现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2336" target="_blank" rel="noopener">38:56</a>所以啊专门的一个基准数据集和评估方法，我们是现在可能会大家迫切需要的一个事情，并且如果他们的一个他们的出现，也必将能够进一步推动我们领域的一个发展，理论解释，这边的话就是我们现在才有些方法，它能够外推，有些方法他不能外推。然后我们是怎么评价的呢，我们就是直接通过控制度，通过下列任务来进行评价。那我们就以仍然缺少坚实的一个理论解释，来回答下面的这些问题，比如模型是否真的能够外推，我们能否从从理论上来说明啊，有些模型它就是能够外推，有些模型它不能，那如果能外推的，哪些因素会影响它的外推比较表现，如果不能外推的，为什么，是否有办法让它能够外推。我们都希望有一个非常坚实的理论基础，来对这些问题做一个回答，而不仅仅是通过下一任务来做这件做这件事情，那当然我们这次的回报，从题目中，大家也可以看出来，我们主要是从位置编码的一个视角，来对相关工作进行一个梳理啊，我记得啊，这也是因为，位置编码一直以来都是我们实现长度来推的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2409" target="_blank" rel="noopener">40:09</a>一种核心方法，是大家的一个主要的一个关注点，但长度IA它是和整个模型都有相关性的。所以长度来推需要系统性的一个设计，位置编码也绝非唯一的一个研究角度，现在已经有少数研究，从其他角度对这一问题进行探索。那我们也会期待会有更广阔的研究生啊，研究视角啊，更更广阔的眼光去开拓这一领域，从其他的角度去做这一个问题，啊也啊这样的一些事情，也会进一步为我们这个领域的一个研究，带来新的激励，好以上就是我本次汇报的所有内容，谢谢大家。谢谢赵亮同学的分享，嗯是非常精彩的分享啊，然后我们的直播听众有一些问题嗯，嗯有几个问题。首先就是目前大于模型的这个瓶颈啊，关于long context，这个瓶颈主要是在外推能力上还是计算性能上。嗯这是一个非常好的问题啊，why啊我可能需要思考一下，就是嗯现在的平静的话，因为啊现在的瓶颈的话。其实可能更多的确实是集中在显示上面，因为大家在训练的时候会给一个硬的一个啊，上下文长度限制，而这个长长度长啊，上下这个限制就会限制我们在嗯推理的时候，在测试的时候，在inference的时候，它的模型的性能表现，而外推的话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2511" target="_blank" rel="noopener">41:52</a>其实因为你的输入仍然是随这个啊，你的输入人员是在增长的嘛，所以你的这个由于你transformer，它的一个平方级别的复杂度。所以你尽管你可以外推，但你这个外推也仍然会带来我们硬件上性能的，一个更高的要求，对，这是可能是现在我们大家所嗯面临的一个，主要问题，就是还是我们在硬件上面可能会有，更高的一个要求，额外推其实更多的是在理论上面，我们希望模型能够做的更好，对。嗯好的，谢谢嗯，下一个问题是rope嗯，旋转编码的瓶颈是什么，它是最目前是最佳的position embedding嘛。然后他为什么比其他的要好啊，旋转位置编码的瓶颈啊，这个问题其实很难回答，就是旋转位置编码现在之所以被主流的采样，就是因为大家其实模型都没有在做外推，就是比如说像ChatGPT，他给你一个4K的孙小兰，大概就是在这个4K的上下文中做。所以在这样的一个场景下面，大家其实对外推没有更更更高的一个要求。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2592" target="_blank" rel="noopener">43:13</a>所以旋转位置编码就会被采用，因为它在分布类的一个性能表现是非常优，非是非常优越的。而他的瓶颈啊，这是旋转编码被重被采用的一个主要原因，所以你从这个角度上来说的话啊，你可以说它是最好的位置编码，并且啊如果你再考虑到后面，我们刚才后面讲到一些随机化的一个位置方法，包括一些啊位置插值的方法，也都是基于旋转的编码来做的话啊，你就可能会更加认可。就旋转位置编码确实是现在大家啊认为的，最好可能打个引号，最好的就是编码方法，而它的瓶颈的话，这点嗯可能就是它的复杂性，但由于他也不需要训练。所以现在来看的话，旋转为主业网没有太大的一个问题啊，它的外外测性能差，也可以通过什么插值的方法来进行实现。所以如果你需要用一个啊，你需要选一个位置编码来做一个大模型的话啊，你可以default使用选择位置编码，没有问题好。嗯好谢谢回答啊，然后下一个问题有一些抽象，两个单词之间的内积分数，在语言学上到底是想表达什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2676" target="_blank" rel="noopener">44:36</a>首先我其实不确定，就是整整个探险机制是否跟语言学有关系，因为我们在这个attention机制里面，我们在啊算Q和K之间的这个分数，我们其实是在做的事情，是我们在算一个权重，这个权重是对我们此前已经见过的，所有的一个施加，在我们以前前面所见过的所有的词项面啊。词上面的，就比如说我说一句话，今天天气真好，那我当我要说出好这个词的时候，我是要把这个真天今天天天气真好，真和前面的所有的词说算一个相似性。然后利用这个相似性得到的这个矩阵，来对前面出现的所有词做一个加权，今天天气真这五个词做一个加权，这个加权得到的这个向量。然后我们再通过FFN来转化为，我们最终的一个向量，这个向量就是啊我们最终的一个输出向量。OK那在这样的一个过程中，其实它跟语言学，我感觉其实是没有太强的一个关联的，他在啊，因为我们最终我们加强之后的这个向量，会说出什么。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2749" target="_blank" rel="noopener">45:49</a>其实还是和FFN相关，也就和我们的整个心电过程相关，对所以他跟语言学其实没有太强的关联。所以啊不过这是一个非常好的一个思考的方向，对但是如果说要我回答啊，给出一个明确的一个关系的话，我可能无法做到对嗯谢谢这个回答哦，很中肯好，下一个问题是嗯我们可以采用随机编码。但是如何确保每一个位置我们都见过，在训练的时候，谁这个这编码这边的确啊，这个确保其实是可遇而不可求的，就是确保这件事情在随机，因为我们引入了随机，引入了随机的意思，就是说。很多事情你就没有一个确定的答案了，那具体来说，如果你说我希望我们在训练的时候，可以让我们的这个音啊。让我们的啊提高它的概率，提高我们所有的纸编码，都能被充分的啊训练到的一个概率，那你可以把这个M设的小一点，对这是非常直观的一种方法，但如果你说我一定要确保每一个词都出现，那可能你就需要在这个随机之外，引入一些确定性的一个机制，比如说你引入一些概率。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2830" target="_blank" rel="noopener">47:10</a>其实如果这个比如说你再引入一个新的销量，你统计一下每一个词被随机被采样的一个频率，如果它的频率低啊，那你就提高它被采样的概率，通过这样的一个过程，你也可以尽量的保证啊，每一个每一个位置信息都被有效的啊训练到对，就是你可以有一些别的一个策略。但现在大家可能默认的就是因为怎么说，很多时候简单精美，就是你尽量的引入，避免引入一些新的机制，尽量的保持简单。然后最终只要它的效果还OK啊，那他是否所有的啊位置信息都为了探测到，可能也就没那么重要啊，偶尔有些漏网之鱼，可能也不会对你最终的性能有太大的影响，对这是我的回答。嗯好的谢谢ROP旋转位置编码，它好用，仅仅是实验上面发现好用吗，还是说论文里面有理论证明，他确实确实比以前的位置编码更有嗯啊。首先是旋转，这编码其实现在被主要采用在，确实主要是由于实质上的影响，就是他在下一个再分布类的一个性能确实好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2904" target="_blank" rel="noopener">48:24</a>然后为另一方面，其实是由于我们的旋转这边嘛他在推导啊，就在论文中他有一个比较严格的推导过程啊，这个推导过程可能啊，也能够为他的一个有效性提供一些理论支撑啊，具体的啊，因为其他很多位置编码，就如刚才我所讲到的，可能大家都是基于正弦位置编码的那个公式。他说哎我在这个地方改一改，那个地方改一改，然后就提了一个新的位置编码啊，与那些位置编码相比，那当然学历学编码，它确实具有理论上的一些优越性，并且他也有实质上的一个月薪，但确实现在没有直接上的一个理论，比较说旋转编码就是比利比比其他的位置编码。就是在理论上要能够达到更好的效果，这个现在确实没有人做嗯，OK嗯，我们刚刚提到的一些，提高嗯长度外推的一些方法，比如说阿拉比或者是嗯内内插这样的方法啊，这些方法需要重新训练吗，或者说需要什么样程度的训练。嗯如果是A类比这种类比这种其实不是方法，而利弊就是位置编码，如果是位置编码的话，那当然你就是要从头去对这个模型进行训练，而我们这边的话，刚才啊这个刚才是因为感觉时间不够了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=2983" target="_blank" rel="noopener">49:43</a>所以可能有一点没讲清楚，随机位置编码这边因为你需要怎么说，就你在训练的时候其实已经是N的嘛，那你如果要扩展这个长度，你可以直接就只做微调，就你在微调的时候去做这么一个操作，你在啊嗯说实话一个更长的一个位置信息。然后去做这样的一个事情，对这边是需要微调的，然后位置差值这边像这个方法，它也是需要微调的，就因为怎么说呢，你在这个虽然你在插值之后，你使我们的一个位置信息从4096，压缩到了啊，你原先训练过的这个区间，但同时你也导致了小数的出现，比如说你原先的位置可能是01234。那你在这样的一个差值操作之后，它可能就变成了00.511.52，这样的话，那所以啊也是一些新的位置编码的啊，新的位置索引的出现。所以他也需要有一个微调过程啊，但是位置差值在这个位置差值的，就是啊基础之上也有新的嗯一些位置插值方法，它是直接改变我们ROPE向量的这个G，也就是这个C塔它的这个角，那有这啊这样的一些位置方法，有些是不需要任何FUNI的操作，就可以即插即用的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3056" target="_blank" rel="noopener">50:57</a>这个在论文中啊，我有写到，但是在这里没有讲对比的意思，因为他们在理论上面会有一定的复杂性，可能很难就是通过嗯，让大家非常快的接受和理解对。所以在这里没有讲到，如果需要就是要即插即用的插值方法的话，可以去参考一下啊综述，或者通过综述去索引一下原论文。嗯好的，除了未知编码，还有哪些因素影响外推嗯。现在的一个核心关切就是为这编码，但是啊就如我最后这边其实讲到了，就是现在也有一些研究已经开始探索，就是思维链对我们的这个它外推的一个影响，就你如果在大模型中，你通过一些思维链的提示这样的一种机制啊，你也可以让它在更长的一个上下文中，获得更好的一个性能表现。对，然后其他的更多的一些研究方向，可能就需要大家后续的一个探索嗯。OK所以你的意思是，如果说我们的context很长，哪怕训练的时候没有见过。但是如果我们用china for方法做prom的话，也会提高，也会提高它这个performance，或者说减少这个外推的难度，不会影响什么啊，对非常准确。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3142" target="_blank" rel="noopener">52:23</a>OKOK嗯，还有一个问题是一个clarification的问题，就是旋转位置编码和啊transformer的这个。这个CENSOY的这个方法是不是都用，是用了绝对位置还是相对位置，还是用都用，可以回顾一下它们之间的对比吗，啊绝对位置编码是编啊，不是那个正弦位置编码，这边其实用的就是绝对的信息，而我们在旋转式编码这边，请注意，他用的也是绝对位置信息，就是我们的这个旋转矩阵。它是跟你的这个M相关的，而M就是这个地方的这个绝对位置，比如说X3，那我需要让xi给这个，我们把位置信息和这个词的一个向量，做一个融合。那我们就是用这个I为参数的一个旋转矩阵，是和我们的这个XID相乘，在这样的一个过程中，这个位置信息是绝对位置信息，并且是以相乘的形式注入到我们的这个信息啊，注入到我们的这个词嵌入中的。但是在我们计算我们的这个QK分数的时候，也就是这个相容性分数的时候，我们把这个公式做一个展开，把这个转置啊施加到括号之内，这个r theta i，他就会和我们在A中的这个arc a，这两个arc a就可以进行相乘，相乘之后，因为它是旋转矩阵的旋转矩阵。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3236" target="_blank" rel="noopener">53:56</a>它相乘之后它就会变的只和相对位置有关系，所以从如果从我们注入位置消息啊，注入位置信息这个过程来讲的话，你可以说ROP1至于总绝对是这边吗，但从我们最终计算我们QK分数的，这个角度来讲的话，那ROP1它就是一种未知啊，相对这边吧，因为它最终它的这个注意这个相容性。分数的一个表示是只和相对位置有关系的，然后战线位置编码它就是通过啊，比如说我这边是xi，它就是会生成一个pi，它就是一个绝对值经济相加，并且相加之后，这个位置信息也是以绝对值信息的形式，在这个公式中存在，它并没有转化成相对位置接近。所以这是我们的这个啊，旋转式编码和正弦位置编码，它们之间的一个区分，并且这些位置编码，它是通过相加来实现位置的注入啊，旋转编码是通过相乘来做到这些操作的，靠嗯好的嗯，下一个问题，目前有没有直接用大语言模型的这个long context，来实现啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3307" target="_blank" rel="noopener">55:07</a>知识检索增强生成的就是trial augmentation啊，知识检索增强是吗啊，这个应用这方面我不太了解。所以这个问题我可能无法回答，非常抱歉，OK啊，没有关系，我们最后一个问题是code，拉玛是通过增大data，就是这个应该是旋转角度来扩大context。嗯这这这是个问题吧，嗯或者说如果你了解的话，你可以介绍一下，这是KA吗，他对这context的做法啊，这个啊，这个就是我刚才其实没有没有没有讲到的一点，就是啊，我们现在的一个就是可能比直接的，通过这样一种差简单粗暴的插值方法，更好的一种差值，就是通过改变我们的这个。因为这个差值的一个过程，它是在NM上面做的嘛，那它就是基于我们的一个ROPE去做的RP，刚才我们在前面可以看到，它这里是有这个多个theta theta1 Theta2，一直到西塔L，那这里的这个THEA，它其实是随着我们维度一个增加，它的这个theta也是在变化。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3384" target="_blank" rel="noopener">56:24</a>也就是说，它会有高频信息和低频信息的一个区分，而嗯而如果是高频信息的话，也就是说高频信息意味着什么，意味着我们在整个训练过程中，它随位置的一个变化是非常快的，好水位置编号快，就意味着它会更加充分的就是它，因为啊请注意我们的这个cos sin都是周期函数。如果他从位置信息变化快，那它的就会他的啊谁会是他的，当我们的这个M变化的时候，这个cos所取的值，SCOS所取的值，它就会充分的被我们的模型所接触到，而如果这个theta非常非常小，theta非常非常小的话，那你的M的一个变化，对这个theta的一个扰动也非常小。那最终我们得到的这个值的变化也非常小，那我们的模型在训练的时候，对于这一维度的位置信息，它的感知就会被限制在这样一个小的范围之内，当你的这个长度啊比你训练的长度更长的时候，它的值就会超出他所见过的这样的一个值，也就是说它就变到变成了分布分布外的一个值。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1Uk4y1D7xg/?t=3457" target="_blank" rel="noopener">57:37</a>这种情况下，它就会导致模型的一个性能有所下降，所以我们就可以通过限制这些theta的一个值啊，让它不要变得太小，或者如果它太小，我们有些别的一些解决方案，能让它也能够被让他的所有的可能取值，也能够被充分的训练到，这样的话，我们也可以实现我们的一个嗯。提高外形性能的一个效果，那具体做法就是刚才我们啊文艺节刚才讲到的，就是大家通过来对这个theta进行一个修改，而具体的一个修改方法其实也嗯比较复杂啊，这个其实我在那么多有写啊。但是就是因为比较复杂，所以没有讲，实际上可能也比较紧张，来不及啊，感兴趣的话可以去看一下啊，我的论文呢虽然还只是个草稿，后续会更新好的嗯好的，非常非常感谢这个介绍。这个就是今天我看到所有的问题了，然后时间也差不多到了，非常感谢赵亮同学。然后非常感谢大家的参参与，然后我们有一个二维维码，就结构进行的二维码，二维码可以领取今天的这个PDF嗯，也可以进行进行讨论，谢谢大家好，谢谢大家。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV19K41187Ny.html"><span class="dir">← 更新一篇</span><span class="ttl">LLMLingua: 压缩prompt构造LLMs的语言</span></a>
+<a class="next" href="BV13e411v78y.html"><span class="dir">更早一篇 →</span><span class="ttl">Deita: 用高质量数据在微调中“四两拨千斤”</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1Uk4y1D7xg/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

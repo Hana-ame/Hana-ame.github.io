@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>用结构化数据自动构建推理环境：结构化上下文环境框架让 LLM 学会组合推理 · NICE学术字幕笔记</title>
+<meta name="description" content="当前，针对大型语言模型（LLMs）的强化学习（RL）微调大多聚焦于算法层面的优化，却往往忽略了“环境”这一决定模型能够习得何种能力的关键基石。一个理想的 LLM 推理训练环境必须同时具备三个核心特征：可扩展性（Scalability）、支持泛化推理（Gener…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2026.04.06 · NICE 学术分享</div>
+  <h1>用结构化数据自动构建推理环境：结构化上下文环境框架让 LLM 学会组合推理</h1>
+  <div class="meta">
+    <span class="chip">2026年04月06日</span><span class="chip">时长 57:02</span><span class="chip">播放 680</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1o7SfBUEot</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1o7SfBUEot/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">环境</span><span class="kw">结构化</span><span class="kw">训练</span><span class="kw">推理</span><span class="kw">上下文</span><span class="kw">知识</span><span class="kw">领域</span><span class="kw">构建</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p class="desc-label">内容介绍：</p>
+<p>当前，针对大型语言模型（LLMs）的强化学习（RL）微调大多聚焦于算法层面的优化，却往往忽略了“环境”这一决定模型能够习得何种能力的关键基石。一个理想的 LLM 推理训练环境必须同时具备三个核心特征：可扩展性（Scalability）、支持泛化推理（Generalizable Reasoning）以及可验证性（Verifiability）。</p>
+<p>本次分享将重点介绍被 ICLR 2026 接收的最新研究框架——结构化上下文环境（Structured In-context Environments, SIE）。传统的数学或代码环境极度依赖昂贵的专家标注，而游戏类环境学到的技能又难以泛化。SIE 框架提出从海量结构化数据（如知识图谱）中自动构建推理环境。这种方法不仅成本极低且高度可扩展，其内部丰富的多跳组合模式天然支持模型学习泛化推理。同时，结构化数据中明确的 Schema 和多跳推理链条为基于规则的结果验证提供了坚实基础。</p>
+<p>通过在 SIE 中使用 GRPO 等主流算法进行强化学习微调，模型不仅在结构化推理任务上获得了显著提升，还成功将学到的组合推理能力泛化到了域外的数学（如 GSM8K, MATH500）和逻辑推理（如 Knights and Knaves）等通用领域。即使在仅保留 25% 甚至 0% 支撑信息的“部分可观测环境”中，模型仍能通过环境探索推断缺失信息，展现出从“浅层记忆检索”到“深层组合推理”的范式转变。</p>
+<p class="desc-label">嘉宾：</p>
+<p>余鹏，上海交通大学博士生，主要研究方向为强化学习和大模型结构化推理，曾在 ICLR、ICASSP、TKDD、FCS 等学术会议或期刊上发表文章。</p>
+<p class="desc-label">主持人：</p>
+<p>李大卫，亚利桑那州立大学二年级博士生，在 ACL，EMNLP，NAACL 等顶级会议发表多篇论文，同时担任多个国际会议审稿人。研究兴趣包括从结构化/非结构化文本以及参数化模型中蒸馏知识，高效模型训练/推理，以及探索大模型的社会智能和社交智能。</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=194" target="_blank" rel="noopener">03:14</a><span class="point-text">回到我们的研究背景的话，就是，首先关注到有很多IO的算法在大冒险时代经经过了很多的变迁，从最简单的PPO到remix p g r p o以及reinforce加加好，这些算法在IO等一些列的弯体估计的时候，以及important sampling的时候。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=213" target="_blank" rel="noopener">03:33</a><span class="point-text">有一些各自的一些改进，但是对于大模型的一个强化学习来说，除了算法是很重要的，大模型一个推理的环境也是很重要的，因为环境本身的特性是个能够直接决定，但不是能够学到某种某种能力的，我现在的环境主要聚聚焦在两类，一类是像数学和代码这种环境，我们把它称为内化规则的环境。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1136" target="_blank" rel="noopener">18:56</a><span class="point-text">并且即使是对于这些有效性降低的环境，他们提升其实也是很显著的，但总的来说，我们发现在七十五百%分之百里面，他们的发光效果会相对的更好一些，因为这些环境里面，他们的环境信息以及规则会相对的更准确和明确。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2190" target="_blank" rel="noopener">36:30</a><span class="point-text">于第一步的话，我们之所以省略，是因为它会涉及到一些工程性的问题，就是说其实你从视图谱里面是可以很容易地检索一个多跳的路径，而这个多跳路径你可以去他的一些实体就构建一个问题，去构建它很简单。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2974" target="_blank" rel="noopener">49:34</a><span class="point-text">我觉得其实确实我也感觉一个是他的相当于适中的难度，然后一个是多样性，难道还有一个可能就是我们经常说的质量，我觉得这三点确实应该可以算是嗯环境合成，包括我觉得所有其他数据合成最重要的三个维度。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3090" target="_blank" rel="noopener">51:31</a><span class="point-text">能力边界就相对不那么重要了，他会知道他每次错了之后，它正确的到了哪个地方，就相信他自己知道他对这个题做对了多少，那这样的话其实出题者可以出的越难越好，但现在的话由于我们没法知道这种难题，他做题者做到哪一步。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:02 – 09:15</span><span class="outline-kw">环境 · 结构化</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=290" target="_blank" rel="noopener">04:50</a><p>很难去泛化到一些其他的领域上面去，所以这份工作中我们提出一个理想的大模型推理环境的话，是需要具备这三个特性的，Scalability，就是说以尽量少的人工干预，自动化的去构建这个环境，Generalize generalizable reason。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">09:15 – 18:55</span><span class="outline-kw">训练 · 领域</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1006" target="_blank" rel="noopener">16:47</a><p>说模型在这个环境里面学到的一些推理技能，其实是能够泛化到一些另外的数据集上面去的，这些初步的试验结果，就说明了我们这个在结构化上下文环境几内面进行还有训练，其是有效并且高效的，有效是说我对于COT是有效的，对于不提供上下文是有效的。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">18:56 – 27:51</span><span class="outline-kw">知识 · 上下文</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1565" target="_blank" rel="noopener">26:05</a><p>于free base这个知识图谱是训练过一些的，所以他能够去激活自身的参数化知识，发现这个最后的答案是下面这个，也就是说通过在SIE环境里面训练，无论是百分之百还是75%到0%，它其实都是能够去发泄自身的一些这些环境里那些信息的不足。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">27:52 – 36:47</span><span class="outline-kw">训练 · 环境</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2045" target="_blank" rel="noopener">34:06</a><p>很难去在这个环境里面充分的探索，第二的话就是我们希望这个上下文里面是需要去包含一些干扰的信息，来辅助它去进行探索和利用的，你说如果提供的都是一些正确的知识，他可能很快就学会了，但如果提供一些干扰的知识，他需要在这些提供的知识里面去进行甄别和区分。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">36:47 – 45:53</span><span class="outline-kw">一步 · 环境</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2732" target="_blank" rel="noopener">45:32</a><p>这个其实对于更贴近真实应用的时候是需要去考虑的，不过在这篇论文里面，我们其实也探索了不同的干扰子图构建的一个方式。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">45:54 – 56:57</span><span class="outline-kw">环境 · policy</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3245" target="_blank" rel="noopener">54:06</a><p>我的点还是怎么让学生更好的去学，或者说更好的去学难题哦，可以其实可以借鉴，像现在比较主流的一些on policy distillation的方法，从老师的角度来说，他能够出这个题，就说明他对这个题的一些难点，或者说解题的步骤会有一些自己的理解。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 18,482 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2" target="_blank" rel="noopener">00:02</a>OK大家好，欢迎来到咱们今天的nice分享第153期，然后今天我们有幸邀请到了来自上海交通大学的于鹏，为我们带来用结构化数据自动化构建推理环境，结构化上下文，让大模型学会组合推理方面的分享，我们知道现在大模型的post training。其实一大痛点，就是我们如何去把相当于训练的环境去进行一个多样化，以及相当于构建出这种高质量的合成环境，那今天我们的分享就会聚焦于这个topic。然后于鹏会为我们带来他在HA2026最新的一篇工作，然后简单介绍一下我们的嘉宾，于鹏现在是上海交通大学博士生导师为温颖副教授，主要研究方向为强化学习和大模型及构化推理，曾在attria alecast t k d d f cs等学术会议或期刊上发表文章。然后我是今天的主持人李大卫，然后我目前在亚利桑那州立大学读PHD2年级。然后我的研究方向是道语言模型和数据挖掘好，那么好，下面我们就把时间交给我们的嘉宾。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=82" target="_blank" rel="noopener">01:22</a>嗯好的大家好，我是来自上海交通大学的余鹏。嗯下面来开始我的这篇工作的分享，然后这篇工作的标题是，在上下文结构化上下文环境中，用强化学习来教会大言模型推理，我首先讲一下我们做这个工作的一个研究动机，就是在25年下半年的时候。其实有大量的关于嗯大模型scaling的一些工作，而且主要聚焦在它的大模型的参数scaling。然后数据scaling以及post training算法的scaling。但是在调研中我们发现对于大A模型的强化学习的环境的话，其实存在一个很大的gap。然后主要的环节包括比如说像数据和code的环境，它们其实很难去scale，他们需要依赖很大的人工标注。然后一些特定规则的游戏规则的话，你其实很难去transfer，他们在在这些环境中学到的一些知识。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=145" target="_blank" rel="noopener">02:25</a>其实很难去迁移到一些通用的推理领域，然后我们就想探索是不是能够从一些其他的数据中，通过一个自动化的构建流程来构建一个结构化的推理环境，可以尽量少的人工干预来实现推理环境，一个scaling，我们在调研各种的skinning环境之后，发现。一个较好的大模型的IO的环境其实需要具备这三个以下的特质，就是首先呢就是SCALABILITY。第二就是generalize ability，第三就是要REFABILITY。然后这里的话我们就是想通过一个结构化上下文环境的框架，来解决大模型的一个推理的瓶颈，想学自动化的构建，包含这三个特性的一个环境。回到我们的研究背景的话，就是，首先关注到有很多IO的算法在大冒险时代经经过了很多的变迁，从最简单的PPO到remix p g r p o以及reinforce加加好，这些算法在IO等一些列的弯体估计的时候，以及important sampling的时候。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=213" target="_blank" rel="noopener">03:33</a>有一些各自的一些改进，但是对于大模型的一个强化学习来说，除了算法是很重要的，大模型一个推理的环境也是很重要的，因为环境本身的特性是个能够直接决定，但不是能够学到某种某种能力的，我现在的环境主要聚聚焦在两类，一类是像数学和代码这种环境，我们把它称为内化规则的环境。因为大模型在预训练以及SSFT训练的时候，其实已经见过了大量的像数学和代码的数据。所以其实他们对这种环境的规则是内化已知的，然后对于数学和代码的数据依赖各种专家标注之后，可以得到很高质量的这个环境，好这种环境也是像depico one他们依赖的一个主要的数据。然后可以看到这类环境它其实依赖于一个专家的标注，所以其实很难去真正做到的，做到scale的。然后另一类就是像游戏啊或者下棋这种环境，我们把它称为一个外化规则的环境，因为这个环境里面一些具体的规则，我们需要通过指令输入给大模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=283" target="_blank" rel="noopener">04:43</a>然后这类环境它其实在环境内部可以有很好的扩展，但是由于它的规则太过于特定化。所以其实很难去泛化到一些其他的领域上面去，所以这份工作中我们提出一个理想的大模型推理环境的话，是需要具备这三个特性的，Scalability，就是说以尽量少的人工干预，自动化的去构建这个环境，Generalize generalizable reason。就是说我希望这个环境他学到知识，不仅在这个环境里面适用，它，也能够去泛化到其他更加通用的领域去。Very fuability，就是说我希望这个环境它不需要人工去人工的去校验，我这个执行完是不是正确的，需要有一个自动化的调研机制，看我这个环境运行完之后，当模型的推理是正确的。所以这里我们就是从一个结构化的环境里面去想，能不能实现这样的一个过程，那首先呢我们其实在现在现实世界中有很多的结构化的数据，比如说有很多高质量的知识图谱，像wikipedia free base之类的，而我们能不能以一个自动化的构建的流程。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=353" target="_blank" rel="noopener">05:54</a>从里面去构建出结构化的上下文的环境，让大模型在里面进行推理。然后在这个结构化上，我看它其实天然的具备这三个属性的，首先呢对于SCALABILITY来说，我们是可以很很快地从大量的结构化的数据中去，组合成这种多跳的推理链路的。然后这个推理电路它其实就天然的支持了可泛化的推理，因为模型需要在这这些三元组之间去探索，去利用，我看看怎么得到一个正确的路径来回答问题。所以它是可以去泛化到像数学其他的环境里面去的，然后第三个的话就是像这种结构化数据里面。其实一般都是有一些明确的一些CHEMA或者一些推理可以链路的。然后这里的话就是可以天然地提供一个可验证的规则。也就是说从从这个海量的结构化的数据中去构建大目前的环境，它不仅是可行的，而且是可以做到SCALABILITY和generalization都可以利用到的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=421" target="_blank" rel="noopener">07:02</a>然后下面就是我们具体构建这个结构化上下文环境的一个过程，我就展开每一步去讲一下。首先我们提出是结构化的上下文的环境，也就是说，我们把这个结构化的环境是放在大圆模型推理的一个上下文中，让他去探索，通过这种上下文学习的机制来让他学会一个通用的推理。然后从step1到step4，就是我们具体的一个过程，我展开来讲一下。首先在这个结构化的数据，比如说知识图谱里面，我们可以得到一个多跳的知识图谱的问题。然后它可能就需要模型在这个图谱里面，通过多跳的探索来找到正确的路径。所以这对于每个问题有答案这一侧和问题这一侧，我们从这两侧分别去执行一个多跳的检索，来得到一个支撑的子图啊，这个支撑的子图规模可能会比较大，比如我们在实际中发现对于一个三思后的问题，这样得到的支撑子图其实有超过1万个三元组。像这种比较多的上下文的规模，其实是超过一些大模型上下文处理的限制的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=498" target="_blank" rel="noopener">08:18</a>所以我们需要进行后续的一个处理，来提高这个支撑子图的质量，然后第二步的数。第二步就是我们从这个支撑子图一个也是比较大的支撑子图里面，通过最短路算法去找到从答案这一侧到问题这一侧的一些最短路。然后这些路径其实就是回答这个问题需要的一些一些关键的三元组。然后第三步就是我们同时需要去构建一个一个干扰性的子图，也就说如果只是提供第二步的这个支撑的词图大模型，可以很好的去回答这个问题。但是他可能就局限于在上下文中直接去进行搜索，而不是去推理，所以我们需要去结合一些其他的同样很相关。但是其实对这个问题是干扰到一些子图啊，这里就是说我们在第一步的种子子图和第二部的，这个支撑词汇里面把它们做一个差几。然后这得到的就是一个干扰的子图，但这干扰的子图其实还是比较大，所以我们需要进行一些过滤的步骤，依次进行relation filtering和triple filtering，就是保持与这个问题最相关的一些关系和最相关的一些三元组，这回来保留一定比例的这个支撑子图好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=577" target="_blank" rel="noopener">09:37</a>最后把这个支撑子图和第三步得到这个干扰子图去组合起来，就可以得到我们的这个结构化上下文环境。那相关的一些主要的流程和公式在左边有说出来，然后这里我们提出一个比较有意思的设置，就是一个partial的结构化生人文环境，也就是说我在组合这个简化商用环境的时候，可以设置一定的保留比例，也就说对于这个支撑的子图，我不一定保留百分之百的支撑的路径。我可能保留75%甚至二十五百%分之零的路径，这样的话就模拟了一个信息不完全的环境，就是对应强化学习里面是一个partial environment，好这样的话，但我其实对这个环境的所谓的状态和知识不是全部已知的，它需要去探索，甚至需要去组合自身的知识来进行推理。然后最后在这个构建了一系列的partial的SIE里面，我们可以去用一个正常的CPU算法来去对这个大模型进行IO训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=643" target="_blank" rel="noopener">10:43</a>你说我们的这个结构化上下文环境其实是作为一个上下文的软的限制，放在大拇型的上下文里面来用来要进行微调。然后下面是我们对这个环境去一些，而训练之后一些总的实验结果大概去说一下。然后左侧说的是经过训练之后，在它本身的结构化推理领域，以及数学领域和逻辑领域的一些结果。然后每一个领域有三个实验的baseline，第一个就是COT，就是不进行任何训练，直接用COT，那咱们有心去回答。第二个就是做了SNT，也就是说在这个上下文里面，因为我们已经有了上下文的这个限制。所以我们可以直接进行F3T训练，让大模型学会这个规则，就是对应的第二个SFT。第三个就是我们在这个结构化数学文里面，用L要去训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=703" target="_blank" rel="noopener">11:43</a>然后可以看到的话，对于每个不同的领域，第一个是领域内，第二个和第三个是它泛化的一个表现，可以看到我们在SIE环境里面进行训练之后，它都能得到提升，不论是通过SMT训练，还是通过RL训练。同时可以看到的话，L训练带来的提升比SIT会远远的更多一些。然后右侧这边显示的是在不同的SIN环境里面，它得到的结果的一个提升。然后从左到右依次是我保留百分之百的支撑子图，到百保留75%，甚至是把支撑子图都全部丢掉的一个SA0%。然后去看这个模型，在从左到右，每个第三个，第一个，第二个，第三个分别是逻辑领域，数学领域和结构化领域的一个提升。然后可以看到的话，在这些领域其实都有一个显著的提升，逻辑领域相对低一些。但是在数学和结块推领域，其实提升都是很显著的，这里想说的就是，即使是在这种信息不完美的一个partial的环境里面，当母亲通过I训练也是能够学到一些有用的组合推理的技能的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=784" target="_blank" rel="noopener">13:05</a>然后下面去逐个看一下我们论文中汇报一些逐个的实验结果啊，讲一些有趣的发现，嗯最上面这个图就是第一个实验结果说的是还要训练。然后提供了两种场景，一种是说我没有给他任何的content，也就是说我按照训练就像做数学题一样的给他是题目和答案，没有任何的上下文。第二个就是说我给他的是这个百分之百支撑子图的一个结构化上效果，看大模型，在这两种环境下训练之后，他的推理能力，结构化推理能力有没有一些提升。就以这个千万2.57b insert来来为例的话，就可以看到提供了这个上下文之后，它的结构化推理能力其实是可以得到一个很显著的提升，而在这三个都是结构化推理的一个数据集。然后web q s p和CWQ是我们训练的一个setting，我可以看到在这里分别会得到一些30%到50%的提升，好green on q a其实我们没有去训练的一个结构化推理环境，是作为一个领域内的发发测试。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=854" target="_blank" rel="noopener">14:15</a>其实也可以得到很好的一个性能的提升，那这个结果就是说我们创造的是葛球化生物环境，它这个上下文的环境。其实就能够有效的来提升大模型的一个结构化推理能力。然后左下这个实验的是，是COTSFT和LL对于大模型推理的不同的影响。然后COT就是我不给他任何的，不给他任何答案训练，直接进行COT。但是同时是提供了结构化的上下文，第二个就是说我在这个结构化的上下文里面用SNT去训练。第三个就是用IL去训练，可以看到的话其实只提供COT和上下文呢，它其实也是能够得到26.3的一个准确率的，在web q4P上好进行SFT之后，可以提得到14%的提升，进行一个IO训练之后，它是可以得到67.1%的提升。就这里可以看到，不论是在我们的结构化串联网环境里面，通过SMT训练，还是通过L训练，它其实大模型都可以得到结构化推理能力的提升。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=927" target="_blank" rel="noopener">15:28</a>不过IL可能会更高效的提升它的推理能力，就对比这个14.2和64.1。其实IL对于大模型推理的题材是相对更显著的，这也说明在我们这个环境里。其实更需要的是IO的探索，而不是这种SNT的模仿的训练。然后右下角显示的是我们的方法，在经过SA框架训练之后的一些泛化的表现。然后这里我们选择两个场景，一个是数学领域，像上面的JS8K和max500，另一个是逻辑领域。然后是这个KK数据集啊，它是它其实是一些关于逻辑推理的数据，就是就会有它每个数据集里面每个问题是有多个人，他他们去说一些话。然后需要模型去推理，看看哪个人说的是真话，哪个人说的是假话。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=983" target="_blank" rel="noopener">16:24</a>从这里可以看到的话，对比的是COT和我们的在SIE框架里面进行IO训练，就其实看到只是对于COT来说，它在这些设计上面其实有一些相对初始的表现。然后模型经过我们结构化领域的一个，然后训练之后，其实在这些领域都有相对一些提升。就是说模型在这个环境里面学到的一些推理技能，其实是能够泛化到一些另外的数据集上面去的，这些初步的试验结果，就说明了我们这个在结构化上下文环境几内面进行还有训练，其是有效并且高效的，有效是说我对于COT是有效的，对于不提供上下文是有效的，高效是说它相对于SOT来说是更加高效。能够学习这种环境里面的规则，并且通过这个泛化的实验，可以看出他在这个里面学到的一些认知的模式以及组合推理技巧。其实是可以放到泛化到其他的数学和逻辑的领域的。那么这一页讲的是我们的模型在百分之百的SIA环境里面，进行训练的一些表现。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1057" target="_blank" rel="noopener">17:37</a>好下一页我们是去分析了一下，在这种parties on，也就是说我设置不同保留比例的一个支撑子图里面，他学习之后的泛化以及领域内推力的一些性能。然后左边这张表显示的是模型，通过这种S1从百分之百分之75甚至到0%之后，它的结构化推理的一个提升，右侧显示的是在这种party s i e里面训练之后，在数学和逻辑领域里面的一些提升。那总的来看呢，其实我们的环境训练之后，可以可以鲁棒性的提升它的推理和泛化能力。从左侧来看的话，其实对于SIE从百分之百到0%，它这个环境里面的信息游戏其实是下降的。所以从COT可以看出，它模型初始在这些问题里面回答的效率其实是准确率其实是有下降的。但是在通过I训练之后，它其实性能都是可以提升到一个很高的水平。平均提升了超过60%，同样的在数学和逻辑这些领域的泛化的，经过在这个环境里面训练之后，他们其实都是可以得到一些提升。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1136" target="_blank" rel="noopener">18:56</a>并且即使是对于这些有效性降低的环境，他们提升其实也是很显著的，但总的来说，我们发现在七十五百%分之百里面，他们的发光效果会相对的更好一些，因为这些环境里面，他们的环境信息以及规则会相对的更准确和明确。然后下面是我们两个另外的分析，一个就是说我们对于我们的结构化上，人文环境用了不同的L算法去进行训练，好baseline是COT分别用了GRPO reinforce larger and p p o算法。然后可以看出的话，其实这些IOSM在我们的框架里面都是适用的，我们并不是只针对于GRPO算法可以适用，可以看到GIPO和reinforce加压的上，它的效果是差不多的。但是PPO的效果可能比加RPO和rain force，加加这种critic free的方法会相对差一些。然后最下面是我们进行另外一个一个base line实验，就是我们加了一个设置。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1202" target="_blank" rel="noopener">20:03</a>其实我们在SIA环境里面做IAL其实不是从base模型去做的，是从前面这个SFT的baseline去做，也也就是说我们先在结构化上游环境里面取一些step做，先做SFT。然后这个SMT是用deep sr one去蒸馏的一些推理轨迹，还是SMT。然后在这个基础上我们再进行IO训练去看看，这样的话如果我们去使用一个不同的start the checkpoint，看看对他的推理会不会有影响，那其实可以看到的话，这种从deep c guy one里面SMT学到的推理模式，对它的结构化上下文推理能力其实是有一定的降低。但是这个are one的一些组合推理模式，对于它的泛化能力其实是有提升的，这里存在一个领内和领外的trade off。然后最后就是我们去分析了一下，我们从这个结构化上下文环境里面去进行安装训练，为什么能够把它的一些性能提升如此显著，它是来自一些格式遵循的呢，还是一些其他的得到的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1268" target="_blank" rel="noopener">21:09</a>所以我们进行了四个实验的对比，来看它每一步带来的是什么样的提升。第一个就是COT没有contact，也就是说我们只提供问题，让大模型去提示它是COT推理得到的答案。第二个就是我们还是没有给他提供上下文的这个context，让他直接在L里面LL里面去学，现在数学里面学一样提供给他的是quest answer的pal，让他通过L去学。第三个是我提供了一些context，但是这里面是对应的是SIE0%，于是我提供的context其实都是一些干扰的三个字干扰的一个三维图子图，没有任何的支撑子图嗯，还在这里面用LL去训，第四个就是我们一个一个for的setting，是对应的是百分之百的SIE环境。用L要去训，那可以看到这四个筛选下模型，在web q s b还是CWBQ里面其实都有一些提升，我们就从这些每一步的提升去分析它是来自哪里的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1327" target="_blank" rel="noopener">22:08</a>咱们第一步从c o t without context到达l with context，这就是我们都是没有提供上下文对比的，是用COT推理，还是用IO去训练，然可以看到。其实从10%以下的性能，到达了59%和36%的性能，这也就是说IL的话。其实它能够激活大模型的一个内部的参数化知识来进行一个推理，而这里我们却发现它其实比例都是有个限制的，但在外P4B基本到60%就不会再增了，到4WQ基本就在34.7%，没有超过40%，那这里我们其实可以对应到它分别是对应的这个数据集里面。一些单一跳的问题，就是说在这两个数据集里面，他们一挑问题的比例其实分别是65%和40%，比如说这里我们可以发现让大模型进行AI训练，不提供上下文，它其实能够激活大模型的上下文的知识，来解决这些相对简单的一套的问题，而对于更多跳数线，两条三调四调。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1388" target="_blank" rel="noopener">23:09</a>它可能就没有很好的去结合自自身知识，或者他知识不足以回答这个问题。然后第二个就是，对于对于不提供上下文的I要和我们提供只提供干涉子图上下文的I，要就这里面其实都没有，对于回答这个问题的一个正确的支撑的上上下文。但是它还是可以可以做到从59%到72%的这个提升。也就是说即使我们提供的是一些干扰的三元组的子图，他前期可能利用这些干扰性子不去回答，发现做错了。所以他之后就不会再用这个错误的知识，据说这干扰的死徒可以去促进它去修剪一些错误的推理路径，因此也可以去得到13%到20%的提升，也就是说干扰的一个子图给它的作用就是给它了一个排除的选项，它可以用排除法来得到更正确的路径。然后最后就是从这个0%的结构化上下文，到百分之百的结构化上下文，这里的话其实是引入了一些额外的正确的知识，它可以真正的提高大模型的一个知识推理的边界。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1465" target="_blank" rel="noopener">24:26</a>我们可以看到这里在提供正确的双下文之后，它可以额外的得到30%和20%左右的提升，而这些提升是仅用大模型的知识以及干扰的知识是做不到的，也就是说我们在这个完整的结构化商业环境里面，通过安训练可以提升大模型的知识边界，那就要问他交换大学。综合利用它自身的参数知识，以及外部的一些结构化的知识，让他能够做到一些复杂的多效的推理。然后这个是我们在看训练过程中却发现一个有趣的case study啊，这个问题是问的是这个导演导演的哪部电影有126分钟长，然对比的是他在L训练前和LL训练后的一些知识。那么其实这里对应的场景是，一个不包含有些上下文的SIE0%的环境。然后可以看到，因为这个上下文里面没有包含它有效回答这个知识的东西。但是是有一些干扰的上下文，所以在安训练前，他可能发现了一些相关的干扰的三元组。然后就觉得这个是对的，因为他看到了一个126分之长，就把这个词作为答案了，但这个电影其实不是个导演导演的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1541" target="_blank" rel="noopener">25:41</a>所以他就产生了一个幻觉，然后在经过LN训练之后，还是这个0%的SA环境。其实他推理过程中可以去发现自己的知识是不够的，他会发现这三人组其实没有在这个上游的环境里面的。所以他需要去用他自身的知识来激活这个问题的答案，它其实它在自己做pre training还是SP训练。其实对于free base这个知识图谱是训练过一些的，所以他能够去激活自身的参数化知识，发现这个最后的答案是下面这个，也就是说通过在SIE环境里面训练，无论是百分之百还是75%到0%，它其实都是能够去发泄自身的一些这些环境里那些信息的不足。然后学会去结合自身的知识来进行一些更深层次的多跳，多跳的一个组合推理。然后下面是我们对这个工作总的来说一些总结性的结论，那其实我们就是提出一个结构化的上下文的环境，从结块数据里面去自动化的构建。然后它满足AFUABILITY Generalize ability and scalability这三个特性。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1617" target="_blank" rel="noopener">26:57</a>然后去分析了在这个环境里面，对大模型进行训练的一些效率和有效性的情况。然后实验结果上去发现在这个结构化上下文环境里面，通过I训练的话，不仅可以提高它的结构化推理能力，同时它也是能够泛化到更加通用的一些数学和逻辑推理领域，并且这个提升并不是通过格式遵循或者其他带来的，而是通过结构化推理的一些训练，实时带来提升的。第三呢就是我们去设置了一些partially s，也就是说去听故意的剔除这些支撑的有些信息，来看看模型在这个环境里面的探索和利用的能力，就可以看到，即使在这个信息不充分的环境，萌新也是能够去做去学习到一些鲁棒性的推理提升，那也是能够做到泛化的。好对这篇工作的介绍就到这就结束了，谢谢大家。诶好的，感谢于鹏在别人带来的分享，然后我感觉确实是一篇很有意思的工作，因为我之前也做过，就是lowly graph相关或者graph相关的一些东西，我感觉其实大模型出来之后，大家其实很想把这种结构化的一些信息或者数据。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1701" target="_blank" rel="noopener">28:21</a>然后去和大模型，比如说训练也好啊，或者推理也好啊，结合一下，那我觉得这篇课其实就就在我看来确实结合的非常好。然后实验我觉得也非常的有INSIZE对，然后呢我们现在可以进入下面一个啊初威的环节。然后大家有什么问题可以直接打在这个评论区对，然后我们和嘉宾一起交流一下。然后我这边已经看到一个问题，就是关于结构化上下文，提高这个大模型知识边界的原理是什么，因为之前有一些工作认为，强化学习可能不能拓展原有模型的这个知识边界，只是改变了这个知识的分布。对的，这个其实我觉得还是可以从模型是不是内化了这个规则来说，像之前那篇功能也是LINUX2.5升的，他们去分析了，说即使通过pass k的采样去分析，可以看到大模型对于它的知识编辑其实没有提升，反而是有下降的，会限制它的一个探索。但是那里他们主要去去针对的是一些数学的环境之类的，然后这里的话是一些其实他在训练中没有见过的一些结构化的环境，它在日历的话，它其实需要去进行一个多特的组合的推理，也就是说如果没有这些环境的额外来训练，他不论通过采样多次。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1787" target="_blank" rel="noopener">29:47</a>其实也是一个非常非常低的概率来得到正确的多条推选路线，但是通过LO训练的话，他其实可以在训练的过程中一步一步的知道他是对了第一步还是对了，两步还是对了，三步还是对了，第四步，也就是说在这个过程中，他能够去逐渐的学会每一跳的知识是不是正确的。然后这个工作其实跟IK6262026另一篇工作室有点像的，然后那一篇我可以去大概说一下，它说的是它那个标题是说from FX到FGX，比如他是去做一个函数式的组合推理。然后也是发现通过I训练之后，大模型可以逐步的去掌握一跳，两跳，三跳以及四五跳的那些嵌套的函数的利用。你说这里跟这往常的一家L环境不一样的，就是它需要一个多跳的组合式的逐渐式的推理，来掌握这个环境的规则啊，这样的话就需要IO来教会模型逐步的掌握这个每跳的推理的过程。所以咱们在这篇工作里是不是也有比如说可以加一点这种渐进式学习，或者课程学习creational learning这种感觉，比如说先合成一些，或者说先用一些其实是可以去做，比如说先用燕一二条去训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1867" target="_blank" rel="noopener">31:08</a>然后再用更高跳到三四跳，甚至五六跳的跳十套去训练，去让他慢慢的学会这个多跳的推理啊。但是在这里因为我们的问题可能最多到了五跳，所以就没有去进行一些课程学习的区分，就直接让他对从一条到五条直接进行学习，我发现即使在这种场景下没有显示的curriculum learning，它也是能够慢慢的学会这个组合的，多超推理的。明白明白，确实我感觉这个还是一个也是挺有前景的一个方向，如何利用这种结构化的，比如说跳数或者一些更复杂一点的这种结构化信息。然后去得到一个比如说这种课程学习，或者我在想，其实这边我们有没有一些做一些就是利用这种结构化情节，去做一点过程监督的这种感。这里其实是可以用一些过程监督的，比如说我们可以去判断它每一步要去探索那子图是不是正确的。但是我们在这篇论文中没有去探索过程监督的PRM模型，你这样的话代价会相对的大一些，我们需要去训先训练一个PRMM，再进行一些pm指导这样的一个训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=1935" target="_blank" rel="noopener">32:16</a>所以暂时没有进行尝试，明白明白，感觉这些都是非常有意思的一些方向，值得去哈对尝试一下，感觉未来嗯对。其实这对于这种结构化推理问题的，看每一跳的信息都是可以利用到的，就是我们可以让它显示输出它依赖的推理链路。然后去基于我们的支撑组合去判断这个推理电路是不是对的，这样的话就可以去赋予一个过程的简历。明白明白确实，然后嗯对，其实因为我本身也是做，之前我相当于会做一些数据合成。然后包括IEM在价值方面的工作，然后最近我其实也在做一些这个也是环境合成吧。然后但我可能偏更偏就是比如说直接用LM然后去生成一些，比如说像to youth这种代码的这种环境啊，或者像那种点真题的那些任务，我感觉也是基于可能代码的一些，比如说外部的一个环境对。然后OK明白了，其实您可能您这边可能做的是类似一些AJ那self play的环境构建，好像还训练是吗，是的是的是的，但我觉得其实本质上我觉得还都挺像的，就可能一个是用大模型本身来构建。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2018" target="_blank" rel="noopener">33:38</a>然后你这边我感觉就是相当于利用一些已有的数据，然后去相当于挖掘一些他们的这种结构化信息。然后来构建嗯明白，其实我们在实验中发现，对于构建环境来说，其实有两个比较充分的要素去考虑。第一的话就是我们这个环境状态的一个丰富度，比如说我们需要在这个上下文里面去提供足够的信息，让它来进行探索，如果只是比如说你只是提供几百K的token或者几百的token，这样去训练它。其实很难去在这个环境里面充分的探索，第二的话就是我们希望这个上下文里面是需要去包含一些干扰的信息，来辅助它去进行探索和利用的，你说如果提供的都是一些正确的知识，他可能很快就学会了，但如果提供一些干扰的知识，他需要在这些提供的知识里面去进行甄别和区分。来学会更好的正确知识来推理，没错没错，我觉得其实你这边讲的点，我觉得非常有同感，因为比如说我们说用相当于大模型去合成环境，我觉得也是一样的道理，就比如说你合成的是一段很短的这种环境的代码，那可能你的大模型在这里边，不管是去进行怎么样的训练，可能他会额收敛或者饱和的非常快。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2093" target="_blank" rel="noopener">34:53</a>他没有一些比如说去干扰他的一些选项，或者就这样的话，他可能在真实的环境，因为真实的环境我觉得一定是非常的，有一些噪音对吧。然后可能也会很复杂，在这种环境里，我觉得它的迁移性确实肯定是不够好，对是的嗯。然后对，然后咱们有什么其他问题也都可以，打在咱们的这个评论区，然后和咱们嘉宾一起来交流一下哦，我这边看到一个新的问题，就是利用noi graph合成训练数据的，思路作者是怎么想到的。然后之前有没有一些相关的这种研究。这个可能提到是关于这个怎么去用knowledge drive来去合成这个环境。其实这里我可以再展开的讲一下，就这里其实有个前置的步骤，就是怎么从NGRAM里面去提取这个多跳的问答问题，我可以看到我们从stem1开始其实就是有了一个问题。然后有了个问题和答案，这里我们其实就是省略了一个前置的一步，然后这个也是可以作为我们工作一个后续，就是怎么从not drive里面去提取这个多特的问题来进行训练，我们相当于在这个多项问题的基础上再进行了环境的构建，那其实在之前的工作中也调了呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2179" target="_blank" rel="noopener">36:19</a>有很多尝试从knowledge drive里面去构建这种多跳的数据。然后不论是进行ST还是IO训练，我们是把后面这个训练的步骤做的更加的完善了啊。其实对于第一步的话，我们之所以省略，是因为它会涉及到一些工程性的问题，就是说其实你从视图谱里面是可以很容易地检索一个多跳的路径，而这个多跳路径你可以去他的一些实体就构建一个问题，去构建它很简单。但是你去保证这个问题的质量，还需要，比如说用一个另外的mm还是其他一些工程来去验证它是不是合理的对。所以我们省略了这个前置的一步，然后关于前置这一步其实是有一些其他工作去探索的，我这里就没有展开的去讲。明白明白，所以其实就是先是从知识图谱里提取问题，然后可能基于这个问题。然后我们再去构建额一个比较合适的环境，所以咱们这篇论文其实主要focus在后半部分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2240" target="_blank" rel="noopener">37:20</a>然后是对我觉得确实前半部分应该也是有很多这个相关的工作，所以它也是有很大潜力的，包括你怎么的去从这个图谱里面检索多条路径啊，怎么从这个路径里面去构造一个问题，这些你用大模型其实很可以很快的跑通，但如何提升这个问题的质量和多样性。其实是需要很大考虑的一个问题，对是的是的，我觉得这个确实也是挺值得研究的一个问题。然后我这边其实还想问一个问题，就是咱们在ORGON这边的一个点，因为我感觉其实咱们目前这份工作，我感觉应该咱们还是以一个这种data centric的角度来做的对吧，就是主要是这个提取构建这个环境。然后但其实基于我们这种结构化的环境，我们刚才说我们可能可以加一些这种proto learning。然后或者可以加一些这种过程的这种step live这种word嗯，那假如说对于GRPO这个算法本身，就在强化学习的这个部分，我们能不能根据这个环境也去进行一些，就是结构化环境的特点也去进行一些这种算法的改进或者提升，这方面我这里其实我也考虑过。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2320" target="_blank" rel="noopener">38:41</a>然后可以大概讲一下，因为我这个工作初衷就是看到有很多L算法各种涌现。然后改进，那之前能不能从环境方面找到一些发现的点，然后对于我们的设置来说。其实模型推理的时候，它其实对于每一步都是有一个reason的过程的。所以我们可以看到它每一步推理的时候，哪一步是调用了自己的知识，哪一步是去他的上下文里面去进行了一个发现和探索啊，这样呢其实对于JPO的一个改进，就是说我们可以把它每一步分别做mask。然后可以看到对于他must这一步的思考之后，他回答是不是提升了或者下降了，如果说他骂死了这一步，它的准确率反而提升了，说明他探索这一步可能是一个错误的步骤，如果max提到这一步之后，他本来是回答对的。然后回答错了，就可以说明他这个must有这一步是关键的一步，那这样的话对于每一步去mask分析，可以知道他这一步是不是关键的，我可以其实可以通过这个指标来对GRPO每一步的important sampling进行改进，因为这里其实是可以后续探索工作。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2381" target="_blank" rel="noopener">39:41</a>那我们还没有去尝试对类似的对于各种多轮的一个reasoning过程。其实也可以用这种方法去类似的分析。明白原因，确实这方面我也读到过一些文章，之前他们也是在用一些就是各种不同一些启发式的方法。然后来去看到底说哪一个这个推理的节点比较重要，然后他们会在这边在roll的时候去额外。然后多做一点，相当于额就主要从这个节点出发，然后去读日报的一些这种不同的CHECHTER。然后但他们的运用的一些方法，我觉得就是一些很启发式的方法，比如说基于一些INTERPRETABILITY。然后他们会觉得可能模型的一些，内部的一些状态呈现一个什么样的，这种结构或者有什么样的表征的时候，可能这一步是比如说招商或者一些什么其他的对，但我觉得在咱们这边其实天生的就有这种优势，就是有这种结构化的优势。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2441" target="_blank" rel="noopener">40:42</a>其实我觉得确实是可以利用，然后来去对它的啊，roll out去做细和改进，我觉得确实这个应该也是一个很有意思的一个点，嗯嗯是的。其实这个说到底都是对于这种mari turn l的一些credit assignment的问题。是的是的是的，确实，那这边我还有一个问题就是关于咱们这个比如说结构化的这种环境，我感觉目前咱们应该是在一些比较general的这种QA的走位上做的。我在想这个东西有没有可能泛化到，比如说就比如说一些to youth，或者一些这种可真agreement，像这个web navigation啊，有诸如此类的一些问题上，如果说把他们的一些就是相当于一些prior knowledge，能表真成一个图的话。是不是somehow也可以在这些图上去进行一个比如子图的提取。然后以及这个环境结构化环境的构建，我觉得其实是类似可以的完整面去扩展，比如说你不论是tour use还是经历这环境，它其实每一步一就是他的思考，或者说他调用了一些外部的工具，或者他调用了外部的一些验证的方式，而这里其实他的每一步都是可以当做这个卷app上的一个节点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2531" target="_blank" rel="noopener">42:11</a>那我可以知道他从这个问题得到答案，依次采取了哪些action，调用了哪些工具，是通过哪些思考，而这些节点其实就可以做一个支撑的子图。而类似的他对这个节点上每一些工具其实可能有一些类似，但是干扰的工具放在这里，比如说它有的函数名啊，或者一些函数功能，有些细微的差别。但是很相似，就可以作为一个支撑的子上节点，而这样的其实可以类似得到一个上下文的工具环境，而我们告诉他一些工具其实有些是有用的，有些事其实是对他回答这个问题是有害的，那通过探索其实就会学会掌握每个工具的区别啊，以及知道对于每个不同的问题，它要调用哪个正确的工具来去回答问题。是的是的对，我觉得确实咱们目前这套论文里提出的这套结构，我觉得其实泛化性还是挺强的，就在一些我觉得另外的一些等面上，我觉得其实也能比如说支撑子图啊，比如说这个，就是各种部分，我觉得确实还都能找到比较对应的那个就是一个counter框，对是的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2596" target="_blank" rel="noopener">43:17</a>其实只要你对这个图上的点和边去定义好了，这里我对应的就是简单的实体和关系，但不同场景它可能是不同的工具，不同工具间的关系都是可以去这样设置的。兵败被断，对其实我们也实验过，只是在这个支撑的子路上进行强化学习。然后可以发现，因为支撑子图其实比较短的，他很快就学会了怎么在这个直撑子图里面找到证据。然后去训练，让他的回答会越来越短，那同时它的泛化形式是。然后它的范围也是得不到有效的提升，所以它引入这个干扰的子图其实是很有必要的，也就是说一些干扰的信息明白。所以这边我在想就是我们这干扰信息怎么引入这个问题嗯，有没有有没有可能去比如说拿一些真实世界的这些问题，或者说真实世界的这个一个环境，我们做一些标注，有助于我们去理解，比如说他们干扰子图的一个整体的一个结构是怎么样，就这边可能我想说的就是。比如说我说图上可能有一些这种各种的一些指标，比如说他的一些边的分布。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2684" target="_blank" rel="noopener">44:44</a>然后包括边的密度啊，或者说这种度的分布就诸如此类，然后有没有可能利用这种我感觉算是一种结构，也是一种结构性的知识，或者一些关于比如拓扑学这方面的一些信息。然后让我们的这个因为其实我觉得嗯，咱们这个我觉得也算是一种数据合成吧，那数据合成肯定我们希望它能和真实世界的数据越打乱越好，我在想能不能通过一些这种结构化真实世界的这种结构化的信息。然后来去优化我们的这个合成的一个，相当于让它和真实世界的这种数据的范围或者环境的概率，尽可能的去减小。对这个其实对于更贴近真实应用的时候是需要去考虑的，不过在这篇论文里面，我们其实也探索了不同的干扰子图构建的一个方式。然后这个更具体的应该在论文的一些附录的部分有说，感兴趣可以再去看一下，我们干扰词组构建其实有尝试，不同的去保留的方法。明白明白，确实我感觉你们这个工作做的还是非常非常so累的对，嗯OK然后大家看看还有没有一些什么其他的问题对，都可以和嘉宾咱们交流一下对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2771" target="_blank" rel="noopener">46:12</a>然后我不知道于鹏就有没有看过一些比较多的，因为我自己可能也做这个方面。所以我可能就是像刚才说的比较偏大模型的这种环境课程一点，我感觉其实最近类似的工作还是挺多的，就他们可能会用，比如说额大模型。首先最简单的就是说大模型去让他prompt，让他去合成一些这种代码。然后或者他们也有的会用一些类似RL的方式，或者这种self play的方式，就相当于我希望我这个大模型出的题，让我的policy解不出来，作为一个或者说他的解说来的准确率没有那么高，做为一个奖励。然后我的policy优化，可能就是说我希望这policy能把大模型出的这个环境，或者出的这个题解出来，作为一个讲解对。然后还有像他们会有的时候用一些这种嗯，我感觉类似，比如说policy学习的一个曲线。然后作为也是作为一个信息，然后提供给这个生存环境的这种模型，然后让他去把这种环境去进行一些演化，就我觉得这方面工作其实还是比较多的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2843" target="_blank" rel="noopener">47:23</a>然后我觉得其实in general应该都可以算这种环境的合成对。所以我想问一下你对于这个整体这个领域，可能就包括模型合成的也好，或者说我们去提取啊，或者去增强的这种环境也好，我觉得这个领域。就比如它前景到底如何，或者说能做的一些点在哪，对嗯好的，其实对这方面我也是有一些了解。然后我们这一篇其实是可以看作从数据里面去自动化的构建，然后不需要人的干预。然后也对这个构建流程也没有进行一个模型的训练，然后其实现在自从也是25年下半年到现在有很多像这种嗯，但我选self play。然后一个出题，一个做题来提升他的推理能力，它本质上都是来合成一些训练的环境，让带模型更好的训练。然后在内在self pleasure方面，其实更好的是看，我的出题这个方面怎么更好的跟做题的这个角色去更好的匹配，因为对于self player来说，不是说我的这个出题者他出的越难越好，他其实太难的话，那个做题者就是另一个角色会可能得不到有效的反馈。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2919" target="_blank" rel="noopener">48:39</a>更好看的是说我怎么让这个第一方出题，这个者出的题目正好在我做题者这个能力的边界，也就像我们从小到大学习一样的，你小学都是小学的题，小学不会让你做初中的题，你初中也是掌握初中的知识，不会让你做大学的知识，比如说怎么让一方的出的题的能力在另一方做题的边界上。这个是有效的提升他推理能力最好的地方啊，这个地方其实也有一些工作去探索，比如说以做题者的一个做题准确率进行来奖励这个出句子。其实这里还是有很多可以去探索的地方，你首先来说环境，首先它不是越难越好，它是适中越好。然后另一方面更重要的是说我的行业是要去多样的，不是说我每一个类型的题，仅只是去尝试少数的类型，它每个类型都要去进行尝试，多样性是越多越好的。是的是的，我觉得其实确实我也感觉一个是他的相当于适中的难度，然后一个是多样性，难道还有一个可能就是我们经常说的质量，我觉得这三点确实应该可以算是嗯环境合成，包括我觉得所有其他数据合成最重要的三个维度，对对的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=2995" target="_blank" rel="noopener">49:55</a>然后关于刚才咱们说的就是能力边界这个点，我也觉得确实这个我觉得是非常有意思的一个点，因为其实我看过两种不同的关于，比如说问题合成或者环境合成的，就是他们的标准，一种标准其实就是说啊我一定要把你完全逮住，比如说LL对应RL reward的话。就是相当于reward，就是比如policy，回答准确率越低，然后reward越高，那还有一种我觉得就是他们希望去接近一个50%，对我觉得确实我觉得我也在我看来也是可能50%，正好是在你能力，包括learn ability的一个边缘，确实应该是就像在他们之前train那种干的时候。然后也是我转流强调discriminator和就generator的这个rap不要太大，要不然可能会发生一个collapse，对啊。其实我觉得能力边界这个事情是由于我们奖励设置来决定的，因为现在多数的大模型IO他们其实针对的都是这种结构的奖励。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3061" target="_blank" rel="noopener">51:02</a>然后通过像GIPO来训练啊，这样的话其实比如说对于一个很难的题，他可能没做出来。但是它其实前两部和前三部都对了，在这种奖励设上，我们是没有给他提供奖励的，也就说如果有一些类似于嗯过程监督，或者有另外的外部的方式来说，他前几步是对的，这样的话就像老师阅卷的时候。其实你这个题可能没有完全做对，但你前几前几步是对的，他又给你分数，这样的话你就知道我前面是对的，后面可以继续这样做，如果有这种设置的话。其实能力边界就相对不那么重要了，他会知道他每次错了之后，它正确的到了哪个地方，就相信他自己知道他对这个题做对了多少，那这样的话其实出题者可以出的越难越好，但现在的话由于我们没法知道这种难题，他做题者做到哪一步。所以这种难题对他是学习效率是零的，是的是的对，确实如果我觉得按按学习这个角度来讲的话，确实不能你说越难越好，越难越好，你可能你真正没有一个奖励的方向对吧，对比如说rod出来全是错的，确实也不有利于学习对。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3127" target="_blank" rel="noopener">52:07</a>然后我觉得还有一个点我觉得也比较有意思，就是关于我们刚才说的就是这种self play的方法，比如说challenge和啊SOVER这种消费，我觉得我我对这种的理解其实是，比如说如果说我们考虑之前这种真理或者数据合成的范式，他其实更偏向于就是老师到学生这种单方向的一个信息的流通对吧。比如说我老师合成了数据，或者说合成了这种LOGIES，然后给到学生去学。然后我觉得其实这种目前这种比如说这种challenge server self play的这种范式。其实也像一种学生到老师，就相当于老师我也要去根据学生的能力去不断做一些调整对吧，可能是根据学生做题，我希望他能比如说达到50%的正确率对吧。然后去不断的调整我出题的一个难度，我觉得其实是有一种这种双向沟通的感觉。然后如果从这个角度来讲，我感觉是不是我们可以考虑在这种比如说学，学生到老师这一步的沟通上面，我们可以再去想一些其他的方法，比如说我能想到的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3201" target="_blank" rel="noopener">53:21</a>其实就是你不可能让他们两个在latent space上去进行一个，就像比如说我们在chal sot上对吧，我觉得他latent space上会更高效，或者说我看完现在又有一些MOTIAGENT的，他们相关的论文，也是说希望多个agent在latent space上去进行一个沟通交流。所以我在想，其实比如说老师和学生之间可能除了在用这种，比如说准准确率，或者说让老师去能不能看一下学生的这个具体的trajectory。然后去改变这个VITY，或者是能不能让他们去在latent space上有一个这种交流，对我不知道你们听这方面有一些想法对嗯。其实我的点还是怎么让学生更好的去学，或者说更好的去学难题哦，可以其实可以借鉴，像现在比较主流的一些on policy distillation的方法，从老师的角度来说，他能够出这个题，就说明他对这个题的一些难点，或者说解题的步骤会有一些自己的理解。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3263" target="_blank" rel="noopener">54:24</a>但是学生不知道，然后如果把老师出题过程的一些thinking的过程去简化一下，提供给这个学生，他是不是就是可以做类似的important the distillation。然后它可以在这个引导下更好的去学，特别是更好的去学解难题的一些步骤哦，哦我觉得这个点确实也很好，就相当于现在on policy gislation，他也其实这个点是可以去结合的，明白对，因为我看到有一些work他们确实会提供一些就是比如说环境的feedback。然后给到这个city mol，让他自己去生成这个原始solution的一个LOGIST。然后再train回去，但我觉得你刚才提的点其实有点像，就是和它对应的，一个是我在得到反馈反馈之后的信号。然后作为一个额外的信号，一个是可能我在出这个题之前对吧，让老师去给一定的这个题出题思路，让你的学生去用一些额外的信息。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3322" target="_blank" rel="noopener">55:22</a>然后来去学习，确实我觉得这个也是挺有意思的一个点，对我觉得也是可能对于这个learn ability或者消除learn ability gap，我觉得是有帮助的，对对其实他都是说怎么去增强我这个学习他知道的知识，你可以来这三个部分。第一就是说我自己知道答案，我后我可以去推理，就是他on policy this station的一个部分。另外可以说是环境给他反馈，这个题做对了还是做错了，同时第三个其实也是可以来自还是环境的反馈。不过我们这个环境可能是出题者这个环境他给的一些额外补充的信息，它都是可以作为on policy distillation的一个来源的，是的是的。其实我也一直认为就是这个question或者说question generator，我觉得他应该也可以算是环境的一部分，对对是的，只不过在self play的设置下，它是它自己又是环境，又是策略。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1o7SfBUEot/?t=3377" target="_blank" rel="noopener">56:18</a>所以它其实也是可以作为环境来利用的，是的是的，尤其是现在我觉得像那些比如说harness engineering的那个，就他强调比如说除了这个agent policy本身，其他你可以把它全看成一个整体，我觉得这个思路也还是挺有意思的。好嘞，然后我看一眼，应该额没有别的问题了，然后再次感谢于朋友带来非常精彩的这个分享对。然后今天的分享应该就到此结束，感谢大家的观看哦，谢谢大家，谢谢主持人。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV1Z5SfBDExv.html"><span class="dir">← 更新一篇</span><span class="ttl">AReaL 1.0：RL Infra 如何设计？OpenClaw 告诉你答案</span></a>
+<a class="next" href="BV1qJSfBEE3h.html"><span class="dir">更早一篇 →</span><span class="ttl">数据少也能赢？基于特征覆盖的 LLM 数据合成方法</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1o7SfBUEot/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>

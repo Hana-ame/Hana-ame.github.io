@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>LLaMA-MoE：基于参数复用的混合专家模型构建方法探索 · NICE学术字幕笔记</title>
+<meta name="description" content="朱桐 苏大在读博士 LLaMA-MoE：基于参数复用的混合专家模型构建方法探索 内容 1. 混合专家模型（MoE）背景介绍（15min） 2. LLaMA-MoE的专家划分策略（10min） 3. LLaMA-MoE的继续预训练方法（10min） 4. 实验发…">
+<link rel="icon" href="../../favicon.ico">
+<style>
+:root{--paper:#f6f3ec;--ink:#1c2430;--muted:#69717b;--accent:#0f5c4d;--accent-soft:#e7f1ec;--accent-line:#cfe2d9;--warm:#b4532a;--warm-soft:#fbefe5;--warm-line:#efd7c4;--line:#e2dccf;--card:#fffdf8;--chip:#efe9dc;--maxw:860px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.8;font-size:16px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{max-width:1080px;margin:0 auto;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.brand{font-weight:800;letter-spacing:.06em;color:var(--ink);font-size:14.5px}
+.brand span{color:var(--accent)}
+.topbar nav{display:flex;gap:18px;font-size:13.5px}
+.article{max-width:var(--maxw);margin:0 auto;padding:0 24px 72px}
+.hero{padding:16px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.14em;color:var(--accent);font-weight:800;margin-bottom:14px;text-transform:uppercase}
+h1{font-family:"Noto Serif SC","Songti SC","STSong","SimSun",serif;font-size:clamp(28px,4vw,40px);line-height:1.36;margin:0 0 18px;font-weight:700;letter-spacing:-.005em;color:#18202b}
+.meta{display:flex;flex-wrap:wrap;gap:8px 9px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--chip);color:#3d4752;padding:2px 11px;border-radius:999px;line-height:1.75;font-size:12.5px;white-space:nowrap}
+.chip.green{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.chip.orange{background:var(--warm-soft);color:#9a4a25;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:9px;font-size:13.5px;font-weight:700;line-height:1.6;transition:.15s}
+.btn:hover{text-decoration:none;background:#2d3948;transform:translateY(-1px)}
+.summary-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px 24px;margin:24px 0 0;box-shadow:0 1px 2px rgba(25,32,42,.03)}
+.section-label{font-size:12px;letter-spacing:.15em;color:var(--accent);font-weight:800;margin:0 0 11px;display:flex;align-items:center;gap:8px}
+.section-label::before{content:"";width:18px;height:2px;background:var(--accent);display:inline-block;border-radius:2px}
+.block-label{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.kw-list{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}
+.kw{font-size:13px;background:#eef5f1;color:#124f42;border:1px solid #d6e6df;padding:2px 11px;border-radius:6px;line-height:1.8}
+.desc-block{font-size:14.8px;color:#343e49;line-height:1.85}
+.desc-block p{margin:0 0 8px}
+.desc-block p:last-child{margin-bottom:0}
+.desc-label{font-weight:800;color:var(--ink);margin-top:12px !important}
+.content-section{margin-top:30px}
+ul.points{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:13px}
+ul.points li{display:flex;gap:12px;align-items:flex-start}
+.ts{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:var(--warm);background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:2px 7px;line-height:1.6;text-decoration:none;white-space:nowrap;margin-top:3px;transition:.12s}
+.ts:hover{background:#f6ddc8;text-decoration:none}
+.point-text{font-size:15.8px;line-height:1.78;color:#26303b}
+.part-tag{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:3px}
+ol.outline{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:15px}
+.outline-item{border-left:2px solid var(--line);padding:1px 0 1px 18px;position:relative}
+.outline-item::before{content:"";position:absolute;left:-5px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.outline-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:7px}
+.outline-range{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;background:#f0ece2;padding:1px 8px;border-radius:5px;line-height:1.7}
+.outline-kw{font-weight:800;font-size:15px;color:var(--ink)}
+.mini-point{display:flex;gap:10px;align-items:flex-start}
+.mini-point p{margin:0;font-size:14.8px;line-height:1.75;color:#343e49}
+.mini-point .ts{font-size:11.5px;margin-top:2px}
+.notice{background:#fbf5e8;border:1px solid #ead9b6;border-radius:10px;padding:13px 17px;font-size:14.3px;color:#6b5322;margin:20px 0 0;line-height:1.75}
+.notice.blue{background:#eef4f7;border-color:#cddce5;color:#355567}
+details.transcript{margin-top:34px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+details.transcript summary{cursor:pointer;padding:16px 22px;font-weight:800;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink)}
+details.transcript summary::-webkit-details-marker{display:none}
+details.transcript summary::after{content:"展开全文";font-size:12.5px;color:var(--accent);font-weight:700;background:var(--accent-soft);padding:3px 10px;border-radius:6px;white-space:nowrap}
+details.transcript[open] summary::after{content:"收起全文"}
+.transcript-body{padding:2px 22px 22px;border-top:1px solid var(--line)}
+.transcript-body h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:19px 0 10px;font-weight:700}
+.transcript-body p{font-size:15px;line-height:1.88;color:#36404b;margin:0 0 13px;word-break:break-word}
+.transcript-body .ts{font-size:11px;padding:1px 6px;margin-right:7px;vertical-align:1px}
+.transcript-note{font-size:12.5px;color:var(--muted);margin:14px 0 0}
+.page-nav{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:38px}
+.page-nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;color:var(--ink);transition:.15s}
+.page-nav a:hover{text-decoration:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,60,50,.06)}
+.page-nav .dir{display:block;font-size:11.5px;letter-spacing:.1em;color:var(--muted);margin-bottom:3px}
+.page-nav .ttl{display:block;font-size:14px;font-weight:700;line-height:1.55;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.page-nav .next{text-align:right}
+.page-nav .empty{visibility:hidden}
+footer{max-width:var(--maxw);margin:0 auto;padding:0 24px 46px;font-size:12.5px;color:var(--muted);line-height:1.8}
+footer .line{height:1px;background:var(--line);margin-bottom:16px}
+@media(max-width:640px){
+ .topbar{padding:16px 18px}
+ .article{padding:0 17px 56px}
+ .summary-card{padding:18px 17px 19px;border-radius:12px}
+ ul.points li{gap:9px}
+ .ts{font-size:11px;padding:2px 6px}
+ .point-text{font-size:15.2px}
+ h1{font-size:27px}
+ .page-nav{grid-template-columns:1fr}
+ .page-nav .empty{display:none}
+ details.transcript summary{padding:14px 16px;font-size:14.5px}
+ .transcript-body{padding:2px 16px 18px}
+}
+@media print{.topbar,.page-nav,details.transcript summary::after{display:none} details.transcript{display:block} details.transcript>.transcript-body{display:block!important} }
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html">NICE<span>学术</span> · 视频字幕笔记</a><nav><a href="index.html">全部视频</a><a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">B 站主页</a></nav></header><main class="article">
+<section class="hero">
+  <div class="eyebrow">2024.01.06 · NICE 学术分享</div>
+  <h1>LLaMA-MoE：基于参数复用的混合专家模型构建方法探索</h1>
+  <div class="meta">
+    <span class="chip">2024年01月06日</span><span class="chip">时长 60:16</span><span class="chip">播放 5976</span><span class="chip green">含 AI 字幕 · 已生成要点</span><span class="chip">BV BV1s64y1K7Wf</span>
+    <a class="btn" href="https://www.bilibili.com/video/BV1s64y1K7Wf/" target="_blank" rel="noopener">在 B 站观看 ↗</a>
+  </div>
+</section><section class="summary-card">
+  <div class="section-label">关键词</div>
+  <div class="kw-list"><span class="kw">专家</span><span class="kw">策略</span><span class="kw">Token</span><span class="kw">参数</span><span class="kw">训练</span><span class="kw">比方说</span><span class="kw">神经元</span><span class="kw">loss</span></div>
+  <div class="block-label">官方简介（来自 B 站视频页面）</div>
+  <div class="desc-block"><p>嘉宾</p>
+<p>朱桐 苏大在读博士</p>
+<p>主题</p>
+<p>LLaMA-MoE：基于参数复用的混合专家模型构建方法探索</p>
+<p>内容</p>
+<p>1. 混合专家模型（MoE）背景介绍（15min）</p>
+<p>2. LLaMA-MoE的专家划分策略（10min）</p>
+<p>3. LLaMA-MoE的继续预训练方法（10min）</p>
+<p>4. 实验发现及总结（5min）</p>
+<p>5. QA讨论环节（20mins）</p>
+<p>【NICE五期】</p></div>
+</section><section class="content-section"><div class="section-label">字幕核心要点</div><ul class="points">
+<li><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=0" target="_blank" rel="noopener">00:00</a><span class="point-text">现在那周六早上10:30我们开始吧，首先非常欢迎今天的主讲人朱彤啊，今天的topic是lmao building mixture of experts From lama with continuing pre training。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=43" target="_blank" rel="noopener">00:43</a><span class="point-text">我们我先我先介绍一下，就是我们这个nice平台，N o p academic exchange platform，我们这是一个专门面向中文LP领域的，青年学者的学术交流平台，由众多高校一线科研人员共同创建嗯。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=63" target="_blank" rel="noopener">01:04</a><span class="point-text">目前的论文量子非常的多，所以我们这个平台呢是想做一个能够每周，及时分享最新最有意义的前沿论文的平台啊，我们希望可以做到一个承上启下的作用，既能帮助学者分享自己的学术成果，跳出自己的圈子，认识其他伙伴的同时，又能带动更年轻的学者进入NOP和large model。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2877" target="_blank" rel="noopener">47:57</a><span class="point-text">第三个问题是，ME训练中要保存所有专家模块的优化器状态，显存成本会不会很高，嗯其实相对来说还好，就是如当然如果你就是对于拉曼工艺来说还好，因为它是一个毕竟大化小方案嘛。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3137" target="_blank" rel="noopener">52:17</a><span class="point-text">下一个问题是，continue pre training的静态采样率是怎么定的，静态采样率的话，最终采用的是SHI拉满的一个静态采样比例。</span></li>
+<li><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3191" target="_blank" rel="noopener">53:11</a><span class="point-text">你们的这个la m e是大概是三三到3.5B，一个问题说你们这个激活参数是怎么计算的，就是为什么说最后得到是三或者3.5B嗯，嗯这个计算方法其实比较简单，就是假如说我们是一个FN划分，因为是大化小嘛。</span></li>
+</ul></section><section class="content-section"><div class="section-label">内容脉络</div><ol class="outline">
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">00:00 – 08:14</span><span class="outline-kw">专家 · paper</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=358" target="_blank" rel="noopener">05:59</a><p>每一个token就是一篇paper，然后刚刚那个蟹老板，或者说中间这个router的角色就是一个AC，那这时候AC需要把决定说，我把当前这两篇paper怎么去分，分给当前这四个reviewer。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">08:14 – 15:52</span><span class="outline-kw">专家 · Token</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=646" target="_blank" rel="noopener">10:47</a><p>比下来这个dance模型的space mv的话啊。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">15:52 – 23:46</span><span class="outline-kw">专家 · 策略</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1022" target="_blank" rel="noopener">17:02</a><p>它是一个基于transformer base的一个模型，并且提出了一个，我们可以在训练的时候，采用一些特殊的并行策略。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">23:46 – 31:58</span><span class="outline-kw">专家 · 神经元</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1707" target="_blank" rel="noopener">28:28</a><p>具体在做这个重要性指标的计算的时候，我们是采用了一个这样的策略，就是我们会把那部分的神经元，类似于说我们可以把mask掉或者丢弃掉。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">31:58 – 40:01</span><span class="outline-kw">策略 · 采样率</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2183" target="_blank" rel="noopener">36:23</a><p>另外一类就是我怎么控制要做哪些数据，就是做一个数据的筛选，那么在数据库配比上面的话，我们采取了四种策略，一个就是类似于la one，我们采取了一个，number one的这么一个静态的一个采样率，比方说CC和CCC就是67%，就是这样的一个采样率。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">40:02 – 48:16</span><span class="outline-kw">专家 · 划分</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2461" target="_blank" rel="noopener">41:02</a><p>我们就采用了这个流畅度的一个筛选啊，从和类比刚刚的那个采样率的这么一个实验，我们也发现，他这个loss其实并不能反映它的一个，真实的情况，就是我们baseline的loss，还是嗯就是fluency的filtering和广告的filtering。</p></div>
+</li>
+<li class="outline-item">
+<div class="outline-head"><span class="outline-range">48:16 – 1:00:11</span><span class="outline-kw">参数 · specialization</span></div>
+<div class="mini-point"><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3554" target="_blank" rel="noopener">59:14</a><p>相对于同等激活参数量下，其他的单词模型的话，因为FN它的这个专家数量变多了，因为我们刚刚最开始的时候聊到这，关于M的skin曲线的时候，我们聊到说他的专数量越大，它的这个validation loss其实越小。</p></div>
+</li>
+</ol></section><details class="transcript"><summary>完整字幕 · 约 21,790 字（AI 自动识别，供核对参考）</summary><div class="transcript-body">
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=0" target="_blank" rel="noopener">00:00</a>好现在那周六早上10:30我们开始吧，首先非常欢迎今天的主讲人朱彤啊，今天的topic是lmao building mixture of experts From lama with continuing pre training。嗯周董周董是目前是苏州大学的博士生，然后在上海AI lab做实习，嗯非常欢迎他来介绍ME这个工作，目前ME是非常，就目前非常非常火的一个一个topic，之前有留言说GBT4是MV的一个结构。但是也没有正式，然后mixture mixture的模型um也是用了MOE，效果也非常的好啊。OK我们我先我先介绍一下，就是我们这个nice平台，N o p academic exchange platform，我们这是一个专门面向中文LP领域的，青年学者的学术交流平台，由众多高校一线科研人员共同创建嗯，在large language model x g p t时代下。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=63" target="_blank" rel="noopener">01:03</a>目前的论文量子非常的多，所以我们这个平台呢是想做一个能够每周，及时分享最新最有意义的前沿论文的平台啊，我们希望可以做到一个承上启下的作用，既能帮助学者分享自己的学术成果，跳出自己的圈子，认识其他伙伴的同时，又能带动更年轻的学者进入NOP和large model。促进国内NLP的发展，所以如果你想分享学术成果，或者想加入我们的运营，可以可以一秒。然后我们会在一个工作日内审核并且恢复。嗯这个是我们的微信交流群，然后回复，然后还有这个直播直播账号，可以获得本次分享的PPT，我是今天的主持人啊，我是黄月，目前是美国rogers大学的博士生，我的导师是张永峰老师。然后我目前的方案是老师用的是model和agent，嗯如果大家想有想有问题的话，可以可以联系我。然后我的个人主页也在这里，然后朱彤刚刚稍微介绍一下，是苏州大学的博士生，你在上海AI了。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=137" target="_blank" rel="noopener">02:17</a>嗯猪头你可以开始了，嗯然后这个是朱总的主页。好谢谢主持人啊，大家好，我是嗯来自苏州大学的朱彤，然后目前在上海1app做实习啊，今天来跟大家分享一下，我们最新的一篇关于M1的一个工作。首先在这个介绍M1之前，我们还是要说一下，就是因为这个工作啊，是我们很多小伙伴一起来共同完成的。然后参与单位的啊，有这个上lab，然后有苏州大学，也有一些来自于上交和复旦的一些小伙伴。然后我们的所有的这个模型权重和所有的代码，包括训练的代码也都开源出来了，欢迎大家去试用一下。OK然后那么在我们介绍这个拉玛M1之前，我们需要首先去了解一件事情，就是什么是ME，或者说嗯现在大家去聊的比较火的，就是关于mixer这种结构，它到底是一个什么样的一个形式，嗯那我们在了解MV之前，我们需要先看一看，就是他主要想解决什么问题。或者说他想针对是什么方向，那比方说这时候有一个人到餐厅里面，他点了一份餐，说哎我要一个蟹黄堡，那这个时候这个蟹老板，因为他自己不做蟹黄堡吧，他只是一个老板的一个角色对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=212" target="_blank" rel="noopener">03:33</a>所以他就会把任务分配给其他人，说说这个海绵宝宝，你来负责做面包，然后章鱼哥你来负责做肉做肉饼。所以他就会当做一个相当于中间分发的，这么一个角色一样啊，他就会把这些任务指派给其他的一些专家。那么海绵宝这个专家就作为一个面包专家，他就专门做面包，然后章鱼哥的话，他就作为一个肉饼专家，就专门做中间这个汉蟹黄堡中间的一个线。所以在这两个专家的一个共同的努力下面，我们就可以把最终的这个蟹黄堡完成了。然后端到这个客户的这个盘子里面，所以这个过程的话，其实就是一个多专家混合的这么一个流程。那么首先它会有一个中间的嗯，git或者说我们叫router，就是一个路由，他要把所有的任务分发给不同的专家。然后处理完之后嗯，拿到最终的一个成果，那么在这个过程之中，有两件事情我们可以比较关注一下，就这件事情和其他的普通的模型，或者说由这个蟹老板亲自做汉堡，做汉堡有什么不一样的地方。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=276" target="_blank" rel="noopener">04:37</a>首先第一个就是专家的特异性，就是他会把让每一个负责就是专专有的专家，比方说做面包的专家，他就只做面包。然后做肉馅儿，专家他就只做肉馅儿，所以他们这些专家都是有特异性的，专家和专家之间负责的工作也不一样。另外一个就是效率问题，就是因为海绵宝和章鱼哥的工作可以并且完成。所以他们之间的效率会比较快，效率会比较高，那么这个其实就是简单的一个ME的一个思想，就是把一个复杂的任务交给不同的专家去完成。那么在上世纪90年代的时候，MV这个方案被最开始提出，那么当时他提出来的时候。其实是一个类似于模型融合的一个策略，就比如说我当前有一个input。然后我经过很多个export network之后，把所有这些结果作为一个加权求和。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=330" target="_blank" rel="noopener">05:30</a>然后这里面GNETWORK就是刚刚那个蟹老板的角色，他就是把判断一个当前每个专家的一个权重。所以他最后把最终的那个表示，做个加权求和之后，就可以得到一个新的表示。但是但是当时还是基于这个instance级别的，就是啊不是一个token level。那我们当前去聊这些M1的时候，其实更多的是聊一些token level的M1，那什么是token level，我们可以简单的理解为说。每一个token就是一篇paper，然后刚刚那个蟹老板，或者说中间这个router的角色就是一个AC，那这时候AC需要把决定说，我把当前这两篇paper怎么去分，分给当前这四个reviewer。然后让他们达到一个最佳的一个匹配，或者说最佳最match的一个一个方案。那么这个时候AC就可以拿到这两篇paper之后，哎他就会说一句咒语。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=384" target="_blank" rel="noopener">06:25</a>然后说完之后，他就得到了每一篇paper，和这个reviewer之间的一个匹配程度了，比方说这篇第一篇paper，也就是说第一个token，他和第一个审稿人之间的匹配程度是零点，70%，和最后一个审稿人之间匹配程度是30%，和中间两个审稿人不匹配。那么就可以得到这样一个分数，那我把这些这个通过这样的一个分值的话，我就可以知道A当前这个paper它要分发给一和四，是两个审稿人。然后最后第二个paper的话，他就分发给二和三两个审稿人，那么得到这个分发完了之后哎，审稿人开始审稿，审稿完之后它会有一个分数对吧，那结合上面这个AC给的这个AC的咒语，带来的这个权重。那么我们就可以把最终审稿人的分数，乘以这个权重，然后再加起来就变成一个加权求和的一个分数，加权求和的一个结果，达到得到最终的一个这个paper的一个分数，那这个就是一个token routing的一个过程。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=439" target="_blank" rel="noopener">07:20</a>那么具体来说的话，刚刚讲完了抽象的，所以我们先来讲一个具体的对吧，就假如说我现在有两个token。然后我这个时候要把这两个token，分发给不同的专家，那么专家在这个一个普通的一个ME网络里面。其实它就代表了是前向前向反馈网络，前馈网络就是FN，那么这个因为FF很多嘛。所以我们要去选其中的一部分F分，然后只和这个token相关的一些分去做处理。那么这个里面举个例子，就是一个四选二的一个例子，就是每一个token，他从四个专家里面选择两个专家了。然后来这个做处理，那么做处理的方式，其实就是把这个原有的这个token的vector啊，经过这个F分之后得到一个新的新的vector。然后拿到这两个专家的vector之后，做一个加权求和就可以了，所以这个其实就是一个比较简单的，这个token分发的这么一个机制。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=494" target="_blank" rel="noopener">08:14</a>然后还包括ME的一个基本原理，大概就介绍完了啊，那么在M1里面，我们刚刚讲到它有一个路由的一个机制，就是蟹老板那个角色。那么我们不可以，不仅可以说就是每一个token去选择专家，比方说我每个paper去选择我，我现在要match到哪个审稿人上，也可以每个审稿人自己去B的paper，就是这个话就被称之为是extra choice。然后也可以说有一个全局的这么一个。比方说全局的AC或者全局的SAC，他们把所有的这个paper和这个expert之间，做一个全局的这么一个分配任务分发，那那么这就是一个基于全局的一个，一个get或者说一个路由。那么我们今天讨论的所有的内容，基本上都是围绕token choice的这么一，个维度上来的。那么在token choice的时候，具体的计算方法是这样的，就是假如说我现在有五个专家。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=549" target="_blank" rel="noopener">09:09</a>那么它对应出来其实就是一个这个gate啊，其实没有那么神秘，它就是一个分分类层。那么他拿到这个就是一个linear层，那么他拿到这个linear层的这个权重之后，和当前这个token的run，这个vector之间去做一个像素计算。那么我们可以理解为这个dot product，就是一个像素的话。那么达到拿到这些分值之后，如果是token choice的话，那我们就按照这个维度去对它做一个soft max，这样的话就可以得到当前这个token。然后到底和哪个专家做过匹配了，然后比方说这个对于这个token1来说，它和这个XP1是最匹配的。那么如果是一个top的一个选择的话，那么他就会选择XP1，所以这就是一个topic run out的一个基本方案，那么对比下来这个对比代词模型和MV模型，它们之间到底有什么区别呢。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=600" target="_blank" rel="noopener">10:00</a>其实最明显的区别还是刚刚说的，就是关于FFN这里啊有一个比较大的区别，就是DEX模型，它只有一个FM，就是一个token，要啊过一个F。那么所有的token都会过这样一个相同的F分，但是对于M1来说不是这样的，比方说这个the dog，这样对于这样的一个两个token来说，the可能会经过其中的第二个F分，而dog可能会经过其中的第一个FM。那么FF这个1~4的话其实都是一样的，就是但只不过说他序列的这个顺序不一样，它这个还有这个token，它本质的不一样，可能会激发或者说激活不同的专家，来处理这个token。那么最终就会得到一个类似于这样的一个，分发的一个效果，那么我们就称它为一个SPSME。那么对比下来这个dance模型的space mv的话啊，我们首先从感官上来说，因为MOE它激活参数量和这个单词模型是，除了get以外其实是一样的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=659" target="_blank" rel="noopener">10:59</a>所以它在这个前向推理或者说前传播的时候，他在计算计算资源消耗，就是flops其实是一样的。但是他因为有更多的这个参数容量，可以可供选择嘛，所以它通常情况下来说，效果一般会比单模型要好很多，我指的是同等技术参数量下，会比单词模型好很多啊。那么我们在聊到这个MV的时候，也不得不提到，就是关于一些模型skin方面的一些内容，就是我们知道skin的一个曲线，SKINLAW的话，一个曲线就是大概是一个这样，这样子的一个曲线啊。那么在M1上面有没有一些类似于skin的一些，这个发现其实是有的。首先就是一个关于专家的数量，对于结果的一个影响，纵轴的话表示的是开发者的loss，就是在训练的时候，我们训练完之后对开发者测一个loss。那么expert expert为一的时候，其实就是代模型的这么一个开发gloss，而我增加expert。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=717" target="_blank" rel="noopener">11:58</a>其实不会显著的去增加它的flop，就是前项计算的时候，它的计算的消耗就是。但是会明显的去降低这个啊，Validation loss，所以增加在按摩椅里面做skating，增加专家数量是一个对结果影响比较大的事情，就是我可以额比较大的，或者比较明显的去提高这个模型的一些性能，那我刚刚提到的是一个PROACHING阶段的一个skinning。那么其实在下游的一个FTUNING阶段，也有skinning的一个类似的一个情况，就假如说我当前这根蓝色是一个，代代模型的曲线，就是下个任务上面的一些accuracy。那么橙，这个橙黄色它其实是一个嗯，就是space mv的一个模型，后面这个表示说他有多少个专家。那么相对于这个普通的dance模型来说，我们也可以看到它激活参数量不变的情况下啊，专家数量可以就是一个一个SPS ME的一个结构，可以显著的提升它下一个应用上面的一个性能，或者一个accurate的一个指标。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=776" target="_blank" rel="noopener">12:57</a>那么这是MV的一些特点啊，那么M1还有没有一些就是，除了这个性能或者是准确率上面，还有一些其他的方，这个特殊的一些地方是有的，就是我们刚刚最早提到的说海绵宝宝，他是专门做面包的，章鱼哥，他是专门做肉饼。那么在这些就是，在一个具体的NLP的一个任务里面，可能不同的专家他会负责不同的这个token，比如说在这样一个模型里面，专家五他就负责这些量词，而专家42就负责一些具体的数量词。然后比方说专家72，他就负责一些be动词什么的，就是所以每个专家他倾向于的token会不一样，就尽管我们在选择的时候，是以token为单位去选的。那么token的话，比方说这些量词会主动的去选择这个EXO的五，作为他的这个处理的对象。那么经过这样的一个训练之后，我们会发现XP5，它只接受或者说倾向于接受，类似这样的一些token。所以这是一个就是MV里面的一个专家特异性，是一个比较特殊的一个地方。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=838" target="_blank" rel="noopener">13:58</a>那么我们在介绍上面的一些M1的方案之后，我们来简单回顾一下，就是之前大家做M1的一些方法，在17年的时候，山西他们提出了一篇特别经典的一些，一篇工作，就是啊关于这个，一个比较经典的一个MV的结构。那么当但是当时他还是基于这个STM去做的，但是他把FLSTM的这种结构，scale到137个billion parameters上面。所以还是一个比较惊人的一个效果，那么在当时的话，他们使用的是一个top的一个token base get或者routing。但是这里面会有一个比较严重的问题，就是我们在训练的时候，是希望每个token尽可能的去平均分发到，不同的专家上面去的，也就是说假如说我现在有50个token，有两个专家，我希望这个专家，每个每个专家能处理25个token，就是希望能更越平均越好。如因为如果不平均的话，会带来两个问题，第一个问题就是可能那个分发分发的token数，比较少的那个专家会需要等那个分发数，大的那个专家去做处理。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=908" target="_blank" rel="noopener">15:08</a>所以在效率上面来说就不太不太不太友好，那另外一个问题就是，如果我在做DP并行的时候，就是数据并行的时候，一个专家分发到token。另外一个专家完全没有分发到任何的token的话，它会有一个在梯度同步的时候，会有一个梯度同步问题，因为有一个有梯度，有一个没梯度，我们可能在一些做并行计算的时候，会经常会遇到说跑着跑着，突然这个这个N4cl通信的时候，报了一个问题，说你可能会有一些unused parameters。所以就可能会出现这样的问题，所以我们在训练的时候，还是希望他这个token能尽可能平均，就是每个专家能尽可能平均的去分发到，就一定数量的一个token。所以为了达到这样的一个目的，他们就去设计了这样的一个，负载均衡的一个策略，这个策略的话其实就是啊对于git，我们知道就是分发token的，主要的这个因素来源就是路由器对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=966" target="_blank" rel="noopener">16:06</a>所以就是那个蟹老板，那么这个时候我只要控制蟹老板，然后给这个海绵宝宝，和给章鱼哥的这个分数一样，或者说同样多。那么就可以控制它最终的这个，分发的一个平衡性，那么这个时候我就可以去计算当前这个，get get这个分值的一个变异系数。那么这个变异系数的话，其实就是对于这个loss来说啊，如果变异系数越小，那就证明说他这些分值越相似。如果不不平均或者不平衡的话，那么它这个变异系数就会越大，所以通过这样的一个loss的一个方向，就控制它的路由，在分发的时候尽可能去平衡啊。那么这是第一篇比较经典的工作，就是SPICATEDMOE，那么后面的话也有两篇比较经典的工作。第一篇是这个g shot，就是21年的，也是谷歌他们提出的啊，一天工作。那么这篇论文的话，它是一个基于transformer base的一个模型，并且提出了一个，我们可以在训练的时候，采用一些特殊的并行策略。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1030" target="_blank" rel="noopener">17:11</a>然后除了DP，就数据并行，专利运行模型流水线并行之外，我们还可以加一个专家并行。那么这个是什么意思呢，就是假如说我这个时候，专家有特别特别多的专家，比方说100多位专家，那这时候这这100多个专家，是不太可能被分发到，就是放到同一张卡上了，因为这张卡根本就放不下这么多的参数，参数对吧。所以我们就可以采用一些特殊的策略，比方说我们每一张卡上只放一个一个专家。那么对于不同的卡来说，其他的参数量都是一样的，只不过这个F分层的这个这个专家部分，它的参数量不一样。那么这个这个不一样会带来一个问题，就是我们在做数据并行的时候，每张卡上分到的数据其实是不一样的。但是我们的专家之间需要有一个通信，就是因为分发给专家一的这些token，需要走专家一的这个通道，分发给专家二的这个token需要走专家二的通道。所以我们就需要在前面在过这个F的时候啊，先过一个这个哦哦auto的一个通信。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1090" target="_blank" rel="noopener">18:10</a>然后把这个内容分发过，把token分发给他，分发给不同的专家，那么在专家处理完这些token之后，再做一次auto通信，分发给不同的这个嗯模型后续的不同，卡上的一些模型，后续的一些操作。那么他也提出了一种比较软性的这么一个，负载均衡的一个loss，那么上面的话就是接下。那么嗯还有一篇特别特别经典，就是不得不提到就是switch transform transformer。那么这篇工作它也是基于这个，transformer的一个模型，但是它的一个和GH的一个不同，就在于它是一个套路的一个路由，也就是说每次每个token只选择一个专家啊，那这样的话它其实是计算效率，或者说他在路由的时候，它的效率会高很多很多。那么接下来的话他是选择两个专家啊，他们通过这种这些策略的话，就可以把switch transformer的这个整个的参数量，扩展到1570一个building parameters。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1148" target="_blank" rel="noopener">19:09</a>所以还是一个特别惊人的一个，就是其实不太可以想象的，成为一个参数量的一个量级啊，当然他也取得比较不错的效果。那么在介绍上述的这个模，现代的一些MV的模型之后，我们就不得不提到说，M1他在训练的时候有一些什么具体的，特殊的地方，就是因为ME和dance模型它是不太一样的，它主要是在于F那里有一个专家的路由。那么除了这个我们常常说的这个数据并行，模型并行，包括水流水线，流水线并行和张量并行之外啊，这个MV的这里也有一个专家并行。所以它其实相当于啊如果把所有的都开开的话，它其实是一个4D的一个并行的一个策略。另外的话就是刚刚提到这个auto通信对吧，然后他需要把不同的token，分发到不同的专家上面去。然后让这个专家一，让这个负责负责处理啊，这个第一部分的这个token，全都分发到专家一上面去。所以它就需要有一个auto的通信啊，那么所以总的来说，总的来说的话，MV的一个训练相对于单词模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1214" target="_blank" rel="noopener">20:14</a>其实是一个比较不太稳定，或者说需要有一些特殊技巧的一个策略，然后另外如果我们要从头开始，预训练一个M1的话。其实他要考虑的内容会非常非常多，就是包括这个负载均衡，包括包括这个数值的稳定性。然后包括这个我的训练框架的一个基础设施，都需要适配M1的各种各种训练的一个，方方面面。那我们有没有一种策略，就是以最低的代价去训练一个MV模型呢，啊其实是有的，就是我们能想到的，目前就是可以，去基于现有的一个death模型的一个参数，去拓展出来一个MV出来。那么通过这种参数复用的形式的话，就可以比较快的达到拿到一个MV的结构，就不需要那么多的训练代价。那么从这个单词模型去做参数拓展，做，形成MD结构大致上分为可以分为两类，就是一类是up cling，也就是说我把中间的这个FIN，给它复制成多份，比说我中间这个FN复制成，图里面这四份的话，那就代表说他这个就在这个专家里面，他有有四个专家。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1282" target="_blank" rel="noopener">21:23</a>那么它的好处其实是比较明显，就是因为我的参数容量变多了嘛，总的参数量变多了。所以它的这个性能应该说应该来说会高一点，但是他的这个缺点也比较明显，就是因为你的参数量变多了。所以你还是有更多的一些训练代价，因为你还是需要把这些参数都放到显存里面，或者说你有一些offload的一些策略。所以他的这个训练还是有有一个，比较大的一个问题，那么还有一种策略的话就是modification，就是我怎么样把一个F分给它，切成不同不同的这些小的F分，比方说这里面有一个大的，我就给它切成四个小的。那么切成四个小的话啊，它的优点也比较明显，就是我可以大大的去降低他训练的一个代价。然后可能它也能达到一个和单词模型啊，相当的这么一个性能，但是它的缺点比较明显，就是它的上限非常明确，就是基本上不太可能会超过原有的dance模型。那么在综合这个上述两者的这个优，优点和缺点之后，我们决定还是说，基于我们现有的这些资源对吧。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1348" target="_blank" rel="noopener">22:29</a>然后我们说能不能用最快的时间，然后结合有限的资源去得到一个MV的模型呢，那其实就是我们最终采用了这个MOIFICATION的策略，就是大化小的一个方法。然后这样的话可以简单嗯简单有效，然后也可以啊减少这个训练的代价。那么接下来的话就到了，这个拉美文艺的一个介绍时间了，就是啊我们在介绍拉玛me lmami的时候，我们提到说他是一个大化小的结构，那首先它会把原有的这个F分，切成不同的几个小的分。那么切完之后，我们会发现，就是它的模型，在语言能力上会有一个比较大的一个下降，这是因为我们破坏了它的这个结构。所以我们需要对它做一些还原，那么还原的一个主要的方法就是做一个啊，Continue portraining，就是能给他一些token。然后让他继续训练一下，那么就可以还原他的一个语言能力，所以朗玛诺E这篇工作的主要的两个核心，就是啊我们怎么样去从这个大的F分里面去，构建专家，就是构建不同的小的专家。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1413" target="_blank" rel="noopener">23:34</a>另外一个就是我们怎么样去把这些小的专家的，这个语言能力给他恢复出来。所以大致分为这两块，那我们先来看第一块，就是怎么样去做一个专家构建的一个过程。那我们知道原有的这么一个对于拉马结构的，这个death模型来说，它是它的FN是比较特殊的，就它是为一个sweet blue的一个一个一个版本，就是它有三个M3个linear层，那首先我们拿到一个输入的一个vector之后，它会经过一个up projection。然后从4096位变到1008 11008为，然后也会经过一个git网络，也是从40960变成1080。但是这个git网络后面会经过一个switch的，Activation function，对它做一个激非线性激活。然后拿到这两个1208之后，会做做一个对应点乘，然后再经过一个down projection，就是从12008再变成4096。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1469" target="_blank" rel="noopener">24:29</a>所以它是一个相对来说比较复杂的过程，那我们在构建专家的时候，我们就需要把它构建为啊16个这样的一个，Sweet glue，相当于说是16个啊三个LINUX层。所以我们需要对每一个中间维度做切分啊，我们我们这里采用的策略，就是直接把这个108给它切成16个。所以每一个专家上面都有一个688的，这么一个维度，也就是说从中间纬度M啊，变成了这个M除以NN就是专家数量。那么整体来说就是大概这么一个过程，就是我们会把左边这个单词模型的一个嗯，sweet lut结构。然后变划分成右边这种16个啊，这种小的小的这些sweet sweet lu。那么我们采取的策略有哪哪几种呢，就是我们在报告里面提到了四种啊，就是首先第一种的话就是比较简单的，假如说我们这边有六个神经元，这里这个神经元指的就是，刚刚提到的中间层的一个维度，比方说1008，那它就有1108个神经元。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1534" target="_blank" rel="noopener">25:34</a>那么最美六神经元的话，每个神经元其实就代表了参数里面的一列，就是嗯，因为它这个参数是4096×1008。所以每一列就代表了一个4096维的，这么一个向量，那么对于random来说，我们可以把这些神经元。随机的去分发给三个不同的专家，那么每一个桶就可以代表说是一个专家。那么我们需要把这些神经元分发给不同专家，对吧啊，那随机的话是比较简单，比较简单比较好理解的嗯。另外一种就是我们可以把相似的神经元，分发给一个专家，比方说我们现在有啊，我们要做一个三专家。那么就需要先把所有神经元用k means，做一个三三个cluster的一个聚类，那我拿到这三个cluster聚类之后，就可以知道诶，每一个啊cluster就是对应的一个专家了。所以这就是就是对于这个cluster来说的，一个classroom，一种方法，也是STRUCT专家构建的一种方法，嗯所以上的话就是independent，因为所以每个神经元它都只分发给一个专家嘛。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1601" target="_blank" rel="noopener">26:42</a>所以他不会说存在神经元复用的情况，但其实我们也是可以复用的，就是一个神经元可以分发给多个专家。那么这种情况就存在复用了，比方说我们发现某一个神经元，它可能在不同的专家里面都很重要，就是他不同专家可能都需要那个神经元。所以我们就可以把这个，比方说这4号这个神经元就分发给了，一和二两个专家，2号这个神经元就分发给二和三两专家，那在具体做的时候，我们是怎么样操作呢。其实就是首先我们还我们是对数据，就是比方说我们从sleep java里面啊，搞了一个子集出来。然后我们对这个数据做一个啊专家啊，做一个聚类，那么在做聚类的时候，我们会不会首先考虑到专家数量，比方说我们需要16选二或者16选四。那么就去16类，如果是八选二的话，那就去八类，那么去完这些类别之后，我们拿到这些数据，对于每一个类别的数据，或者每一个cluster的一个数据，我们会过这个模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1658" target="_blank" rel="noopener">27:39</a>然后去计算每一个神经元的，对于每一个每个神经元的一个重要性，因为当前过这个cluster数据的时候，我们求得的一个重要性。其实就是神经元对于这个专家的一个重要性，所以我们就拿这个重要性指标，去多做一个神经元的分发。然后这个这个策略相对于前面那个，独立的一个策略，或者不不不共享的一个策略的话，它就是一个我们可以理解为，一个可放回的一个采样过程。所以专所以神经元是可以被共用啊，那么最终的话他每个专家里面也会，分发到对应的这个中间层，除以专业数量的这么一个大小，比方说嗯对于一个lava2。然后我们16专家的话，那他就是每个专家也会分发到680 18个神经元。那么具体在做这个重要性指标的计算的时候，我们是采用了一个这样的策略，就是我们会把那部分的神经元，类似于说我们可以把mask掉或者丢弃掉。然后我们来看输出的时候，这个loss的变化，如果loss变化特别特别大的话，那就认为说这个神经元它是不太可以丢弃的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1726" target="_blank" rel="noopener">28:46</a>所以我们就把这个神经元的这个重要性，就求求得了这样的一个神经元的一个，重要性的指标。然后我们拿这个指标来去做一个神仙的一个，一个工，sherry的这种共享策略的一个这台构建啊。OK那么以上的话就是这个共享策略，那其实还有一种策略，就是我们刚刚提到了，说可能有一些神经元，它在所有的专家里面都需要，就是可能每一个专家，他都需要这样一个神经元去啊，来给他撑场子对吧。所以我们就把那些对于所有专家来说，都很重要的神经元给它聚合到一起。然后当做一个residual的专家，就是旁路专家，就这个专家是会一定会被选择到的。那么假如说我现在是一个三选二的一个专家，过程的话，那除了这家之外，我们再从剩下的两个专家里面再选择一个就好。所以对于这个嗯这个这个方案来说，比方说我们看到二和四它是一个深层次的对吧，他的这个important score就比较高。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1786" target="_blank" rel="noopener">29:47</a>所以我们把这种啊important score，在所有专家里面分数都高的。那么它就把它聚合起来，当做一个旁路专家，然后剩下三和五可能是次于二和四的这么一个，Important scott。所以我们就把剩下的这些分发给不同的专家，所以简单来说的话，就是我们会对把重要的专家顾不到一起，认为说这些专家可能是所有这些，比方说嗯模型语言能力的一个基础，或者说一个基石。所以可能所有的这个token，都需要这样一个专家来做一个处理，所以我们就把这个东西当做一个旁路专家，来来做处理啊。那么以上的话就是两种，这个不共享的策略和两种共享的策略，那么在这个MV的，或者说我们大化小MV的时候，还需要注意一个特殊的问题，就是这个放松的问题，就比方说我们最好最惨，最开始的时候，这个dance模型它是从4096尾变到108尾，又从108位变到409位。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1850" target="_blank" rel="noopener">30:50</a>9696尾的对吧，所以如果简单地理解为它只有两个LINUX的话，我们如果把中间这个linear层给它缩小到688。其实就类似于一个装化的一个过程，就是我们丢弃了中间层的一部分参数。那么如果涉及到招聘的话，我们就需要对于它的，就是它的输出，就会有一个取值范围上的一个波动。所以我们就需要对这个做一个重，这个再缩放嗯，就是RASCALE。那么类似于dropout，我们就可以说当前就是计算了一下，每个输出的激活值，它需要放缩的这么一个放缩系数。那么类比于作画的话，我们求得最终最终的一个放松系数，其实其实就是专家的这个总的数量，除以你选择专家数量，比方说我这时候八选二啊，八个专家选两个。那么我就需要用8÷2得到一个四，也就是所有的这个嗯输出值都需要再乘以四，来得到一个最终比较好的一个性能，这个其实主要是考虑到大大化小的过程中，我们还是需要匹配一些其他模型的部分，其他部分的模型参数的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1917" target="_blank" rel="noopener">31:58</a>所以我们需要对它做一个再缩放，OK以上就是整个专家构建的一个过程。那么其实在啊其实类比之前那些MV模型的话，我们在get那里还做了一些特殊处理，就是我们的get是一个多层的gate。所以这里面和其他的那些不太一样，多层gate话指的就是有两个LINUX层，中间有个非线性激活，因为我们实验下来的话，那种策略会更好一点。所以我们就采用了那种策略，那么整体的模型结构大概就是这个样子啊。那么我们拿到这样的一个专家的模型之后，我们需要对它做一个语言能力的一个恢复对吧，就是我们说的啊，提到这个CVT。那么我们在CBT的时候，我们的总的预算是一百一百一十二张卡，然后跑200倍token。然后我们的数据采用的是slip java啊，slip java的话可以理解为是从rap java的一个，清洗版，那rap java的话它是基于number one的一个公开数据，公开的一些材料里面去，他构建了一个社区版本的一个number one的一个语调。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=1980" target="_blank" rel="noopener">33:00</a>所以我们嗯使用的是和拉满one相似的，这么一个数据啊，数据来源的话主要有common pro c4。然后就是一共七种数据来源啊，那么我们这个context length的话，也是采用了拉满二相同的context length，就是上下文有4096。然后by size的话会高一点，就是有15兆，然后war map的话是1.5b token。然后采用了这个DCB的那种zero one的一个策略，然后加上了flash attention v2版本，可以加速它的一些训练过程。那么在这个做CPT的时候，我们首先就要需要考虑说，当前哪一种这个专家划分策略是最优的，或者说最有哪一种专业划分策略最有效。然后我们在平时做实验的时候，我们观察到一个现象，就是has swag和这个ARC这两个值，这两个下游应用是一个比较适合拿来做啊，这个衡量模型性能的两个数据集，ASSI和LC它的上升曲线比较平缓，就是相对来说你只要训练足够多的token。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2051" target="_blank" rel="noopener">34:11</a>它的这个指标都会上升，而像那种J38K或者MU的话，我们会发现啊。首先J38K它的小模型上面，并没有特别明显的变化，所以我们不太不太适合拿它用来做这个，这个模型性能的一个衡量。然后MIU的话比较特殊，它只有当你在训练足够多token的时候，可能会有一个突变。然后所以当数据质量比较小的时候，其实大家的这个性能都差不多，都是在252627这个左右徘徊。所以也不太有区分度，所以综合下来的话，我们就选择LC和HELLSWAG作为我们下游，这个性能或者是作为一个ASTUDY的时候，一个主要的一个观察指标。那么在这个第一个部分，专家构建的部分的时候，我们会去考虑到四种不同的专家构建策略。那我们在经过了30b token的一个训练之后，我们会发现，采取random的这种随机选择的方法，反而取得了最佳的一个效果。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2106" target="_blank" rel="noopener">35:07</a>但是在一开始的时候，我们如果用那个sharing residual的那种，旁路专家的方法。其实它是可以有一个比较大的，一个比较好的这么一个初始化的啊。是为什么这两根曲线它没有训练到30B呢，是因为我们发现它和上面两种方案，差距确实有点大。所以就是在ARC或者哈萨克上面的一个，平均值上面能差这么大的话，他后续也不太可能能训回来了。所以我们就训到15B为止，那么从右边这个loss曲线上来看的话，也是类似的，就是比方说当他到15B的时候，可能旁路专家的这个优势就不太明显。但是在开开始的时候，他的这个下降或者收敛速度还是很快啊，那么基于上述的一些观察或者策略的话，我们就会，我们最终采取的还是说使用一个随机划分的，这么一个策略。那么在CBT的时候，我们不得不考虑说，数据会对结果造成什么样一个影响，因为我们希望能尽可能多的，恢复他的语言能力嘛。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2164" target="_blank" rel="noopener">36:05</a>所以我们直接拿那个skin板来训练的话，可能会有一些就是可能还不够。所以我们希望能，就是在数据上面再做一些新的尝试，然后我们就是在这个数据层上面的话，大致就可以分为两类，一类就是我怎么控制这个数据的配比。另外一类就是我怎么控制要做哪些数据，就是做一个数据的筛选，那么在数据库配比上面的话，我们采取了四种策略，一个就是类似于la one，我们采取了一个，number one的这么一个静态的一个采样率，比方说CC和CCC就是67%，就是这样的一个采样率。那么还有一种就是sherlasher la啊，那SHERLA是一篇比较特别好的论文，就可以推荐大家去看一看。那么它里面用到的一种，动态的数据采样率的这么一个策略，那么它动态采样之后啊，就是类似于我们可以看到这样的一个图像图像，就是它可以每隔一段时间就调整，它这个采样比例。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2222" target="_blank" rel="noopener">37:02</a>那么它调整完了之后，有一个最终的一个固定下来的一个静态采样率，我们就可以把那个当做一个静态采样率，来尝试一下。然后另外还有两种动态强调的，我们是和圣雅拉玛类似，但是它不一样的地方，就在于他用什么采样率去对它做一个初始化，就是它从哪里开始啊，这个开始变动，比方说这个拉满的话。那么我们初始的C4的响应率，就是67%，然后再使用动态采用策略去调整它的这个，采用了一个采样率。那么uniform的话就代表说我们初始的时候，所有的这个数据集，它的采样率都是1/7。然后再从1/7开始出发，然后不停不停的去迭代优化它这个比例，那么在这四种的这个背诵的基础上的话，我们会发现啊。其实这个渲染拉满它静态的这个数据调整，已经是一个比较不错的一个性能。所以我们最终就采取了这样的一个，这个数据强的一个策略，那么我们也发现，就是在这个大化小ME的CPT的时候，我发现他这个lost啊，可能loss的这个曲线，比方说它的一个上升趋势，下降趋势了，是快还是慢啊，这个是可以对比的。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2298" target="_blank" rel="noopener">38:19</a>但是loss的大小其实不太好对比的，因为我们发现share拉满它是一个，就是他这个loss要比la one的这个loss要高。但是在性能指标上来说的话，它比la one的这个这这这这这种采样率，它性能要好不少。所以就是可能这个c p t loss不太能反映，它这个相对的这么一个性能变化。所以还是需要有下游的性能指标来去做，这样做这样一件事，然后，另外的话就是我们发现，dynamic这种动态采用策略其实不太好调整，就是可能它需要有一个比较精细化调整，包括你的初始采样率，会对它有一个比较大的影响，还有就是我们在做调整的时候，需要有一个目标的这么一个loss。就是计算它每一个域上的这个数据，大概能达到一个什么样的loss水平。然后这个值也是类似于一个超三的一个值，其实也不太好调整，所以我们最终还是采用了一个比较简单，也比较有效的这么一个静态采样率啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2359" target="_blank" rel="noopener">39:19</a>那么对应的上面刚刚来说的就是关于dynamic，在这里的话我们会发现就是其实不同的，这个初始化的这么一个采样率，会对它结果造成一个比较大的影响，比方说在C4的时候，你会发现如果你初始的都是啊uniform的，就是都是1/7的话。那么它会先上升后下降，但是对于如果是一个直接从C4的，就是直接从lone的这么一个采样率初始化的话，它又是另外一回事了，它就会直接意识下降。所以在就是这里面还是比较就比较tricky的，就是店面需要有很多的这些工程，或者说挑三的这么一个事情。那么刚刚提到这个关于数据控制，这里其实有两方面，一个就是控制它数据采用的配比。另外一个就是控制数据的质量，那么我们在数据质量这里也去对它做了一个，一个筛选，就是我们筛选的话，我们会发现在CCCC里面有很多广告，广告的一些文本，比如说书的推荐语啊，或者是杂七杂八的这些广告。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2425" target="_blank" rel="noopener">40:25</a>然后也有一些就是可能根本不太能形成，句子的那些文本，所以我们就对C和C4嗯，做了一个流畅度的一个filtering，就过滤和一个广告过滤。然后我们发现就是流畅度过滤是最有效的，然后广告过滤的话可能会影响它的性能，也有可能是因为啊广告的一些文本。其实它也比较流畅，也包含一些要包含一些知识，比方说我推荐一本书，那其实这本推荐语里面，可能就包含了一些书的这些知识。所以啊消除这个那个去广告的话，可能会对结果造成一个比较大的影响啊。所以我们就采用了这个流畅度的一个筛选啊，从和类比刚刚的那个采样率的这么一个实验，我们也发现，他这个loss其实并不能反映它的一个，真实的情况，就是我们baseline的loss，还是嗯就是fluency的filtering和广告的filtering。都是会让它loss变低的，但是这个广告的去广告的这么一个策略，会比这个baseline的这个策略，在下游指指标上面会要低一点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2492" target="_blank" rel="noopener">41:33</a>所以我们最终还是采用了结合两种吧，就是啊特别是结合它这个性能指标，我们就选了这个啊，这个流畅度的一个筛选策略嗯。OK那么介绍完这个CVT之后，我们来看一下具体的实验结果，就是相对于同同等量级的这些3D的模型啊，MV的优势还是比较明显的，就是它还是有一些优势在啊。那么我们观察到ARC和HELLSWAG，也是就是随着token的不断增多，它的这个性能也在不断的提升，也是一个比较平缓的变化。然后证明这两个指标，其实有一个比较好的区分度，然后在loss上来看的话，也有一个类似于，也不能说skining la，也可以看到这样的一个loss的变化，就是啊三倍的loss，要比这个3.5B技术参数量的loss，要高一点点。那么我们刚刚提到的就是蓝ME模型，它有一个单词模型不太具备的一个能力，就是它的一个专家特异性啊，也就是说不同的专家倾向于选择，倾向于处理不同的token啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2556" target="_blank" rel="noopener">42:37</a>那么不同的token会倾向于选择不同的专家，所以这个时候我们来对比了不同层。然后它在不同的数据来源上面的，一个专家选择情况，那么越深代表说他被选择的次数越多，每一个格子都代表一个专家。然后我们对比发现的话，在浅层的时候，其实它的专家特异性区分不是特别明显，比如说啊common era wiipedia archive，其他都长得样样子都差不多是吧，就像一个扭曲的一个人。然后但是在深层次的话，它的这个区别就特别特别大，就是从这个数据的这个颜色上来看的话，也可以能发现就是深层次，深层的一些专家更具有一些区分性。那么对于他来说的话，可能浅层的更粗更更适合处理一些，比方说通用的一些这样的一个token，就是通拿到一些通用的一些特征，而深层次更可能处理一些跟任务相关，或者跟这个数据来源相关的一些特征啊。那么我们还对比了一些这个，就是专家选择的一个相似度，或者说一个距离。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2619" target="_blank" rel="noopener">43:40</a>那么颜色越深，越代表说这两个数据之之之间的一个专家选择，情况越不相似，比方说GITHUB和C4之间就差距特别特别大。然后CC和C4之间差距就比较小，所以这个也比较符合直觉啊，OK那么以上就是拉满M1的一个大致内容了啊。那我们总结一下的话，就是我们介绍了一种新的这个拉满M，新的这个MV的模型就是一系列的模型，包括了16选二，16选四和八选二三的模型啊，我们把它称之为这个拉满VE，因为它是从拉玛27B的这个单词模型基础上，做大化小来得到的。那么因为这个模型它是一个基于lama架构的，所以它其实融入拉玛的设计生态会比较好一点。然后另外的话我们是用一个比较嗯，相对来说比较小的一个代价去训练，去得到了一个MV的模型，而不是一个从头开始，一训练可能要过几个T的token这么一个量级。所以我，那么所以他的这个训练，代价还是相对来说比较小，那么整体上来说的话，我们要得到一个拉满ME，它有两个步骤。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2681" target="_blank" rel="noopener">44:42</a>第一个就是我们需要从这个，把FN做一个大化小，另外就是我们需要把这个做一个CPT，就是继续训练来恢复原模型的一个能力。那么如上面是我们做了什么，那么总结下来的话，我们有哪些发现呢。首先第一个就是在继续训练的时候，其实这个loss并不能反映模型的真正的性能啊。那么另外一个就是动态的数据采样，虽然说可能啊它的上限会高一点。但是它需要一些精细化的一个参数的调整，另外就是数据的，这个筛选对或者数据的质量，对于结果是比较有明显的变化的。所以我们最终采用了一个啊流畅度的一个筛选，那么最后的话就是不同的专家，他的特异性体现出来是不一样的，就是可能浅层的时候他专业特异性并不明显。然后深层的时候就会有一个比较明显的专家，特异性的一个区分，OK那么以上就是本次的报告的全部内容。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2738" target="_blank" rel="noopener">45:39</a>然后感谢大家的聆听，欢迎大家去这个honey face上面，下载或使用我们的模型。然后我们所有的代码，包括训练代码也都开源在GITHUB上面，欢迎大家去使用好，以上就是全部内容，谢谢大家。谢谢周彤的分享，嗯然后我看我们直播里面有大家提问，非常踊跃，有很多问题啊。所以啊现在是QA时间，我大概是说一下这些问题嗯，第一个问题是这个expert可以是别的结构吗，还是只能说是F嗯。OK这个X其实就是也可以有很多结构了，因为只只不过F分划分起来最简单，当然我们一个比较直观的理解，attention呢其实也可以做F，比方说attention has它有32HB。那么每个had其实它可以当做一个专家来做，但是为了简单来说，在la mv里面，我们并没有多对，有tension这种结构做一个专门划分，我们只对ff做了划算。其实是为了简单的，就是这个当时想的还是越简单越好，所以就没有做这样的划分。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2807" target="_blank" rel="noopener">46:47</a>但是其实是可以做的啊，甚至也可以对这个transformer的一个block，做一个专家的划分，比方说每一个layer啊，直接对它做复制，或者对它做筛选来做这个划分。其实也是可以的，如果是在up secting的话，它的这个可选的策略就更多了，就是我可能嗯这个三个layer是一个blog。然后把这三个layer做一个复制，然后再去做拓展，其实也是可以的，就是ME这里专家其实并没有，特别大的一个，就就是有很多策略，但当然因为FN是最能影响他模型，知识性的一个表现。所以我们还是采用了划分F的这种策略，OKOK嗯谢谢嗯，第二个问题是，这个拉玛ME可以在中文领域使用吗，因为我们的训练数据里面，并没有包含中文的数据。所以啊它可能有一些中文的能力，但是估计会比较差，所以如果要在中文领域上用的话，估计还要做一些中文上的那个适配，就再做一遍那个预训练，继续训练。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2870" target="_blank" rel="noopener">47:50</a>就是直接用这个la m e做预行名，而不是说用la做预训练，然后再做MV啊，对是的是的OK啊。第三个问题是，ME训练中要保存所有专家模块的优化器状态，显存成本会不会很高，嗯其实相对来说还好，就是如当然如果你就是对于拉曼工艺来说还好，因为它是一个毕竟大化小方案嘛。那么它最终最大也不可能超过这个，七倍的单词模型了，但是如果是一个特别特别大的，或者说从头开始训练那种MV的话，确实这是一个比较大的瓶颈。OKOK然后有一个问题是spark mv有expert不被激活，那还可以用DP训练吗，这个需要做一些特殊的框架上的调整，就是可能我需要，如果这个因为这个专家如果不被激活的话。那么可能在这张卡上没被激活，然后在另外一张卡上因为数据不一样，所以它又被激活了。所以这个时候需要对那个梯度做一些同步，就是当然这个同步策略就是看啊，不同的不同人可能会有不同理解。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=2933" target="_blank" rel="noopener">48:54</a>但是通常情况下来说，你可以把那个专家梯度人工的给它置零，然后再做一个平均，这也是可以的，但需要调整这个框架，就不是一个简单的模型层面的一个问题了，它是更多像这个AI系统的一个问题，对OKOK嗯OK下一个问题嗯，拉玛MOE的MMLU和，CMMOU的效果比拉玛低很多啊。是否表明蓝猫MV丢失了大量的事实知识，这个问题可以从两方面角度来来看，一方面的话就是它的期货参数量只有3B。然后相对于其他那些3D模型的话，其实MU是不具有区分度的，就是因为它的这个指标都会在25 26左右徘徊。所以MV在这里并不能反映模型的真正的一个，性能变化，当然另一方面那个交易组上来说的话，它对比朗玛二的那个dance模型又低了很多。其实也说明就是MA的这个划分，对于它的原有的这个模型破坏还是比较大的。所以我还是需要有一个CPT的，当然这个CPT，因为在那个比方说在百川的一些技术报告里面，我们会发现MU它的一个变化是有一个突变，就是可能你训练了200b token之后，他这个MV才会逐渐变好。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3007" target="_blank" rel="noopener">50:07</a>所以有可能是因为我们训练图卡还不够多，但是总体来说也是也就这样了，就是因为就是对ml这个事情还是比较难说。所以就是从这两方面角度来考虑的话，嗯大概就是这样对，OKOK啊，多问一句，就是这个CPT啊，就是你这个continue pre training的话。在ME上也是做这个top k的方法，还是说啊还是说不做这个top k啊，是要做top k的，就是比方说16选四，那我在训练的时候就是十，每个token就选四个专家这个样子。OKOK好，下一个问题啊，这个LEOME是做partition，你们为什么是选择partition，而不是在原有的FF上直接增加啊，这个问题其实刚刚在讲策略的时候也提到了，就是啊因为我们资源还是有限的。所以如果我们有1000张卡的话，然后有特别特别高质量数据，我们可能会选择去做一个up cling。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3065" target="_blank" rel="noopener">51:06</a>但是对于我们现有的一些有限的资源来说，我们可能不会采用这样的策略，因为我们的目的，最终目的还是得到一个基于拉马架构的，M1模型。然后能让大家更快的去用这些比较小的模型，去做一些下游，下游应用上或者是一些其他方面的research。所以嗯对还是资源限制的问题吧，OKOK好的嗯，下一个问题在做FN的切分的时候，你们的重要性指标是怎么算的，嗯这里的话其实比较复杂，大致上来说就是啊我们会把一些那个神经元，或者说中间的位置给它丢弃掉。然后看看最终的这个loss和变化啊有多大，那么丢弃一一个是比方说12008，那我就做108个丢丢弃，就1208次丢弃。然后看每一丢弃哪一列的参数，对结果的影响最大，那么就认为说这个神经元它的一个高越高对。OK所以你们是做了很多这个colecole interference，这个东西，对对对，可以理解，大概可以理解成这个样子。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3129" target="_blank" rel="noopener">52:09</a>但是他其实啊有一些比较复杂策略啊，这个可能不太好解释，但是大致的我们可以这么理解对。OKOKOK下一个问题是，continue pre training的静态采样率是怎么定的，静态采样率的话，最终采用的是SHI拉满的一个静态采样比例，因为我们做实验发现它的性能还是比较好的，后排还不可以嗯。OK下一个问题，expert specialization是怎么定义的，某一个expert token占比超过多少算special，这个其实没有一个明确的定义，只是说在这个token路由的时候，我们可能会发现一些倾向性，就是比如说这个这张图里面。我们会发现它这个颜色啊可能比较混混杂，所以相对于这个第一层，这种浅层的这个专家来说，可能深层的专家之间的一个specialization，就会更高一点。但是并没有一个量化的指标，说他这个specialization就是多少，对嗯OK嗯。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3191" target="_blank" rel="noopener">53:11</a>还有一个问题，就是说嗯，你们的这个la m e是大概是三三到3.5B，一个问题说你们这个激活参数是怎么计算的，就是为什么说最后得到是三或者3.5B嗯，嗯这个计算方法其实比较简单，就是假如说我们是一个FN划分，因为是大化小嘛。所以比方说我们八选二，那么也就是说激活了25%的参数，那我们就可以把那个F分部，分部分参数的量乘以25%。然后就是得到这么一个激活量，OKOK嗯还有问题啊，今天问题还挺多的，就是你们这个你们用的是partition的方法。所以切分多少的expert效果会比较好，嗯我们做了16选四和八选二的对比，因为这两个之间的激活量是比较是一致的，都是25%啊，对比下来的话。其实它两个在下游应用上，或者在loss这个指标上都没有特别明显的变化。所以我们理解说这个东西还是和激活量有关，而和切分多少个专家无关，就是如果是大化小，Ok ok。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3259" target="_blank" rel="noopener">54:19</a>那那这样看来就是说嗯就是expert specialization，这一点并不是很重要，expert specialization其实是一个MV的副产物，就是嗯就是你经过ME的训练之后，一定会有一些或者可能会有一些extra Special alization。但是具体它重不重要，其实是相对于下个应用来说的，因为有一些下面应用，比方说我可能涉及到一些领域的泛化，或者OOD的问题，那可能这时候specialization就比较重要了。所以对，好的嗯，让我们来看看B站上的一些问题，有有有人问，如果计算资源足够多，ME除了扩扩充参数还有什么用，如果资源足够多的话，我们的建议是从头开始训练一个M的模型，不要用参数复用的方法，因为比方说upsetting看那篇文章也提到说，这个从头开始就是使用参数复用的话。你在训练足够多的这个token做CPT的时候，它总有一个点会被从头开始训练的MV追上。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3328" target="_blank" rel="noopener">55:29</a>所以如果真的有足够多的资源，和足够多的数据的话，为了达到一个特别好的一个MV的模型的效果，可以从头开始训练，就是所有参数全都出发。然后去训练一个MV的模型，OK啊，所以你的意思是如果从头训练一个M1的话，它会比啊相同相同size的这个单词模型啊，效果更好，对对对，这是当然，但但是我这里指的是这个相同激活参数量，对嗯对。OK哦，好下一个问题，专家特异性会影响out of distribution的方法吗，嗯可能会因为从直观上来说的话啊，比如说有一些专家他有专门处理数字的。那么可能在数学上面的时候，如果这个专家被训练的很好，或者是数字和运算符的。那么在数学领域上面来说，就会处理的比较好一点啊，或者说我在训练的时候可能嗯是海明威的小说。然后在测试的时候又是这个余华的小说啊，就是可能会有这样的一个迁移的能力对。OKOK好的，还有嗯还有最后一个问题，4D并行和auto all在框架上有用吗，哦在我们的框架上没有用，因为我们的框架是一个比较相对来说，比较小的模型。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3401" target="_blank" rel="noopener">56:41</a>但是对于对于大规模大模型的MA训练来说，比如你要scale到G100多个B链子参数的时候，这是肯定要做的一件事情。所以OKOK啊，这个这是我今天看到的啊，所有的问题嗯，大家还有其他问题吗。嗯一个问题是ME推理速度加快，是因为参数量减少了吗，嗯对是的，可以这么理解，因为它数量变小了。所以它相当于原有的模型来说，它的推理速度会快很多，OKOK啊，还有一个算算问题或是评价，就是说嗯所以只能说是ME在刷榜上比dance更好，它具有其他的就是优势呢。这个问题咋说呢，就是首先M1在相同技术参数的时候，是要比单词好。然后另外的话ME有些特殊的性质，比方说M1在做下颚SFT的时候啊，它的效果会比单模型直接做SP效果要好很多，就是它会有一个比较明显的gap。所以就是可能两个两个这个这个模型啊，它都能做就都能提升，但是M1提升的，就是要比单词模型提升要更多一点。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3487" target="_blank" rel="noopener">58:07</a>所以这个东西对是的嗯，对你是说在相同激活参数啊，激活参数量的情况下，对是的是的是的，可能他的这个容量比较多。所以它的上限也会比较高，嗯这其实就跟SCALATING很类似的吧，对对对，是的。OKOKOK我们还有一分钟直播就要结束了，今天大家问题，今天大家问题很多哦，还有一个就是M1为啥会效果更好啊，参数量减少了，感觉精度应该持平或者更差，我觉得这里可能得解释一下，就激活参数量和参数量的区别，嗯这里的话就是比如说我们原有的这个模型。它是有四个FN的，那就是我们切成四个FFN，但是在选择的时候只选择其中的，比如两个或一个FN。然后那么它总参数量是不变的，就是还是dance模型的水平，但是啊激活的时候，每个因为每个token他不会选择所有专家。所以他的这个速度会很快，然后，所以它的这个激活参数量，也也也会变得小一点啊。</p>
+<p><a class="ts" href="https://www.bilibili.com/video/BV1s64y1K7Wf/?t=3554" target="_blank" rel="noopener">59:14</a>那么相对于同等激活参数量下，其他的单词模型的话，因为FN它的这个专家数量变多了，因为我们刚刚最开始的时候聊到这，关于M的skin曲线的时候，我们聊到说他的专数量越大，它的这个validation loss其实越小。所以它们说明它的这个模型性能越好，所以他的这个效果应该要比同等技术参数量，模型要好很多。OKOK好的感谢嗯，这个是今天的，应该是填词的问题，还有还有其他问题吗。OK如果如果没有的话，那非常非常感谢嗯，朱彤同学今天来做这个分享，非常有意思。然后也感谢大家提了很多非常有意思的问题，可以啊，今天的直播就到这里，谢谢大家，谢谢主持人，谢谢。</p>
+</div></details><nav class="page-nav" aria-label="相邻视频">
+<a class="prev" href="BV13e411v78y.html"><span class="dir">← 更新一篇</span><span class="ttl">Deita: 用高质量数据在微调中“四两拨千斤”</span></a>
+<a class="next" href="BV1PC4y1v78a.html"><span class="dir">更早一篇 →</span><span class="ttl">FacTool: 生成人工智能中的事实检测 - 用于多任务和多领域场景的工具增强框架</span></a>
+</nav>
+</main>
+<footer>
+  <div class="line"></div>
+  <p>本页为 NICE学术 B 站视频的字幕学习笔记：字幕由 B 站 AI 自动识别，要点与脉络由程序基于字幕提取整理，仅供学习参考，请以视频原意为准。</p>
+  <p><a href="index.html">← 返回全部视频</a> · <a href="https://www.bilibili.com/video/BV1s64y1K7Wf/" target="_blank" rel="noopener">在 B 站打开原视频</a> · <a href="https://space.bilibili.com/507524288" target="_blank" rel="noopener">NICE学术 B 站空间</a></p>
+</footer>
+</body>
+</html>
