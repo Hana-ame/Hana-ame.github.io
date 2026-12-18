@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>不解 BL 锁的安卓临时 Root 是如何实现的</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    /*
+     * Utilitarian + technical security explainer · answer-first compact hero with 3-metric open strip ·
+     * section order: hero -> architecture flow -> CVE comparison table -> dual-track mechanism -> 3-col full-bleed practical trade-offs -> decision table -> sources ·
+     * fonts: Inter / Noto Sans SC (headline & body) + JetBrains Mono (data, CVE IDs, table headers) ·
+     * palette: Crisp Gallery White (#FFFFFF) + Deep Slate Ink (#0F172A) + Cobalt (#1D4ED8 / #1E3A8A) + Teal (#0F766E / #115E59) ·
+     * image radius: 0px (inline SVG only) · emphasis moment: 3-metric open hairline strip ·
+     * signature element: 5-stage RAM-resident root & soft/hard reboot SVG architecture diagram ·
+     * chart types: architecture flow SVG + dual-track mechanism comparison SVG
+     */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F1F5F9;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #0F766E;
+      --accent-2-text: #115E59;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 68px var(--pad-x) 92px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    main {
+      display: block;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--accent);
+      text-decoration-thickness: 2px;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(36px, 4.4vw, 52px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      text-wrap: pretty;
+      max-width: 24ch;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.4vw, 30px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      color: var(--ink);
+      background: #F1F5F9;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    .deck {
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 64ch;
+      margin: 0 0 36px;
+    }
+
+    .sec-s {
+      margin-top: 68px;
+    }
+
+    /* Hero open 3-metric strip */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      padding: 24px 0;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .metric-val.teal {
+      color: var(--accent-2-text);
+    }
+
+    .metric-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 28px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    .viz-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Pure-CSS SVG hover delight */
+    .viz-svg .node {
+      transition: opacity 0.16s ease;
+    }
+
+    .viz-svg:hover .node {
+      opacity: 0.58;
+    }
+
+    .viz-svg .node:hover {
+      opacity: 1;
+    }
+
+    .viz-svg .node:hover rect.box {
+      stroke-width: 2.2;
+    }
+
+    /* Open tables */
+    .table-wrap {
+      overflow: visible;
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      color: var(--ink);
+      padding: 12px 14px 12px 0;
+      border-bottom: 1px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 15px 14px 15px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    td.col-key {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    td.col-mono {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    /* Asymmetric split layout (text left, text right; never image in side col) */
+    .split-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .split-left {
+      grid-column: 1 / 5;
+    }
+
+    .split-right {
+      grid-column: 5 / 13;
+    }
+
+    .lead-stat {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 0 0 10px;
+    }
+
+    /* Full-bleed band (max 1) */
+    .full-band {
+      margin-inline: calc(-1 * var(--pad-x));
+      padding: 56px var(--pad-x);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .col-3-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 24px;
+    }
+
+    .col-3-item {
+      border-top: 2px solid var(--ink);
+      padding-top: 16px;
+    }
+
+    .col-3-item.accent-top {
+      border-top-color: var(--accent);
+    }
+
+    .col-3-item.teal-top {
+      border-top-color: var(--accent-2);
+    }
+
+    /* Pull quote */
+    .pull-quote {
+      margin: 56px 0 0;
+      padding: 20px 0 20px 24px;
+      border-left: 3px solid var(--accent);
+      max-width: 62ch;
+    }
+
+    .pull-quote p {
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.48;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    /* Sources list */
+    .sources-list {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      max-width: 72ch;
+    }
+
+    .sources-list li {
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--mute);
+    }
+
+    @media screen and (max-width: 860px) {
+      .metric-strip,
+      .col-3-strip {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .split-12 {
+        display: block;
+      }
+
+      .split-left {
+        margin-bottom: 18px;
+      }
+    }
+
+    @media screen and (max-width: 720px) {
+      body {
+        padding-top: 40px;
+        padding-bottom: 60px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        min-width: 620px;
+      }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+      .metric-strip, .col-3-strip, .split-12 { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>不解 BL 锁的安卓临时 Root，靠的是内存级内核提权与 LKM 动态注入</h1>
+      <p class="deck">
+        2026 年爆发的 DFRoot、GhostLock 等一键提权工具，不触碰闪存分区，而是以普通 App 身份利用 Linux 内核高危本地提权（LPE）漏洞在内存中破权，再通过 <code>ksud late-load</code> 动态加载 KernelSU 内核模块。以下技术拆解基于 2026 年 12 月公开的 CVE 披露与开源实现整理。
+      </p>
+
+      <div class="metric-strip">
+        <div class="metric-item">
+          <span class="metric-val">0 次解 BL</span>
+          <span class="metric-desc">不刷写 <code>boot</code> / <code>init_boot</code> 分区，开机 AVB 签名与绿锁状态保持原厂不变</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-val teal">CVSS 7.8</span>
+          <span class="metric-desc">GhostLock 与 TimerRoot 均为高危本地提权漏洞，无需电脑或 Shizuku 即可触发</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-val">RAM 驻留</span>
+          <span class="metric-desc">软重启仅重启用户态框架，Root 持续生效；硬重启清空内存，系统恢复未 Root 状态</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="sec-s">
+      <h2>绕过 BL 锁的核心：把修改从闪存搬进运行中的内存</h2>
+      <div class="measure">
+        <p>
+          传统 Root 必须先解锁 Bootloader，是因为它需要修改闪存上的启动镜像（<code>boot</code> 或 <code>init_boot</code>），而现代安卓设备默认开启 Android Verified Boot（AVB）开机校验，任何未经厂商私钥签名的分区改动都会直接阻止系统启动。
+        </p>
+        <p>
+          临时 Root 彻底绕开了“改写磁盘”这一步：开机阶段系统完全以原厂合法签名进入桌面，随后用户运行提权 App，利用内核态内存漏洞直接修改运行中的内存页缓存或内核数据结构，临时将 SELinux 切为宽松模式，并将适配当前内核版本的 KernelSU（或 SukiSU、KowSU）以可加载内核模块（LKM）的形式热注入内核。
+        </p>
+      </div>
+
+      <figure>
+        <p class="fig-title">不解 BL 临时 Root 全程驻留内存，软重启保留权限、硬重启彻底清零</p>
+        <svg class="viz-svg" viewBox="0 0 720 390" width="100%" role="img" aria-label="安卓不解 BL 临时 Root 五阶段内存提权与软硬重启分流架构图">
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8" />
+            </marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
+            </marker>
+            <marker id="arrow-mute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+          </defs>
+
+          <!-- Zone divider lines -->
+          <line x1="16" y1="226" x2="704" y2="226" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="5 5" />
+          <text x="16" y="216" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569">运行期内存提权链路（不触碰闪存分区）</text>
+          <text x="16" y="248" font-family="JetBrains Mono, monospace" font-size="13" fill="#475569">重启后的两种生命周期分流</text>
+
+          <!-- Stage 1 -->
+          <g class="node">
+            <title>阶段 1：以普通 App 权限触发 Linux 内核本地提权漏洞（如 DirtyFrag / GhostLock），无需电脑与解 BL。</title>
+            <rect class="box" x="16" y="34" width="152" height="142" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="30" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">01 · 触发漏洞</text>
+            <text x="30" y="86" font-family="Inter, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">普通 App 入口</text>
+            <text x="30" y="112" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">发送特制系统调用</text>
+            <text x="30" y="132" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">制造页缓存写或</text>
+            <text x="30" y="152" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">内核态 UAF 悬空指针</text>
+          </g>
+
+          <line x1="168" y1="105" x2="196" y2="105" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+          <!-- Stage 2 -->
+          <g class="node">
+            <title>阶段 2：绕过 KASLR 随机化，篡改进程凭证 cred 或劫持高权限动态库，并将 SELinux 临时切为 Permissive。</title>
+            <rect class="box" x="200" y="34" width="152" height="142" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="214" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">02 · 内存破权</text>
+            <text x="214" y="86" font-family="Inter, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">绕过内核防护</text>
+            <text x="214" y="112" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">计算内核符号偏移</text>
+            <text x="214" y="132" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">绕过 KASLR 并临时</text>
+            <text x="214" y="152" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">关闭 SELinux 拦截</text>
+          </g>
+
+          <line x1="352" y1="105" x2="380" y2="105" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+          <!-- Stage 3 -->
+          <g class="node">
+            <title>阶段 3：向正在运行的内核动态注入 KernelSU / SukiSU 的 .ko 内核模块，并由 ksud late-load 接管授权。</title>
+            <rect class="box" x="384" y="34" width="152" height="142" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8" />
+            <text x="398" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#1E3A8A">03 · LKM 注入</text>
+            <text x="398" y="86" font-family="Inter, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">热加载 KernelSU</text>
+            <text x="398" y="112" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">注入内核模块 .ko</text>
+            <text x="398" y="132" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">ksud late-load 接管</text>
+            <text x="398" y="152" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">无系统挂载与授权</text>
+          </g>
+
+          <line x1="536" y1="105" x2="564" y2="105" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+          <!-- Stage 4 -->
+          <g class="node">
+            <title>阶段 4：获取完整 Root 与 LSPosed 等框架层能力，支持锁频段、冻结后台等深度控制。</title>
+            <rect class="box" x="568" y="34" width="136" height="142" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" />
+            <text x="582" y="60" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#115E59">04 · 接管运行</text>
+            <text x="582" y="86" font-family="Inter, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">获得 Root 态</text>
+            <text x="582" y="112" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">管理器授权生效</text>
+            <text x="582" y="132" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">可加载 LSPosed</text>
+            <text x="582" y="152" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">锁频段与控后台</text>
+          </g>
+
+          <!-- Connector from Stage 3/4 down to reboot branches -->
+          <path d="M 636 176 L 636 200 L 188 200 L 188 266" fill="none" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrow-teal)" />
+          <path d="M 636 176 L 636 200 L 532 200 L 532 266" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-mute)" />
+
+          <!-- Soft Reboot Branch -->
+          <g class="node">
+            <title>软重启（Soft Reboot）：仅重启 Android 用户态框架（zygote / system_server），底层 Linux 内核不重启，KernelSU LKM 继续驻留内存。</title>
+            <rect class="box" x="16" y="270" width="336" height="104" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6" />
+            <text x="32" y="296" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#115E59">SOFT REBOOT · 软重启（保留 Root）</text>
+            <text x="32" y="322" font-family="Inter, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A">仅重启 Android 用户态框架（Zygote）</text>
+            <text x="32" y="346" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">Linux 内核保持运行，内存中的 KernelSU 模块不丢失，</text>
+            <text x="32" y="364" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">常用于让 LSPosed 等框架层模块在不掉权限的前提下生效。</text>
+          </g>
+
+          <!-- Hard Reboot Branch -->
+          <g class="node">
+            <title>硬重启（Hard Reboot）：设备重新引导原厂签名内核，内存页缓存与已注入 LKM 全部清空，需重新运行 App 提权。</title>
+            <rect class="box" x="368" y="270" width="336" height="104" rx="6" fill="#F8FAFC" stroke="#475569" stroke-width="1.5" />
+            <text x="384" y="296" font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" fill="#334155">HARD REBOOT · 硬重启（权限清零）</text>
+            <text x="384" y="322" font-family="Inter, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#0F172A">从原厂签名闪存重新引导 Linux 内核</text>
+            <text x="384" y="346" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">内存中的页缓存补丁与 LKM 彻底消失，恢复未 Root 状态；</text>
+            <text x="384" y="364" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">开机后重新触发提权 App（或开启自启）即可恢复。</text>
+          </g>
+        </svg>
+        <figcaption>流程综合自 DFRoot、DFReroot 与 GhostLock 开源实现；将鼠标悬停在各阶段模块上可查看说明。</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec-s">
+      <h2>2026 年三大主流临时 Root 漏洞横向对比</h2>
+      <p class="measure">
+        原帖提到的 <strong>DFRoot</strong>、<strong>GhostLock</strong> 以及搭配 SukiSU 的社区封装工具，底层并非神秘黑科技，而是 2026 年集中公开的三类 Linux 内核本地提权漏洞。它们决定了工具的速度、稳定性与机型覆盖范围。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>工具 / 漏洞代号</th>
+              <th>CVE 编号</th>
+              <th>底层漏洞机理</th>
+              <th>实战优势</th>
+              <th>主要局限与修复节点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key"><a href="https://github.com/diabl0w/DFRoot" target="_blank" rel="noopener noreferrer">DFRoot</a><br />(DirtyFrag)</td>
+              <td class="col-mono">CVE-2026-43284</td>
+              <td>页缓存覆写（Dirty Pipe 同源）：用 <code>splice()</code> 将只读文件页缓存钉入网络缓冲区，借 IPsec ESP 接收路径的<strong>原地 AES-CBC 解密</strong>改写内存中的只读系统文件。</td>
+              <td>执行极快且稳定性高，几乎不触发内核崩溃（Kernel Panic）；不依赖 Shizuku/Wi-Fi，兼容 KernelSU、KernelSU-Next 与 KowSU。</td>
+              <td>仅对未合入 DirtyFrag 补丁的内核有效；部分 Linux 6.1 内核存在偶然缓解导致无法触发。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><a href="https://github.com/topics/ghostlock" target="_blank" rel="noopener noreferrer">GhostLock</a></td>
+              <td class="col-mono">CVE-2026-43499</td>
+              <td>实时互斥锁 UAF：<code>kernel/locking/rtmutex.c</code> 的 <code>remove_waiter()</code> 在 <code>FUTEX_CMP_REQUEUE_PI</code> 返回 <code>-EDEADLK</code> 时清错了线程指针，留下指向已释放栈帧的悬空指针。</td>
+              <td>潜伏长达 15 年，影响 Linux 2.6.39 至 7.1-rc1 几乎所有默认内核，手机、平板、电视盒子（如 Shield TV / Fire TV）均可适配。</td>
+              <td>UAF 堆/栈喷射存在崩溃重启概率；已在 2026 年 11 月 Android 安全公告（2026-11-05 补丁级别）中修复。</td>
+            </tr>
+            <tr>
+              <td class="col-key"><a href="https://github.com/woshigenm/CVE-2026-98260" target="_blank" rel="noopener noreferrer">TimerRoot</a></td>
+              <td class="col-mono">CVE-2026-98260</td>
+              <td>POSIX CPU 定时器 UAF：非主线程调用 <code>exec()</code> 失败时释放了仍在红黑树队列中的定时器节点，后续清理流程解引用已释放内存。</td>
+              <td>2026 年 10 月披露，针对较新的 Linux 6.12 等 Android 16/17 机型（如荣耀平板、三星 S26 Ultra）均有公开提权 PoC。</td>
+              <td>AOSP 上游已于 2026 年 11 月合入修复，各厂商后续月度安全更新推送后即失效。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>为什么 DFRoot 更快更稳，而 GhostLock 适用面更广</h2>
+
+      <figure>
+        <p class="fig-title">DirtyFrag 直接覆写只读页缓存，比 GhostLock 的 UAF 堆喷更稳定</p>
+        <svg class="viz-svg" viewBox="0 0 720 340" width="100%" role="img" aria-label="DirtyFrag 页缓存覆写与 GhostLock UAF 提权机理双轨对比图">
+          <defs>
+            <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8" />
+            </marker>
+            <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
+            </marker>
+          </defs>
+
+          <!-- Track 1 header -->
+          <text x="16" y="28" font-family="Inter, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#1E3A8A">路线 A · DirtyFrag (CVE-2026-43284) — 页缓存原地覆写（逻辑确定、极少崩溃）</text>
+
+          <g class="node">
+            <title>以只读方式打开目标系统文件或动态库，并通过 splice() 将其页缓存引用钉入 socket 的非线性缓冲区 frags[]。</title>
+            <rect class="box" x="16" y="44" width="154" height="96" rx="5" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="28" y="70" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E3A8A">1. splice() 钉页</text>
+            <text x="28" y="96" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">将只读文件页缓存</text>
+            <text x="28" y="116" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">送入 skb frags[]</text>
+          </g>
+          <line x1="170" y1="92" x2="196" y2="92" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arr-b)" />
+
+          <g class="node">
+            <title>通过本地回环发送 ESP-in-UDP 数据包，构造特定初始向量 IV。</title>
+            <rect class="box" x="200" y="44" width="154" height="96" rx="5" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="212" y="70" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E3A8A">2. 回环发 ESP 包</text>
+            <text x="212" y="96" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">构造 AES-CBC IV</text>
+            <text x="212" y="116" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">经回环触发 IPsec</text>
+          </g>
+          <line x1="354" y1="92" x2="380" y2="92" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arr-b)" />
+
+          <g class="node">
+            <title>内核接收端误以为独占该内存页，直接原地解密覆写，导致目标只读文件的内存镜像被精准篡改。</title>
+            <rect class="box" x="384" y="44" width="154" height="96" rx="5" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="396" y="70" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E3A8A">3. 原地解密覆写</text>
+            <text x="396" y="96" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">内核原地写入明文</text>
+            <text x="396" y="116" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">精准改写内存页缓存</text>
+          </g>
+          <line x1="538" y1="92" x2="564" y2="92" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arr-b)" />
+
+          <g class="node">
+            <title>高权限进程加载被篡改的库或二进制文件后，直接加载微小 LKM 关闭 SELinux 并 late-load ksud。</title>
+            <rect class="box" x="568" y="44" width="136" height="96" rx="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8" />
+            <text x="580" y="70" font-family="JetBrains Mono, monospace" font-size="13" fill="#1E3A8A">4. 加载 ksud</text>
+            <text x="580" y="96" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">劫持高权限执行流</text>
+            <text x="580" y="116" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">热注入 KernelSU</text>
+          </g>
+
+          <!-- Divider -->
+          <line x1="16" y1="170" x2="704" y2="170" stroke="#CBD5E1" stroke-width="1" />
+
+          <!-- Track 2 header -->
+          <text x="16" y="202" font-family="Inter, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#115E59">路线 B · GhostLock (CVE-2026-43499) — 实时互斥锁 UAF（跨版本极广、易受偏移影响）</text>
+
+          <g class="node">
+            <title>多线程构造死锁条件触发 FUTEX_CMP_REQUEUE_PI 返回 -EDEADLK，触发 remove_waiter() 错误回滚。</title>
+            <rect class="box" x="16" y="218" width="154" height="96" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5" />
+            <text x="28" y="244" font-family="JetBrains Mono, monospace" font-size="13" fill="#115E59">1. 触发 -EDEADLK</text>
+            <text x="28" y="270" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">调用 futex PI 重排</text>
+            <text x="28" y="290" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">清错线程锁状态指针</text>
+          </g>
+          <line x1="170" y1="266" x2="196" y2="266" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-t)" />
+
+          <g class="node">
+            <title>等待线程留下指向已释放内核栈帧的悬空指针，攻击者通过堆/栈喷射占坑接管该内存区域。</title>
+            <rect class="box" x="200" y="218" width="154" height="96" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5" />
+            <text x="212" y="244" font-family="JetBrains Mono, monospace" font-size="13" fill="#115E59">2. 悬空指针占坑</text>
+            <text x="212" y="270" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">释放栈帧形成 UAF</text>
+            <text x="212" y="290" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">堆/栈喷射伪造对象</text>
+          </g>
+          <line x1="354" y1="266" x2="380" y2="266" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-t)" />
+
+          <g class="node">
+            <title>借助伪造的内核对象构造任意内核地址读写原语，泄露内核基址以绕过 KASLR。</title>
+            <rect class="box" x="384" y="218" width="154" height="96" rx="5" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5" />
+            <text x="396" y="244" font-family="JetBrains Mono, monospace" font-size="13" fill="#115E59">3. 内核任意读写</text>
+            <text x="396" y="270" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">泄露基址绕过 KASLR</text>
+            <text x="396" y="290" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">改写 cred 与 SELinux</text>
+          </g>
+          <line x1="538" y1="266" x2="564" y2="266" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arr-t)" />
+
+          <g class="node">
+            <title>拿到内核最高权限后注入 KernelSU 模块；部分组合方案（如 DFReroot）仅用它首次提权并持久植入系统签名。</title>
+            <rect class="box" x="568" y="218" width="136" height="96" rx="5" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.8" />
+            <text x="580" y="244" font-family="JetBrains Mono, monospace" font-size="13" fill="#115E59">4. 注入 LKM</text>
+            <text x="580" y="270" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">加载 KernelSU 模块</text>
+            <text x="580" y="290" font-family="Inter, Noto Sans SC, sans-serif" font-size="13" fill="#334155">或桥接二阶段提权</text>
+          </g>
+        </svg>
+        <figcaption>依据 Upwind Security、Qualys 对 DirtyFrag 的分析与 Red Hat / CIQ 对 GhostLock 的漏洞公告绘制。</figcaption>
+      </figure>
+
+      <div class="split-12">
+        <div class="split-left">
+          <p class="lead-stat">两套漏洞甚至可以串联接力</p>
+          <p>
+            当设备仅支持 GhostLock 但每次重启都担心 UAF 崩溃时，社区衍生出了“一阶段 + 二阶段”组合链。
+          </p>
+        </div>
+        <div class="split-right">
+          <p>
+            由于 DirtyFrag（<a href="https://www.upwind.io/blog/dirty-frag-linux-root-exploit-esp-rxrpc" target="_blank" rel="noopener noreferrer">CVE-2026-43284</a>）依赖的是内存页缓存逻辑缺陷而非竞争条件，它不需要做脆弱的堆喷射，因此原帖楼主用 DFRoot 时会觉得“速度极快、点一下就成”。
+          </p>
+          <p>
+            相比之下，GhostLock（<a href="https://access.redhat.com/security/vulnerabilities/RHSB-2026-010" target="_blank" rel="noopener noreferrer">CVE-2026-43499</a>）胜在历史跨度极大，连老旧安卓电视和盒子都未打补丁。为了解决 GhostLock 反复重启提权不够稳定的问题，部分开源项目（如 <a href="https://github.com/polygraphene/DFReroot/blob/main/README.md" target="_blank" rel="noopener noreferrer">DFReroot</a>）会先用 GhostLock 拿一次临时 Root，往 <code>/data/system/packages.xml</code> 注入签名持久化一个 <code>android.uid.system</code> 权限应用，之后每次开机再通过稳定快速的 DirtyFrag 秒级恢复 Root。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s full-band">
+      <h2>原帖热议的三个实战问题：适配、隐藏与风险</h2>
+      <div class="col-3-strip">
+        <div class="col-3-item accent-top">
+          <h3>为什么必须严丝合缝对应内核版本？</h3>
+          <p>
+            一方面，UAF 提权链需要硬编码对应内核构建的结构体偏移与符号地址，动态注入 KernelSU LKM 也必须匹配当前内核的 ABI 与版本校验；另一方面，厂商每月安全更新会陆续合入上游补丁（如 2026 年 11 月补丁已封堵 GhostLock），系统升得越勤，漏洞入口消失得越快。
+          </p>
+        </div>
+        <div class="col-3-item teal-top">
+          <h3>为什么“几乎不用隐藏”，又为什么会卡 Logo？</h3>
+          <p>
+            很多银行与反作弊 App 第一关检查的就是 BL 锁状态（<code>ro.boot.verifiedbootstate</code> 是否为 <code>green</code>）。临时 Root 全程锁 BL，天然绕过这一关；但也正因为 BL 锁着且 AVB（dm-verity）处于开启状态，若误改只读系统分区或装了冲突的开机自启模块，就会触发开机校验失败或无限重启（DFRoot 因此内置了只读分区保护与安全模式禁模块恢复）。
+          </p>
+        </div>
+        <div class="col-3-item">
+          <h3>流氓软件是不是也能同样捅穿后门？</h3>
+          <p>
+            答案是肯定的。这类漏洞本质上是 CVSS 7.8 分的高危本地提权缺陷，任何已安装的普通 App 理论上都能在后台静默调用同一套利用链获取最高权限。为了保留临时 Root 而长期停更系统安全补丁，等于把这扇无感提权的后门同样留给了不受信任的第三方应用。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>临时 Root 与传统解 BL 永久 Root 决策对照</h2>
+      <p class="measure">
+        如果你的手机原本就无法官方解锁 BL（如荣耀、部分 OPPO/vivo 及三星美版/港版新机），临时 Root 是目前少有的折腾入口；但如果设备本身支持解 BL，两者在安全维护与折腾自由度上的取舍截然不同。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>对比维度</th>
+              <th>不解 BL 临时 Root（LPE + LKM）</th>
+              <th>传统解 BL 永久 Root（刷写镜像）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-key">前提条件</td>
+              <td>无需解锁 BL 与电脑；但必须停留在存在未修复漏洞的特定内核版本。</td>
+              <td>需要厂商允许解 BL（常伴随清除数据、等待期或答题限制）。</td>
+            </tr>
+            <tr>
+              <td class="col-key">重启与持久性</td>
+              <td>软重启保留权限，硬重启后失效；需重新运行 App 或配置开机自启。</td>
+              <td>硬重启后依然保持 Root，模块与配置稳定持久。</td>
+            </tr>
+            <tr>
+              <td class="col-key">风控与银行 App 隐藏</td>
+              <td>天然保持 BL 绿锁，绕过硬件级 BL 状态检测；但仍需注意管理器与内核挂载特征。</td>
+              <td>BL 状态变为解锁（橙/黄锁），必须依赖 TrickyStore、Zygisk 隐藏套件等持续对抗风控。</td>
+            </tr>
+            <tr>
+              <td class="col-key">系统更新与安全性</td>
+              <td>必须冻结系统更新以保留漏洞，设备长期暴露在已知高危内核 CVE 风险下。</td>
+              <td>可随时跟进最新官方安全补丁并重新修补新内核镜像，兼顾 Root 与系统安全。</td>
+            </tr>
+            <tr>
+              <td class="col-key">变砖与救砖成本</td>
+              <td>无法通过 Fastboot 自由刷分区救砖，误动只读分区风险极高，只能依赖安全模式或官方恢复。</td>
+              <td>救砖容错率高，卡开机时直接进 Fastboot 刷回原厂 <code>boot</code> / <code>init_boot</code> 即可秒救。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <blockquote class="pull-quote">
+        <p>临时 Root 带来的便利并非厂商“放宽了限制”，而是用“停留在带高危内核漏洞的旧版本”换取了锁 BL 状态下的系统控制权。</p>
+      </blockquote>
+    </section>
+
+    <section class="sec-s">
+      <h2>参考来源</h2>
+      <ol class="sources-list">
+        <li><a href="https://github.com/diabl0w/DFRoot" target="_blank" rel="noopener noreferrer">diabl0w/DFRoot (GitHub)</a> — 基于 CVE-2026-43284 (DirtyFrag) 的无解 BL 安卓 Root 工具说明与功能文档。</li>
+        <li><a href="https://www.upwind.io/blog/dirty-frag-linux-root-exploit-esp-rxrpc" target="_blank" rel="noopener noreferrer">Upwind Security: Dirty Frag (CVE-2026-43284 / CVE-2026-43500)</a> — DirtyFrag 利用 <code>splice()</code> 与 IPsec ESP / RxRPC 原地解密改写页缓存的完整技术分析。</li>
+        <li><a href="https://blog.qualys.com/product-tech/vulnmgmt-detection-response/2026/05/09/dirty-frag-using-the-page-caches-as-an-attack-surface" target="_blank" rel="noopener noreferrer">Qualys Blog: Dirty Frag — Using the Page Caches as an Attack Surface</a> — <code>skb_shinfo(skb)-&gt;frags[]</code> 原地写机制与 Dirty Pipe 同源演进解析。</li>
+        <li><a href="https://access.redhat.com/security/vulnerabilities/RHSB-2026-010" target="_blank" rel="noopener noreferrer">Red Hat Customer Portal: RHSB-2026-010 (CVE-2026-43499)</a> — GhostLock 在 <code>kernel/locking/rtmutex.c</code> <code>remove_waiter()</code> 中的漏洞定位与缓解说明。</li>
+        <li><a href="https://kb.ciq.com/article/security-advisories/cve-ghostlock-mitigation" target="_blank" rel="noopener noreferrer">CIQ Knowledge Base: Mitigating GhostLock (CVE-2026-43499, CVE-2026-53163)</a> — <code>FUTEX_CMP_REQUEUE_PI</code> 返回 <code>-EDEADLK</code> 导致悬空指针与影响内核范围说明。</li>
+        <li><a href="https://github.com/polygraphene/DFReroot/blob/main/README.md" target="_blank" rel="noopener noreferrer">polygraphene/DFReroot (GitHub)</a> — GhostLock 结合 DirtyFrag 实现二阶段稳定提权与 <code>ksud</code> 加载的技术链路文档。</li>
+        <li><a href="https://github.com/woshigenm/CVE-2026-98260" target="_blank" rel="noopener noreferrer">woshigenm/CVE-2026-98260 (GitHub)</a> 与 <a href="https://www.youtube.com/watch?v=gSQdTwiBTko" target="_blank" rel="noopener noreferrer">CVE-2026-43499 &amp; CVE-2026-98260 Android Kernel Root Explained</a> — TimerRoot 漏洞机理与 2026 年 11 月 Android 安全公告修复状态。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

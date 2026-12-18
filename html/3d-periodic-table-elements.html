@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 交互式元素周期表 — Three.js</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 40%, #0b132b 0%, #050814 60%, #02030a 100%);
+      font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .glass {
+      background: rgba(10, 18, 38, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .glass-btn {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      transition: all 0.2s ease;
+    }
+    .glass-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+    .glass-btn.active {
+      background: rgba(14, 165, 233, 0.28);
+      border-color: rgba(56, 189, 248, 0.9);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+    #detail-drawer {
+      transform: translateX(105%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #detail-drawer.open { transform: translateX(0); }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.5); }
+    #tooltip {
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -120%) scale(0.95);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #tooltip.visible {
+      opacity: 1;
+      transform: translate(-50%, -120%) scale(1);
+    }
+    .legend-chip { transition: all 0.2s ease; cursor: pointer; }
+    .legend-chip:hover { transform: translateY(-1px); background: rgba(30, 41, 59, 0.9); }
+    .legend-chip.dimmed { opacity: 0.35; }
+    .legend-chip.selected { box-shadow: 0 0 10px rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.6); }
+    @media (max-width: 640px) {
+      #detail-drawer { width: 100%; max-width: 100%; }
+      .hide-xs { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Three.js 画布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 顶部标题与控制栏 -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- 左侧标题 -->
+    <div class="glass rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 font-bold text-white text-sm">
+        Pt
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-wide text-white leading-tight">3D 元素周期表</h1>
+        <p class="text-[11px] text-slate-400 hide-xs">118 种化学元素 · 交互式空间探索</p>
+      </div>
+    </div>
+
+    <!-- 中间搜索与着色模式 -->
+    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="glass rounded-xl px-3 py-1.5 flex items-center gap-2">
+        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+        </svg>
+        <input id="search-input" type="text" placeholder="搜索符号 / 中英文 / 序数..."
+          class="bg-transparent border-none outline-none text-xs sm:text-sm text-white placeholder-slate-400 w-36 sm:w-48 select-text" />
+        <button id="clear-search" class="hidden text-slate-400 hover:text-white text-xs px-1">✕</button>
+      </div>
+
+      <div class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+        <span class="text-[11px] text-slate-400 hide-xs">着色:</span>
+        <select id="color-mode" class="bg-slate-900/70 text-xs text-slate-100 rounded-lg px-2 py-1 border border-slate-700/60 outline-none cursor-pointer">
+          <option value="category">元素分类</option>
+          <option value="melt">熔点 (K)</option>
+          <option value="density">密度 (g/cm³)</option>
+          <option value="eneg">电负性 (鲍林)</option>
+          <option value="year">发现年份</option>
+          <option value="phase">常温状态</option>
+        </select>
+      </div>
+
+      <button id="btn-reset" class="glass-btn rounded-xl px-3 py-2 text-xs font-medium text-slate-200 flex items-center gap-1.5" title="重置视角 (R)">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1018.36 5.64" />
+        </svg>
+        <span class="hide-xs">重置视角</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 底部布局切换与图例 -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center gap-2 pointer-events-none">
+    <!-- 图例栏 -->
+    <div id="legend-bar" class="glass rounded-2xl px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 max-w-5xl pointer-events-auto">
+      <!-- JS 动态渲染 -->
+    </div>
+
+    <!-- 布局切换与操作提示 -->
+    <div class="flex flex-wrap items-center justify-center gap-2 pointer-events-auto">
+      <div class="glass rounded-2xl p-1 flex items-center gap-1">
+        <button data-layout="table" class="layout-btn glass-btn active rounded-xl px-3.5 py-1.5 text-xs font-medium">平面 Table</button>
+        <button data-layout="sphere" class="layout-btn glass-btn rounded-xl px-3.5 py-1.5 text-xs font-medium">球面 Sphere</button>
+        <button data-layout="helix" class="layout-btn glass-btn rounded-xl px-3.5 py-1.5 text-xs font-medium">螺旋 Helix</button>
+        <button data-layout="grid" class="layout-btn glass-btn rounded-xl px-3.5 py-1.5 text-xs font-medium">网格 Grid</button>
+      </div>
+      <div class="glass rounded-2xl px-3 py-1.5 text-[11px] text-slate-400 hide-xs">
+        左键旋转 · 滚轮缩放 · 右键平移 · 点击元素查看详情
+      </div>
+    </div>
+  </footer>
+
+  <!-- 悬停提示 Tooltip -->
+  <div id="tooltip" class="fixed z-30 glass rounded-xl px-3 py-2 min-w-[140px] border border-sky-400/30">
+    <div class="flex items-baseline justify-between gap-3">
+      <span id="tt-num" class="text-[11px] text-sky-300 font-mono">1</span>
+      <span id="tt-cat" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-200">非金属</span>
+    </div>
+    <div class="flex items-baseline gap-2 mt-0.5">
+      <span id="tt-sym" class="text-xl font-bold text-white leading-none">H</span>
+      <span id="tt-name" class="text-sm font-medium text-slate-200">氢</span>
+    </div>
+    <div id="tt-mass" class="text-[11px] text-slate-400 mt-1 font-mono">1.008 u</div>
+  </div>
+
+  <!-- 右侧玻璃拟态详情抽屉面板 -->
+  <aside id="detail-drawer" class="fixed top-0 right-0 bottom-0 w-full sm:w-[400px] z-40 glass border-l border-slate-400/20 flex flex-col">
+    <!-- 顶部栏 -->
+    <div class="p-4 border-b border-slate-700/50 flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div id="d-badge" class="w-16 h-16 rounded-2xl flex flex-col items-center justify-center border shadow-lg shrink-0">
+          <span id="d-num" class="text-[11px] font-mono opacity-80 leading-none">1</span>
+          <span id="d-sym" class="text-2xl font-bold leading-tight">H</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="d-name" class="text-xl font-bold text-white">氢</h2>
+            <span id="d-cat-badge" class="text-[10px] px-2 py-0.5 rounded-full font-medium border">非金属</span>
+          </div>
+          <p id="d-en" class="text-xs text-slate-400 mt-0.5">Hydrogen</p>
+          <p id="d-mass-top" class="text-xs text-sky-300 font-mono mt-0.5">相对原子质量: 1.008</p>
+        </div>
+      </div>
+      <button id="close-drawer" class="glass-btn rounded-xl w-8 h-8 flex items-center justify-center text-slate-300 hover:text-white shrink-0">✕</button>
+    </div>
+
+    <!-- 可滚动内容区 -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+      <!-- 动态玻尔原子模型 -->
+      <div class="rounded-2xl bg-slate-950/60 border border-slate-800/80 p-3 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-1">
+          <span class="text-xs font-medium text-slate-300">玻尔原子模型（动态电子壳层）</span>
+          <span id="d-shells" class="text-[11px] font-mono text-sky-300">K1</span>
+        </div>
+        <canvas id="bohr-canvas" width="220" height="220" class="w-[210px] h-[210px]"></canvas>
+      </div>
+
+      <!-- 电子排布式 -->
+      <div class="rounded-xl bg-slate-900/55 border border-slate-800/80 p-3">
+        <div class="text-[11px] text-slate-400 mb-1">电子排布式</div>
+        <div id="d-config" class="text-sm font-mono text-sky-200 tracking-wide">1s¹</div>
+      </div>
+
+      <!-- 物理化学属性网格 -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">常温状态 (25°C)</div>
+          <div id="d-phase" class="text-sm font-semibold text-white mt-0.5">气态</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">密度</div>
+          <div id="d-density" class="text-sm font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">熔点</div>
+          <div id="d-melt" class="text-xs font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">沸点</div>
+          <div id="d-boil" class="text-xs font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">电负性 (鲍林)</div>
+          <div id="d-eneg" class="text-sm font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">原子半径</div>
+          <div id="d-radius" class="text-sm font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">第一电离能</div>
+          <div id="d-ion" class="text-sm font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-2.5">
+          <div class="text-[10px] text-slate-400">常见氧化态</div>
+          <div id="d-ox" class="text-xs font-semibold text-white mt-0.5 font-mono">-</div>
+        </div>
+      </div>
+
+      <!-- 历史与背景 -->
+      <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-3 space-y-1.5">
+        <div class="text-xs font-semibold text-slate-200">历史与发现</div>
+        <div class="flex justify-between text-xs">
+          <span class="text-slate-400">发现年份</span>
+          <span id="d-year" class="text-slate-100 font-medium">-</span>
+        </div>
+        <div class="flex justify-between text-xs gap-4">
+          <span class="text-slate-400 shrink-0">发现者</span>
+          <span id="d-discoverer" class="text-slate-100 text-right">-</span>
+        </div>
+      </div>
+
+      <!-- 简介与用途 -->
+      <div class="rounded-xl bg-slate-900/50 border border-slate-800/70 p-3 space-y-2">
+        <div class="text-xs font-semibold text-slate-200">简介与典型用途</div>
+        <p id="d-desc" class="text-xs leading-relaxed text-slate-300 select-text">-</p>
+      </div>
+    </div>
+
+    <!-- 底部上下切换 -->
+    <div class="p-3 border-t border-slate-700/50 flex items-center justify-between gap-2">
+      <button id="prev-el" class="glass-btn flex-1 rounded-xl py-2 text-xs font-medium text-slate-200 flex items-center justify-center gap-1">
+        ← 上一个
+      </button>
+      <button id="next-el" class="glass-btn flex-1 rounded-xl py-2 text-xs font-medium text-slate-200 flex items-center justify-center gap-1">
+        下一个 →
+      </button>
+    </div>
+  </aside>
+
+  <!-- Three.js 与 OrbitControls (使用可靠 CDN) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ==================== 1. 分类定义与配色 ====================
+    const CATEGORIES = {
+      'alkali-metal':       { name: '碱金属',     color: '#f97316' },
+      'alkaline-earth':     { name: '碱土金属',   color: '#eab308' },
+      'transition-metal':   { name: '过渡金属',   color: '#38bdf8' },
+      'post-transition':    { name: '后过渡金属', color: '#2dd4bf' },
+      'metalloid':          { name: '类金属',     color: '#a3e635' },
+      'nonmetal':           { name: '非金属',     color: '#22c55e' },
+      'halogen':            { name: '卤素',       color: '#f43f5e' },
+      'noble-gas':          { name: '稀有气体',   color: '#a855f7' },
+      'lanthanide':         { name: '镧系元素',   color: '#ec4899' },
+      'actinide':           { name: '锕系元素',   color: '#f472b6' }
+    };
+
+    // ==================== 2. 完整 118 个元素数据 ====================
+    // 字段顺序: [Z, sym, zh, en, mass, cat, row, col, phase, meltK, boilK, density, eneg, radiusPm, ionKJ, ox, year, discoverer, desc]
+    const RAW_ELEMENTS = [
+      [1,'H','氢','Hydrogen',1.008,'nonmetal',1,1,'气态',14.01,20.28,0.00008988,2.20,53,1312,'-1, +1',1766,'亨利·卡文迪许','宇宙中最丰富、最轻的元素，构成恒星的主要燃料；广泛用于合成氨、火箭燃料与氢能源电池。'],
+      [2,'He','氦','Helium',4.0026,'noble-gas',1,18,'气态',0.95,4.22,0.0001786,null,31,2372,'0',1868,'皮埃尔·詹森 / 诺曼·洛克耶','化学性质极稳定的惰性气体，沸点最低；用于超导磁体冷却（MRI）、飞艇与深海潜水混合气。'],
+      [3,'Li','锂','Lithium',6.94,'alkali-metal',2,1,'固态',453.65,1603,0.534,0.98,167,520,'+1',1817,'约翰·阿尔韦德松','密度最小的固体金属，电极电势极负；是锂离子电池、电动汽车储能与精神科药物的核心原料。'],
+      [4,'Be','铍','Beryllium',9.0122,'alkaline-earth',2,2,'固态',1560,2742,1.85,1.57,112,900,'+2',1798,'路易-尼古拉·沃克兰','质轻、刚度高且对 X 射线透明；常用于航天器结构、X 射线窗口及高精度陀螺仪。'],
+      [5,'B','硼','Boron',10.81,'metalloid',2,13,'固态',2349,4200,2.34,2.04,87,801,'+3',1808,'盖-吕萨克 / 泰纳尔','硬而脆的类金属；广泛应用于耐热硼硅酸盐玻璃、玻璃纤维、半导体掺杂及核反应堆控制棒。'],
+      [6,'C','碳','Carbon',12.011,'nonmetal',2,14,'固态',3800,4098,2.267,2.55,67,1086,'-4, +2, +4',-3750,'古代已知','所有有机生命的基础元素，同素异形体丰富（金刚石、石墨、石墨烯、富勒烯），应用极其广泛。'],
+      [7,'N','氮','Nitrogen',14.007,'nonmetal',2,15,'气态',63.15,77.36,0.001251,3.04,56,1402,'-3, +3, +5',1772,'丹尼尔·卢瑟福','占地球大气约 78%，是蛋白质和核酸的必需元素；广泛用于合成氨化肥、食品保鲜与液氮冷冻。'],
+      [8,'O','氧','Oxygen',15.999,'nonmetal',2,16,'气态',54.36,90.20,0.001429,3.44,48,1314,'-2',1774,'卡尔·舍勒 / 约瑟夫·普利斯特里','维持绝大多数生物呼吸与燃烧反应的关键元素，约占大气 21%；用于医疗供氧、冶金与航空航天。'],
+      [9,'F','氟','Fluorine',18.998,'halogen',2,17,'气态',53.48,85.03,0.001696,3.98,42,1681,'-1',1886,'亨利·莫瓦桑','电负性最强、化学性质最活泼的非金属；用于含氟牙膏防蛀、聚四氟乙烯（特氟龙）与制冷剂。'],
+      [10,'Ne','氖','Neon',20.180,'noble-gas',2,18,'气态',24.56,27.07,0.0008999,null,38,2081,'0',1898,'威廉·拉姆齐 / 莫里斯·特拉弗斯','放电时发出明亮的橙红光；广泛用于霓虹灯招牌、高压指示灯以及气体激光器。'],
+      [11,'Na','钠','Sodium',22.990,'alkali-metal',3,1,'固态',370.94,1156,0.968,0.93,190,496,'+1',1807,'汉弗莱·戴维','质软、银白色的活泼金属，遇水剧烈反应；氯化钠是食盐，液态钠也用于快中子反应堆冷却。'],
+      [12,'Mg','镁','Magnesium',24.305,'alkaline-earth',3,2,'固态',923,1363,1.738,1.31,145,738,'+2',1755,'约瑟夫·布莱克','轻质结构金属，叶绿素的核心元素；广泛用于航空合金、烟花照明弹及汽车轻量化零部件。'],
+      [13,'Al','铝','Aluminium',26.982,'post-transition',3,13,'固态',933.47,2743,2.70,1.61,118,578,'+3',1825,'汉斯·奥斯特','地壳中含量最丰富的金属元素，耐腐蚀且质轻；广泛用于飞机机身、建筑幕墙、易拉罐与电缆。'],
+      [14,'Si','硅','Silicon',28.085,'metalloid',3,14,'固态',1687,3538,2.329,1.90,111,787,'-4, +4',1824,'永斯·贝采利乌斯','现代电子信息产业的基石，地壳第二大元素；用于制造集成电路芯片、太阳能电池板与玻璃。'],
+      [15,'P','磷','Phosphorus',30.974,'nonmetal',3,15,'固态',317.3,553.7,1.823,2.19,98,1012,'-3, +3, +5',1669,'亨尼格·布兰德','DNA、RNA 与 ATP 的重要组成元素；广泛用于磷肥、安全火柴、阻燃剂与洗涤剂。'],
+      [16,'S','硫','Sulfur',32.06,'nonmetal',3,16,'固态',388.36,717.8,2.07,2.58,88,1000,'-2, +4, +6',-2000,'古代已知','鲜黄色非金属固体，主要用于制造硫酸（工业之母）、橡胶硫化、化肥与医药。'],
+      [17,'Cl','氯','Chlorine',35.45,'halogen',3,17,'气态',171.6,239.11,0.003214,3.16,79,1251,'-1, +1, +5, +7',1774,'卡尔·舍勒','黄绿色有毒刺激性气体；用于自来水消毒杀菌、PVC 塑料生产与漂白剂。'],
+      [18,'Ar','氩','Argon',39.948,'noble-gas',3,18,'气态',83.81,87.30,0.001784,null,71,1521,'0',1894,'瑞利勋爵 / 威廉·拉姆齐','地球大气中含量第三高的气体（约 0.93%）；常用作焊接保护气、白炽灯填充气与中空玻璃隔热层。'],
+      [19,'K','钾','Potassium',39.098,'alkali-metal',4,1,'固态',336.7,1032,0.862,0.82,243,419,'+1',1807,'汉弗莱·戴维','高度活泼的碱金属，维持神经与肌肉功能必需；广泛用于农业钾肥、肥皂及玻璃制造。'],
+      [20,'Ca','钙','Calcium',40.078,'alkaline-earth',4,2,'固态',1115,1757,1.55,1.00,194,590,'+2',1808,'汉弗莱·戴维','构成骨骼、牙齿和贝壳的主要矿物质；石灰石与水泥是现代建筑业的核心材料。'],
+      [21,'Sc','钪','Scandium',44.956,'transition-metal',4,3,'固态',1814,3109,2.985,1.36,184,633,'+3',1879,'拉斯·弗雷德里克·尼尔森','质轻且强度高的稀有金属；常用于铝钪合金（航天与高端运动器材）及高强度金属卤化物灯。'],
+      [22,'Ti','钛','Titanium',47.867,'transition-metal',4,4,'固态',1941,3560,4.506,1.54,176,659,'+2, +3, +4',1791,'威廉·格雷戈尔','比强度极高、耐腐蚀且生物相容性极佳；广泛用于航空发动机、医疗人工关节与高端涂料。'],
+      [23,'V','钒','Vanadium',50.942,'transition-metal',4,5,'固态',2183,3680,6.11,1.63,171,651,'+2, +3, +4, +5',1801,'安德烈斯·曼努埃尔·德尔里奥','坚硬的银灰色过渡金属，主要用于高强度合金钢、弹簧钢以及大规模储能全钒液流电池。'],
+      [24,'Cr','铬','Chromium',51.996,'transition-metal',4,6,'固态',2180,2944,7.19,1.66,166,653,'+2, +3, +6',1797,'路易-尼古拉·沃克兰','极硬且高度抗腐蚀，赋予不锈钢防锈特性；广泛用于电镀装饰、合金与颜料。'],
+      [25,'Mn','锰','Manganese',54.938,'transition-metal',4,7,'固态',1519,2334,7.21,1.55,161,717,'+2, +4, +7',1774,'约翰·戈特利布·甘恩','炼钢中不可或缺的脱氧剂与合金元素；也用于干电池、铝饮料罐合金与陶瓷着色。'],
+      [26,'Fe','铁','Iron',55.845,'transition-metal',4,8,'固态',1811,3134,7.874,1.83,156,763,'+2, +3',-5000,'古代已知','地球核心的主要成分，人类文明最重要的结构金属，血红蛋白中负责携氧的关键元素。'],
+      [27,'Co','钴','Cobalt',58.933,'transition-metal',4,9,'固态',1768,3200,8.90,1.88,152,760,'+2, +3',1735,'格奥尔格·勃兰特','铁磁性金属，用于高温合金、锂电池正极材料、永久磁铁以及经典的钴蓝颜料。'],
+      [28,'Ni','镍','Nickel',58.693,'transition-metal',4,10,'固态',1728,3186,8.908,1.91,149,737,'+2',1751,'阿克塞尔·克龙斯泰特','耐腐蚀且具有延展性，广泛用于不锈钢、高温合金、充电电池、电镀与硬币制造。'],
+      [29,'Cu','铜','Copper',63.546,'transition-metal',4,11,'固态',1357.77,2835,8.96,1.90,145,745,'+1, +2',-9000,'古代已知','人类最早使用的金属之一，导电导热性极佳；广泛用于电线电缆、电机、管道与电子器件。'],
+      [30,'Zn','锌','Zinc',65.38,'transition-metal',4,12,'固态',692.68,1180,7.14,1.65,142,906,'+2',1746,'安德烈亚斯·马格拉夫','常用作钢铁防锈镀层（镀锌）及黄铜合金原料，也是人体多种酶必需的微量元素。'],
+      [31,'Ga','镓','Gallium',69.723,'post-transition',4,13,'固态',302.91,2673,5.91,1.81,136,579,'+3',1875,'保罗·德布瓦博德兰','熔点仅 29.76°C，可在手掌中融化；氮化镓/砷化镓是 LED、5G 射频与高速半导体核心材料。'],
+      [32,'Ge','锗','Germaniun',72.630,'metalloid',4,14,'固态',1211.4,3106,5.323,2.01,125,762,'+2, +4',1886,'克莱门斯·温克勒','重要的半导体材料，曾用于早期晶体管；现广泛用于光纤通信、红外光学透镜与太阳能电池。'],
+      [33,'As','砷','Arsenic',74.922,'metalloid',4,15,'固态',1090,887,5.727,2.18,114,947,'-3, +3, +5',1250,'大阿尔伯特','具有金属光泽的准金属，其化合物剧毒；现也用于砷化镓半导体、木材防腐与铅合金硬化。'],
+      [34,'Se','硒','Selenium',78.971,'nonmetal',4,16,'固态',494,958,4.81,2.55,103,941,'-2, +4, +6',1817,'永斯·贝采利乌斯','具有光电导特性，用于复印机感光鼓、太阳能电池、玻璃脱色及人体抗氧化必需微量元素。'],
+      [35,'Br','溴','Bromine',79.904,'halogen',4,17,'液态',265.8,332.0,3.1028,2.96,94,1140,'-1, +1, +5',1826,'安托万·巴拉尔','常温下唯一呈液态的非金属元素，红棕色发烟；广泛用于阻燃剂、水处理剂与医药中间体。'],
+      [36,'Kr','氪','Krypton',83.798,'noble-gas',4,18,'气态',115.78,119.93,0.003749,3.00,88,1351,'0, +2',1898,'威廉·拉姆齐 / 莫里斯·特拉弗斯','无色稀有气体，用于高速摄影闪光灯、节能双层玻璃填充、准分子激光器及航天电推进。'],
+      [37,'Rb','铷','Rubidium',85.468,'alkali-metal',5,1,'固态',312.45,961,1.532,0.82,265,403,'+1',1861,'罗伯特·本生 / 古斯塔夫·基尔霍夫','极活泼的软碱金属，主要应用于高精度原子钟（GPS 同步）、特种玻璃与冷原子物理研究。'],
+      [38,'Sr','锶','Strontium',87.62,'alkaline-earth',5,2,'固态',1050,1655,2.64,0.95,219,549,'+2',1790,'阿戴尔·克劳福德','燃烧时发出鲜艳的深红色火焰，广泛用于烟花信号弹、荧光材料与医疗骨密度研究。'],
+      [39,'Y','钇','Yttrium',88.906,'transition-metal',5,3,'固态',1799,3609,4.472,1.22,212,600,'+3',1794,'约翰·加多林','常与稀土元素共生，用于制造红色荧光粉、Nd:YAG 激光器、高温超导体与特种陶瓷。'],
+      [40,'Zr','锆','Zirconium',91.224,'transition-metal',5,4,'固态',2128,4682,6.52,1.33,206,640,'+4',1789,'马丁·海因里希·克拉普罗特','极耐腐蚀且中子吸收截面小，广泛用于核燃料包壳、陶瓷刀具与人造立方氧化锆宝石。'],
+      [41,'Nb','铌','Niobium',92.906,'transition-metal',5,5,'固态',2750,5017,8.57,1.6,198,652,'+3, +5',1801,'查尔斯·哈切特','用于高强度结构钢合金、超导磁体（MRI 与粒子对撞机）及火箭喷嘴耐高温合金。'],
+      [42,'Mo','钼','Molybdenum',95.95,'transition-metal',5,6,'固态',2896,4912,10.28,2.16,190,684,'+4, +6',1778,'卡尔·舍勒','高熔点金属，显著提高钢材的高温强度与抗腐蚀性；二硫化钼是优良的固体润滑剂。'],
+      [43,'Tc','锝','Technetium',98,'transition-metal',5,7,'固态',2430,4538,11.0,1.9,183,702,'+4, +7',1937,'卡洛·佩里埃 / 埃米利奥·塞格雷','第一种人工合成元素，无稳定同位素；锝-99m 是核医学诊断中使用最广泛的放射性示踪剂。'],
+      [44,'Ru','钌','Ruthenium',101.07,'transition-metal',5,8,'固态',2607,4423,12.45,2.2,178,710,'+3, +4, +8',1844,'卡尔·恩斯特·克劳斯','稀有的铂族金属，用作电接触材料、厚膜电阻浆料以及高效化工催化剂。'],
+      [45,'Rh','铑','Rhodium',102.91,'transition-metal',5,9,'固态',2237,3968,12.41,2.28,173,720,'+3',1803,'威廉·海德·沃拉斯顿','反光率极高且抗腐蚀的贵金属，主要用于汽车三元催化转化器与高级珠宝电镀。'],
+      [46,'Pd','钯','Palladium',106.42,'transition-metal',5,10,'固态',1828.05,3236,12.023,2.20,169,804,'+2, +4',1803,'威廉·海德·沃拉斯顿','优异的吸氢与催化性能，广泛用于汽车尾气净化催化剂、电子电容器与齿科合金。'],
+      [47,'Ag','银','Silver',107.87,'transition-metal',5,11,'固态',1234.93,2435,10.49,1.93,165,731,'+1',-5000,'古代已知','所有金属中导电、导热和反光性能最佳；用于电子触点、光伏银浆、珠宝与抗菌材料。'],
+      [48,'Cd','镉','Cadmium',112.41,'transition-metal',5,12,'固态',594.22,1040,8.65,1.69,161,868,'+2',1817,'卡尔·赫尔曼 / 弗里德里希·斯特罗迈尔','软而有毒的蓝白色金属，用于镍镉电池、量子点显示材料、核反应堆控制棒与颜料。'],
+      [49,'In','铟','Indium',114.82,'post-transition',5,13,'固态',429.75,2345,7.31,1.78,156,558,'+3',1863,'费迪南德·赖希 / 希罗尼穆斯·里希特','极软且具有优异透明导电氧化膜（ITO），广泛用于智能手机触摸屏、液晶显示器与焊料。'],
+      [50,'Sn','锡','Tin',118.71,'post-transition',5,14,'固态',505.08,2875,7.265,1.96,145,709,'+2, +4',-3500,'古代已知','古代青铜器的关键成分，无毒耐腐蚀；广泛用于电子电路无铅焊料、马口铁罐头镀层。'],
+      [51,'Sb','锑','Antimony',121.76,'metalloid',5,15,'固态',903.78,1860,6.697,2.05,133,834,'-3, +3, +5',-3000,'古代已知','银白色脆性类金属，主要用于阻燃剂增效剂、铅酸蓄电池合金以及红外探测器。'],
+      [52,'Te','碲','Tellurium',127.60,'metalloid',5,16,'固态',722.66,1261,6.24,2.1,123,869,'-2, +4, +6',1782,'弗朗茨-约瑟夫·米勒','稀有的半金属元素，广泛用于碲化镉薄膜太阳能电池、热电制冷材料与冶金添加剂。'],
+      [53,'I','碘','Iodine',126.90,'halogen',5,17,'固态',386.85,457.4,4.933,2.66,115,1008,'-1, +1, +5, +7',1811,'贝尔纳·库尔图瓦','紫黑色片状晶体，加热易升华；人体合成甲状腺激素必需，广泛用于碘伏消毒与液晶偏光片。'],
+      [54,'Xe','氙','Xenon',131.29,'noble-gas',5,18,'气态',161.4,165.05,0.005894,2.6,108,1170,'0, +2, +4, +6',1898,'威廉·拉姆齐 / 莫里斯·特拉弗斯','较重的惰性气体，发出耀眼蓝白光；用于汽车氙气大灯、航天离子推进器与麻醉研究。'],
+      [55,'Cs','铯','Cesium',132.91,'alkali-metal',6,1,'固态',301.7,944,1.93,0.79,298,376,'+1',1860,'罗伯特·本生 / 古斯塔夫·基尔霍夫','电负性最低的稳定金属之一，熔点仅 28.5°C；铯-133 原子钟定义了国际单位制“秒”。'],
+      [56,'Ba','钡','Barium',137.33,'alkaline-earth',6,2,'固态',1000,2118,3.51,0.89,253,503,'+2',1808,'汉弗莱·戴维','硫酸钡不溶于水且阻挡 X 射线，用于医学消化道造影“钡餐”；也用于绿色烟花与钻井泥浆。'],
+      [57,'La','镧','Lanthanum',138.91,'lanthanide',9,3,'固态',1193,3737,6.162,1.10,195,538,'+3',1839,'卡尔·莫桑德尔','镧系元素的开端，用于高端相机高折射率光学镜头、镍氢电池电极及石油裂化催化剂。'],
+      [58,'Ce','铈','Cerium',140.12,'lanthanide',9,4,'固态',1068,3716,6.770,1.12,185,534,'+3, +4',1803,'永斯·贝采利乌斯 / 威廉·希辛格','地壳中含量最高的稀土元素，用于汽车尾气净化、打火石以及光学玻璃精密抛光粉。'],
+      [59,'Pr','镨','Praseodymium',140.91,'lanthanide',9,5,'固态',1208,3793,6.77,1.13,247,527,'+3',1885,'卡尔·奥尔·冯·韦尔斯巴赫','用于高强度永磁合金、飞机发动机特种合金以及可过滤黄光的电焊护目镜玻璃。'],
+      [60,'Nd','钕','Neodymium',144.24,'lanthanide',9,6,'固态',1297,3347,7.01,1.14,206,533,'+3',1885,'卡尔·奥尔·冯·韦尔斯巴赫','钕铁硼（NdFeB）是目前磁力最强的商业永久磁铁，广泛用于电机、耳机与风力发电机。'],
+      [61,'Pm','钷','Promethium',145,'lanthanide',9,7,'固态',1315,3273,7.26,1.13,205,540,'+3',1945,'雅各布·马林斯基等','镧系中唯一没有稳定同位素的放射性元素；可用于微小型核电池与夜光涂料。'],
+      [62,'Sm','钐','Samarium',150.36,'lanthanide',9,8,'固态',1345,2067,7.52,1.17,238,545,'+2, +3',1879,'保罗·德布瓦博德兰','钐钴磁铁在高温下仍能保持强磁性；也用作核反应堆中子吸收剂与有机合成催化剂。'],
+      [63,'Eu','铕','Europium',151.96,'lanthanide',9,9,'固态',1099,1802,5.244,1.2,231,547,'+2, +3',1901,'欧仁-阿纳托尔·德马尔赛','具有独特的红蓝荧光发射特性，广泛用于液晶屏荧光粉、节能灯及欧元纸币防伪油墨。'],
+      [64,'Gd','钆','Gadolinium',157.25,'lanthanide',9,10,'固态',1585,3546,7.90,1.2,233,593,'+3',1880,'让·夏尔·加利萨·德·马里尼亚克','具有极强顺磁性与中子俘获能力，广泛用于核磁共振（MRI）静脉造影剂。'],
+      [65,'Tb','铽','Terbium',158.93,'lanthanide',9,11,'固态',1629,3503,8.23,1.2,225,566,'+3',1843,'卡尔·莫桑德尔','用于绿色荧光粉、磁致伸缩材料（声呐传感器）及高性能固态电子器件。'],
+      [66,'Dy','镝','Dysprosium',162.50,'lanthanide',9,12,'固态',1680,2840,8.540,1.22,228,573,'+3',1886,'保罗·德布瓦博德兰','加入钕铁硼磁铁中可显著提高其耐高温退磁能力，广泛用于电动汽车驱动电机与风机。'],
+      [67,'Ho','钬','Holmium',164.93,'lanthanide',9,13,'固态',1734,2993,8.79,1.23,226,581,'+3',1878,'马克·德拉方丹 / 雅克-路易·索雷','所有天然元素中磁矩最大；常用于医疗激光手术设备与强磁场极靴聚磁材料。'],
+      [68,'Er','铒','Erbium',167.26,'lanthanide',9,14,'固态',1802,3141,9.066,1.24,226,589,'+3',1843,'卡尔·莫桑德尔','掺铒光纤放大器（EDFA）是现代跨洋光纤互联网长距离传输的核心器件；也可使玻璃呈粉红色。'],
+      [69,'Tm','铥','Thulium',168.93,'lanthanide',9,15,'固态',1818,2223,9.32,1.25,222,597,'+3',1879,'佩尔·特奥多尔·克莱夫','最稀有的稳定稀土金属之一，用于便携式 X 射线机辐射源及医用固体激光器。'],
+      [70,'Yb','镱','Ytterbium',173.05,'lanthanide',9,16,'固态',1097,1469,6.90,1.1,222,603,'+2, +3',1878,'让·夏尔·加利萨·德·马里尼亚克','用于光纤激光器、超高精度光晶格原子钟以及特种不锈钢冶金添加剂。'],
+      [71,'Lu','镥','Lutetium',174.97,'lanthanide',9,17,'固态',1925,3675,9.841,1.27,217,524,'+3',1907,'乔治·于尔班 / 卡尔·韦尔斯巴赫','密度最大、硬度最高的镧系元素；硅酸镥晶体广泛用于医疗 PET 扫描仪探测器。'],
+      [72,'Hf','铪','Hafnium',178.49,'transition-metal',6,4,'固态',2506,4876,13.31,1.3,208,659,'+4',1923,'迪尔克·科斯特 / 乔治·德·赫维西','极强的中子吸收能力使其用于核潜艇控制棒；二氧化铪是现代芯片高 k 栅极绝缘材料。'],
+      [73,'Ta','钽','Tantalum',180.95,'transition-metal',6,5,'固态',3290,5731,16.69,1.5,200,761,'+5',1802,'安德斯·古斯塔夫·埃克伯格','极耐强酸腐蚀且熔点极高，广泛用于智能手机微型钽电容器与人体骨骼植入物。'],
+      [74,'W','钨','Tungsten',183.84,'transition-metal',6,6,'固态',3695,5828,19.25,2.36,193,770,'+4, +6',1783,'胡安与福斯托·埃卢亚尔','所有纯金属中熔点最高（3422°C）；广泛用于硬质合金刀具、灯丝、电焊电极与穿甲弹。'],
+      [75,'Re','铼','Rhenium',186.21,'transition-metal',6,7,'固态',3459,5869,21.02,1.9,188,760,'+4, +7',1925,'瓦尔特·诺达克等','极其稀有的超高温金属，沸点最高；是制造现代喷气式发动机单晶涡轮叶片的关键元素。'],
+      [76,'Os','锇','Osmium',190.23,'transition-metal',6,8,'固态',3306,5285,22.59,2.2,185,840,'+4, +8',1803,'史密森·坦南特','天然存在的密度最大元素（22.59 g/cm³），极硬脆，常用于高级钢笔笔尖与电触点合金。'],
+      [77,'Ir','铱','Iridium',192.22,'transition-metal',6,9,'固态',2719,4701,22.56,2.20,180,880,'+3, +4',1803,'史密森·坦南特','最耐腐蚀的金属之一，陨石中含量丰富（白垩纪灭绝层标志），用于火花塞与高温坩埚。'],
+      [78,'Pt','铂','Platinum',195.08,'transition-metal',6,10,'固态',2041.4,4098,21.45,2.28,177,870,'+2, +4',1735,'安东尼奥·德·乌略亚','贵重银白色金属，化学性质稳定且催化活性优异；用于燃料电池催化剂、珠宝与抗癌药物顺铂。'],
+      [79,'Au','金','Gold',196.97,'transition-metal',6,11,'固态',1337.33,3243,19.30,2.54,174,890,'+1, +3',-6000,'古代已知','极具延展性、永不生锈的贵金属；长期作为货币与珠宝，并广泛用于微电子键合线与航天反射膜。'],
+      [80,'Hg','汞','Mercury',200.59,'transition-metal',6,12,'液态',234.32,629.88,13.534,2.00,171,1007,'+1, +2',-1500,'古代已知','俗称水银，是常温下唯一呈液态的金属；曾用于体温计、气压计，因毒性现逐步被替代。'],
+      [81,'Tl','铊','Thallium',204.38,'post-transition',6,13,'固态',577,1746,11.85,1.62,156,589,'+1, +3',1861,'威廉·克鲁克斯','质软且具有剧毒的重金属；用于红外光学玻璃、低温温度计与医学心肌灌注显像研究。'],
+      [82,'Pb','铅','Lead',207.2,'post-transition',6,14,'固态',600.61,2022,11.34,2.33,154,716,'+2, +4',-7000,'古代已知','密度大且质软的金属，对 X 射线与伽马射线屏蔽效果极佳；广泛用于铅酸电池与辐射防护。'],
+      [83,'Bi','铋','Bismuth',208.98,'post-transition',6,15,'固态',544.7,1837,9.78,2.02,143,703,'+3, +5',1753,'克劳德·弗朗索瓦·若弗鲁瓦','毒性极低的重金属，结晶时会形成彩虹色阶梯状晶体；用于胃药（次水杨酸铋）与低熔点合金。'],
+      [84,'Po','钋','Polonium',209,'post-transition',6,16,'固态',527,1235,9.196,2.0,135,812,'+2, +4',1898,'玛丽·居里 / 皮埃尔·居里','由居里夫妇发现的强放射性元素，释放大量热能，曾用作航天器热源与工业静电消除器。'],
+      [85,'At','砹','Astatine',210,'halogen',6,17,'固态',575,610,6.35,2.2,127,920,'-1, +1',1940,'戴尔·科森等','地球上最稀有的天然元素，半衰期极短，正被研究用于靶向阿尔法粒子癌症治疗。'],
+      [86,'Rn','氡','Radon',222,'noble-gas',6,18,'气态',202,211.5,0.00973,2.2,120,1037,'0',1900,'弗里德里希·恩斯特·多恩','无色无味的放射性惰性气体，来源于岩石中铀的衰变，需警惕地下室室内聚集危害。'],
+      [87,'Fr','钫','Francium',223,'alkali-metal',7,1,'固态',300,950,1.87,0.7,348,380,'+1',1939,'玛格丽特·佩里','极其稀有且高度放射性的碱金属，天然存在量极微，仅用于基础原子物理实验研究。'],
+      [88,'Ra','镭','Radium',226,'alkaline-earth',7,2,'固态',973,2010,5.5,0.9,283,509,'+2',1898,'玛丽·居里 / 皮埃尔·居里','强放射性碱土金属，会发出微弱蓝光；早期用于夜光表盘与癌症放射治疗。'],
+      [89,'Ac','锕','Actinium',227,'actinide',10,3,'固态',1323,3471,10.07,1.1,195,499,'+3',1899,'安德烈-路易·德比埃纳','锕系元素的首元素，放射性极强，在黑暗中因电离空气而泛出淡蓝色辉光。'],
+      [90,'Th','钍','Thorium',232.04,'actinide',10,4,'固态',2023,5061,11.72,1.3,180,587,'+4',1829,'永斯·贝采利乌斯','弱放射性金属，地壳储量高于铀；被视为未来清洁安全的熔盐核反应堆重要候选燃料。'],
+      [91,'Pa','镤','Protactinium',231.04,'actinide',10,5,'固态',1841,4300,15.37,1.5,180,568,'+4, +5',1913,'卡西米尔·法扬斯 / 奥斯瓦尔德·格林','稀有且高毒性的放射性锕系金属，主要应用于海洋沉积物年代测定等科学研究。'],
+      [92,'U','铀','Uranium',238.03,'actinide',10,6,'固态',1405.3,4404,19.1,1.38,175,598,'+3, +4, +5, +6',1789,'马丁·海因里希·克拉普罗特','密度极大且具放射性，铀-235 是全球核电站实现可控核裂变发电的核心燃料。'],
+      [93,'Np','镎','Neptunium',237,'actinide',10,7,'固态',917,4273,20.45,1.36,175,605,'+3, +4, +5, +6',1940,'埃德温·麦克米伦 / 菲利普·艾贝尔森','第一种人工合成的超铀元素，以海王星命名，是核反应堆乏燃料的副产物之一。'],
+      [94,'Pu','钚','Plutonium',244,'actinide',10,8,'固态',912.5,3501,19.816,1.28,175,585,'+3, +4, +5, +6',1940,'格伦·西博格等','以冥王星命名；钚-239 可作为核燃料，钚-238 的衰变热常为深空探测器提供电源。'],
+      [95,'Am','镅','Americium',243,'actinide',10,9,'固态',1449,2880,13.69,1.3,175,578,'+3, +4',1944,'格伦·西博格等','最常见的居家放射性元素，微量的镅-241 被广泛应用于电离式烟雾报警器中。'],
+      [96,'Cm','锔','Curium',247,'actinide',10,10,'固态',1613,3383,13.51,1.3,176,581,'+3',1944,'格伦·西博格等','为纪念居里夫妇而命名，用于火星车阿尔法粒子 X 射线光谱仪分析岩石成分。'],
+      [97,'Bk','锫','Berkelium',247,'actinide',10,11,'固态',1259,2900,14.78,1.3,176,601,'+3, +4',1949,'劳伦斯伯克利国家实验室','以美国伯克利市命名，是合成更重超重元素（如 117 号元素 Ts）的关键靶材。'],
+      [98,'Cf','锎','Californium',251,'actinide',10,12,'固态',1173,1743,15.1,1.3,176,608,'+3',1950,'劳伦斯伯克利国家实验室','极强的中子发射源，用于核反应堆启动点火、中子探伤以及石油测井勘探。'],
+      [99,'Es','锿','Einsteinium',252,'actinide',10,13,'固态',1133,1269,8.84,1.3,null,619,'+3',1952,'阿尔伯特·吉奥索等','为纪念阿尔伯特·爱因斯坦命名，在氢弹试验残骸中首次被发现，仅用于基础科研。'],
+      [100,'Fm','镄','Fermium',257,'actinide',10,14,'固态',1800,null,9.7,1.3,null,627,'+2, +3',1952,'阿尔伯特·吉奥索等','以物理学家恩里科·费米命名，是目前通过中子俘获所能达到的最重元素极限。'],
+      [101,'Md','钔','Mendelevium',258,'actinide',10,15,'固态',1100,null,10.3,1.3,null,635,'+2, +3',1955,'劳伦斯伯克利国家实验室','为致敬元素周期表创始人德米特里·门捷列夫而命名，半衰期短，仅在实验室微量制备。'],
+      [102,'No','锘','Nobelium',259,'actinide',10,16,'固态',1100,null,9.9,1.3,null,642,'+2, +3',1966,'杜布纳联合核研究所','为纪念阿尔弗雷德·诺贝尔而命名，溶液中 +2 价反而比 +3 价更稳定。'],
+      [103,'Lr','铹','Lawrencium',266,'actinide',10,17,'固态',1900,null,15.6,1.3,null,470,'+3',1961,'劳伦斯伯克利国家实验室','锕系最后一个元素，以回旋加速器发明者欧内斯特·劳伦斯命名。'],
+      [104,'Rf','𬬻','Rutherfordium',267,'transition-metal',7,4,'固态',2400,5800,23.2,null,null,580,'+4',1964,'杜布纳 / 伯克利','以核物理之父欧内斯特·卢瑟福命名，属于第 4 副族的人工超重放射性金属。'],
+      [105,'Db','𬭊','Dubnium',268,'transition-metal',7,5,'固态',null,null,29.3,null,null,665,'+5',1967,'杜布纳 / 伯克利','以俄罗斯杜布纳核研究重镇命名，化学性质预测与钽和铌相似。'],
+      [106,'Sg','𬭳','Seaborgium',269,'transition-metal',7,6,'固态',null,null,35.0,null,null,757,'+6',1974,'劳伦斯伯克利国家实验室','以著名核化学家格伦·西博格命名，是极少数在本人健在时以其命名的元素。'],
+      [107,'Bh','𬭛','Bohrium',270,'transition-metal',7,7,'固态',null,null,37.1,null,null,740,'+7',1981,'德国 GSI 重离子研究中心','以丹麦物理学家尼尔斯·玻尔命名，预测其化学行为与铼类似。'],
+      [108,'Hs','𬭶','Hassium',277,'transition-metal',7,8,'固态',null,null,40.7,null,null,730,'+8',1984,'德国 GSI 重离子研究中心','以德国黑森州命名，实验已证实其可形成类似四氧化锇的挥发性氧化物。'],
+      [109,'Mt','鿏','Meitnerium',278,'transition-metal',7,9,'固态',null,null,37.4,null,null,800,'+3',1982,'德国 GSI 重离子研究中心','以核裂变发现者之一莉泽·迈特纳命名，半衰期极短，仅合成过极少量原子。'],
+      [110,'Ds','𫟼','Darmstadtium',281,'transition-metal',7,10,'固态',null,null,34.8,null,null,960,'0, +2, +4',1994,'德国 GSI 重离子研究中心','以发现地德国达姆施塔特命名，预计为极端致密的贵金属固体。'],
+      [111,'Rg','𬬭','Roentgenium',282,'transition-metal',7,11,'固态',null,null,28.7,null,null,1020,'+1, +3',1994,'德国 GSI 重离子研究中心','为纪念 X 射线发现者威廉·伦琴命名，处于周期表铜、银、金的同一族。'],
+      [112,'Cn','鿔','Copernicium',285,'transition-metal',7,12,'气态',283,340,14.0,null,null,1155,'0, +2',1996,'德国 GSI 重离子研究中心','以天文学家尼古拉·哥白尼命名；受相对论效应影响，常温下可能呈气态或易挥发液态。'],
+      [113,'Nh','鉨','Nihonium',286,'post-transition',7,13,'固态',700,1400,16.0,null,null,705,'+1, +3',2004,'日本理化学研究所','亚洲首个发现并命名的化学元素，名称源于日本（Nihon）。'],
+      [114,'Fl','𫓧','Flerovium',289,'post-transition',7,14,'固态',200,380,14.0,null,null,824,'0, +2',1998,'杜布纳 / 利弗莫尔','以物理学家格奥尔基·弗廖罗夫命名，位于“稳定岛”理论预测的边缘区域。'],
+      [115,'Mc','镆','Moscovium',290,'post-transition',7,15,'固态',700,1400,13.5,null,null,538,'+1, +3',2003,'杜布纳 / 利弗莫尔','以发现地莫斯科州命名，原子核极不稳定，会在毫秒级内发生阿尔法衰变。'],
+      [116,'Lv','𫟷','Livermorium',293,'post-transition',7,16,'固态',700,1100,12.9,null,null,724,'+2, +4',2000,'杜布纳 / 利弗莫尔','以美国劳伦斯利弗莫尔国家实验室命名，化学性质预测与钋相似。'],
+      [117,'Ts','鿬','Tennessine',294,'halogen',7,17,'固态',700,883,7.2,null,null,743,'-1, +1, +3',2010,'杜布纳 / 橡树岭','以美国田纳西州命名，是目前已确认的倒数第二个超重元素，可能具有半金属特性。'],
+      [118,'Og','鿫','Oganesson',294,'noble-gas',7,18,'固态',325,450,5.0,null,null,860,'0, +2, +4',2002,'杜布纳 / 利弗莫尔','目前已知原子序数最大的元素，以尤里·奥加涅相命名；受强相对论效应影响，预测常温下可能为固体。']
+    ];
+
+    // 将数组转换为对象，并计算壳层电子与电子排布式
+    function computeShells(Z) {
+      // 标准电子填充顺序 (Aufbau)
+      const subshells = [
+        ['1s', 2], ['2s', 2], ['2p', 6], ['3s', 2], ['3p', 6],
+        ['4s', 2], ['3d', 10], ['4p', 6], ['5s', 2], ['4d', 10],
+        ['5p', 6], ['6s', 2], ['4f', 14], ['5d', 10], ['6p', 6],
+        ['7s', 2], ['5f', 14], ['6d', 10], ['7p', 6]
+      ];
+      const shells = [];
+      let rem = Z;
+      const parts = [];
+      const supMap = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+      const toSup = n => String(n).split('').map(c => supMap[c]).join('');
+
+      for (const [name, cap] of subshells) {
+        if (rem <= 0) break;
+        const take = Math.min(rem, cap);
+        rem -= take;
+        const n = parseInt(name[0], 10);
+        shells[n - 1] = (shells[n - 1] || 0) + take;
+        parts.push(name + toSup(take));
+      }
+      return { shells: shells.filter(Boolean), config: parts.join(' ') };
+    }
+
+    const ELEMENTS = RAW_ELEMENTS.map(e => {
+      const { shells, config } = computeShells(e[0]);
+      return {
+        Z: e[0], sym: e[1], zh: e[2], en: e[3], mass: e[4], cat: e[5],
+        row: e[6], col: e[7], phase: e[8], melt: e[9], boil: e[10],
+        density: e[11], eneg: e[12], radius: e[13], ion: e[14],
+        ox: e[15], year: e[16], discoverer: e[17], desc: e[18],
+        shells, config
+      };
+    });
+
+    // ==================== 3. 热力图着色工具 ====================
+    function lerpColor(hexA, hexB, t) {
+      t = Math.max(0, Math.min(1, t));
+      const a = new THREE.Color(hexA);
+      const b = new THREE.Color(hexB);
+      return '#' + a.lerp(b, t).getHexString();
+    }
+
+    function getElementColor(el, mode) {
+      if (mode === 'category') {
+        return CATEGORIES[el.cat]?.color || '#64748b';
+      }
+      if (mode === 'melt') {
+        if (el.melt == null) return '#475569';
+        const t = Math.log10(Math.max(1, el.melt)) / Math.log10(3800);
+        return t < 0.5 ? lerpColor('#38bdf8', '#facc15', t * 2) : lerpColor('#facc15', '#ef4444', (t - 0.5) * 2);
+      }
+      if (mode === 'density') {
+        if (el.density == null) return '#475569';
+        const t = Math.min(1, Math.sqrt(el.density / 22.6));
+        return t < 0.5 ? lerpColor('#2dd4bf', '#6366f1', t * 2) : lerpColor('#6366f1', '#f43f5e', (t - 0.5) * 2);
+      }
+      if (mode === 'eneg') {
+        if (el.eneg == null) return '#475569';
+        const t = (el.eneg - 0.7) / (4.0 - 0.7);
+        return lerpColor('#22c55e', '#ec4899', t);
+      }
+      if (mode === 'year') {
+        if (el.year < 0) return '#eab308'; // 古代
+        const t = Math.min(1, Math.max(0, (el.year - 1650) / (2015 - 1650)));
+        return lerpColor('#f97316', '#38bdf8', t);
+      }
+      if (mode === 'phase') {
+        if (el.phase === '气态') return '#a855f7';
+        if (el.phase === '液态') return '#38bdf8';
+        return '#2dd4bf';
+      }
+      return '#64748b';
+    }
+
+    // ==================== 4. 生成高分辨率元素卡片纹理 ====================
+    function createCardTexture(el, accentHex) {
+      const w = 256, h = 320;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // 背景渐变 (玻璃拟态暗色)
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, accentHex + '42');
+      grad.addColorStop(0.45, 'rgba(11, 19, 43, 0.88)');
+      grad.addColorStop(1, 'rgba(6, 10, 24, 0.94)');
+      ctx.fillStyle = grad;
+      roundRect(ctx, 6, 6, w - 12, h - 12, 22);
+      ctx.fill();
+
+      // 发光边框
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 4;
+      roundRect(ctx, 6, 6, w - 12, h - 12, 22);
+      ctx.stroke();
+
+      // 顶部内高光
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, 11, 11, w - 22, h - 22, 18);
+      ctx.stroke();
+
+      // 原子序数
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(String(el.Z), 26, 48);
+
+      // 常温状态小圆点
+      ctx.fillStyle = el.phase === '气态' ? '#c084fc' : el.phase === '液态' ? '#38bdf8' : '#2dd4bf';
+      ctx.beginPath();
+      ctx.arc(w - 30, 38, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 元素符号
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 96px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = accentHex;
+      ctx.shadowBlur = 16;
+      ctx.fillText(el.sym, w / 2, 162);
+      ctx.shadowBlur = 0;
+
+      // 中文名
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 34px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(el.zh, w / 2, 218);
+
+      // 英文名
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+      ctx.font = '500 20px Inter, sans-serif';
+      ctx.fillText(el.en.length > 13 ? el.en.slice(0, 12) + '…' : el.en, w / 2, 252);
+
+      // 原子量
+      ctx.fillStyle = accentHex;
+      ctx.font = '600 22px Inter, monospace';
+      ctx.fillText(String(el.mass), w / 2, 288);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    // ==================== 5. Three.js 场景初始化 ====================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 10000);
+    camera.position.set(0, 0, 2600);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 420;
+    controls.maxDistance = 5500;
+
+    // 星空粒子背景
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 1600;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 2400 + Math.random() * 3800;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      starPos[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      starPos[i * 3 + 2] = r * Math.cos(phi);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0x94a3b8, size: 6, transparent: true, opacity: 0.55 });
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
+
+    // ==================== 6. 创建元素卡片 Mesh 与 4 种布局目标 ====================
+    const CARD_W = 112, CARD_H = 140;
+    const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+    const meshes = [];
+    const targets = { table: [], sphere: [], helix: [], grid: [] };
+    let currentColorMode = 'category';
+    let currentLayout = 'table';
+    let activeCategory = null;
+    let searchQuery = '';
+    let hoveredMesh = null;
+    let selectedEl = null;
+
+    const dummy = new THREE.Object3D();
+
+    ELEMENTS.forEach((el, i) => {
+      const color = getElementColor(el, currentColorMode);
+      const tex = createCardTexture(el, color);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(cardGeo, mat);
+      mesh.userData = { el, index: i, baseOpacity: 0.96, targetOpacity: 0.96 };
+
+      // 初始随机分布，开场动画飞向 Table
+      mesh.position.set(
+        (Math.random() - 0.5) * 3200,
+        (Math.random() - 0.5) * 2400,
+        (Math.random() - 0.5) * 2400
+      );
+      scene.add(mesh);
+      meshes.push(mesh);
+
+      // 1) Table 平面周期表布局 (18列 + 镧系/锕系下移)
+      const tObj = new THREE.Object3D();
+      tObj.position.x = (el.col - 9.5) * 130;
+      const yOffset = el.row >= 9 ? (el.row - 0.4) : el.row;
+      tObj.position.y = -(yOffset - 5.2) * 160;
+      tObj.position.z = 0;
+      targets.table.push(tObj);
+
+      // 2) Sphere 斐波那契球面
+      const phi = Math.acos(-1 + (2 * i + 1) / ELEMENTS.length);
+      const theta = Math.sqrt(ELEMENTS.length * Math.PI) * phi;
+      const sObj = new THREE.Object3D();
+      sObj.position.setFromSphericalCoords(780, phi, theta);
+      dummy.position.copy(sObj.position).multiplyScalar(2);
+      sObj.lookAt(dummy.position);
+      targets.sphere.push(sObj);
+
+      // 3) Helix 螺旋
+      const hTheta = i * 0.19 + Math.PI;
+      const hY = -(i * 12) + 680;
+      const hObj = new THREE.Object3D();
+      hObj.position.setFromCylindricalCoords(880, hTheta, hY);
+      dummy.position.set(hObj.position.x * 2, hObj.position.y, hObj.position.z * 2);
+      hObj.lookAt(dummy.position);
+      targets.helix.push(hObj);
+
+      // 4) Grid 5×5×5 三维网格
+      const gObj = new THREE.Object3D();
+      gObj.position.x = ((i % 5) - 2) * 320;
+      gObj.position.y = (-(Math.floor(i / 5) % 5) + 2) * 300;
+      gObj.position.z = (Math.floor(i / 25) - 2) * 420;
+      targets.grid.push(gObj);
+    });
+
+    // 平滑相机过渡状态
+    let camAnim = null;
+    function flyCameraTo(pos, target) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: target.clone(),
+        t: 0
+      };
+    }
+
+    // 布局切换函数
+    function switchLayout(layout) {
+      currentLayout = layout;
+      document.querySelectorAll('.layout-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.layout === layout);
+      });
+      if (layout === 'table') flyCameraTo(new THREE.Vector3(0, 0, 2550), new THREE.Vector3(0, 0, 0));
+      if (layout === 'sphere') flyCameraTo(new THREE.Vector3(0, 120, 2250), new THREE.Vector3(0, 0, 0));
+      if (layout === 'helix') flyCameraTo(new THREE.Vector3(0, 80, 2400), new THREE.Vector3(0, 0, 0));
+      if (layout === 'grid') flyCameraTo(new THREE.Vector3(1200, 750, 2200), new THREE.Vector3(0, 0, 0));
+    }
+
+    document.querySelectorAll('.layout-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchLayout(btn.dataset.layout));
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      activeCategory = null;
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search').classList.add('hidden');
+      updateLegendUI();
+      updateFilters();
+      switchLayout(currentLayout);
+    });
+
+    // ==================== 7. 图例、筛选、搜索与着色切换 ====================
+    const legendBar = document.getElementById('legend-bar');
+    Object.entries(CATEGORIES).forEach(([key, info]) => {
+      const chip = document.createElement('button');
+      chip.className = 'legend-chip rounded-full px-2.5 py-1 text-[11px] flex items-center gap-1.5 border border-slate-700/60 bg-slate-900/50 text-slate-200';
+      chip.dataset.cat = key;
+      chip.innerHTML = `<span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${info.color};box-shadow:0 0 8px ${info.color}"></span>${info.name}`;
+      chip.addEventListener('click', () => {
+        activeCategory = activeCategory === key ? null : key;
+        updateLegendUI();
+        updateFilters();
+      });
+      legendBar.appendChild(chip);
+    });
+
+    function updateLegendUI() {
+      document.querySelectorAll('.legend-chip').forEach(chip => {
+        const key = chip.dataset.cat;
+        chip.classList.toggle('selected', activeCategory === key);
+        chip.classList.toggle('dimmed', activeCategory !== null && activeCategory !== key);
+      });
+    }
+
+    function updateFilters() {
+      const q = searchQuery.trim().toLowerCase();
+      meshes.forEach(mesh => {
+        const el = mesh.userData.el;
+        const catMatch = !activeCategory || el.cat === activeCategory;
+        const searchMatch = !q ||
+          el.sym.toLowerCase().includes(q) ||
+          el.zh.includes(q) ||
+          el.en.toLowerCase().includes(q) ||
+          String(el.Z) === q;
+        mesh.userData.targetOpacity = (catMatch && searchMatch) ? 0.96 : 0.11;
+      });
+    }
+
+    const searchInput = document.getElementById('search-input');
+    const clearSearch = document.getElementById('clear-search');
+    searchInput.addEventListener('input', e => {
+      searchQuery = e.target.value;
+      clearSearch.classList.toggle('hidden', !searchQuery);
+      updateFilters();
+    });
+    clearSearch.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearch.classList.add('hidden');
+      updateFilters();
+    });
+
+    document.getElementById('color-mode').addEventListener('change', e => {
+      currentColorMode = e.target.value;
+      meshes.forEach(mesh => {
+        const oldMap = mesh.material.map;
+        const color = getElementColor(mesh.userData.el, currentColorMode);
+        mesh.material.map = createCardTexture(mesh.userData.el, color);
+        mesh.material.needsUpdate = true;
+        if (oldMap) oldMap.dispose();
+      });
+    });
+
+    // ==================== 8. 射线检测（悬停 Tooltip 与点击详情） ====================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('tooltip');
+    let isDragging = false;
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      isDragging = false;
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) isDragging = true;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length > 0) {
+        const hit = hits[0].object;
+        hoveredMesh = hit;
+        renderer.domElement.style.cursor = 'pointer';
+        const el = hit.userData.el;
+        document.getElementById('tt-num').textContent = el.Z;
+        document.getElementById('tt-sym').textContent = el.sym;
+        document.getElementById('tt-name').textContent = el.zh;
+        document.getElementById('tt-mass').textContent = `${el.mass} u · ${el.phase}`;
+        const catInfo = CATEGORIES[el.cat];
+        const ttCat = document.getElementById('tt-cat');
+        ttCat.textContent = catInfo.name;
+        ttCat.style.color = catInfo.color;
+        tooltip.style.left = `${e.clientX}px`;
+        tooltip.style.top = `${e.clientY}px`;
+        tooltip.classList.add('visible');
+      } else {
+        hoveredMesh = null;
+        renderer.domElement.style.cursor = 'grab';
+        tooltip.classList.remove('visible');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (isDragging) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length > 0) {
+        openElementDetail(hits[0].object.userData.el, true);
+      }
+    });
+
+    // ==================== 9. 详情抽屉面板 & 动态玻尔原子模型 ====================
+    const drawer = document.getElementById('detail-drawer');
+    const bohrCanvas = document.getElementById('bohr-canvas');
+    const bohrCtx = bohrCanvas.getContext('2d');
+    let bohrTime = 0;
+
+    function fmtTemp(k) {
+      if (k == null) return '未知';
+      const c = (k - 273.15).toFixed(1);
+      return `${k} K (${c} °C)`;
+    }
+
+    function openElementDetail(el, focusCam = true) {
+      selectedEl = el;
+      const cat = CATEGORIES[el.cat];
+      const badge = document.getElementById('d-badge');
+      badge.style.borderColor = cat.color;
+      badge.style.background = cat.color + '26';
+      badge.style.color = '#ffffff';
+      badge.style.boxShadow = `0 0 22px ${cat.color}40`;
+
+      document.getElementById('d-num').textContent = el.Z;
+      document.getElementById('d-sym').textContent = el.sym;
+      document.getElementById('d-name').textContent = el.zh;
+      document.getElementById('d-en').textContent = el.en;
+      document.getElementById('d-mass-top').textContent = `相对原子质量: ${el.mass}`;
+
+      const catBadge = document.getElementById('d-cat-badge');
+      catBadge.textContent = cat.name;
+      catBadge.style.color = cat.color;
+      catBadge.style.borderColor = cat.color + '80';
+      catBadge.style.background = cat.color + '1a';
+
+      const shellNames = ['K', 'L', 'M', 'N', 'O', 'P', 'Q'];
+      document.getElementById('d-shells').textContent = el.shells.map((c, i) => `${shellNames[i]}${c}`).join(' ');
+      document.getElementById('d-config').textContent = el.config;
+      document.getElementById('d-phase').textContent = el.phase;
+      document.getElementById('d-density').textContent = el.density != null ? `${el.density} g/cm³` : '未知';
+      document.getElementById('d-melt').textContent = fmtTemp(el.melt);
+      document.getElementById('d-boil').textContent = fmtTemp(el.boil);
+      document.getElementById('d-eneg').textContent = el.eneg != null ? el.eneg : '未知';
+      document.getElementById('d-radius').textContent = el.radius != null ? `${el.radius} pm` : '未知';
+      document.getElementById('d-ion').textContent = el.ion != null ? `${el.ion} kJ/mol` : '未知';
+      document.getElementById('d-ox').textContent = el.ox || '未知';
+      document.getElementById('d-year').textContent = el.year < 0 ? '古代已知' : `${el.year} 年`;
+      document.getElementById('d-discoverer').textContent = el.discoverer;
+      document.getElementById('d-desc').textContent = el.desc;
+
+      drawer.classList.add('open');
+
+      if (focusCam) {
+        const mesh = meshes[el.Z - 1];
+        const target = targets[currentLayout][el.Z - 1].position.clone();
+        const dir = target.clone().length() > 1 ? target.clone().normalize() : new THREE.Vector3(0, 0, 1);
+        const camPos = currentLayout === 'table'
+          ? new THREE.Vector3(target.x + 120, target.y, 760)
+          : target.clone().add(dir.multiplyScalar(680));
+        flyCameraTo(camPos, target);
+      }
+    }
+
+    document.getElementById('close-drawer').addEventListener('click', () => {
+      drawer.classList.remove('open');
+      selectedEl = null;
+    });
+    document.getElementById('prev-el').addEventListener('click', () => {
+      if (!selectedEl) return;
+      const prevZ = selectedEl.Z === 1 ? 118 : selectedEl.Z - 1;
+      openElementDetail(ELEMENTS[prevZ - 1], true);
+    });
+    document.getElementById('next-el').addEventListener('click', () => {
+      if (!selectedEl) return;
+      const nextZ = selectedEl.Z === 118 ? 1 : selectedEl.Z + 1;
+      openElementDetail(ELEMENTS[nextZ - 1], true);
+    });
+
+    // 绘制动态玻尔原子模型
+    function drawBohrModel() {
+      const w = bohrCanvas.width, h = bohrCanvas.height;
+      const cx = w / 2, cy = h / 2;
+      bohrCtx.clearRect(0, 0, w, h);
+      if (!selectedEl) return;
+
+      const catColor = CATEGORIES[selectedEl.cat].color;
+      const shells = selectedEl.shells;
+      const numShells = shells.length;
+      const maxR = 94;
+      const minR = 26;
+
+      // 原子核发光
+      const nucGrad = bohrCtx.createRadialGradient(cx, cy, 2, cx, cy, 18);
+      nucGrad.addColorStop(0, '#ffffff');
+      nucGrad.addColorStop(0.5, catColor);
+      nucGrad.addColorStop(1, 'transparent');
+      bohrCtx.fillStyle = nucGrad;
+      bohrCtx.beginPath();
+      bohrCtx.arc(cx, cy, 18, 0, Math.PI * 2);
+      bohrCtx.fill();
+
+      bohrCtx.fillStyle = '#0f172a';
+      bohrCtx.font = 'bold 11px Inter, sans-serif';
+      bohrCtx.textAlign = 'center';
+      bohrCtx.textBaseline = 'middle';
+      bohrCtx.fillText(selectedEl.sym, cx, cy);
+
+      // 电子壳层与旋转电子
+      shells.forEach((count, sIdx) => {
+        const r = numShells === 1 ? 60 : minR + (maxR - minR) * ((sIdx + 1) / numShells);
+        bohrCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        bohrCtx.lineWidth = 1;
+        bohrCtx.beginPath();
+        bohrCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        bohrCtx.stroke();
+
+        const speed = (sIdx % 2 === 0 ? 1 : -1) * (0.9 / (sIdx * 0.4 + 1));
+        for (let eIdx = 0; eIdx < count; eIdx++) {
+          const angle = bohrTime * speed + (eIdx / count) * Math.PI * 2;
+          const ex = cx + Math.cos(angle) * r;
+          const ey = cy + Math.sin(angle) * r;
+          bohrCtx.fillStyle = '#38bdf8';
+          bohrCtx.shadowColor = '#38bdf8';
+          bohrCtx.shadowBlur = 8;
+          bohrCtx.beginPath();
+          bohrCtx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+          bohrCtx.fill();
+          bohrCtx.shadowBlur = 0;
+        }
+      });
+    }
+
+    // ==================== 10. 快捷键与窗口缩放 ====================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.addEventListener('keydown', e => {
+      if (document.activeElement === searchInput) return;
+      if (e.key === 'r' || e.key === 'R') switchLayout(currentLayout);
+      if (e.key === 'Escape') drawer.classList.remove('open');
+    });
+
+    // ==================== 11. 动画主循环 ====================
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // 星空缓慢旋转
+      starField.rotation.y += 0.00018;
+
+      // 卡片位置、旋转、缩放与透明度平滑插值
+      const tList = targets[currentLayout];
+      for (let i = 0; i < meshes.length; i++) {
+        const m = meshes[i];
+        const tObj = tList[i];
+        m.position.lerp(tObj.position, 0.075);
+        m.quaternion.slerp(tObj.quaternion, 0.075);
+
+        const isHovered = m === hoveredMesh;
+        const isSelected = selectedEl && selectedEl.Z === m.userData.el.Z;
+        const targetScale = isSelected ? 1.24 : isHovered ? 1.15 : 1.0;
+        m.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.16);
+
+        const targetOp = isSelected || isHovered ? 1.0 : m.userData.targetOpacity;
+        m.material.opacity += (targetOp - m.material.opacity) * 0.12;
+      }
+
+      // 相机飞行插值
+      if (camAnim) {
+        camAnim.t += 0.032;
+        const ease = 1 - Math.pow(1 - Math.min(1, camAnim.t), 3);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      if (drawer.classList.contains('open')) {
+        bohrTime += 0.025;
+        drawBohrModel();
+      }
+    }
+
+    window.onload = () => animate();
+  </script>
+</body>
+</html>

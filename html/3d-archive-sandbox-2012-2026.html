@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 立体档案沙盘 · 2012–2026 原始文献关联图谱</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0a08;
+      color: #f3ece1;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #canvas-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #241b15 0%, #120d0a 58%, #090705 100%);
+      cursor: grab;
+    }
+    #canvas-container.is-grabbing {
+      cursor: grabbing;
+    }
+    #canvas-container.is-hovering {
+      cursor: pointer;
+    }
+    #inspector {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    #inspector.is-closed {
+      transform: translateX(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-width: 768px) {
+      #inspector.is-closed {
+        transform: translateY(105%);
+      }
+    }
+    #hover-tooltip {
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #14100d; }
+    ::-webkit-scrollbar-thumb { background: #544335; border-radius: 4px; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Control Bar -->
+  <header class="shrink-0 z-50 bg-[#14100d] border-b border-[#46372a] px-3 sm:px-5 py-2.5 shadow-xl">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- Title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center px-2 h-8 rounded bg-[#c92434] text-white font-black text-xs tracking-wider shrink-0">
+          3D FILE
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-[#f7efe2] truncate">
+              2012–2026 立体三层档案沙盘
+            </h1>
+            <span id="status-badge" class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-[#261e18] text-[#e0c092] border border-[#4a3a2c]">
+              11 份一手档案 · 15 条立体红绳
+            </span>
+          </div>
+          <p class="text-[11px] text-[#a59480] truncate">
+            顶层制度 → 中层执行与战略 → 底层宏观与外部张力（全原始文献）
+          </p>
+        </div>
+      </div>
+
+      <!-- Camera & Filter Controls -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-[#201914] p-1 rounded-md border border-[#3e3025]">
+          <button type="button" data-view="overview" class="view-btn px-2.5 py-1 text-xs font-medium rounded bg-[#c92434] text-white transition">
+            全局环视
+          </button>
+          <button type="button" data-view="top" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            顶层·制度
+          </button>
+          <button type="button" data-view="mid" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            中层·执行
+          </button>
+          <button type="button" data-view="bot" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            底层·宏观
+          </button>
+          <button type="button" data-view="side" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            侧视分层
+          </button>
+        </div>
+
+        <div class="relative">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="搜索档案或数字..."
+            aria-label="搜索档案"
+            class="w-32 sm:w-40 bg-[#201914] text-xs text-[#f3ece1] placeholder-[#8b7b69] border border-[#46372a] rounded-md pl-2.5 pr-6 py-1.5 focus:outline-none focus:border-[#d92638]"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            title="清除搜索"
+            class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-[#9c8b78] hover:text-white text-xs px-1"
+          >✕</button>
+        </div>
+
+        <button
+          id="toggle-orbit-btn"
+          type="button"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#4f3e30] bg-[#282019] text-[#e6d5be] hover:bg-[#382b21] transition"
+        >
+          自动旋转：开
+        </button>
+
+        <button
+          id="toggle-pulse-btn"
+          type="button"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#4f3e30] bg-[#282019] text-[#e6d5be] hover:bg-[#382b21] transition"
+        >
+          脉冲光粒：开
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3D Viewport + Solid Opaque Dossier Drawer -->
+  <div class="relative flex-1 flex overflow-hidden">
+    <div id="canvas-container">
+      <!-- Floating Hover Tooltip -->
+      <div
+        id="hover-tooltip"
+        class="opacity-0 fixed z-40 max-w-[260px] bg-[#16110e] border border-[#c92434] rounded-md px-3 py-2 shadow-2xl text-xs"
+      ></div>
+
+      <!-- Bottom-Left Quick Layer Legend -->
+      <div class="pointer-events-none select-none absolute left-4 bottom-4 z-30 hidden sm:flex flex-col gap-1.5 bg-[#14100d]/90 border border-[#3d3025] rounded-md px-3 py-2.5 text-[11px]">
+        <div class="font-mono text-[10px] tracking-widest text-[#a69480] uppercase mb-0.5">3-TIER SANDBOX</div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#e63946] inline-block"></span>
+          <span>顶层 Y+4.2 · 制度与治理（4份）</span>
+        </div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#e5a93c] inline-block"></span>
+          <span>中层 Y0.0 · 实体执行与对外战略（4份）</span>
+        </div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#4da3ff] inline-block"></span>
+          <span>底层 Y-4.2 · 宏观传导与外部张力（3份）</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Quick Zoom Controls -->
+      <div class="absolute right-4 bottom-4 z-30 flex items-center gap-1.5">
+        <button id="zoom-in-btn" type="button" title="放大" class="w-8 h-8 rounded bg-[#181310] border border-[#4a3a2d] text-[#f0e3d1] hover:bg-[#2c221b] font-bold text-sm transition">+</button>
+        <button id="zoom-out-btn" type="button" title="缩小" class="w-8 h-8 rounded bg-[#181310] border border-[#4a3a2d] text-[#f0e3d1] hover:bg-[#2c221b] font-bold text-sm transition">−</button>
+      </div>
+    </div>
+
+    <!-- Solid Opaque Dossier Inspector -->
+    <aside
+      id="inspector"
+      class="is-closed fixed md:absolute right-0 bottom-0 md:top-0 w-full md:w-[410px] max-h-[78vh] md:max-h-full h-auto md:h-full z-[100] bg-[#16120f] border-t md:border-t-0 md:border-l border-[#4c3c2e] shadow-2xl flex flex-col"
+    >
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#3a2e23] bg-[#110d0b]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="inspector-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#c92434] text-white uppercase">
+            DOSSIER
+          </span>
+          <span id="inspector-header-label" class="text-xs font-semibold text-[#d6c2a8] truncate">
+            原始档案检视器
+          </span>
+        </div>
+        <button
+          id="close-inspector-btn"
+          type="button"
+          aria-label="关闭详情面板"
+          class="w-7 h-7 flex items-center justify-center rounded text-[#b5a38e] hover:text-white hover:bg-[#2d231b] transition text-base"
+        >✕</button>
+      </div>
+      <div id="inspector-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-sm"></div>
+    </aside>
+  </div>
+
+  <!-- Bottom Footer Hint -->
+  <footer class="shrink-0 z-50 bg-[#110d0b] border-t border-[#3a2e23] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9e8d7a]">
+    <div>左键拖拽旋转视角 · 右键或 Shift+拖拽平移 · 滚轮缩放</div>
+    <div>点击任意 3D 档案牌或立体红绳，自动推近镜头并核验原始文献</div>
+  </footer>
+
+  <script>
+    (function () {
+      const TIER_META = {
+        top: { y: 4.2, label: '顶层 · 制度与治理', shortLabel: '制度与治理', hex: 0xe63946, css: '#e63946', stampBg: '#fae6e8', stampColor: '#9e1927' },
+        mid: { y: 0.0, label: '中层 · 实体执行与对外战略', shortLabel: '执行与战略', hex: 0xe5a93c, css: '#e5a93c', stampBg: '#fbf1df', stampColor: '#8c5a08' },
+        bot: { y: -4.2, label: '底层 · 宏观传导与外部张力', shortLabel: '宏观与张力', hex: 0x4da3ff, css: '#4da3ff', stampBg: '#e5f1fc', stampColor: '#1a4f8a' }
+      };
+
+      const CARDS = [
+        // TOP TIER (Y = +4.2)
+        {
+          id: 'c1', code: 'DOC-01', tier: 'top',
+          title: '2018年宪法修正案',
+          source: '十三届全国人大一次会议',
+          date: '2018-03-11',
+          summary: '21项修订高票通过，取消国家主席连任两届限制，增设国家监察委。',
+          metrics: [
+            { label: '表决赞成票', value: '2958 / 2964' },
+            { label: '反对 / 弃权', value: '2 / 3 票' }
+          ],
+          details: [
+            '应到代表 2980 人，出席 2964 人；赞成 2958 票、反对 2 票、弃权 3 票、无效 1 票（赞成率超 99.7%）。',
+            '共 21 项修订，删除国家主席、副主席“连续任职不得超过两届”的宪法限制。',
+            '将“习近平新时代中国特色社会主义思想”写入宪法序言，并在国家机构中增设国家监察委员会。'
+          ],
+          pos: [-5.4, 4.2, -1.6], rotY: 0.22
+        },
+        {
+          id: 'c2', code: 'DOC-02', tier: 'top',
+          title: '中共二十大报告',
+          source: '新华社受权发布',
+          date: '2022-10-16',
+          summary: '确立“中国式现代化”中心任务、双循环格局与“统筹发展和安全”。',
+          metrics: [
+            { label: '首位原则', value: '党的全面领导' },
+            { label: '发展格局', value: '国内国际双循环' }
+          ],
+          details: [
+            '明确中心任务是“以中国式现代化全面推进中华民族伟大复兴”，将“坚持和加强党的全面领导”列为五大重大原则之首。',
+            '提出加快构建以国内大循环为主体、国内国际双循环相互促进的新发展格局。',
+            '强调“统筹发展和安全”，要求增强忧患意识、坚持底线思维，准备经受“风高浪急甚至惊涛骇浪的重大考验”。'
+          ],
+          pos: [-1.7, 4.2, 1.8], rotY: 0.08
+        },
+        {
+          id: 'c3', code: 'DOC-03', tier: 'top',
+          title: '十九届中央纪委工作报告',
+          source: '中央纪律检查委员会',
+          date: '2022-10',
+          summary: '五年全国立案 306.6 万件、处分 299.2 万人，中管干部立案 261 人。',
+          metrics: [
+            { label: '全国立案', value: '306.6 万件' },
+            { label: '处分人数', value: '299.2 万人' }
+          ],
+          details: [
+            '十九大以来五年间，中央纪委国家监委立案审查调查中管干部 261 人。',
+            '全国纪检监察机关共立案 306.6 万件，处分 299.2 万人；立案审查调查行贿人员 4.8 万人（移送检察机关 1.3 万人）。',
+            '在高压震慑下，8.1 万人向纪检监察机关主动投案；紧盯权力集中、资金密集、资源富集领域。'
+          ],
+          pos: [2.1, 4.2, -2.0], rotY: -0.14
+        },
+        {
+          id: 'c9', code: 'DOC-09', tier: 'top',
+          title: '二十届三中全会《决定》',
+          source: '中共中央（二十届三中全会）',
+          date: '2024-07-18',
+          summary: '提出 300 多项重要改革举措，明确要求到 2029 年全面完成。',
+          metrics: [
+            { label: '改革举措', value: '300 多项' },
+            { label: '完成节点', value: '2029 年' }
+          ],
+          details: [
+            '全会审议通过《中共中央关于进一步全面深化改革、推进中国式现代化的决定》。',
+            '《决定》共提出 300 多项重要改革举措，涉及体制、机制、制度各个层面。',
+            '明确要求到 2029 年中华人民共和国成立八十周年时，完成《决定》提出的各项改革任务。'
+          ],
+          pos: [5.5, 4.2, 1.5], rotY: -0.26
+        },
+
+        // MIDDLE TIER (Y = 0.0)
+        {
+          id: 'c4', code: 'DOC-04', tier: 'mid',
+          title: '全国脱贫攻坚总结讲话',
+          source: '新华社受权发布',
+          date: '2021-02-25',
+          summary: '9899 万农村贫困人口脱贫、832 县摘帽，同时提示区域差距犹存。',
+          metrics: [
+            { label: '脱贫人口', value: '9899 万人' },
+            { label: '新改建农村路', value: '110 万公里' }
+          ],
+          details: [
+            '宣告现行标准下 9899 万农村贫困人口全部脱贫，832 个贫困县全部摘帽。',
+            '新改建农村公路 110 万公里、新增铁路 3.5 万公里；贫困地区农网供电可靠率 99%，贫困村通光纤和 4G 均超 98%。',
+            '讲话同时指出：“脱贫摘帽不是终点……解决发展不平衡不充分问题、缩小城乡区域发展差距、实现全体人民共同富裕仍然任重道远。”'
+          ],
+          pos: [-5.5, 0.0, 1.6], rotY: 0.24
+        },
+        {
+          id: 'c10', code: 'DOC-10', tier: 'mid',
+          title: '疫情防控“新十条”通知',
+          source: '国务院联防联控机制综合组',
+          date: '2022-12-07',
+          summary: '联防联控机制综发〔2022〕113号，2020–2022 防疫政策进入重大转折。',
+          metrics: [
+            { label: '发文编号', value: '综发〔2022〕113号' },
+            { label: '政策节点', value: '2022年12月7日' }
+          ],
+          details: [
+            '全称为《关于进一步优化落实新冠肺炎疫情防控措施的通知》（联防联控机制综发〔2022〕113号）。',
+            '由国务院联防联控机制综合组于 2022 年 12 月 7 日发布，标志着 2020—2022 年严格防疫阶段的重大政策转向。',
+            '成为理解 2023—2025 年居民消费、服务业恢复节奏及宏观产出缺口的关键时间节点。'
+          ],
+          pos: [-1.8, 0.0, -2.0], rotY: 0.08
+        },
+        {
+          id: 'c5', code: 'DOC-05', tier: 'mid',
+          title: '2025年国民经济统计公报',
+          source: '中华人民共和国国家统计局',
+          date: '2026-02-28',
+          summary: 'GDP 增长 5.0%，新能源车年产 1652.4 万辆，绿电与装备制造高增。',
+          metrics: [
+            { label: '2025 GDP增速', value: '+5.0%' },
+            { label: '新能源车产量', value: '1652.4 万辆' }
+          ],
+          details: [
+            '2025 年全年 GDP 比上年增长 5.0%，国民总收入比上年增长 5.1%。',
+            '清洁能源发电量 42481 亿千瓦时（+14.4%）；万元 GDP 二氧化碳排放下降 5.0%。',
+            '新能源汽车产量 1652.4 万辆（+25.1%），连续 11 年居全球首位，超 2020 年（146 万辆）的 10 倍；装备制造业增加值 +9.2%，占比 36.8%。'
+          ],
+          pos: [1.9, 0.0, 1.8], rotY: -0.10
+        },
+        {
+          id: 'c11', code: 'DOC-11', tier: 'mid',
+          title: '共建“一带一路”白皮书',
+          source: '国务院新闻办公室',
+          date: '2023-10-10',
+          summary: '150 多国与 30 多国际组织签署合作文件，十年累计进出口 19.1 万亿美元。',
+          metrics: [
+            { label: '共建伙伴', value: '150+国 / 30+组织' },
+            { label: '十年累计贸易', value: '19.1 万亿美元' }
+          ],
+          details: [
+            '全称《共建“一带一路”：构建人类命运共同体的重大实践》，由国新办于 2023 年 10 月 10 日发布。',
+            '截至 2023 年 6 月底，中国与五大洲 150 多个国家、30 多个国际组织签署了 200 多份共建合作文件。',
+            '2013—2022 年，中国与共建国家进出口总额累计 19.1 万亿美元，年均增长 6.4%。'
+          ],
+          pos: [5.5, 0.0, -1.7], rotY: -0.24
+        },
+
+        // BOTTOM TIER (Y = -4.2)
+        {
+          id: 'c6', code: 'DOC-06', tier: 'bot',
+          title: '房地产行业深度收缩',
+          source: 'IMF《2025年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: '地产调整进入第四年，住宅投资占 GDP 从 12.3% 腰斩至 6.1%。',
+          metrics: [
+            { label: '住宅投资/GDP', value: '12.3% → 6.1%' },
+            { label: '竣工较2021年', value: '降近 40%' }
+          ],
+          details: [
+            'IMF 指出中国房地产调整进入第四年，仍是拖累经济增长的主要因素。',
+            '住宅投资占 GDP 比重从 2020 年峰值 12.3% 降至 2025 年的 6.1%；房屋竣工面积较 2021 年水平下降近 40%。',
+            '2024 年中以来政策初期稳定高能级城市需求，但效应减弱，低能级库存过剩城市跌幅更深。'
+          ],
+          pos: [-4.4, -4.2, 0.6], rotY: 0.20
+        },
+        {
+          id: 'c7', code: 'DOC-07', tier: 'bot',
+          title: '通缩压力与地方债务约束',
+          source: 'IMF《2025年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: 'GDP 平减指数连续 10 季度负增长，PPI 连跌超三年，地方债制约发力。',
+          metrics: [
+            { label: 'GDP平减指数', value: '连降 10 季度' },
+            { label: '2025产出缺口', value: '约 -1.0%' }
+          ],
+          details: [
+            'IMF 测算 2025 年产出缺口约 -1%；核心通胀 2024 年均值 0.5%、2025 年 12 月 1.2%。',
+            'PPI 连续三年多下跌，GDP 平减指数连续 10 个季度负增长。',
+            '报告认为通缩压力与地产调整导致的需求疲软、地方政府债务积压（制约逆周期调节）及部分行业潜在产能过剩相关。'
+          ],
+          pos: [0.0, -4.2, -1.2], rotY: 0.0
+        },
+        {
+          id: 'c8', code: 'DOC-08', tier: 'bot',
+          title: '全球增长贡献与关税摩擦',
+          source: 'IMF《2025年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: '近三年贡献全球增长约 30%，美对华有效关税较 2024 年升约 23 百分点。',
+          metrics: [
+            { label: '全球增长贡献', value: '近三年约 30%' },
+            { label: '美对华有效关税', value: '+23 百分点' }
+          ],
+          details: [
+            'IMF 肯定中国经济韧性：近三年中国对全球经济增长的贡献约占 30%，并积极评价中国在 AI 领域的进展。',
+            '截至 2025 年 12 月，美对华出口商品有效关税较 2024 年升约 23 个百分点，华对美进口有效关税升约 11 个百分点。',
+            'IMF 执行董事会建议推进市场化企业部门改革、开放服务业并落实“竞争中性”。'
+          ],
+          pos: [4.5, -4.2, 0.8], rotY: -0.22
+        }
+      ];
+
+      const LINKS = [
+        { id: 'l1', from: 'c1', to: 'c2', label: '修宪 → 顶层路线延续', rationale: '2018 年宪法修正案取消国家主席连任两届限制并将指导思想入宪，为 2022 年二十大确立长期战略路线提供了制度延续保障。' },
+        { id: 'l2', from: 'c1', to: 'c3', label: '国家监察委 → 高压反腐', rationale: '2018 年修宪增设国家监察委员会，支撑了十九届中央纪委工作报告中五年立案 306.6 万件、处分 299.2 万人的监察覆盖。' },
+        { id: 'l3', from: 'c2', to: 'c9', label: '中国式现代化 → 300余项改革', rationale: '二十大确立“中国式现代化”中心任务后，2024 年二十届三中全会《决定》将其细化为 300 多项改革举措，锁定 2029 年完成节点。' },
+        { id: 'l4', from: 'c3', to: 'c4', label: '纪检问责 → 精准扶贫落地', rationale: '强化的党政纪律与问责体系，与脱贫攻坚期间压实基层责任、实现 9899 万人脱贫及 110 万公里农村公路落地的执行机制直接相关。' },
+        { id: 'l5', from: 'c2', to: 'c4', label: '共同富裕总框架', rationale: '2021 年脱贫讲话提出缩小城乡区域差距仍任重道远，在二十大报告中被纳入“全体人民共同富裕的中国式现代化”顶层议程。' },
+        { id: 'l6', from: 'c2', to: 'c5', label: '高质量发展 → 制造与绿能扩张', rationale: '二十大强调创新驱动与高质量发展，在 2025 年统计公报中体现为新能源车年产 1652.4 万辆、绿电增长 14.4%、装备制造业占比 36.8%。' },
+        { id: 'l7', from: 'c9', to: 'c7', label: '深化改革 ↔ 化解通缩与地方债', rationale: '二十届三中全会部署 300 多项体制机制改革，直面 IMF 报告中指出的地方债积压、产出缺口为负（-1%）与内需偏弱等结构性难题。' },
+        { id: 'l8', from: 'c9', to: 'c8', label: '市场化改革 ↔ IMF政策建议', rationale: '二十届三中全会《决定》与 IMF 执行董事会关于推进市场化企业部门改革、开放服务业与落实“竞争中性”的建议形成政策对照。' },
+        { id: 'l9', from: 'c10', to: 'c7', label: '防疫转向 → 疫后内需修复节奏', rationale: '2022 年 12 月“新十条”标志防疫政策重大转向，但 IMF 报告显示 2024—2025 年私人内需与通胀预期修复仍偏缓。' },
+        { id: 'l10', from: 'c5', to: 'c6', label: '新旧动能对冲（制造 vs 地产）', rationale: '2025 统计公报的先进制造高增与 IMF 披露的住宅投资占 GDP 从 12.3% 降至 6.1% 形成鲜明的“双速结构”对冲。' },
+        { id: 'l11', from: 'c6', to: 'c7', label: '地产四年收缩 → 通缩与地方债', rationale: 'IMF 报告指出，持续四年的地产深度收缩直接拖累需求并压缩地方财政空间，是 GDP 平减指数连降 10 季度的重要推手。' },
+        { id: 'l12', from: 'c7', to: 'c8', label: '内需偏弱 → 净出口与关税风险', rationale: '内需偏弱背景下增长更依赖净出口，而截至 2025 年 12 月美对华有效关税抬升约 23 个百分点，放大了外部下行风险。' },
+        { id: 'l13', from: 'c5', to: 'c8', label: '产业竞争力 ↔ 全球30%增长贡献', rationale: '中国新能源车与装备制造扩张，对应了 IMF 对中国近三年贡献全球约 30% 经济增长及 AI 进展的肯定。' },
+        { id: 'l14', from: 'c11', to: 'c8', label: '“一带一路”多元化 ↔ 对美关税摩擦', rationale: '2013–2022 年中国与 150 多共建国家累计贸易达 19.1 万亿美元，在美对华有效关税大幅上升背景下成为外贸多元化的重要支点。' },
+        { id: 'l15', from: 'c2', to: 'c11', label: '双循环与构建人类命运共同体', rationale: '二十大报告提出高水平对外开放与构建人类命运共同体，2023 年“一带一路”白皮书系统梳理了十年间 200 多份合作文件的落地实践。' }
+      ];
+
+      // --- Three.js Scene Setup ---
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x110c09, 0.018);
+
+      const camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xfff1dc, 0.72);
+      scene.add(ambientLight);
+
+      const topSpot = new THREE.DirectionalLight(0xffdfba, 0.92);
+      topSpot.position.set(8, 18, 12);
+      scene.add(topSpot);
+
+      const rimLight = new THREE.PointLight(0xd93848, 0.85, 45);
+      rimLight.position.set(-12, 8, -10);
+      scene.add(rimLight);
+
+      const coolFill = new THREE.PointLight(0x4da3ff, 0.65, 45);
+      coolFill.position.set(12, -8, 10);
+      scene.add(coolFill);
+
+      // Subtle floating dust particles for noir investigation room atmosphere
+      (function createDust() {
+        const count = 220;
+        const geom = new THREE.BufferGeometry();
+        const positions = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 34;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 18;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 26;
+        }
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({ color: 0xe8cfa8, size: 0.06, transparent: true, opacity: 0.32 });
+        scene.add(new THREE.Points(geom, mat));
+      })();
+
+      // Build 3 Translucent Glass Tier Platforms + Corner Pillars
+      const tierGroup = new THREE.Group();
+      scene.add(tierGroup);
+
+      const slabW = 16.4;
+      const slabD = 9.4;
+
+      function createTierPlaqueTexture(title, accentHex) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 84;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(20, 15, 12, 0.92)';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(14, 18, 8, 48);
+        ctx.fillStyle = '#f5ebd9';
+        ctx.font = 'bold 28px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, 36, 44);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      Object.entries(TIER_META).forEach(([key, meta]) => {
+        const slabGeo = new THREE.BoxGeometry(slabW, 0.12, slabD);
+        const slabMat = new THREE.MeshStandardMaterial({
+          color: 0x1b1511,
+          transparent: true,
+          opacity: 0.22,
+          roughness: 0.35,
+          metalness: 0.2,
+          depthWrite: false
+        });
+        const slab = new THREE.Mesh(slabGeo, slabMat);
+        slab.renderOrder = -1;
+        slab.position.set(0, meta.y - 1.18, 0);
+        tierGroup.add(slab);
+
+        // Glowing rim wireframe
+        const edges = new THREE.EdgesGeometry(slabGeo);
+        const line = new THREE.LineSegments(
+          edges,
+          new THREE.LineBasicMaterial({ color: meta.hex, transparent: true, opacity: 0.62 })
+        );
+        line.position.copy(slab.position);
+        tierGroup.add(line);
+
+        // Subtle grid on glass slab
+        const grid = new THREE.GridHelper(16, 16, meta.hex, 0x3b2f26);
+        grid.scale.set(1, 1, slabD / 16);
+        grid.position.set(0, meta.y - 1.11, 0);
+        grid.material.transparent = true;
+        grid.material.opacity = 0.18;
+        tierGroup.add(grid);
+
+        // Floating Tier Plaque on front-left corner
+        const plaqueTex = createTierPlaqueTexture(meta.label, meta.css);
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.8, 0.62),
+          new THREE.MeshBasicMaterial({ map: plaqueTex, transparent: true, side: THREE.DoubleSide })
+        );
+        plaque.position.set(-slabW / 2 + 2.0, meta.y - 0.85, slabD / 2 + 0.06);
+        tierGroup.add(plaque);
+      });
+
+      // 4 Vertical Corner Support Pillars
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x3d3128, metalness: 0.6, roughness: 0.4 });
+      const pillarH = 9.4;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, pillarH, 10), pillarMat);
+        pillar.position.set(sx * (slabW / 2 - 0.2), -1.18, sz * (slabD / 2 - 0.2));
+        tierGroup.add(pillar);
+      });
+
+      // --- Render High-DPI Offscreen Canvas Texture for Each 3D Card ---
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+        const chars = text.split('');
+        let line = '';
+        let linesDrawn = 0;
+        for (let i = 0; i < chars.length; i++) {
+          const testLine = line + chars[i];
+          if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+            ctx.fillText(line, x, y + linesDrawn * lineHeight);
+            line = chars[i];
+            linesDrawn++;
+            if (linesDrawn >= maxLines - 1) {
+              let rest = line + chars.slice(i + 1).join('');
+              while (ctx.measureText(rest + '…').width > maxWidth && rest.length > 1) {
+                rest = rest.slice(0, -1);
+              }
+              ctx.fillText(rest.length < line.length + chars.length - i - 1 ? rest + '…' : rest, x, y + linesDrawn * lineHeight);
+              return;
+            }
+          } else {
+            line = testLine;
+          }
+        }
+        ctx.fillText(line, x, y + linesDrawn * lineHeight);
+      }
+
+      function createCardTexture(card) {
+        const meta = TIER_META[card.tier];
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 420;
+        const ctx = c.getContext('2d');
+
+        // Aged warm dossier paper background
+        const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+        grad.addColorStop(0, '#faf5ea');
+        grad.addColorStop(1, '#f0e6d3');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Subtle ruled lines
+        ctx.strokeStyle = 'rgba(130, 108, 82, 0.11)';
+        ctx.lineWidth = 1;
+        for (let y = 52; y < c.height; y += 30) {
+          ctx.beginPath();
+          ctx.moveTo(16, y);
+          ctx.lineTo(c.width - 16, y);
+          ctx.stroke();
+        }
+
+        // Border
+        ctx.strokeStyle = '#cbbba0';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, c.width - 6, c.height - 6);
+
+        // Top accent bar
+        ctx.fillStyle = meta.css;
+        ctx.fillRect(6, 6, c.width - 12, 10);
+
+        // Stamp badge
+        ctx.fillStyle = meta.stampBg;
+        ctx.fillRect(28, 34, 152, 34);
+        ctx.strokeStyle = meta.stampColor;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(28, 34, 152, 34);
+        ctx.fillStyle = meta.stampColor;
+        ctx.font = 'bold 20px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(meta.shortLabel, 42, 58);
+
+        // File Code & Date
+        ctx.fillStyle = '#756656';
+        ctx.font = 'bold 20px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${card.code} · ${card.date}`, c.width - 28, 58);
+        ctx.textAlign = 'left';
+
+        // Title
+        ctx.fillStyle = '#18130f';
+        ctx.font = 'bold 34px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(card.title, 28, 114);
+
+        // Source
+        ctx.fillStyle = '#625548';
+        ctx.font = '600 20px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(`来源：${card.source}`, 28, 148);
+
+        // Two KPI Boxes
+        const boxW = 282;
+        const boxH = 84;
+        card.metrics.forEach((m, idx) => {
+          const bx = 28 + idx * (boxW + 20);
+          const by = 170;
+          ctx.fillStyle = '#e8dcc7';
+          ctx.fillRect(bx, by, boxW, boxH);
+          ctx.strokeStyle = '#cfc0a5';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, boxW, boxH);
+
+          ctx.fillStyle = '#6b5e50';
+          ctx.font = '600 18px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(m.label, bx + 14, by + 29);
+
+          ctx.fillStyle = '#1c1510';
+          ctx.font = 'bold 25px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(m.value, bx + 14, by + 64);
+        });
+
+        // Summary text
+        ctx.fillStyle = '#362e27';
+        ctx.font = '500 22px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        wrapText(ctx, card.summary, 28, 294, c.width - 56, 32, 3);
+
+        // Footer divider & prompt
+        ctx.strokeStyle = '#c8b89d';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(28, 368);
+        ctx.lineTo(c.width - 28, 368);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#a81d2b';
+        ctx.font = 'bold 19px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('原始档案已核验', 28, 398);
+        ctx.textAlign = 'right';
+        ctx.fillText('点击查看详情 →', c.width - 28, 398);
+        ctx.textAlign = 'left';
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return tex;
+      }
+
+      // --- Build 11 3D Cards + Pushpins ---
+      const cardObjects = new Map();
+      const clickableCardMeshes = [];
+
+      const cardW = 3.15;
+      const cardH = 2.08;
+      const cardD = 0.08;
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0xcabaa0, roughness: 0.7 });
+      const backMat = new THREE.MeshStandardMaterial({ color: 0x261e18, roughness: 0.8 });
+
+      CARDS.forEach((card) => {
+        const meta = TIER_META[card.tier];
+        const group = new THREE.Group();
+        group.position.set(card.pos[0], card.pos[1], card.pos[2]);
+        group.rotation.y = card.rotY;
+        group.rotation.x = -0.14;
+
+        const frontTex = createCardTexture(card);
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: frontTex,
+          roughness: 0.55,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 1.0
+        });
+
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(cardW, cardH, cardD),
+          [sideMat, sideMat, sideMat, sideMat, frontMat, backMat]
+        );
+        mesh.userData = { type: 'card', cardId: card.id };
+        group.add(mesh);
+        clickableCardMeshes.push(mesh);
+
+        // Highlight outline frame (hidden by default)
+        const outlineGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(cardW + 0.08, cardH + 0.08, cardD + 0.04));
+        const outlineMat = new THREE.LineBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.0 });
+        const outline = new THREE.LineSegments(outlineGeo, outlineMat);
+        group.add(outline);
+
+        // 3D Pushpin at top-center
+        const pinMat = new THREE.MeshStandardMaterial({ color: meta.hex, roughness: 0.25, metalness: 0.45 });
+        const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 18), pinMat);
+        pinHead.position.set(0, cardH / 2 + 0.02, 0.14);
+        group.add(pinHead);
+
+        const pinStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xc8c8c8, metalness: 0.8, roughness: 0.2 }));
+        pinStem.rotation.x = Math.PI / 2;
+        pinStem.position.set(0, cardH / 2 + 0.02, 0.06);
+        group.add(pinStem);
+
+        scene.add(group);
+        group.updateMatrixWorld(true);
+
+        const anchorLocal = new THREE.Vector3(0, cardH / 2 + 0.02, 0.14);
+        const anchorWorld = anchorLocal.clone().applyMatrix4(group.matrixWorld);
+
+        cardObjects.set(card.id, {
+          card,
+          group,
+          mesh,
+          frontMat,
+          outlineMat,
+          anchorWorld
+        });
+      });
+
+      // --- Build 15 Volumetric 3D Red Strings + Animated Pulse Orbs ---
+      const linkObjects = new Map();
+      const clickableLinkMeshes = [];
+
+      LINKS.forEach((link, idx) => {
+        const fromObj = cardObjects.get(link.from);
+        const toObj = cardObjects.get(link.to);
+        if (!fromObj || !toObj) return;
+
+        const p1 = fromObj.anchorWorld.clone();
+        const p2 = toObj.anchorWorld.clone();
+
+        const mid = p1.clone().add(p2).multiplyScalar(0.5);
+        const dist = p1.distanceTo(p2);
+        const sag = Math.min(1.15, Math.max(0.28, dist * 0.08));
+        mid.y -= sag;
+        // Slight alternating Z curve offset so overlapping lines stay distinct in 3D
+        mid.z += ((idx % 2 === 0 ? 1 : -1) * 0.28);
+
+        const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+        const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.032, 8, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: 0xd92638,
+          emissive: 0x6b0b14,
+          emissiveIntensity: 0.55,
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.88
+        });
+        const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+        scene.add(tubeMesh);
+
+        // Wider invisible hit tube for effortless raycast clicking
+        const hitGeo = new THREE.TubeGeometry(curve, 24, 0.16, 6, false);
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+        hitMesh.userData = { type: 'link', linkId: link.id };
+        scene.add(hitMesh);
+        clickableLinkMeshes.push(hitMesh);
+
+        // Glowing pulse orb traveling along the red string
+        const orbMat = new THREE.MeshBasicMaterial({ color: 0xff8a7a, transparent: true, opacity: 0.92 });
+        const orbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), orbMat);
+        scene.add(orbMesh);
+
+        linkObjects.set(link.id, {
+          link,
+          curve,
+          tubeMesh,
+          tubeMat,
+          orbMesh,
+          orbMat,
+          phase: (idx * 0.17) % 1
+        });
+      });
+
+      // --- Smooth Spherical Camera Controller (Orbit + Pan + Zoom + Fly-To) ---
+      const camState = {
+        theta: 0.34,
+        phi: 1.18,
+        radius: 22.5,
+        target: new THREE.Vector3(0, 0.0, 0),
+        goalTheta: 0.34,
+        goalPhi: 1.18,
+        goalRadius: 22.5,
+        goalTarget: new THREE.Vector3(0, 0.0, 0),
+        autoRotate: true,
+        showPulses: true
+      };
+
+      const CAMERA_PRESETS = {
+        overview: { theta: 0.34, phi: 1.18, radius: 22.5, target: new THREE.Vector3(0, 0.0, 0) },
+        top:      { theta: 0.16, phi: 1.24, radius: 13.8, target: new THREE.Vector3(0, 4.1, 0) },
+        mid:      { theta: 0.16, phi: 1.24, radius: 13.8, target: new THREE.Vector3(0, 0.0, 0) },
+        bot:      { theta: 0.16, phi: 1.24, radius: 13.2, target: new THREE.Vector3(0, -4.1, 0) },
+        side:     { theta: 1.48, phi: 1.44, radius: 21.5, target: new THREE.Vector3(0, 0.0, 0) }
+      };
+
+      function applyCameraGoal(preset) {
+        camState.goalTheta = preset.theta;
+        camState.goalPhi = preset.phi;
+        camState.goalRadius = preset.radius;
+        camState.goalTarget.copy(preset.target);
+      }
+
+      function updateCameraPosition() {
+        if (camState.autoRotate && !uiState.isPointerDown && !uiState.selectedCardId && !uiState.selectedLinkId) {
+          camState.goalTheta += 0.0016;
+        }
+        camState.theta += (camState.goalTheta - camState.theta) * 0.085;
+        camState.phi += (camState.goalPhi - camState.phi) * 0.085;
+        camState.radius += (camState.goalRadius - camState.radius) * 0.085;
+        camState.target.lerp(camState.goalTarget, 0.085);
+
+        const sinPhi = Math.sin(camState.phi);
+        camera.position.set(
+          camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+          camState.target.y + camState.radius * Math.cos(camState.phi),
+          camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+        );
+        camera.lookAt(camState.target);
+      }
+
+      // --- UI State & Highlight Logic ---
+      const uiState = {
+        activeView: 'overview',
+        searchQuery: '',
+        selectedCardId: null,
+        selectedLinkId: null,
+        hoveredObject: null,
+        isPointerDown: false
+      };
+
+      const inspector = document.getElementById('inspector');
+      const inspectorBody = document.getElementById('inspector-body');
+      const inspectorBadge = document.getElementById('inspector-badge');
+      const inspectorHeaderLabel = document.getElementById('inspector-header-label');
+      const hoverTooltip = document.getElementById('hover-tooltip');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const toggleOrbitBtn = document.getElementById('toggle-orbit-btn');
+      const togglePulseBtn = document.getElementById('toggle-pulse-btn');
+      const closeInspectorBtn = document.getElementById('close-inspector-btn');
+      const statusBadge = document.getElementById('status-badge');
+
+      function getCardById(id) { return CARDS.find((c) => c.id === id); }
+      function getLinkById(id) { return LINKS.find((l) => l.id === id); }
+
+      function cardMatchesSearch(card) {
+        const q = uiState.searchQuery.trim().toLowerCase();
+        if (!q) return true;
+        const text = [
+          card.code, card.title, card.source, card.date, card.summary,
+          ...card.metrics.map((m) => m.label + ' ' + m.value),
+          ...card.details
+        ].join(' ').toLowerCase();
+        return text.includes(q);
+      }
+
+      function refreshSceneHighlights() {
+        const matchedIds = new Set(CARDS.filter(cardMatchesSearch).map((c) => c.id));
+        const activeCardId = uiState.selectedCardId || (uiState.hoveredObject && uiState.hoveredObject.type === 'card' ? uiState.hoveredObject.cardId : null);
+        const activeLinkId = uiState.selectedLinkId || (uiState.hoveredObject && uiState.hoveredObject.type === 'link' ? uiState.hoveredObject.linkId : null);
+        const activeLink = activeLinkId ? getLinkById(activeLinkId) : null;
+
+        const neighborIds = new Set();
+        if (activeCardId) {
+          LINKS.forEach((l) => {
+            if (l.from === activeCardId) neighborIds.add(l.to);
+            if (l.to === activeCardId) neighborIds.add(l.from);
+          });
+        }
+
+        let visibleCards = 0;
+        cardObjects.forEach((obj, id) => {
+          const matches = matchedIds.has(id);
+          if (matches) visibleCards++;
+
+          let opacity = matches ? 1.0 : 0.16;
+          let outlineOp = 0.0;
+
+          if (activeCardId) {
+            if (id === activeCardId) {
+              opacity = 1.0;
+              outlineOp = 1.0;
+            } else if (neighborIds.has(id)) {
+              opacity = 1.0;
+              outlineOp = 0.55;
+            } else {
+              opacity = 0.18;
+            }
+          } else if (activeLink) {
+            if (id === activeLink.from || id === activeLink.to) {
+              opacity = 1.0;
+              outlineOp = 0.95;
+            } else {
+              opacity = 0.18;
+            }
+          }
+
+          obj.frontMat.opacity = opacity;
+          obj.outlineMat.opacity = outlineOp;
+        });
+
+        let visibleLinks = 0;
+        linkObjects.forEach((obj, id) => {
+          const bothMatch = matchedIds.has(obj.link.from) && matchedIds.has(obj.link.to);
+          if (bothMatch) visibleLinks++;
+
+          let highlighted = false;
+          let dimmed = !bothMatch;
+
+          if (activeLink) {
+            highlighted = id === activeLink.id;
+            dimmed = !highlighted;
+          } else if (activeCardId) {
+            highlighted = obj.link.from === activeCardId || obj.link.to === activeCardId;
+            dimmed = !highlighted;
+          }
+
+          if (highlighted) {
+            obj.tubeMat.color.setHex(0xff4d5e);
+            obj.tubeMat.emissive.setHex(0xb81d2d);
+            obj.tubeMat.emissiveIntensity = 1.25;
+            obj.tubeMat.opacity = 1.0;
+            obj.orbMesh.visible = camState.showPulses;
+            obj.orbMat.opacity = 1.0;
+          } else if (dimmed) {
+            obj.tubeMat.color.setHex(0x8c232d);
+            obj.tubeMat.emissive.setHex(0x2a070b);
+            obj.tubeMat.emissiveIntensity = 0.2;
+            obj.tubeMat.opacity = 0.12;
+            obj.orbMesh.visible = false;
+          } else {
+            obj.tubeMat.color.setHex(0xd92638);
+            obj.tubeMat.emissive.setHex(0x6b0b14);
+            obj.tubeMat.emissiveIntensity = 0.55;
+            obj.tubeMat.opacity = 0.84;
+            obj.orbMesh.visible = camState.showPulses;
+            obj.orbMat.opacity = 0.85;
+          }
+        });
+
+        statusBadge.textContent = `${visibleCards} / ${CARDS.length} 份一手档案 · ${visibleLinks} 条红绳`;
+      }
+
+      function focusCameraOnCard(card) {
+        camState.goalTarget.set(card.pos[0], card.pos[1], card.pos[2]);
+        camState.goalTheta = card.rotY;
+        camState.goalPhi = 1.38;
+        camState.goalRadius = 7.6;
+      }
+
+      function focusCameraOnLink(link) {
+        const a = cardObjects.get(link.from);
+        const b = cardObjects.get(link.to);
+        if (!a || !b) return;
+        const mid = a.anchorWorld.clone().add(b.anchorWorld).multiplyScalar(0.5);
+        camState.goalTarget.copy(mid);
+        camState.goalRadius = Math.max(11.5, a.anchorWorld.distanceTo(b.anchorWorld) * 1.45);
+        camState.goalPhi = 1.28;
+      }
+
+      function openCardInspector(cardId) {
+        const card = getCardById(cardId);
+        if (!card) return;
+        uiState.selectedCardId = cardId;
+        uiState.selectedLinkId = null;
+
+        const meta = TIER_META[card.tier];
+        const connected = LINKS.filter((l) => l.from === card.id || l.to === card.id);
+
+        inspectorBadge.textContent = card.code;
+        inspectorHeaderLabel.textContent = `${meta.label}`;
+
+        const metricsHtml = card.metrics.map((m) => `
+          <div class="bg-[#231c16] border border-[#443529] rounded-md p-2.5">
+            <div class="text-[11px] text-[#a69581]">${m.label}</div>
+            <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${m.value}</div>
+          </div>
+        `).join('');
+
+        const detailsHtml = card.details.map((d) => `
+          <li class="flex items-start gap-2 text-[#e0d4c2] leading-relaxed">
+            <span class="text-[#e63946] font-bold mt-0.5">▪</span>
+            <span>${d}</span>
+          </li>
+        `).join('');
+
+        const linksHtml = connected.map((l) => {
+          const otherId = l.from === card.id ? l.to : l.from;
+          const other = getCardById(otherId);
+          return `
+            <button type="button" data-jump-card="${other.id}" class="w-full text-left p-2.5 rounded-md bg-[#221b15] hover:bg-[#31261e] border border-[#453629] hover:border-[#e63946] transition group">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#ff6b78]">${l.label}</span>
+                <span class="font-mono text-[10px] text-[#9e8c78]">${other.code}</span>
+              </div>
+              <div class="text-xs text-[#ebe0cf] mt-1 font-medium">关联档案：${other.title}</div>
+              <div class="text-[11px] text-[#a79784] mt-1 leading-relaxed">${l.rationale}</div>
+            </button>
+          `;
+        }).join('');
+
+        inspectorBody.innerHTML = `
+          <div>
+            <h2 class="text-lg font-extrabold text-[#faf2e6] leading-snug">${card.title}</h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#bfa98e]">
+              <span class="px-2 py-0.5 rounded bg-[#271f18] border border-[#4a3a2d]">来源：${card.source}</span>
+              <span class="font-mono px-2 py-0.5 rounded bg-[#271f18] border border-[#4a3a2d]">日期：${card.date}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">${metricsHtml}</div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5a93c]">原始文献核验内容</h3>
+            <ul class="space-y-2 text-[13px]">${detailsHtml}</ul>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[#3a2e23]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#ff6b78]">立体红绳关联 (${connected.length})</h3>
+            <div class="space-y-2">${linksHtml}</div>
+          </div>
+        `;
+
+        inspectorBody.querySelectorAll('[data-jump-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openCardInspector(btn.getAttribute('data-jump-card'));
+          });
+        });
+
+        inspector.classList.remove('is-closed');
+        focusCameraOnCard(card);
+        refreshSceneHighlights();
+      }
+
+      function openLinkInspector(linkId) {
+        const link = getLinkById(linkId);
+        if (!link) return;
+        uiState.selectedLinkId = linkId;
+        uiState.selectedCardId = null;
+
+        const fromCard = getCardById(link.from);
+        const toCard = getCardById(link.to);
+
+        inspectorBadge.textContent = '3D RED STRING';
+        inspectorHeaderLabel.textContent = '跨层红绳关联逻辑';
+
+        inspectorBody.innerHTML = `
+          <div class="p-3.5 rounded-md bg-[#2a1618] border border-[#82232d]">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[#ff8a95]">传导红线</div>
+            <h2 class="text-base font-extrabold text-[#fff2f3] mt-1">${link.label}</h2>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5a93c]">关联逻辑（基于原始文献）</h3>
+            <p class="text-[13px] text-[#e6d9c7] leading-relaxed bg-[#221b15] p-3.5 rounded-md border border-[#3f3126]">${link.rationale}</p>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[#3a2e23]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#cbb79e]">两端原始档案</h3>
+            <div class="space-y-2">
+              <button type="button" data-jump-card="${fromCard.id}" class="w-full text-left p-3 rounded-md bg-[#231c16] hover:bg-[#31261e] border border-[#47382b] hover:border-[#e63946] transition">
+                <div class="flex items-center justify-between text-[11px] text-[#a99782]">
+                  <span>起点 · ${TIER_META[fromCard.tier].shortLabel}</span>
+                  <span class="font-mono">${fromCard.code}</span>
+                </div>
+                <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${fromCard.title}</div>
+                <div class="text-xs text-[#bfa98e] mt-1">${fromCard.summary}</div>
+              </button>
+              <button type="button" data-jump-card="${toCard.id}" class="w-full text-left p-3 rounded-md bg-[#231c16] hover:bg-[#31261e] border border-[#47382b] hover:border-[#e63946] transition">
+                <div class="flex items-center justify-between text-[11px] text-[#a99782]">
+                  <span>终点 · ${TIER_META[toCard.tier].shortLabel}</span>
+                  <span class="font-mono">${toCard.code}</span>
+                </div>
+                <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${toCard.title}</div>
+                <div class="text-xs text-[#bfa98e] mt-1">${toCard.summary}</div>
+              </button>
+            </div>
+          </div>
+        `;
+
+        inspectorBody.querySelectorAll('[data-jump-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openCardInspector(btn.getAttribute('data-jump-card'));
+          });
+        });
+
+        inspector.classList.remove('is-closed');
+        focusCameraOnLink(link);
+        refreshSceneHighlights();
+      }
+
+      function closeInspector() {
+        uiState.selectedCardId = null;
+        uiState.selectedLinkId = null;
+        inspector.classList.add('is-closed');
+        refreshSceneHighlights();
+      }
+
+      // --- Pointer Controls & Raycasting ---
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let pointerDownX = 0;
+      let pointerDownY = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let pointerMoved = false;
+      let isPanning = false;
+
+      function getHitObject(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        const cardHits = raycaster.intersectObjects(clickableCardMeshes, false);
+        if (cardHits.length > 0) return cardHits[0].object.userData;
+
+        const linkHits = raycaster.intersectObjects(clickableLinkMeshes, false);
+        if (linkHits.length > 0) return linkHits[0].object.userData;
+
+        return null;
+      }
+
+      renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        uiState.isPointerDown = true;
+        pointerDownX = lastX = e.clientX;
+        pointerDownY = lastY = e.clientY;
+        pointerMoved = false;
+        isPanning = e.button === 2 || e.shiftKey;
+        container.classList.add('is-grabbing');
+        renderer.domElement.setPointerCapture(e.pointerId);
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (uiState.isPointerDown) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 5) {
+            pointerMoved = true;
+          }
+          if (isPanning) {
+            const panScale = camState.radius * 0.0014;
+            const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+            const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+            camState.goalTarget.addScaledVector(right, -dx * panScale);
+            camState.goalTarget.addScaledVector(up, dy * panScale);
+          } else {
+            camState.goalTheta -= dx * 0.0065;
+            camState.goalPhi = Math.max(0.28, Math.min(Math.PI - 0.28, camState.goalPhi - dy * 0.0065));
+          }
+          hoverTooltip.style.opacity = '0';
+          return;
+        }
+
+        const hit = getHitObject(e.clientX, e.clientY);
+        const prevKey = uiState.hoveredObject ? (uiState.hoveredObject.cardId || uiState.hoveredObject.linkId) : null;
+        const nextKey = hit ? (hit.cardId || hit.linkId) : null;
+
+        if (prevKey !== nextKey) {
+          uiState.hoveredObject = hit;
+          container.classList.toggle('is-hovering', !!hit);
+          refreshSceneHighlights();
+        }
+
+        if (hit) {
+          if (hit.type === 'card') {
+            const c = getCardById(hit.cardId);
+            hoverTooltip.innerHTML = `<div class="font-mono text-[10px] text-[#ff7b87]">${c.code} · ${c.date}</div><div class="font-bold text-[#faf2e6] mt-0.5">${c.title}</div><div class="text-[#bfa98e] text-[11px] mt-0.5">${c.source}</div>`;
+          } else {
+            const l = getLinkById(hit.linkId);
+            hoverTooltip.innerHTML = `<div class="font-mono text-[10px] text-[#ff7b87]">立体红绳</div><div class="font-bold text-[#faf2e6] mt-0.5">${l.label}</div>`;
+          }
+          hoverTooltip.style.left = Math.min(window.innerWidth - 275, e.clientX + 16) + 'px';
+          hoverTooltip.style.top = Math.min(window.innerHeight - 90, e.clientY + 14) + 'px';
+          hoverTooltip.style.opacity = '1';
+        } else {
+          hoverTooltip.style.opacity = '0';
+        }
+      });
+
+      function endPointer(e) {
+        if (!uiState.isPointerDown) return;
+        uiState.isPointerDown = false;
+        container.classList.remove('is-grabbing');
+        if (renderer.domElement.hasPointerCapture(e.pointerId)) {
+          renderer.domElement.releasePointerCapture(e.pointerId);
+        }
+        if (!pointerMoved) {
+          const hit = getHitObject(e.clientX, e.clientY);
+          if (hit && hit.type === 'card') {
+            openCardInspector(hit.cardId);
+          } else if (hit && hit.type === 'link') {
+            openLinkInspector(hit.linkId);
+          } else {
+            closeInspector();
+          }
+        }
+      }
+
+      renderer.domElement.addEventListener('pointerup', endPointer);
+      renderer.domElement.addEventListener('pointercancel', endPointer);
+
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.goalRadius = Math.max(6.2, Math.min(36, camState.goalRadius + e.deltaY * 0.014));
+      }, { passive: false });
+
+      // --- Toolbar Button Listeners ---
+      document.querySelectorAll('.view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const view = btn.dataset.view;
+          uiState.activeView = view;
+          closeInspector();
+          applyCameraGoal(CAMERA_PRESETS[view]);
+          document.querySelectorAll('.view-btn').forEach((b) => {
+            const active = b.dataset.view === view;
+            b.className = active
+              ? 'view-btn px-2.5 py-1 text-xs font-medium rounded bg-[#c92434] text-white transition'
+              : 'view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition';
+          });
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        uiState.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !uiState.searchQuery);
+        refreshSceneHighlights();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        uiState.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        refreshSceneHighlights();
+      });
+
+      toggleOrbitBtn.addEventListener('click', () => {
+        camState.autoRotate = !camState.autoRotate;
+        toggleOrbitBtn.textContent = camState.autoRotate ? '自动旋转：开' : '自动旋转：关';
+      });
+
+      togglePulseBtn.addEventListener('click', () => {
+        camState.showPulses = !camState.showPulses;
+        togglePulseBtn.textContent = camState.showPulses ? '脉冲光粒：开' : '脉冲光粒：关';
+        refreshSceneHighlights();
+      });
+
+      document.getElementById('zoom-in-btn').addEventListener('click', () => {
+        camState.goalRadius = Math.max(6.2, camState.goalRadius - 3.2);
+      });
+
+      document.getElementById('zoom-out-btn').addEventListener('click', () => {
+        camState.goalRadius = Math.min(36, camState.goalRadius + 3.2);
+      });
+
+      closeInspectorBtn.addEventListener('click', closeInspector);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeInspector();
+      });
+
+      window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+
+      // --- Render Loop ---
+      let rafId = null;
+      const clock = new THREE.Clock();
+
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+
+        updateCameraPosition();
+
+        // Advance pulse orbs along every 3D red string
+        if (camState.showPulses) {
+          linkObjects.forEach((obj) => {
+            if (!obj.orbMesh.visible) return;
+            obj.phase = (obj.phase + dt * 0.24) % 1;
+            const pt = obj.curve.getPointAt(obj.phase);
+            obj.orbMesh.position.copy(pt);
+          });
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      refreshSceneHighlights();
+      window.addEventListener('load', () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        animate();
+      });
+      animate();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 暗房调查室 · 2012–2026 原始档案与桌面数据沙盘</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0806;
+      color: #f3ece1;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #canvas-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0806;
+      cursor: grab;
+    }
+    #canvas-container.is-grabbing { cursor: grabbing; }
+    #canvas-container.is-hovering { cursor: pointer; }
+    #inspector {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    #inspector.is-closed {
+      transform: translateX(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-width: 768px) {
+      #inspector.is-closed { transform: translateY(105%); }
+    }
+    #hover-tooltip {
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #14100d; }
+    ::-webkit-scrollbar-thumb { background: #544335; border-radius: 4px; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Investigation Room Toolbar -->
+  <header class="shrink-0 z-50 bg-[#14100d] border-b border-[#46372a] px-3 sm:px-5 py-2.5 shadow-xl">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center px-2 h-8 rounded bg-[#b81d2d] text-white font-black text-xs tracking-wider shrink-0">
+          ROOM 3D
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-[#f7efe2] truncate">
+              3D 暗房调查室 · 原始档案与证据桌
+            </h1>
+            <span id="status-badge" class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-[#261e18] text-[#e0c092] border border-[#4a3a2c]">
+              11 份档案 · 3 组桌面模型 · 14 条红绳
+            </span>
+          </div>
+          <p class="text-[11px] text-[#a59480] truncate">
+            三面软木墙 + 头顶吊灯聚光 + 中央实体证据桌（全原始文献与一手统计）
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-[#201914] p-1 rounded-md border border-[#3e3025]">
+          <button type="button" data-view="room" class="view-btn px-2.5 py-1 text-xs font-medium rounded bg-[#c92434] text-white transition">
+            全景调查室
+          </button>
+          <button type="button" data-view="left" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            左墙·制度
+          </button>
+          <button type="button" data-view="back" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            中墙·执行
+          </button>
+          <button type="button" data-view="right" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            右墙·宏观
+          </button>
+          <button type="button" data-view="table" class="view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition">
+            桌面·3D数据
+          </button>
+        </div>
+
+        <div class="relative">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="搜索档案或数据..."
+            aria-label="搜索档案"
+            class="w-32 sm:w-40 bg-[#201914] text-xs text-[#f3ece1] placeholder-[#8b7b69] border border-[#46372a] rounded-md pl-2.5 pr-6 py-1.5 focus:outline-none focus:border-[#d92638]"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            title="清除搜索"
+            class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-[#9c8b78] hover:text-white text-xs px-1"
+          >✕</button>
+        </div>
+
+        <button
+          id="toggle-spot-btn"
+          type="button"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#4f3e30] bg-[#282019] text-[#e6d5be] hover:bg-[#382b21] transition"
+        >
+          聚光追踪：开
+        </button>
+
+        <button
+          id="toggle-pulse-btn"
+          type="button"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#4f3e30] bg-[#282019] text-[#e6d5be] hover:bg-[#382b21] transition"
+        >
+          红绳光粒：开
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3D Room Viewport + Solid Opaque Inspector -->
+  <div class="relative flex-1 flex overflow-hidden">
+    <div id="canvas-container">
+      <div
+        id="hover-tooltip"
+        class="opacity-0 fixed z-40 max-w-[270px] bg-[#16110e] border border-[#c92434] rounded-md px-3 py-2 shadow-2xl text-xs"
+      ></div>
+
+      <!-- Bottom-Left Room Spatial Map Legend -->
+      <div class="pointer-events-none select-none absolute left-4 bottom-4 z-30 hidden sm:flex flex-col gap-1.5 bg-[#14100d]/92 border border-[#3d3025] rounded-md px-3 py-2.5 text-[11px]">
+        <div class="font-mono text-[10px] tracking-widest text-[#a69480] uppercase mb-0.5">INVESTIGATION ROOM</div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#e63946] inline-block"></span>
+          <span>左墙软木板 · 制度与治理（4份）</span>
+        </div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#e5a93c] inline-block"></span>
+          <span>中墙软木板 · 实体执行与对外战略（4份）</span>
+        </div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#4da3ff] inline-block"></span>
+          <span>右墙软木板 · 宏观传导与外部张力（3份）</span>
+        </div>
+        <div class="flex items-center gap-2 text-[#f0e3d1]">
+          <span class="w-2.5 h-2.5 rounded-sm bg-[#46c98b] inline-block"></span>
+          <span>中央证据桌 · 3 组实体 3D 数据柱模型</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Quick Zoom -->
+      <div class="absolute right-4 bottom-4 z-30 flex items-center gap-1.5">
+        <button id="zoom-in-btn" type="button" title="放大" class="w-8 h-8 rounded bg-[#181310] border border-[#4a3a2d] text-[#f0e3d1] hover:bg-[#2c221b] font-bold text-sm transition">+</button>
+        <button id="zoom-out-btn" type="button" title="缩小" class="w-8 h-8 rounded bg-[#181310] border border-[#4a3a2d] text-[#f0e3d1] hover:bg-[#2c221b] font-bold text-sm transition">−</button>
+      </div>
+    </div>
+
+    <!-- Solid Opaque Dossier Inspector -->
+    <aside
+      id="inspector"
+      class="is-closed fixed md:absolute right-0 bottom-0 md:top-0 w-full md:w-[410px] max-h-[78vh] md:max-h-full h-auto md:h-full z-[100] bg-[#16120f] border-t md:border-t-0 md:border-l border-[#4c3c2e] shadow-2xl flex flex-col"
+    >
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#3a2e23] bg-[#110d0b]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="inspector-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#c92434] text-white uppercase">
+            DOSSIER
+          </span>
+          <span id="inspector-header-label" class="text-xs font-semibold text-[#d6c2a8] truncate">
+            原始档案检视器
+          </span>
+        </div>
+        <button
+          id="close-inspector-btn"
+          type="button"
+          aria-label="关闭详情面板"
+          class="w-7 h-7 flex items-center justify-center rounded text-[#b5a38e] hover:text-white hover:bg-[#2d231b] transition text-base"
+        >✕</button>
+      </div>
+      <div id="inspector-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-sm"></div>
+    </aside>
+  </div>
+
+  <!-- Bottom Footer -->
+  <footer class="shrink-0 z-50 bg-[#110d0b] border-t border-[#3a2e23] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9e8d7a]">
+    <div>左键拖拽环视房间 · 右键或 Shift+拖拽平移 · 滚轮缩放</div>
+    <div>点击墙面档案、桌面 3D 数据柱或空中红绳，吊灯聚光并展开一手原始材料</div>
+  </footer>
+
+  <script>
+    (function () {
+      const WALL_META = {
+        left:  { label: '左墙 · 制度与治理', shortLabel: '制度与治理', hex: 0xe63946, css: '#e63946', stampBg: '#fae6e8', stampColor: '#9e1927' },
+        back:  { label: '中墙 · 实体执行与对外战略', shortLabel: '执行与战略', hex: 0xe5a93c, css: '#e5a93c', stampBg: '#fbf1df', stampColor: '#8c5a08' },
+        right: { label: '右墙 · 宏观传导与外部张力', shortLabel: '宏观与张力', hex: 0x4da3ff, css: '#4da3ff', stampBg: '#e5f1fc', stampColor: '#1a4f8a' },
+        table: { label: '中央证据桌 · 3D 数据模型', shortLabel: '桌面3D模型', hex: 0x46c98b, css: '#46c98b', stampBg: '#e2f7ec', stampColor: '#166e46' }
+      };
+
+      // 11 Primary-Source Wall Dossiers
+      const CARDS = [
+        // LEFT WALL (X = -10.55, facing +X -> rotY = +Math.PI/2)
+        {
+          id: 'c1', code: 'DOC-01', wall: 'left',
+          title: '2018年宪法修正案',
+          source: '十三届全国人大一次会议',
+          date: '2018-03-11',
+          summary: '21项修订高票通过，取消国家主席连任两届限制，增设国家监察委。',
+          metrics: [
+            { label: '表决赞成票', value: '2958 / 2964' },
+            { label: '反对 / 弃权', value: '2 / 3 票' }
+          ],
+          details: [
+            '应到代表 2980 人，出席 2964 人；赞成 2958 票、反对 2 票、弃权 3 票、无效 1 票（赞成率超 99.7%）。',
+            '共 21 项修订，删除国家主席、副主席“连续任职不得超过两届”的宪法限制。',
+            '将“习近平新时代中国特色社会主义思想”写入宪法序言，并在国家机构中增设国家监察委员会。'
+          ],
+          pos: [-10.45, 7.1, 3.2], rotY: Math.PI / 2, tiltZ: 0.03
+        },
+        {
+          id: 'c2', code: 'DOC-02', wall: 'left',
+          title: '中共二十大报告',
+          source: '新华社受权发布',
+          date: '2022-10-16',
+          summary: '确立“中国式现代化”中心任务、双循环格局与“统筹发展和安全”。',
+          metrics: [
+            { label: '首位原则', value: '党的全面领导' },
+            { label: '发展格局', value: '国内国际双循环' }
+          ],
+          details: [
+            '明确中心任务是“以中国式现代化全面推进中华民族伟大复兴”，将“坚持和加强党的全面领导”列为五大重大原则之首。',
+            '提出加快构建以国内大循环为主体、国内国际双循环相互促进的新发展格局。',
+            '强调“统筹发展和安全”，要求增强忧患意识、坚持底线思维，准备经受“风高浪急甚至惊涛骇浪的重大考验”。'
+          ],
+          pos: [-10.45, 7.0, -3.1], rotY: Math.PI / 2, tiltZ: -0.025
+        },
+        {
+          id: 'c3', code: 'DOC-03', wall: 'left',
+          title: '十九届中央纪委工作报告',
+          source: '中央纪律检查委员会',
+          date: '2022-10',
+          summary: '五年全国立案 306.6 万件、处分 299.2 万人，中管干部立案 261 人。',
+          metrics: [
+            { label: '全国立案', value: '306.6 万件' },
+            { label: '处分人数', value: '299.2 万人' }
+          ],
+          details: [
+            '十九大以来五年间，中央纪委国家监委立案审查调查中管干部 261 人。',
+            '全国纪检监察机关共立案 306.6 万件，处分 299.2 万人；立案审查调查行贿人员 4.8 万人（移送检察机关 1.3 万人）。',
+            '在高压震慑下，8.1 万人向纪检监察机关主动投案；紧盯权力集中、资金密集、资源富集领域。'
+          ],
+          pos: [-10.45, 3.6, 3.0], rotY: Math.PI / 2, tiltZ: -0.02
+        },
+        {
+          id: 'c9', code: 'DOC-09', wall: 'left',
+          title: '二十届三中全会《决定》',
+          source: '中共中央（二十届三中全会）',
+          date: '2024-07-18',
+          summary: '提出 300 多项重要改革举措，明确要求到 2029 年全面完成。',
+          metrics: [
+            { label: '改革举措', value: '300 多项' },
+            { label: '完成节点', value: '2029 年' }
+          ],
+          details: [
+            '全会审议通过《中共中央关于进一步全面深化改革、推进中国式现代化的决定》。',
+            '《决定》共提出 300 多项重要改革举措，涉及体制、机制、制度各个层面。',
+            '明确要求到 2029 年中华人民共和国成立八十周年时，完成《决定》提出的各项改革任务。'
+          ],
+          pos: [-10.45, 3.65, -3.2], rotY: Math.PI / 2, tiltZ: 0.025
+        },
+
+        // BACK CENTER WALL (Z = -7.55, facing +Z -> rotY = 0)
+        {
+          id: 'c4', code: 'DOC-04', wall: 'back',
+          title: '全国脱贫攻坚总结讲话',
+          source: '新华社受权发布',
+          date: '2021-02-25',
+          summary: '9899 万农村贫困人口脱贫、832 县摘帽，同时提示区域差距犹存。',
+          metrics: [
+            { label: '脱贫人口', value: '9899 万人' },
+            { label: '新改建农村路', value: '110 万公里' }
+          ],
+          details: [
+            '宣告现行标准下 9899 万农村贫困人口全部脱贫，832 个贫困县全部摘帽。',
+            '新改建农村公路 110 万公里、新增铁路 3.5 万公里；贫困地区农网供电可靠率 99%，贫困村通光纤和 4G 均超 98%。',
+            '讲话同时指出：“脱贫摘帽不是终点……解决发展不平衡不充分问题、缩小城乡区域发展差距、实现全体人民共同富裕仍然任重道远。”'
+          ],
+          pos: [-4.6, 7.1, -7.45], rotY: 0, tiltZ: -0.02
+        },
+        {
+          id: 'c5', code: 'DOC-05', wall: 'back',
+          title: '2025年国民经济统计公报',
+          source: '中华人民共和国国家统计局',
+          date: '2026-02-28',
+          summary: 'GDP 增长 5.0%，新能源车年产 1652.4 万辆，绿电与装备制造高增。',
+          metrics: [
+            { label: '2025 GDP增速', value: '+5.0%' },
+            { label: '新能源车产量', value: '1652.4 万辆' }
+          ],
+          details: [
+            '2025 年全年 GDP 比上年增长 5.0%，国民总收入比上年增长 5.1%。',
+            '清洁能源发电量 42481 亿千瓦时（+14.4%）；万元 GDP 二氧化碳排放下降 5.0%。',
+            '新能源汽车产量 1652.4 万辆（+25.1%），连续 11 年居全球首位，超 2020 年（146 万辆）的 10 倍；装备制造业增加值 +9.2%，占比 36.8%。'
+          ],
+          pos: [4.6, 7.1, -7.45], rotY: 0, tiltZ: 0.02
+        },
+        {
+          id: 'c10', code: 'DOC-10', wall: 'back',
+          title: '疫情防控“新十条”通知',
+          source: '国务院联防联控机制综合组',
+          date: '2022-12-07',
+          summary: '联防联控机制综发〔2022〕113号，2020–2022 防疫政策进入重大转折。',
+          metrics: [
+            { label: '发文编号', value: '综发〔2022〕113号' },
+            { label: '政策节点', value: '2022年12月7日' }
+          ],
+          details: [
+            '全称为《关于进一步优化落实新冠肺炎疫情防控措施的通知》（联防联控机制综发〔2022〕113号）。',
+            '由国务院联防联控机制综合组于 2022 年 12 月 7 日发布，标志着 2020—2022 年严格防疫阶段的重大政策转向。',
+            '成为理解 2023—2025 年居民消费、服务业恢复节奏及宏观产出缺口的关键时间节点。'
+          ],
+          pos: [-4.4, 3.7, -7.45], rotY: 0, tiltZ: 0.025
+        },
+        {
+          id: 'c11', code: 'DOC-11', wall: 'back',
+          title: '共建“一带一路”白皮书',
+          source: '国务院新闻办公室',
+          date: '2023-10-10',
+          summary: '150 多国与 30 多国际组织签署合作文件，十年累计进出口 19.1 万亿美元。',
+          metrics: [
+            { label: '共建伙伴', value: '150+国 / 30+组织' },
+            { label: '十年累计贸易', value: '19.1 万亿美元' }
+          ],
+          details: [
+            '全称《共建“一带一路”：构建人类命运共同体的重大实践》，由国新办于 2023 年 10 月 10 日发布。',
+            '截至 2023 年 6 月底，中国与五大洲 150 多个国家、30 多个国际组织签署了 200 多份共建合作文件。',
+            '2013—2022 年，中国与共建国家进出口总额累计 19.1 万亿美元，年均增长 6.4%。'
+          ],
+          pos: [4.4, 3.7, -7.45], rotY: 0, tiltZ: -0.02
+        },
+
+        // RIGHT WALL (X = +10.55, facing -X -> rotY = -Math.PI/2)
+        {
+          id: 'c6', code: 'DOC-06', wall: 'right',
+          title: '房地产行业深度收缩',
+          source: 'IMF《2025年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: '地产调整进入第四年，住宅投资占 GDP 从 12.3% 腰斩至 6.1%。',
+          metrics: [
+            { label: '住宅投资/GDP', value: '12.3% → 6.1%' },
+            { label: '竣工较2021年', value: '降近 40%' }
+          ],
+          details: [
+            'IMF 指出中国房地产调整进入第四年，仍是拖累经济增长的主要因素。',
+            '住宅投资占 GDP 比重从 2020 年峰值 12.3% 降至 2025 年的 6.1%；房屋竣工面积较 2021 年水平下降近 40%。',
+            '2024 年中以来政策初期稳定高能级城市需求，但效应减弱，低能级库存过剩城市跌幅更深。'
+          ],
+          pos: [10.45, 7.1, -2.9], rotY: -Math.PI / 2, tiltZ: -0.02
+        },
+        {
+          id: 'c7', code: 'DOC-07', wall: 'right',
+          title: '通缩压力与地方债务约束',
+          source: 'IMF《2025年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: 'GDP 平减指数连续 10 季度负增长，PPI 连跌超三年，地方债制约发力。',
+          metrics: [
+            { label: 'GDP平减指数', value: '连降 10 季度' },
+            { label: '2025产出缺口', value: '约 -1.0%' }
+          ],
+          details: [
+            'IMF 测算 2025 年产出缺口约 -1%；核心通胀 2024 年均值 0.5%、2025 年 12 月 1.2%。',
+            'PPI 连续三年多下跌，GDP 平减指数连续 10 个季度负增长。',
+            '报告认为通缩压力与地产调整导致的需求疲软、地方政府债务积压（制约逆周期调节）及部分行业潜在产能过剩相关。'
+          ],
+          pos: [10.45, 7.0, 3.1], rotY: -Math.PI / 2, tiltZ: 0.025
+        },
+        {
+          id: 'c8', code: 'DOC-08', wall: 'right',
+          title: '全球增长贡献与关税摩擦',
+          source: 'IMF《2025年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: '近三年贡献全球增长约 30%，美对华有效关税较 2024 年升约 23 百分点。',
+          metrics: [
+            { label: '全球增长贡献', value: '近三年约 30%' },
+            { label: '美对华有效关税', value: '+23 百分点' }
+          ],
+          details: [
+            'IMF 肯定中国经济韧性：近三年中国对全球经济增长的贡献约占 30%，并积极评价中国在 AI 领域的进展。',
+            '截至 2025 年 12 月，美对华出口商品有效关税较 2024 年升约 23 个百分点，华对美进口有效关税升约 11 个百分点。',
+            'IMF 执行董事会建议推进市场化企业部门改革、开放服务业并落实“竞争中性”。'
+          ],
+          pos: [10.45, 3.6, 0.1], rotY: -Math.PI / 2, tiltZ: -0.02
+        }
+      ];
+
+      // 3 Interactive 3D Physical Data Models on the Central Walnut Evidence Table
+      const TABLE_MODELS = [
+        {
+          id: 'm1', code: 'MODEL-01', wall: 'table',
+          title: '新能源汽车产量跃升（5年超10倍）',
+          source: '中华人民共和国国家统计局（2025年公报）',
+          date: '2026-02-28',
+          summary: '从 2020 年 146 万辆跃升至 2025 年 1652.4 万辆，连续 11 年居全球首位。',
+          metrics: [
+            { label: '2020年产量', value: '146 万辆' },
+            { label: '2025年产量', value: '1652.4 万辆 (+25.1%)' }
+          ],
+          details: [
+            '左柱代表 2020 年新能源汽车产量（146 万辆），右柱代表 2025 年产量（1652.4 万辆），五年总量扩大超过 10 倍。',
+            '同期 2025 年清洁能源发电量达 42481 亿千瓦时（+14.4%），规模以上装备制造业占比提升至 36.8%。',
+            '在证据桌上与右侧的地产收缩模型形成直观的“新旧动能切换”高度差对照。'
+          ],
+          x: -2.4, z: 0.1,
+          bars: [
+            { label: '2020\n146万', height: 0.34, color: 0x6f8f7b },
+            { label: '2025\n1652.4万', height: 2.35, color: 0x3ec982 }
+          ],
+          plaque: '新能源车产量 (万辆)'
+        },
+        {
+          id: 'm2', code: 'MODEL-02', wall: 'table',
+          title: '住宅投资占 GDP 比重腰斩',
+          source: 'IMF《中国 2025 年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: '房地产调整进入第四年，住宅投资占 GDP 从 2020 年峰值 12.3% 降至 2025 年 6.1%。',
+          metrics: [
+            { label: '2020年峰值', value: '12.3% GDP' },
+            { label: '2025年比重', value: '6.1% GDP' }
+          ],
+          details: [
+            '左柱代表 2020 年中国住宅投资占 GDP 峰值（12.3%），右柱代表 2025 年降至 6.1%。',
+            '同期房屋竣工面积较 2021 年水平下降近 40%，成为拖累内需和地方财政的关键变量。',
+            '该模型用空中红绳直连右墙的 IMF 地产与通缩档案。'
+          ],
+          x: 0.0, z: -0.15,
+          bars: [
+            { label: '2020\n12.3%', height: 2.15, color: 0xd99b38 },
+            { label: '2025\n6.1%', height: 1.06, color: 0xd93848 }
+          ],
+          plaque: '住宅投资 / GDP (%)'
+        },
+        {
+          id: 'm3', code: 'MODEL-03', wall: 'table',
+          title: '中美双边有效关税抬升',
+          source: 'IMF《中国 2025 年第四条磋商报告》',
+          date: '2026-02-13',
+          summary: '截至 2025 年 12 月较 2024 年水平：美对华有效关税升约 23 百分点，华对美升约 11 百分点。',
+          metrics: [
+            { label: '美对华有效关税', value: '+23 百分点' },
+            { label: '华对美有效关税', value: '+11 百分点' }
+          ],
+          details: [
+            '左柱代表截至 2025 年 12 月美国对中国出口商品有效关税较 2024 年上升约 23 个百分点。',
+            '右柱代表同期中国对美国进口商品有效关税上升约 11 个百分点。',
+            'IMF 指出在私人内需偏弱、增长依赖净出口的背景下，贸易紧张升级构成最主要的外部下行风险。'
+          ],
+          x: 2.4, z: 0.1,
+          bars: [
+            { label: '美对华\n+23pp', height: 2.25, color: 0x4da3ff },
+            { label: '华对美\n+11pp', height: 1.08, color: 0xc94a5a }
+          ],
+          plaque: '有效关税增幅 (百分点)'
+        }
+      ];
+
+      // 14 Volumetric 3D Red Strings (Wall-to-Wall AND Wall-to-Table)
+      const LINKS = [
+        { id: 'l1', from: 'c1', to: 'c2', label: '修宪 → 顶层路线延续', rationale: '2018 年宪法修正案取消国家主席连任两届限制，为 2022 年二十大确立长期战略路线提供了制度保障。' },
+        { id: 'l2', from: 'c1', to: 'c3', label: '国家监察委 → 高压反腐', rationale: '2018 年修宪增设国家监察委员会，支撑了十九届中纪委报告中五年立案 306.6 万件、处分 299.2 万人的监察体系。' },
+        { id: 'l3', from: 'c2', to: 'c9', label: '中国式现代化 → 300余项改革', rationale: '二十大确立中心任务后，2024 年二十届三中全会《决定》提出 300 多项改革举措，明确 2029 年完成节点。' },
+        { id: 'l4', from: 'c3', to: 'c4', label: '纪检问责 → 精准扶贫落地', rationale: '强化的纪律问责与基层动员机制，保障了 9899 万农村贫困人口脱贫及 110 万公里农村公路等基建落地。' },
+        { id: 'l5', from: 'c2', to: 'c5', label: '高质量发展 → 先进制造扩张', rationale: '二十大提出创新驱动与高质量发展，在 2025 年国家统计局公报中体现为绿电、新能源车与装备制造高增。' },
+        { id: 'l6', from: 'c5', to: 'm1', label: '统计公报 → 桌面新能源车跃升模型', rationale: '将国家统计局 2025 年公报中的核心产业数据具象化：新能源车产量 5 年内从 146 万辆跃升至 1652.4 万辆。' },
+        { id: 'l7', from: 'm1', to: 'm2', label: '桌面双速对照：绿能跃升 vs 地产腰斩', rationale: '在证据桌中央直接呈现中国经济新旧动能切换：新能源与装备制造高增正承压对冲住宅投资占 GDP 腰斩。' },
+        { id: 'l8', from: 'c6', to: 'm2', label: 'IMF地产档案 → 桌面住宅投资模型', rationale: 'IMF 2025 磋商报告披露住宅投资占 GDP 从 2020 年峰值 12.3% 降至 2025 年 6.1%，竣工面积较 2021 年降近 40%。' },
+        { id: 'l9', from: 'm2', to: 'c7', label: '地产四年收缩 → 通缩与地方债约束', rationale: '持续四年的地产调整拖累内需并压缩地方财政，推动 GDP 平减指数连续 10 个季度负增长。' },
+        { id: 'l10', from: 'c10', to: 'c7', label: '“新十条”转向 → 疫后内需修复', rationale: '2022 年 12 月“新十条”标志防疫转向，但 IMF 数据显示 2024–2025 年核心通胀与产出缺口（-1%）修复仍偏缓。' },
+        { id: 'l11', from: 'c8', to: 'm3', label: 'IMF关税档案 → 桌面双边关税模型', rationale: 'IMF 记录截至 2025 年 12 月美对华有效关税较 2024 年上升约 23 个百分点，华对美上升约 11 个百分点。' },
+        { id: 'l12', from: 'c11', to: 'm3', label: '“一带一路”多元化 ↔ 对美关税摩擦', rationale: '十年间与 150 多共建国家累计贸易达 19.1 万亿美元，在美对华关税大幅上升背景下构成外贸多元化支点。' },
+        { id: 'l13', from: 'c9', to: 'c7', label: '三中全会改革 ↔ 应对结构性失衡', rationale: '二十届三中全会 300 余项体制机制改革，直面 IMF 报告指出的地方债积压、内需偏弱与竞争中性议题。' },
+        { id: 'l14', from: 'c5', to: 'c8', label: '产业竞争力 ↔ 全球30%增长贡献', rationale: '国家统计局披露的新能源与高端制造扩张，对应 IMF 对中国近三年贡献全球约 30% 经济增长及 AI 进展的肯定。' }
+      ];
+
+      const ALL_NODES = [...CARDS, ...TABLE_MODELS];
+      function getNodeById(id) { return ALL_NODES.find((n) => n.id === id); }
+      function getLinkById(id) { return LINKS.find((l) => l.id === id); }
+
+      // --- Three.js Scene ---
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0806);
+      scene.fog = new THREE.FogExp2(0x0d0907, 0.017);
+
+      const camera = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // --- Procedural Textures (Wood Floor & Corkboard) ---
+      function createFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#231811';
+        ctx.fillRect(0, 0, 512, 512);
+        const plankH = 64;
+        for (let y = 0; y < 512; y += plankH) {
+          ctx.fillStyle = y % 128 === 0 ? '#271b13' : '#1f150f';
+          ctx.fillRect(0, y, 512, plankH - 2);
+          ctx.fillStyle = '#120b07';
+          ctx.fillRect(0, y + plankH - 2, 512, 2);
+          const seamX = ((y * 3) % 380) + 60;
+          ctx.fillRect(seamX, y, 2, plankH);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(5, 4);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createCorkTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#6c4d34';
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 4200; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 256;
+          const r = 1 + Math.random() * 2.2;
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(42, 28, 17, 0.32)' : 'rgba(155, 118, 82, 0.28)';
+          ctx.fillRect(x, y, r, r);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 1);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createWallHeaderTexture(text, colorCss) {
+        const c = document.createElement('canvas');
+        c.width = 640; c.height = 76;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#16110d';
+        ctx.fillRect(0, 0, 640, 76);
+        ctx.strokeStyle = colorCss;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 636, 72);
+        ctx.fillStyle = colorCss;
+        ctx.fillRect(16, 16, 10, 44);
+        ctx.fillStyle = '#f6ecd9';
+        ctx.font = 'bold 30px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 40, 40);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // --- Build Physical 3-Wall Dark Investigation Room ---
+      const roomW = 21.6;
+      const roomH = 10.6;
+      const roomD = 15.6;
+
+      // Floor
+      const floorMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(roomW, roomD),
+        new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.78, metalness: 0.08 })
+      );
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      // Ceiling
+      const ceilMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(roomW, roomD),
+        new THREE.MeshStandardMaterial({ color: 0x120e0b, roughness: 0.95 })
+      );
+      ceilMesh.rotation.x = Math.PI / 2;
+      ceilMesh.position.y = roomH;
+      scene.add(ceilMesh);
+
+      // Dark Plaster Walls (Left, Back, Right)
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1d1713, roughness: 0.9 });
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
+      backWall.position.set(0, roomH / 2, -roomD / 2);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
+      leftWall.rotation.y = Math.PI / 2;
+      leftWall.position.set(-roomW / 2, roomH / 2, 0);
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
+      rightWall.rotation.y = -Math.PI / 2;
+      rightWall.position.set(roomW / 2, roomH / 2, 0);
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      // Mahogany-framed Corkboards on Each of the 3 Walls
+      const corkTex = createCorkTexture();
+      const corkMat = new THREE.MeshStandardMaterial({ map: corkTex, roughness: 0.92, metalness: 0.02 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.55, metalness: 0.15 });
+
+      function buildCorkboard(w, h, pos, rotY, headerText, accentCss) {
+        const g = new THREE.Group();
+        g.position.set(pos[0], pos[1], pos[2]);
+        g.rotation.y = rotY;
+
+        const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), corkMat);
+        board.receiveShadow = true;
+        g.add(board);
+
+        // Wooden frame bars
+        const fT = 0.24;
+        const topF = new THREE.Mesh(new THREE.BoxGeometry(w + fT * 2, fT, 0.24), frameMat);
+        topF.position.y = h / 2 + fT / 2;
+        g.add(topF);
+        const botF = topF.clone();
+        botF.position.y = -(h / 2 + fT / 2);
+        g.add(botF);
+        const leftF = new THREE.Mesh(new THREE.BoxGeometry(fT, h, 0.24), frameMat);
+        leftF.position.x = -(w / 2 + fT / 2);
+        g.add(leftF);
+        const rightF = leftF.clone();
+        rightF.position.x = w / 2 + fT / 2;
+        g.add(rightF);
+
+        // Header nameplate above corkboard
+        const hTex = createWallHeaderTexture(headerText, accentCss);
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(5.6, 0.66),
+          new THREE.MeshBasicMaterial({ map: hTex })
+        );
+        plaque.position.set(0, h / 2 + 0.62, 0.06);
+        g.add(plaque);
+
+        scene.add(g);
+      }
+
+      buildCorkboard(12.2, 6.8, [-10.68, 5.35, 0], Math.PI / 2, '左墙 · 制度与顶层治理', '#e63946');
+      buildCorkboard(14.8, 6.8, [0, 5.35, -7.68], 0, '中墙 · 实体执行与对外战略', '#e5a93c');
+      buildCorkboard(12.2, 6.8, [10.68, 5.35, 0], -Math.PI / 2, '右墙 · 宏观传导与外部张力', '#4da3ff');
+
+      // --- Overhead Industrial Pendant Lamp + Dynamic Tracking Spotlight ---
+      const lampGroup = new THREE.Group();
+      scene.add(lampGroup);
+
+      const cord = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 2.7, 8),
+        new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7 })
+      );
+      cord.position.set(0, 9.25, 0);
+      lampGroup.add(cord);
+
+      const shade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.95, 0.65, 24, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x26211e, metalness: 0.65, roughness: 0.35, side: THREE.DoubleSide })
+      );
+      shade.position.set(0, 7.85, 0);
+      lampGroup.add(shade);
+
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffe4ad })
+      );
+      bulb.position.set(0, 7.62, 0);
+      lampGroup.add(bulb);
+
+      // Soft translucent overhead light cone (depthWrite: false so it never clips strings/cards)
+      const lightCone = new THREE.Mesh(
+        new THREE.ConeGeometry(4.4, 5.2, 28, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xffd28a,
+          transparent: true,
+          opacity: 0.055,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        })
+      );
+      lightCone.position.set(0, 5.1, 0);
+      lampGroup.add(lightCone);
+
+      // Lighting Rig
+      scene.add(new THREE.AmbientLight(0xffeed6, 0.44));
+
+      const pendantLight = new THREE.PointLight(0xffcf87, 1.45, 28, 1.4);
+      pendantLight.position.set(0, 7.45, 0);
+      pendantLight.castShadow = true;
+      pendantLight.shadow.mapSize.width = 1024;
+      pendantLight.shadow.mapSize.height = 1024;
+      scene.add(pendantLight);
+
+      const fillFront = new THREE.DirectionalLight(0xdbe8ff, 0.32);
+      fillFront.position.set(0, 8, 14);
+      scene.add(fillFront);
+
+      // Dynamic Investigation Spotlight that tracks selected/hovered clue
+      const trackerTarget = new THREE.Object3D();
+      trackerTarget.position.set(0, 2.7, 0);
+      scene.add(trackerTarget);
+
+      const trackerSpot = new THREE.SpotLight(0xffe1a8, 1.35, 30, Math.PI / 5.5, 0.55, 1.1);
+      trackerSpot.position.set(0, 7.55, 0);
+      trackerSpot.target = trackerTarget;
+      scene.add(trackerSpot);
+
+      // --- Central Walnut Evidence Table ---
+      const tableTopY = 2.65;
+      const tableW = 8.4;
+      const tableD = 4.2;
+      const walnutMat = new THREE.MeshStandardMaterial({ color: 0x3a2518, roughness: 0.52, metalness: 0.12 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xc99c4a, roughness: 0.3, metalness: 0.78 });
+
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(tableW, 0.22, tableD), walnutMat);
+      tableTop.position.set(0, tableTopY - 0.11, 0);
+      tableTop.receiveShadow = true;
+      tableTop.castShadow = true;
+      scene.add(tableTop);
+
+      // Brass inlay trim around table edge
+      const tableEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(tableW + 0.02, 0.23, tableD + 0.02)),
+        new THREE.LineBasicMaterial({ color: 0x8f6c34, transparent: true, opacity: 0.65 })
+      );
+      tableEdges.position.copy(tableTop.position);
+      scene.add(tableEdges);
+
+      // 4 Solid Table Legs
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.26, tableTopY - 0.22, 0.26), walnutMat);
+        leg.position.set(sx * (tableW / 2 - 0.38), (tableTopY - 0.22) / 2, sz * (tableD / 2 - 0.38));
+        leg.castShadow = true;
+        scene.add(leg);
+      });
+
+      // Decorative desk dossier folders on corners of table
+      [[-3.6, 1.45, 0.22], [3.55, -1.4, -0.35]].forEach(([fx, fz, rot]) => {
+        const folder = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.04, 1.25),
+          new THREE.MeshStandardMaterial({ color: 0xd9c298, roughness: 0.85 })
+        );
+        folder.position.set(fx, tableTopY + 0.02, fz);
+        folder.rotation.y = rot;
+        scene.add(folder);
+      });
+
+      // --- Card Canvas Texture Helper ---
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+        const chars = text.split('');
+        let line = '';
+        let drawn = 0;
+        for (let i = 0; i < chars.length; i++) {
+          const test = line + chars[i];
+          if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+            ctx.fillText(line, x, y + drawn * lineHeight);
+            line = chars[i];
+            drawn++;
+            if (drawn >= maxLines - 1) {
+              let rest = line + chars.slice(i + 1).join('');
+              while (ctx.measureText(rest + '…').width > maxWidth && rest.length > 1) rest = rest.slice(0, -1);
+              ctx.fillText(rest.length < line.length + chars.length - i - 1 ? rest + '…' : rest, x, y + drawn * lineHeight);
+              return;
+            }
+          } else {
+            line = test;
+          }
+        }
+        ctx.fillText(line, x, y + drawn * lineHeight);
+      }
+
+      function createCardTexture(card) {
+        const meta = WALL_META[card.wall];
+        const c = document.createElement('canvas');
+        c.width = 640; c.height = 420;
+        const ctx = c.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 0, 420);
+        grad.addColorStop(0, '#fbf6eb');
+        grad.addColorStop(1, '#efe4d0');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 420);
+
+        ctx.strokeStyle = 'rgba(130, 108, 82, 0.11)';
+        ctx.lineWidth = 1;
+        for (let y = 52; y < 420; y += 30) {
+          ctx.beginPath(); ctx.moveTo(16, y); ctx.lineTo(624, y); ctx.stroke();
+        }
+        ctx.strokeStyle = '#cbbba0';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, 634, 414);
+
+        ctx.fillStyle = meta.css;
+        ctx.fillRect(6, 6, 628, 10);
+
+        ctx.fillStyle = meta.stampBg;
+        ctx.fillRect(28, 34, 152, 34);
+        ctx.strokeStyle = meta.stampColor;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(28, 34, 152, 34);
+        ctx.fillStyle = meta.stampColor;
+        ctx.font = 'bold 20px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(meta.shortLabel, 42, 58);
+
+        ctx.fillStyle = '#756656';
+        ctx.font = 'bold 20px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${card.code} · ${card.date}`, 612, 58);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#18130f';
+        ctx.font = 'bold 34px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(card.title, 28, 114);
+
+        ctx.fillStyle = '#625548';
+        ctx.font = '600 20px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(`来源：${card.source}`, 28, 148);
+
+        card.metrics.forEach((m, idx) => {
+          const bx = 28 + idx * 302;
+          const by = 170;
+          ctx.fillStyle = '#e8dcc7';
+          ctx.fillRect(bx, by, 282, 84);
+          ctx.strokeStyle = '#cfc0a5';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, 282, 84);
+          ctx.fillStyle = '#6b5e50';
+          ctx.font = '600 18px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(m.label, bx + 14, by + 29);
+          ctx.fillStyle = '#1c1510';
+          ctx.font = 'bold 25px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(m.value, bx + 14, by + 64);
+        });
+
+        ctx.fillStyle = '#362e27';
+        ctx.font = '500 22px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        wrapText(ctx, card.summary, 28, 294, 584, 32, 3);
+
+        ctx.strokeStyle = '#c8b89d';
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(28, 368); ctx.lineTo(612, 368); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#a81d2b';
+        ctx.font = 'bold 19px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('原始档案已核验', 28, 398);
+        ctx.textAlign = 'right';
+        ctx.fillText('点击核验 →', 612, 398);
+        ctx.textAlign = 'left';
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return tex;
+      }
+
+      // --- Mount 11 Physical Dossier Cards on the 3 Corkboard Walls ---
+      const nodeObjects = new Map();
+      const clickableNodeMeshes = [];
+
+      const cardW = 4.1;
+      const cardH = 2.7;
+      const cardD = 0.06;
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0xcabaa0, roughness: 0.7 });
+      const backMat = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.8 });
+
+      CARDS.forEach((card) => {
+        const meta = WALL_META[card.wall];
+        const group = new THREE.Group();
+        group.position.set(card.pos[0], card.pos[1], card.pos[2]);
+        group.rotation.y = card.rotY;
+        group.rotation.z = card.tiltZ;
+
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: createCardTexture(card),
+          roughness: 0.58,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 1.0
+        });
+
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(cardW, cardH, cardD),
+          [sideMat, sideMat, sideMat, sideMat, frontMat, backMat]
+        );
+        mesh.userData = { type: 'node', nodeId: card.id };
+        group.add(mesh);
+        clickableNodeMeshes.push(mesh);
+
+        const outlineGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(cardW + 0.1, cardH + 0.1, cardD + 0.05));
+        const outlineMat = new THREE.LineBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.0 });
+        group.add(new THREE.LineSegments(outlineGeo, outlineMat));
+
+        // 3D Pushpin
+        const pinHead = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 16, 16),
+          new THREE.MeshStandardMaterial({ color: meta.hex, roughness: 0.25, metalness: 0.45 })
+        );
+        pinHead.position.set(0, cardH / 2 - 0.04, 0.16);
+        group.add(pinHead);
+
+        scene.add(group);
+        group.updateMatrixWorld(true);
+
+        const anchorWorld = new THREE.Vector3(0, cardH / 2 - 0.04, 0.16).applyMatrix4(group.matrixWorld);
+        const focusWorld = new THREE.Vector3(0, 0, 0).applyMatrix4(group.matrixWorld);
+
+        nodeObjects.set(card.id, {
+          node: card,
+          group,
+          mats: [frontMat],
+          outlineMat,
+          anchorWorld,
+          focusWorld
+        });
+      });
+
+      // --- Build 3 Interactive 3D Physical Data Models on the Central Walnut Table ---
+      function createSmallPlaqueTexture(text) {
+        const c = document.createElement('canvas');
+        c.width = 360; c.height = 68;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#18120e';
+        ctx.fillRect(0, 0, 360, 68);
+        ctx.strokeStyle = '#c99c4a';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, 356, 64);
+        ctx.fillStyle = '#f5e7cf';
+        ctx.font = 'bold 24px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 180, 35);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createBarCapTexture(lines) {
+        const c = document.createElement('canvas');
+        c.width = 180; c.height = 96;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(20, 15, 11, 0.88)';
+        ctx.fillRect(0, 0, 180, 96);
+        ctx.strokeStyle = 'rgba(220, 190, 140, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(2, 2, 176, 92);
+        const arr = lines.split('\n');
+        ctx.fillStyle = '#cbb79c';
+        ctx.font = 'bold 24px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(arr[0], 90, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px "Inter", "PingFang SC", sans-serif';
+        ctx.fillText(arr[1] || '', 90, 74);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      TABLE_MODELS.forEach((model) => {
+        const g = new THREE.Group();
+        g.position.set(model.x, tableTopY, model.z);
+
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x221913, roughness: 0.45, metalness: 0.35, transparent: true, opacity: 1 });
+        const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.14, 1.55), baseMat);
+        baseMesh.position.y = 0.07;
+        baseMesh.userData = { type: 'node', nodeId: model.id };
+        g.add(baseMesh);
+        clickableNodeMeshes.push(baseMesh);
+
+        const outlineMat = new THREE.LineBasicMaterial({ color: 0x46c98b, transparent: true, opacity: 0.0 });
+        const baseOutline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.04, 0.2, 1.64)), outlineMat);
+        baseOutline.position.y = 0.07;
+        g.add(baseOutline);
+
+        const mats = [baseMat];
+
+        // 2 Comparative 3D Bars per Model
+        model.bars.forEach((b, idx) => {
+          const bx = idx === 0 ? -0.44 : 0.44;
+          const bMat = new THREE.MeshStandardMaterial({
+            color: b.color,
+            emissive: b.color,
+            emissiveIntensity: 0.18,
+            roughness: 0.3,
+            metalness: 0.25,
+            transparent: true,
+            opacity: 0.96
+          });
+          mats.push(bMat);
+          const barMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, b.height, 0.54), bMat);
+          barMesh.position.set(bx, 0.14 + b.height / 2, -0.08);
+          barMesh.castShadow = true;
+          barMesh.userData = { type: 'node', nodeId: model.id };
+          g.add(barMesh);
+          clickableNodeMeshes.push(barMesh);
+
+          // Crisp floating value label right above each 3D bar
+          const capTex = createBarCapTexture(b.label);
+          const capSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: capTex, transparent: true }));
+          capSprite.position.set(bx, 0.14 + b.height + 0.34, -0.08);
+          capSprite.scale.set(0.86, 0.46, 1);
+          g.add(capSprite);
+        });
+
+        // Front brass nameplate on plinth
+        const pTex = createSmallPlaqueTexture(model.plaque);
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.78, 0.34),
+          new THREE.MeshBasicMaterial({ map: pTex })
+        );
+        plaque.position.set(0, 0.18, 0.78);
+        plaque.rotation.x = -0.52;
+        g.add(plaque);
+
+        // Brass anchor pin at back-center of plinth for red strings
+        const anchorPin = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), brassMat);
+        anchorPin.position.set(0, 0.22, -0.68);
+        g.add(anchorPin);
+
+        scene.add(g);
+        g.updateMatrixWorld(true);
+
+        const anchorWorld = new THREE.Vector3(0, 0.22, -0.68).applyMatrix4(g.matrixWorld);
+        const focusWorld = new THREE.Vector3(0, 1.0, 0).applyMatrix4(g.matrixWorld);
+
+        nodeObjects.set(model.id, {
+          node: model,
+          group: g,
+          mats,
+          outlineMat,
+          anchorWorld,
+          focusWorld
+        });
+      });
+
+      // --- Build 14 Volumetric 3D Red Strings Across Walls & Table ---
+      const linkObjects = new Map();
+      const clickableLinkMeshes = [];
+
+      LINKS.forEach((link, idx) => {
+        const a = nodeObjects.get(link.from);
+        const b = nodeObjects.get(link.to);
+        if (!a || !b) return;
+
+        const p1 = a.anchorWorld.clone();
+        const p2 = b.anchorWorld.clone();
+        const mid = p1.clone().add(p2).multiplyScalar(0.5);
+        const dist = p1.distanceTo(p2);
+        mid.y -= Math.min(1.4, Math.max(0.35, dist * 0.09));
+        // Pull wall-to-wall strings gently inward from walls so they don't clip into corkboard
+        if (Math.abs(p1.x - p2.x) < 0.2) mid.x += (p1.x < 0 ? 0.55 : -0.55);
+        if (Math.abs(p1.z - p2.z) < 0.2) mid.z += 0.55;
+
+        const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: 0xd92638,
+          emissive: 0x6b0b14,
+          emissiveIntensity: 0.5,
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.88
+        });
+        const tubeMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.032, 8, false), tubeMat);
+        scene.add(tubeMesh);
+
+        const hitMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 24, 0.17, 6, false),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.userData = { type: 'link', linkId: link.id };
+        scene.add(hitMesh);
+        clickableLinkMeshes.push(hitMesh);
+
+        const orbMat = new THREE.MeshBasicMaterial({ color: 0xff937e, transparent: true, opacity: 0.92 });
+        const orbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), orbMat);
+        scene.add(orbMesh);
+
+        linkObjects.set(link.id, {
+          link,
+          curve,
+          tubeMat,
+          orbMesh,
+          orbMat,
+          phase: (idx * 0.19) % 1
+        });
+      });
+
+      // --- Smooth Camera Controller & Room Presets ---
+      const camState = {
+        theta: 0.0,
+        phi: 1.30,
+        radius: 17.8,
+        target: new THREE.Vector3(0, 4.3, -1.5),
+        goalTheta: 0.0,
+        goalPhi: 1.30,
+        goalRadius: 17.8,
+        goalTarget: new THREE.Vector3(0, 4.3, -1.5),
+        trackSpotlight: true,
+        showPulses: true,
+        spotGoal: new THREE.Vector3(0, 2.7, 0)
+      };
+
+      const VIEW_PRESETS = {
+        room:  { theta: 0.0,   phi: 1.30, radius: 17.8, target: new THREE.Vector3(0, 4.3, -1.5) },
+        left:  { theta: 1.57,  phi: 1.48, radius: 11.4, target: new THREE.Vector3(-10.2, 5.2, 0.0) },
+        back:  { theta: 0.0,   phi: 1.48, radius: 12.6, target: new THREE.Vector3(0.0, 5.2, -7.2) },
+        right: { theta: -1.57, phi: 1.48, radius: 11.4, target: new THREE.Vector3(10.2, 5.2, 0.0) },
+        table: { theta: 0.24,  phi: 0.92, radius: 7.4,  target: new THREE.Vector3(0.0, 3.2, 0.0) }
+      };
+
+      function applyPreset(key) {
+        const p = VIEW_PRESETS[key];
+        if (!p) return;
+        camState.goalTheta = p.theta;
+        camState.goalPhi = p.phi;
+        camState.goalRadius = p.radius;
+        camState.goalTarget.copy(p.target);
+        camState.spotGoal.set(p.target.x, p.target.y, p.target.z);
+      }
+
+      function updateCamera() {
+        camState.theta += (camState.goalTheta - camState.theta) * 0.085;
+        camState.phi += (camState.goalPhi - camState.phi) * 0.085;
+        camState.radius += (camState.goalRadius - camState.radius) * 0.085;
+        camState.target.lerp(camState.goalTarget, 0.085);
+
+        const sinPhi = Math.sin(camState.phi);
+        camera.position.set(
+          camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+          Math.max(1.2, camState.target.y + camState.radius * Math.cos(camState.phi)),
+          camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+        );
+        camera.lookAt(camState.target);
+
+        if (camState.trackSpotlight) {
+          trackerTarget.position.lerp(camState.spotGoal, 0.08);
+          trackerSpot.intensity = 1.45;
+        } else {
+          trackerTarget.position.lerp(new THREE.Vector3(0, 2.7, 0), 0.08);
+          trackerSpot.intensity = 0.85;
+        }
+      }
+
+      // --- UI State & Inspector ---
+      const uiState = {
+        searchQuery: '',
+        selectedNodeId: null,
+        selectedLinkId: null,
+        hovered: null,
+        isPointerDown: false
+      };
+
+      const inspector = document.getElementById('inspector');
+      const inspectorBody = document.getElementById('inspector-body');
+      const inspectorBadge = document.getElementById('inspector-badge');
+      const inspectorHeaderLabel = document.getElementById('inspector-header-label');
+      const hoverTooltip = document.getElementById('hover-tooltip');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const toggleSpotBtn = document.getElementById('toggle-spot-btn');
+      const togglePulseBtn = document.getElementById('toggle-pulse-btn');
+      const closeInspectorBtn = document.getElementById('close-inspector-btn');
+      const statusBadge = document.getElementById('status-badge');
+
+      function nodeMatchesSearch(node) {
+        const q = uiState.searchQuery.trim().toLowerCase();
+        if (!q) return true;
+        const hay = [
+          node.code, node.title, node.source, node.date, node.summary,
+          ...node.metrics.map((m) => m.label + ' ' + m.value),
+          ...node.details
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      }
+
+      function refreshHighlights() {
+        const matchedIds = new Set(ALL_NODES.filter(nodeMatchesSearch).map((n) => n.id));
+        const activeNodeId = uiState.selectedNodeId || (uiState.hovered && uiState.hovered.type === 'node' ? uiState.hovered.nodeId : null);
+        const activeLinkId = uiState.selectedLinkId || (uiState.hovered && uiState.hovered.type === 'link' ? uiState.hovered.linkId : null);
+        const activeLink = activeLinkId ? getLinkById(activeLinkId) : null;
+
+        const neighbors = new Set();
+        if (activeNodeId) {
+          LINKS.forEach((l) => {
+            if (l.from === activeNodeId) neighbors.add(l.to);
+            if (l.to === activeNodeId) neighbors.add(l.from);
+          });
+        }
+
+        let visNodes = 0;
+        nodeObjects.forEach((obj, id) => {
+          const matches = matchedIds.has(id);
+          if (matches) visNodes++;
+
+          let opacity = matches ? 1.0 : 0.22;
+          let outlineOp = 0.0;
+
+          if (activeNodeId) {
+            if (id === activeNodeId) { opacity = 1.0; outlineOp = 1.0; }
+            else if (neighbors.has(id)) { opacity = 1.0; outlineOp = 0.6; }
+            else { opacity = 0.28; }
+          } else if (activeLink) {
+            if (id === activeLink.from || id === activeLink.to) { opacity = 1.0; outlineOp = 1.0; }
+            else { opacity = 0.28; }
+          }
+
+          obj.mats.forEach((m) => { m.opacity = opacity; });
+          obj.outlineMat.opacity = outlineOp;
+        });
+
+        let visLinks = 0;
+        linkObjects.forEach((obj, id) => {
+          const both = matchedIds.has(obj.link.from) && matchedIds.has(obj.link.to);
+          if (both) visLinks++;
+
+          let highlighted = false;
+          let dimmed = !both;
+
+          if (activeLink) {
+            highlighted = id === activeLink.id;
+            dimmed = !highlighted;
+          } else if (activeNodeId) {
+            highlighted = obj.link.from === activeNodeId || obj.link.to === activeNodeId;
+            dimmed = !highlighted;
+          }
+
+          if (highlighted) {
+            obj.tubeMat.color.setHex(0xff4d5e);
+            obj.tubeMat.emissive.setHex(0xb81d2d);
+            obj.tubeMat.emissiveIntensity = 1.3;
+            obj.tubeMat.opacity = 1.0;
+            obj.orbMesh.visible = camState.showPulses;
+          } else if (dimmed) {
+            obj.tubeMat.color.setHex(0x8c232d);
+            obj.tubeMat.emissive.setHex(0x2a070b);
+            obj.tubeMat.emissiveIntensity = 0.18;
+            obj.tubeMat.opacity = 0.14;
+            obj.orbMesh.visible = false;
+          } else {
+            obj.tubeMat.color.setHex(0xd92638);
+            obj.tubeMat.emissive.setHex(0x6b0b14);
+            obj.tubeMat.emissiveIntensity = 0.5;
+            obj.tubeMat.opacity = 0.85;
+            obj.orbMesh.visible = camState.showPulses;
+          }
+        });
+
+        statusBadge.textContent = `${visNodes} / ${ALL_NODES.length} 证据节点 · ${visLinks} 条红绳`;
+      }
+
+      function focusNodeCamera(nodeId) {
+        const obj = nodeObjects.get(nodeId);
+        if (!obj) return;
+        const n = obj.node;
+        camState.goalTarget.copy(obj.focusWorld);
+        camState.spotGoal.copy(obj.focusWorld);
+
+        if (n.wall === 'left') {
+          camState.goalTheta = Math.PI / 2;
+          camState.goalPhi = 1.50;
+          camState.goalRadius = 6.2;
+        } else if (n.wall === 'back') {
+          camState.goalTheta = 0.0;
+          camState.goalPhi = 1.50;
+          camState.goalRadius = 6.2;
+        } else if (n.wall === 'right') {
+          camState.goalTheta = -Math.PI / 2;
+          camState.goalPhi = 1.50;
+          camState.goalRadius = 6.2;
+        } else {
+          camState.goalTheta = 0.25;
+          camState.goalPhi = 0.96;
+          camState.goalRadius = 5.4;
+        }
+      }
+
+      function openNodeInspector(nodeId) {
+        const node = getNodeById(nodeId);
+        if (!node) return;
+        uiState.selectedNodeId = nodeId;
+        uiState.selectedLinkId = null;
+
+        const meta = WALL_META[node.wall];
+        const connected = LINKS.filter((l) => l.from === node.id || l.to === node.id);
+
+        inspectorBadge.textContent = node.code;
+        inspectorHeaderLabel.textContent = meta.label;
+
+        const metricsHtml = node.metrics.map((m) => `
+          <div class="bg-[#231c16] border border-[#443529] rounded-md p-2.5">
+            <div class="text-[11px] text-[#a69581]">${m.label}</div>
+            <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${m.value}</div>
+          </div>
+        `).join('');
+
+        const detailsHtml = node.details.map((d) => `
+          <li class="flex items-start gap-2 text-[#e0d4c2] leading-relaxed">
+            <span class="text-[#e63946] font-bold mt-0.5">▪</span>
+            <span>${d}</span>
+          </li>
+        `).join('');
+
+        const linksHtml = connected.map((l) => {
+          const otherId = l.from === node.id ? l.to : l.from;
+          const other = getNodeById(otherId);
+          return `
+            <button type="button" data-jump-node="${other.id}" class="w-full text-left p-2.5 rounded-md bg-[#221b15] hover:bg-[#31261e] border border-[#453629] hover:border-[#e63946] transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#ff6b78]">${l.label}</span>
+                <span class="font-mono text-[10px] text-[#9e8c78]">${other.code}</span>
+              </div>
+              <div class="text-xs text-[#ebe0cf] mt-1 font-medium">关联节点：${other.title}</div>
+              <div class="text-[11px] text-[#a79784] mt-1 leading-relaxed">${l.rationale}</div>
+            </button>
+          `;
+        }).join('');
+
+        inspectorBody.innerHTML = `
+          <div>
+            <h2 class="text-lg font-extrabold text-[#faf2e6] leading-snug">${node.title}</h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#bfa98e]">
+              <span class="px-2 py-0.5 rounded bg-[#271f18] border border-[#4a3a2d]">来源：${node.source}</span>
+              <span class="font-mono px-2 py-0.5 rounded bg-[#271f18] border border-[#4a3a2d]">日期：${node.date}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">${metricsHtml}</div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5a93c]">原始文献核验内容</h3>
+            <ul class="space-y-2 text-[13px]">${detailsHtml}</ul>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[#3a2e23]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#ff6b78]">红绳关联线索 (${connected.length})</h3>
+            <div class="space-y-2">${linksHtml}</div>
+          </div>
+        `;
+
+        inspectorBody.querySelectorAll('[data-jump-node]').forEach((btn) => {
+          btn.addEventListener('click', () => openNodeInspector(btn.getAttribute('data-jump-node')));
+        });
+
+        inspector.classList.remove('is-closed');
+        focusNodeCamera(nodeId);
+        refreshHighlights();
+      }
+
+      function openLinkInspector(linkId) {
+        const link = getLinkById(linkId);
+        if (!link) return;
+        uiState.selectedLinkId = linkId;
+        uiState.selectedNodeId = null;
+
+        const fromNode = getNodeById(link.from);
+        const toNode = getNodeById(link.to);
+        const fromObj = nodeObjects.get(link.from);
+        const toObj = nodeObjects.get(link.to);
+
+        inspectorBadge.textContent = 'RED STRING';
+        inspectorHeaderLabel.textContent = '调查室红绳关联逻辑';
+
+        inspectorBody.innerHTML = `
+          <div class="p-3.5 rounded-md bg-[#2a1618] border border-[#82232d]">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[#ff8a95]">连接线索</div>
+            <h2 class="text-base font-extrabold text-[#fff2f3] mt-1">${link.label}</h2>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5a93c]">关联逻辑（基于原始文献）</h3>
+            <p class="text-[13px] text-[#e6d9c7] leading-relaxed bg-[#221b15] p-3.5 rounded-md border border-[#3f3126]">${link.rationale}</p>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[#3a2e23]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#cbb79e]">两端证据节点</h3>
+            <div class="space-y-2">
+              <button type="button" data-jump-node="${fromNode.id}" class="w-full text-left p-3 rounded-md bg-[#231c16] hover:bg-[#31261e] border border-[#47382b] hover:border-[#e63946] transition">
+                <div class="flex items-center justify-between text-[11px] text-[#a99782]">
+                  <span>${WALL_META[fromNode.wall].shortLabel}</span>
+                  <span class="font-mono">${fromNode.code}</span>
+                </div>
+                <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${fromNode.title}</div>
+              </button>
+              <button type="button" data-jump-node="${toNode.id}" class="w-full text-left p-3 rounded-md bg-[#231c16] hover:bg-[#31261e] border border-[#47382b] hover:border-[#e63946] transition">
+                <div class="flex items-center justify-between text-[11px] text-[#a99782]">
+                  <span>${WALL_META[toNode.wall].shortLabel}</span>
+                  <span class="font-mono">${toNode.code}</span>
+                </div>
+                <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${toNode.title}</div>
+              </button>
+            </div>
+          </div>
+        `;
+
+        inspectorBody.querySelectorAll('[data-jump-node]').forEach((btn) => {
+          btn.addEventListener('click', () => openNodeInspector(btn.getAttribute('data-jump-node')));
+        });
+
+        inspector.classList.remove('is-closed');
+        if (fromObj && toObj) {
+          const mid = fromObj.anchorWorld.clone().add(toObj.anchorWorld).multiplyScalar(0.5);
+          camState.spotGoal.copy(mid);
+        }
+        refreshHighlights();
+      }
+
+      function closeInspector() {
+        uiState.selectedNodeId = null;
+        uiState.selectedLinkId = null;
+        inspector.classList.add('is-closed');
+        refreshHighlights();
+      }
+
+      // --- Pointer & Raycast Controls ---
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let downX = 0, downY = 0, lastX = 0, lastY = 0, moved = false, panning = false;
+
+      function raycastHit(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+
+        const nodeHits = raycaster.intersectObjects(clickableNodeMeshes, false);
+        if (nodeHits.length > 0) return nodeHits[0].object.userData;
+
+        const linkHits = raycaster.intersectObjects(clickableLinkMeshes, false);
+        if (linkHits.length > 0) return linkHits[0].object.userData;
+        return null;
+      }
+
+      renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        uiState.isPointerDown = true;
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        moved = false;
+        panning = e.button === 2 || e.shiftKey;
+        container.classList.add('is-grabbing');
+        renderer.domElement.setPointerCapture(e.pointerId);
+      });
+
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (uiState.isPointerDown) {
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) moved = true;
+
+          if (panning) {
+            const s = camState.radius * 0.0014;
+            const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+            const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+            camState.goalTarget.addScaledVector(right, -dx * s);
+            camState.goalTarget.addScaledVector(up, dy * s);
+          } else {
+            camState.goalTheta -= dx * 0.006;
+            camState.goalPhi = Math.max(0.35, Math.min(1.85, camState.goalPhi - dy * 0.006));
+          }
+          hoverTooltip.style.opacity = '0';
+          return;
+        }
+
+        const hit = raycastHit(e.clientX, e.clientY);
+        const prev = uiState.hovered ? (uiState.hovered.nodeId || uiState.hovered.linkId) : null;
+        const next = hit ? (hit.nodeId || hit.linkId) : null;
+
+        if (prev !== next) {
+          uiState.hovered = hit;
+          container.classList.toggle('is-hovering', !!hit);
+          refreshHighlights();
+        }
+
+        if (hit) {
+          if (hit.type === 'node') {
+            const n = getNodeById(hit.nodeId);
+            hoverTooltip.innerHTML = `<div class="font-mono text-[10px] text-[#ff7b87]">${n.code} · ${WALL_META[n.wall].shortLabel}</div><div class="font-bold text-[#faf2e6] mt-0.5">${n.title}</div><div class="text-[#bfa98e] text-[11px] mt-0.5">${n.source}</div>`;
+          } else {
+            const l = getLinkById(hit.linkId);
+            hoverTooltip.innerHTML = `<div class="font-mono text-[10px] text-[#ff7b87]">立体红绳</div><div class="font-bold text-[#faf2e6] mt-0.5">${l.label}</div>`;
+          }
+          hoverTooltip.style.left = Math.min(window.innerWidth - 280, e.clientX + 16) + 'px';
+          hoverTooltip.style.top = Math.min(window.innerHeight - 90, e.clientY + 14) + 'px';
+          hoverTooltip.style.opacity = '1';
+        } else {
+          hoverTooltip.style.opacity = '0';
+        }
+      });
+
+      function endPointer(e) {
+        if (!uiState.isPointerDown) return;
+        uiState.isPointerDown = false;
+        container.classList.remove('is-grabbing');
+        if (renderer.domElement.hasPointerCapture(e.pointerId)) {
+          renderer.domElement.releasePointerCapture(e.pointerId);
+        }
+        if (!moved) {
+          const hit = raycastHit(e.clientX, e.clientY);
+          if (hit && hit.type === 'node') openNodeInspector(hit.nodeId);
+          else if (hit && hit.type === 'link') openLinkInspector(hit.linkId);
+          else closeInspector();
+        }
+      }
+
+      renderer.domElement.addEventListener('pointerup', endPointer);
+      renderer.domElement.addEventListener('pointercancel', endPointer);
+
+      renderer.domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.goalRadius = Math.max(4.5, Math.min(23.5, camState.goalRadius + e.deltaY * 0.013));
+      }, { passive: false });
+
+      // Toolbar Actions
+      document.querySelectorAll('.view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = btn.dataset.view;
+          closeInspector();
+          applyPreset(v);
+          document.querySelectorAll('.view-btn').forEach((b) => {
+            const active = b.dataset.view === v;
+            b.className = active
+              ? 'view-btn px-2.5 py-1 text-xs font-medium rounded bg-[#c92434] text-white transition'
+              : 'view-btn px-2.5 py-1 text-xs font-medium rounded text-[#cbbca8] hover:text-white hover:bg-[#32271e] transition';
+          });
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        uiState.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !uiState.searchQuery);
+        refreshHighlights();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        uiState.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        refreshHighlights();
+      });
+
+      toggleSpotBtn.addEventListener('click', () => {
+        camState.trackSpotlight = !camState.trackSpotlight;
+        toggleSpotBtn.textContent = camState.trackSpotlight ? '聚光追踪：开' : '聚光追踪：关';
+      });
+
+      togglePulseBtn.addEventListener('click', () => {
+        camState.showPulses = !camState.showPulses;
+        togglePulseBtn.textContent = camState.showPulses ? '红绳光粒：开' : '红绳光粒：关';
+        refreshHighlights();
+      });
+
+      document.getElementById('zoom-in-btn').addEventListener('click', () => {
+        camState.goalRadius = Math.max(4.5, camState.goalRadius - 2.6);
+      });
+      document.getElementById('zoom-out-btn').addEventListener('click', () => {
+        camState.goalRadius = Math.min(23.5, camState.goalRadius + 2.6);
+      });
+      closeInspectorBtn.addEventListener('click', closeInspector);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeInspector();
+      });
+
+      window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+
+      // Render Loop
+      let rafId = null;
+      const clock = new THREE.Clock();
+
+      function animate() {
+        rafId = requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const elapsed = clock.elapsedTime;
+
+        // Subtle organic sway of the overhead pendant lamp
+        lampGroup.rotation.z = Math.sin(elapsed * 0.7) * 0.012;
+        lampGroup.rotation.x = Math.cos(elapsed * 0.55) * 0.008;
+
+        updateCamera();
+
+        if (camState.showPulses) {
+          linkObjects.forEach((obj) => {
+            if (!obj.orbMesh.visible) return;
+            obj.phase = (obj.phase + dt * 0.22) % 1;
+            obj.orbMesh.position.copy(obj.curve.getPointAt(obj.phase));
+          });
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      refreshHighlights();
+      window.addEventListener('load', () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        animate();
+      });
+      animate();
+    })();
+  </script>
+</body>
+</html>

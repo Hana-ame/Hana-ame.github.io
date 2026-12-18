@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>土豆姐（Lauren Tan / @poteto）生态 12 个开源仓库实读报告与工作流指南</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Utilitarian · Engineering & Developer Tools · Answer-first compact hero with 4-metric strip · Section order: Hero -> 12-Repo Code-Audit Table -> pstack Port Skill-Count Horizontal Bar SVG -> Deep Architectural Summaries (Official 4 + Ports Selection + Companions) -> Trust Inverted Pyramid SVG -> Full-bleed Delusional Prompting Band -> Core Principles & Gemini 4 Neon -> Sources · Fonts: Space Grotesk + Noto Sans SC + JetBrains Mono · Palette: Gallery White (#FFFFFF) + Cobalt (#2563EB / #1D4ED8) + Teal (#0F766E) + Slate Dark Band (#0F172A) · Image radius: 0 · Emphasis moment: 4-metric inline strip · Signature element: Quantitative Horizontal Bar SVG comparing verified SKILL.md counts · Chart types: Horizontal bar SVG + 4-tier inverted pyramid SVG */
+
+:root {
+  --paper: #FFFFFF;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #2563EB;
+  --accent-text: #1D4ED8;
+  --accent-2: #0F766E;
+  --accent-2-text: #115E59;
+  --pad-x: clamp(24px, 7.5vw, 104px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Sans SC", "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 56px var(--pad-x) 84px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: var(--ink);
+  background: #F1F5F9;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.measure {
+  max-width: 70ch;
+}
+
+/* Hero */
+header.hero {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 32px;
+}
+
+h1 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+
+.deck {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--ink2);
+  max-width: 74ch;
+  margin: 0 0 28px;
+}
+
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  border-top: 1px solid var(--hair);
+  padding-top: 20px;
+}
+
+.metric-val {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent-text);
+  letter-spacing: -0.02em;
+}
+
+.metric-desc {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+/* Sections */
+.sec-s {
+  margin-top: 64px;
+}
+
+h2 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: clamp(23px, 2.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin: 0 0 14px;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+
+h3 {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+
+p {
+  margin: 0 0 14px;
+  color: var(--ink2);
+}
+
+.note-line {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 12px;
+}
+
+/* Open Tables */
+.table-wrap {
+  overflow: visible;
+  margin-top: 18px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+thead th {
+  font-family: "JetBrains Mono", "Noto Sans SC", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+  padding: 10px 10px 10px 0;
+  white-space: nowrap;
+}
+
+tbody td {
+  border-bottom: 1px solid var(--hair);
+  padding: 11px 10px 11px 0;
+  vertical-align: top;
+  color: var(--ink2);
+}
+
+tbody td:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.num {
+  font-family: "JetBrains Mono", monospace;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Figures & SVGs */
+figure {
+  margin: 28px 0 0;
+  padding: 0;
+}
+
+.fig-title {
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 0 0 14px;
+}
+
+figcaption {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  max-width: 920px;
+  height: auto;
+}
+
+.chart-svg .bar-row,
+.chart-svg .tier {
+  transition: opacity 0.16s ease;
+  cursor: default;
+}
+
+.chart-svg:hover .bar-row,
+.chart-svg:hover .tier {
+  opacity: 0.42;
+}
+
+.chart-svg .bar-row:hover,
+.chart-svg .tier:hover {
+  opacity: 1;
+}
+
+/* Open Multi-Column Strips */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 40px;
+  margin-top: 20px;
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 32px;
+  margin-top: 20px;
+}
+
+.strip-item {
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
+}
+
+.strip-meta {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--accent-2-text);
+  margin-bottom: 6px;
+}
+
+.principle-name {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin-bottom: 4px;
+}
+
+/* Full-bleed dark band (max 1) */
+.band-dark {
+  margin-inline: calc(-1 * var(--pad-x));
+  padding: 56px var(--pad-x);
+  background: #0F172A;
+  color: #F8FAFC;
+  margin-top: 64px;
+}
+
+.band-dark h2,
+.band-dark h3 {
+  color: #FFFFFF;
+}
+
+.band-dark p {
+  color: #CBD5E1;
+}
+
+.band-dark a {
+  color: #93C5FD;
+}
+
+.band-dark a:hover {
+  color: #FFFFFF;
+}
+
+.band-dark code {
+  background: #1E293B;
+  color: #F8FAFC;
+}
+
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 36px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #334155;
+}
+
+.prompt-item {
+  border-top: 1px solid #334155;
+  padding-top: 14px;
+}
+
+.prompt-quote {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  color: #93C5FD;
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+
+.yardstick-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #334155;
+}
+
+/* Pull quote */
+blockquote.pull {
+  margin: 44px 0 0;
+  padding: 0 0 0 22px;
+  border-left: 3px solid var(--accent);
+  font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  max-width: 56ch;
+}
+
+blockquote.pull footer {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mute);
+  margin-top: 8px;
+}
+
+/* Sources */
+ol.sources {
+  padding-left: 20px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--ink2);
+  columns: 2;
+  column-gap: 36px;
+}
+
+ol.sources li {
+  margin-bottom: 8px;
+  break-inside: avoid;
+}
+
+@media screen and (max-width: 860px) {
+  .metrics-strip,
+  .two-col,
+  .three-col,
+  .prompt-grid,
+  .yardstick-row {
+    grid-template-columns: 1fr;
+  }
+  ol.sources {
+    columns: 1;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  .table-wrap {
+    overflow-x: auto;
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec, .sec-s { margin-top: 32px !important; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+  tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .metrics-strip, .two-col, .three-col, .prompt-grid, .yardstick-row { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+  main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <h1>土豆姐（Lauren Tan / @poteto）生态 12 个开源仓库实读报告</h1>
+    <p class="deck">本页基于对已导入的 12 个 GitHub 源码压缩包的实际读取与解析，汇总了土豆姐官方 4 大核心项目、6 套 <code>pstack</code> 跨平台社区移植版，以及形式化验证和同名循环工具的真实版本、文件规模、架构差异与选型建议，并保留了信任倒金字塔与“妄想式提示词”实践要点。</p>
+    <div class="metrics-strip">
+      <div>
+        <div class="metric-val">12</div>
+        <div class="metric-desc">实际读取并校验的 GitHub 源码仓库（共扫描 7,507 个文件）</div>
+      </div>
+      <div>
+        <div class="metric-val">60</div>
+        <div class="metric-desc">官方 <code>pstack v0.15.51</code> 技能总量（36 项工作流 + 24 条原则）</div>
+      </div>
+      <div>
+        <div class="metric-val">6 套</div>
+        <div class="metric-desc"><code>pstack</code> 社区跨平台移植版，覆盖 Claude Code / Gemini / Codex / T3</div>
+      </div>
+      <div>
+        <div class="metric-val">18</div>
+        <div class="metric-desc"><code>cursor/plugins</code> 同仓收录的官方插件（含 <code>cursor-team-kit</code> 等）</div>
+      </div>
+    </div>
+  </header>
+
+  <section class="sec-s">
+    <h2>12 个已读取仓库源码盘点总表</h2>
+    <p class="measure">下表中的所有 Commit SHA、版本号、文件数与 <code>SKILL.md</code> 统计均直接来自对导入源码包的实际扫描，方便你一眼判断各仓库的体量、维护活跃度与适用边界。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>仓库（Commit）</th>
+            <th>版本</th>
+            <th>文件数</th>
+            <th>SKILL.md</th>
+            <th>实读架构摘要与核心亮点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://github.com/cursor/plugins" target="_blank" rel="noopener noreferrer">cursor/plugins</a><br><code>ecaecf2a4b</code></td>
+            <td class="num">pstack 0.15.51</td>
+            <td class="num">3,041</td>
+            <td class="num">185（pstack 占 60）</td>
+            <td>官方源头仓库，共 18 个插件。<code>pstack/</code> 内含 36 项工作流技能 + 24 条原则；同仓还含 <code>cursor-team-kit</code>、<code>thermos</code>、<code>ralph-loop</code>、<code>orchestrate</code> 等必配搭档。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/poteto/noodle" target="_blank" rel="noopener noreferrer">poteto/noodle</a><br><code>82d2921c52</code></td>
+            <td class="num">v0.1.5</td>
+            <td class="num">1,367</td>
+            <td class="num">36（31 独立）</td>
+            <td>Go 编写（323 个 <code>.go</code>）+ React Web UI（46 个 <code>.tsx</code>）的 Agent 编排器。20 个 Go 核心包覆盖 <code>dispatcher</code>、<code>loop</code>、<code>worktree</code>、<code>monitor</code>、<code>server</code>。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/poteto/brainmaxxing" target="_blank" rel="noopener noreferrer">poteto/brainmaxxing</a><br><code>ec4d8e43de</code></td>
+            <td class="num">starter</td>
+            <td class="num">36</td>
+            <td class="num">6</td>
+            <td>极简 Obsidian 兼容 Markdown 记忆库（<code>brain/</code>），内置 16 条入门工程原则、6 项学习闭环技能（<code>brain/reflect/ruminate/meditate/plan/review</code>）与 2 个 Claude 自动注入 Hook。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/poteto/how" target="_blank" rel="noopener noreferrer">poteto/how</a><br><code>b1ef42969e</code></td>
+            <td class="num">plugin</td>
+            <td class="num">9</td>
+            <td class="num">1</td>
+            <td>仅 9 个文件的轻量代码讲解插件。自动区分 Explain / Critique 双模式，核心是 4 份提示词模板（<code>explorer</code>、<code>explainer</code>、<code>critic</code>、<code>critique-rubric</code>）。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/michael-denyer/pstack-claude" target="_blank" rel="noopener noreferrer">michael-denyer/pstack-claude</a><br><code>dd13d7a8dd</code></td>
+            <td class="num">0.9.180</td>
+            <td class="num">974</td>
+            <td class="num">70（24 原则）</td>
+            <td>最重度、最全的跨平台移植版（CLI 名 <code>open-pstack</code>）。内置独立 <code>installer/</code>、多工具转译、<code>tla/</code> 与 <code>lean/</code> 形式化验证夹具及 <code>tools/forks.json</code> 策略机制。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/ericlitman/open-pstack" target="_blank" rel="noopener noreferrer">ericlitman/open-pstack</a><br><code>30383d5d8f</code></td>
+            <td class="num">main</td>
+            <td class="num">394</td>
+            <td class="num">67（24 原则）</td>
+            <td>TypeScript 驱动（124 个 <code>.ts</code>），主打强类型多厂商模型注册表，专攻 Claude Code 与 Codex，支持通过 Antigravity CLI 调度 Gemini 参与评审。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/theoklitosbam7/pstack-portable" target="_blank" rel="noopener noreferrer">theoklitosbam7/pstack-portable</a><br><code>71f2c0afaa</code></td>
+            <td class="num">main</td>
+            <td class="num">237</td>
+            <td class="num">62（24 原则）</td>
+            <td>去 Cursor 化最彻底的纯技能移植版。新增专用 <code>harness</code> 技能与 63 份 <code>.yaml</code> 配置/评测文件，适合用 <code>npx skills@latest add</code> 软链到任意工具。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/TheOnlyFusionCube/potetos-for-everyone" target="_blank" rel="noopener noreferrer">TheOnlyFusionCube/potetos-for-everyone</a><br><code>79595c97d4</code></td>
+            <td class="num">0.1.0 / 0.15.0+</td>
+            <td class="num">193</td>
+            <td class="num">59（24 原则）</td>
+            <td>零依赖统一适配树（含 <code>adapters/</code>、<code>bin/</code>、<code>hooks/</code>、<code>.claude-plugin/</code>、<code>.codex-plugin/</code>），支持 <code>npx potetos-for-everyone</code> 一键多端接入。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/mariusflorescu/pstack-t3" target="_blank" rel="noopener noreferrer">mariusflorescu/pstack-t3</a><br><code>cdb933132d</code></td>
+            <td class="num">upstream c742dd</td>
+            <td class="num">601</td>
+            <td class="num">59（24 原则）</td>
+            <td>T3 Code 专用移植版。随包捆绑了 <code>cursor-team-kit/skills/deslop</code> 与 39 个 <code>.tla</code> 模型文件，并在 <code>T3-NATIVE.md</code> 做了原生线程适配。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/ahmedbenaw/pstack" target="_blank" rel="noopener noreferrer">ahmedbenaw/pstack</a><br><code>d478a0dd24</code></td>
+            <td class="num">1.2.0</td>
+            <td class="num">188</td>
+            <td class="num">50（23 原则）</td>
+            <td>带工程化扩展的 Claude Code / Codex 移植版：独有 TypeScript 编写的 <code>mcp-server/</code> 与 <code>hookify/</code> 目录，用于将技能能力封装成 MCP 服务。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/michael-denyer/agent-formal-verify" target="_blank" rel="noopener noreferrer">michael-denyer/agent-formal-verify</a><br><code>6c7a4c8488</code></td>
+            <td class="num">0.4.28</td>
+            <td class="num">225</td>
+            <td class="num">2</td>
+            <td>硬核形式化验证插件（<code>formal-verify</code> + <code>setup</code>），原生提供 <code>.antigravity-plugin</code>、<code>.claude-plugin</code>、<code>.codex-plugin</code> 与 <code>opencode.mjs</code> 适配，集成 TLA+/TLC、Lean 4、Kani。</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/ofux/lauren" target="_blank" rel="noopener noreferrer">ofux/lauren</a><br><code>c240869423</code></td>
+            <td class="num">0.1.6</td>
+            <td class="num">102</td>
+            <td class="num">2</td>
+            <td><strong>同名社区 CLI（非土豆姐作者）</strong>。TypeScript + React TUI（81 <code>.ts</code> + 5 <code>.tsx</code>），核心模块含 <code>brain.ts</code>（队列编排）、<code>executor.ts</code>、<code>checkpoint.ts</code>，支持运行中途动态改队列。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note-line">注：原始清单中 <code>PickleBoxer/pstack</code> 与 <code>ahmedbenaw/pstack</code> 同名为 <code>pstack</code>，本次导入压缩包实际落盘为 <code>ahmedbenaw/pstack</code>（commit <code>d478a0dd24</code>）；所有统计均严格对应实读压缩包内容。</p>
+  </section>
+
+  <section class="sec-s">
+    <h2><code>pstack</code> 上游与 6 套社区移植版技能覆盖对比</h2>
+    <p class="measure">统计各仓库实读的 <code>SKILL.md</code> 数量可以看到，除 <code>ahmedbenaw/pstack</code> 停留在 23 条原则外，其余 5 套主流移植版均已同步 24 条核心工程原则，并在工作流层根据目标宿主做了增补（如 <code>harness</code>、<code>deslop</code> 或形式化验证技能）。</p>
+    <figure>
+      <div class="fig-title">pstack-claude 与 open-pstack 技能覆盖最全，均在官方 60 项基础上做了跨平台扩展</div>
+      <svg class="chart-svg" viewBox="0 0 700 400" width="100%" role="img" aria-label="pstack 官方与 6 个社区移植版 SKILL.md 数量横向柱状图">
+        <defs>
+          <style>
+            .ax-lbl { font-family: "JetBrains Mono", "Noto Sans SC", monospace; font-size: 13px; fill: #334155; }
+            .ax-val { font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 600; fill: #0F172A; }
+            .ax-tick { font-family: "JetBrains Mono", monospace; font-size: 12px; fill: #475569; }
+            .grid-l { stroke: #E2E8F0; stroke-width: 1; }
+          </style>
+        </defs>
+        <!-- Vertical gridlines: x=240 is 0, scale 5px per skill (max 75 -> x=615) -->
+        <line x1="240" y1="24" x2="240" y2="352" stroke="#94A3B8" stroke-width="1" />
+        <line x1="340" y1="24" x2="340" y2="352" class="grid-l" />
+        <line x1="440" y1="24" x2="440" y2="352" class="grid-l" />
+        <line x1="540" y1="24" x2="540" y2="352" class="grid-l" />
+        <line x1="640" y1="24" x2="640" y2="352" class="grid-l" />
+
+        <!-- Row 1: pstack-claude (70) -->
+        <g class="bar-row">
+          <title>michael-denyer/pstack-claude (v0.9.180)：70 个 SKILL.md（24 原则 + 46 工作流与转译技能）</title>
+          <text x="228" y="54" text-anchor="end" class="ax-lbl">pstack-claude</text>
+          <rect x="240" y="34" width="350" height="28" fill="#2563EB" rx="2" />
+          <text x="600" y="53" class="ax-val">70</text>
+        </g>
+        <!-- Row 2: open-pstack (67) -->
+        <g class="bar-row">
+          <title>ericlitman/open-pstack：67 个 SKILL.md（24 原则 + 43 多模型路由技能）</title>
+          <text x="228" y="100" text-anchor="end" class="ax-lbl">open-pstack</text>
+          <rect x="240" y="80" width="335" height="28" fill="#2563EB" rx="2" />
+          <text x="585" y="99" class="ax-val">67</text>
+        </g>
+        <!-- Row 3: pstack-portable (62) -->
+        <g class="bar-row">
+          <title>theoklitosbam7/pstack-portable：62 个 SKILL.md（24 原则 + 新增 harness 技能）</title>
+          <text x="228" y="146" text-anchor="end" class="ax-lbl">pstack-portable</text>
+          <rect x="240" y="126" width="310" height="28" fill="#64748B" rx="2" />
+          <text x="560" y="145" class="ax-val">62</text>
+        </g>
+        <!-- Row 4: cursor/plugins (pstack) (60) - Upstream baseline -->
+        <g class="bar-row">
+          <title>cursor/plugins (pstack v0.15.51 官方原版)：60 个 SKILL.md（36 工作流 + 24 原则）</title>
+          <text x="228" y="192" text-anchor="end" class="ax-lbl" font-weight="700">cursor/plugins (原版)</text>
+          <rect x="240" y="172" width="300" height="28" fill="#0F766E" rx="2" />
+          <text x="550" y="191" class="ax-val" fill="#115E59">60（基线）</text>
+        </g>
+        <!-- Row 5: potetos-for-everyone (59) -->
+        <g class="bar-row">
+          <title>TheOnlyFusionCube/potetos-for-everyone：59 个 SKILL.md（24 原则，上游 v0.15.0+）</title>
+          <text x="228" y="238" text-anchor="end" class="ax-lbl">potetos-for-everyone</text>
+          <rect x="240" y="218" width="295" height="28" fill="#64748B" rx="2" />
+          <text x="545" y="237" class="ax-val">59</text>
+        </g>
+        <!-- Row 6: pstack-t3 (59) -->
+        <g class="bar-row">
+          <title>mariusflorescu/pstack-t3：59 个 SKILL.md（24 原则，捆绑 deslop）</title>
+          <text x="228" y="284" text-anchor="end" class="ax-lbl">pstack-t3</text>
+          <rect x="240" y="264" width="295" height="28" fill="#64748B" rx="2" />
+          <text x="545" y="283" class="ax-val">59</text>
+        </g>
+        <!-- Row 7: ahmedbenaw/pstack (50) -->
+        <g class="bar-row">
+          <title>ahmedbenaw/pstack (v1.2.0)：50 个 SKILL.md（23 原则，附带自研 mcp-server 与 hookify）</title>
+          <text x="228" y="330" text-anchor="end" class="ax-lbl">ahmedbenaw/pstack</text>
+          <rect x="240" y="310" width="250" height="28" fill="#94A3B8" rx="2" />
+          <text x="500" y="329" class="ax-val">50</text>
+        </g>
+
+        <!-- X-axis ticks -->
+        <text x="240" y="372" text-anchor="middle" class="ax-tick">0</text>
+        <text x="340" y="372" text-anchor="middle" class="ax-tick">20</text>
+        <text x="440" y="372" text-anchor="middle" class="ax-tick">40</text>
+        <text x="540" y="372" text-anchor="middle" class="ax-tick">60</text>
+        <text x="640" y="372" text-anchor="middle" class="ax-tick">80</text>
+        <text x="440" y="394" text-anchor="middle" class="ax-tick">仓库内实测 SKILL.md 文件数（青色为官方原版基线）</text>
+      </svg>
+      <figcaption>数据来源：对导入的 7 个相关仓库压缩包全量扫描 <code>**/SKILL.md</code> 的实测结果（2026-12-08）。</figcaption>
+    </figure>
+  </section>
+
+  <section class="sec-s">
+    <h2>分仓库深度实读摘要与选型建议</h2>
+    <p class="measure">读完源码结构后，这 12 个仓库其实可以清晰划为三条线：<strong>土豆姐官方原版四件套</strong>、<strong>按宿主挑选的 <code>pstack</code> 移植版</strong>，以及<strong>硬核验证与循环编排工具</strong>。</p>
+
+    <div class="two-col">
+      <div class="strip-item">
+        <div class="strip-meta">官方原版 · cursor/plugins (pstack v0.15.51)</div>
+        <h3>不只是 <code>pstack</code>，而是整套 Cursor 工程插件生态</h3>
+        <p style="margin: 0;">实读发现 <code>cursor/plugins</code> 含 18 个官方插件。除了 60 个技能的 <code>pstack</code>，同仓的 <code>cursor-team-kit</code> 补齐了 <code>/deslop</code>、<code>control-cli</code> 和 <code>control-ui</code>；<code>thermos</code> 负责核爆级安全审计；<code>ralph-loop</code> 负责循环自迭代。用 Cursor 直接 <code>/add-plugin pstack</code> 即可。</p>
+      </div>
+      <div class="strip-item">
+        <div class="strip-meta">官方原版 · poteto/noodle (v0.1.5)</div>
+        <h3>用 Go 写的“技能自驱动”多 Worktree 调度器</h3>
+        <p style="margin: 0;">源码由 323 个 Go 文件与 46 个 React TSX 文件组成，核心架构是 <code>dispatcher</code> 读取任务队列 → <code>worktree</code> 隔离分支 → <code>loop</code> 调起命令行 Agent 执行内置技能 → <code>server/ui</code> 提供实时看板。适合把一堆 backlog 交给 AI 通宵异步推进。</p>
+      </div>
+      <div class="strip-item">
+        <div class="strip-meta">官方原版 · poteto/brainmaxxing</div>
+        <h3>36 个文件搞定 Agent 跨会话记忆与自我进化</h3>
+        <p style="margin: 0;">本质是一个可以直接用 Obsidian 打开的 <code>brain/</code> 文件夹，自带 16 条原则和 6 个技能。最巧妙的是 <code>.claude/hooks/inject-brain.sh</code> 与 <code>auto-index-brain.sh</code> 两个脚本，会在会话启动时自动把记忆索引注入上下文，无需复杂向量库。</p>
+      </div>
+      <div class="strip-item">
+        <div class="strip-meta">官方原版 · poteto/how</div>
+        <h3>9 个文件的极简“源码架构师”拆解技能</h3>
+        <p style="margin: 0;">把读代码拆成“探索（<code>explorer</code>）→ 讲解（<code>explainer</code>）→ 批评（<code>critic</code> + <code>critique-rubric</code>）”四份独立提示词。想让 Agent 像资深工程师一样带你看懂陌生项目，直接拷走 <code>skills/how/</code> 就能在任何工具里生效。</p>
+      </div>
+    </div>
+
+    <div class="three-col">
+      <div class="strip-item">
+        <div class="strip-meta">移植版选型 · 通用全平台</div>
+        <h3>首选 <code>pstack-claude</code> 或 <code>pstack-portable</code></h3>
+        <p style="margin: 0;">如果你用 <strong>Gemini CLI / Antigravity / OpenCode / Copilot / Claude Code</strong>，<code>michael-denyer/pstack-claude</code>（<code>npx open-pstack</code>）最全且自带测试与形式化验证夹具；如果你只要干净无依赖的纯 Markdown 技能树，选 <code>pstack-portable</code> 或 <code>potetos-for-everyone</code>。</p>
+      </div>
+      <div class="strip-item">
+        <div class="strip-meta">移植版选型 · 多模型 / T3 / MCP</div>
+        <h3>按特定场景选 <code>open-pstack</code>、<code>pstack-t3</code> 或 <code>ahmedbenaw/pstack</code></h3>
+        <p style="margin: 0;">想在 Claude Code / Codex 里灵活混调 Gemini + Grok + Claude 选 <code>ericlitman/open-pstack</code>；用 T3 Code 选自带 <code>deslop</code> 的 <code>pstack-t3</code>；想以 MCP Server 方式挂载技能则看 <code>ahmedbenaw/pstack</code> 的 <code>mcp-server/</code>。</p>
+      </div>
+      <div class="strip-item">
+        <div class="strip-meta">进阶扩展 · 验证与动态循环</div>
+        <h3><code>agent-formal-verify</code> 与同名 <code>ofux/lauren</code></h3>
+        <p style="margin: 0;">处理高并发状态机、财务边界或 Rust 不变量时，加装 <code>agent-formal-verify</code>（原生支持 Antigravity / Claude / Codex）；想在 Claude Code + Codex 跑自主循环且中途能随时插队改需求，用 <code>npm install -g @ofux/lauren</code> 启动 <code>lauren vibe</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-s">
+    <h2>信任倒金字塔：把规则写进代码，而不是文档</h2>
+    <p class="measure">在 AI Engineer CODE 2026 演讲《<a href="https://ai.engineer/code/2026/talks/lauren-tan" target="_blank" rel="noopener noreferrer">All Code Is Slop (Except Mine)</a>》中，土豆姐指出软件工程师正在变成“代码库园艺师”。代码库本身是 Agent 最大的输入，临时补丁和废弃模式会被 Agent 当成规范不断放大。每当 Agent 重复犯错，最差的做法是往 <code>AGENTS.md</code> 里加自然语言警告；最高效的做法是把约束上移到 API 设计、类型系统、Lint 和自动化测试中。</p>
+    <figure>
+      <div class="fig-title">约束越靠近代码底座，AI 编程 Agent 的交付质量越稳定</div>
+      <svg class="chart-svg" viewBox="0 0 680 390" width="100%" role="img" aria-label="Lauren Tan 信任倒金字塔四层结构图">
+        <defs>
+          <style>
+            .p-label { font-family: "Noto Sans SC", "Space Grotesk", sans-serif; font-weight: 700; font-size: 15px; fill: #FFFFFF; }
+            .p-sub { font-family: "Noto Sans SC", sans-serif; font-weight: 400; font-size: 13px; fill: #E2E8F0; }
+            .p-note { font-family: "JetBrains Mono", "Noto Sans SC", monospace; font-size: 13px; fill: #475569; }
+          </style>
+        </defs>
+        <g class="tier">
+          <title>第 1 层（最优先投入）：代码库与架构本身 — 清晰接口、数据建模、及时重构与清理死代码</title>
+          <polygon points="30,24 650,24 585,104 95,104" fill="#1D4ED8" />
+          <text x="340" y="57" text-anchor="middle" class="p-label">1. 代码库本身与架构设计（投入占比最大）</text>
+          <text x="340" y="81" text-anchor="middle" class="p-sub">API 设计 · 领域数据建模 · 及时重构 · 清理历史补丁与废注释</text>
+        </g>
+        <g class="tier">
+          <title>第 2 层（确定性防线）：编译器、严格类型系统、Lint 规则与 CI 自动化测试</title>
+          <polygon points="102,114 578,114 518,192 162,192" fill="#2563EB" />
+          <text x="340" y="147" text-anchor="middle" class="p-label">2. 确定性静态检查与测试</text>
+          <text x="340" y="170" text-anchor="middle" class="p-sub">类型系统 · 编译器 · Lint 规则 · 单元测试与 CI 门禁</text>
+        </g>
+        <g class="tier">
+          <title>第 3 层（行为证据）：端到端真实运行验收、基准测试、TLA+ / Lean 形式化验证</title>
+          <polygon points="170,202 510,202 454,276 226,276" fill="#0F766E" />
+          <text x="340" y="233" text-anchor="middle" class="p-label">3. 运行时与形式化验证</text>
+          <text x="340" y="255" text-anchor="middle" class="p-sub">真实应用跑测 · 基准对比 · TLA+ / Lean 证明</text>
+        </g>
+        <g class="tier">
+          <title>第 4 层（最后手段）：AGENTS.md、自然语言提示词与人工逐行复查</title>
+          <polygon points="234,286 446,286 392,354 288,354" fill="#475569" />
+          <text x="340" y="317" text-anchor="middle" class="p-label">4. 自然语言规则</text>
+          <text x="340" y="338" text-anchor="middle" class="p-sub">AGENTS.md · 文档 · 人工兜底</text>
+        </g>
+        <text x="340" y="380" text-anchor="middle" class="p-note">悬停各层查看说明 · 优先级自上而下：能写成类型与 Lint 的约束，绝不留在文档里</text>
+      </svg>
+      <figcaption>结构源自 Lauren Tan《All Code Is Slop (Except Mine)》（AI Engineer CODE 2026）与 <code>pstack</code> 的 <code>/correct</code>、<code>/no-prose</code> 技能设计。</figcaption>
+    </figure>
+  </section>
+
+  <section class="band-dark">
+    <h2>妄想式提示词（Delusional Prompting）与验收标尺公式</h2>
+    <p class="measure">2026 年 11 月底，土豆姐在 X 上提出“Your prompts should feel a little delusional”（提示词最好带点异想天开）迅速破圈（<a href="https://www.mindstudio.ai/blog/delusional-prompting-ai-agents" target="_blank" rel="noopener noreferrer">MindStudio 拆解</a>、<a href="https://note.com/takibisan/n/n745c44bf1456?hl=en" target="_blank" rel="noopener noreferrer">たきびラボ 实测</a>）。只让 Agent“帮我优化一下”，它改两处缓存就会交差；把目标抬高到看似离谱的量级，再配上机器可检的验收标尺，才会逼它推翻原有瓶颈。</p>
+
+    <div class="prompt-grid">
+      <div class="prompt-item">
+        <div class="prompt-quote">"Make this 100x faster."</div>
+        <p style="margin: 0;">把这段代码提速 100 倍。放弃微调与小补丁，迫使 Agent 重新审视算法复杂度、I/O 路径与增量计算机制。</p>
+      </div>
+      <div class="prompt-item">
+        <div class="prompt-quote">"Delete half the codebase without breaking anything."</div>
+        <p style="margin: 0;">在不破坏任何功能的前提下删掉一半代码。用来根除过度抽象、死分支与历史兼容层。</p>
+      </div>
+      <div class="prompt-item">
+        <div class="prompt-quote">"Turn every bug we've ever fixed into a property test."</div>
+        <p style="margin: 0;">把过去修过的每个 Bug 都转成属性测试，把历史踩坑永久固化为自动化回归护栏。</p>
+      </div>
+      <div class="prompt-item">
+        <div class="prompt-quote">"Find all implicit invariants, formally prove them or find counterexamples."</div>
+        <p style="margin: 0;">找出所有隐式不变量，用形式化方法证明它们或给出反例，专治单元测试覆盖不到的并发与状态机漏洞。</p>
+      </div>
+    </div>
+
+    <div class="yardstick-row">
+      <div>
+        <h3>1. 动手前先建基线</h3>
+        <p style="margin: 0;">让 Agent 先写好可复现的基准测试脚本并提交进仓库，分别记录生产构建下的冷启动与热启动数据。</p>
+      </div>
+      <div>
+        <h3>2. 锁死客观不变量</h3>
+        <p style="margin: 0;">明确“不破坏功能”的机器可检标准（如既有测试全绿、关键输出字节级一致），必要时保留 Agent 看不见的隐藏测试。</p>
+      </div>
+      <div>
+        <h3>3. 独立复测与诚实汇报</h3>
+        <p style="margin: 0;">不轻信 Agent 自报数字；用多模型评审或独立脚本重跑测试，要求如实报告最佳实测值以及尚未验证的边界。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec-s">
+    <h2>8 条高频核心原则与 Gemini 4 Neon 搭配要点</h2>
+    <p class="measure">即使不装插件，也可以在 Prompt 中直接点名下列原则；搭配 <a href="https://aistudio.google.com/docs/models/gemini-4-neon" target="_blank" rel="noopener noreferrer">Gemini 4 Neon</a>（<code>pstack</code> 默认评审面板三位模型之一，主打低成本、高吞吐的多步代码工程与工具调用，<a href="https://antigravity.google/blog/gemini-4-neon-in-google-antigravity/" target="_blank" rel="noopener noreferrer">Google Antigravity 博客</a>）跑 <code>/poteto-mode</code> 重构、性能爬坡与 <code>/interrogate</code> 交叉审查尤为顺手。</p>
+    <div class="two-col">
+      <div class="strip-item">
+        <div class="principle-name">laziness-protocol</div>
+        <p style="margin: 0;">优先删代码，始终寻找能彻底解决问题的最小改动，拒绝为了显得努力而堆砌抽象。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">subtract-before-you-add</div>
+        <p style="margin: 0;">先清理死代码、冗余校验和历史补丁，在干净底座上再写新功能。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">attack-the-premise</div>
+        <p style="margin: 0;">基于同一前提连续两次修复失败时，立刻停手把前提写出来直接证伪，别继续打补丁。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">redesign-from-first-principles</div>
+        <p style="margin: 0;">把新需求当成第一天就存在的基础假设来重塑设计，而不是硬塞在旧接口外面。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">prove-it-works</div>
+        <p style="margin: 0;">交付前必须真跑一遍产物并核对实际结果，绝不以“编译通过”或口头自评作为完成标准。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">explain-the-number</div>
+        <p style="margin: 0;">汇报任何提速、延迟或基准变化前，先说清瓶颈是什么，并排除测错对象或缓存污染的可能。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">encode-lessons-in-structure</div>
+        <p style="margin: 0;">把踩坑教训编码成 Lint、类型约束、运行时断言或脚本，而不是往说明文档里堆文字。</p>
+      </div>
+      <div class="strip-item">
+        <div class="principle-name">guard-the-context-window</div>
+        <p style="margin: 0;">把大块检索与批量操作交给子 Agent，主会话只保留精炼摘要，避免上下文污染。</p>
+      </div>
+    </div>
+
+    <blockquote class="pull">
+      “If you want to go fast, go deep first. The goal is not to maximize LOC, in fact it's the opposite.”
+      <footer>— Lauren Tan (<code>@poteto</code>)，摘自 <code>cursor/plugins/pstack/README.md</code></footer>
+    </blockquote>
+  </section>
+
+  <section class="sec-s">
+    <h2>参考来源与仓库直达</h2>
+    <ol class="sources">
+      <li><a href="https://github.com/cursor/plugins" target="_blank" rel="noopener noreferrer">GitHub — cursor/plugins（含 pstack v0.15.51）</a></li>
+      <li><a href="https://github.com/poteto/noodle" target="_blank" rel="noopener noreferrer">GitHub — poteto/noodle（v0.1.5）</a></li>
+      <li><a href="https://github.com/poteto/brainmaxxing" target="_blank" rel="noopener noreferrer">GitHub — poteto/brainmaxxing</a></li>
+      <li><a href="https://github.com/poteto/how" target="_blank" rel="noopener noreferrer">GitHub — poteto/how</a></li>
+      <li><a href="https://github.com/michael-denyer/pstack-claude" target="_blank" rel="noopener noreferrer">GitHub — michael-denyer/pstack-claude（v0.9.180）</a></li>
+      <li><a href="https://github.com/ericlitman/open-pstack" target="_blank" rel="noopener noreferrer">GitHub — ericlitman/open-pstack</a></li>
+      <li><a href="https://github.com/TheOnlyFusionCube/potetos-for-everyone" target="_blank" rel="noopener noreferrer">GitHub — TheOnlyFusionCube/potetos-for-everyone</a></li>
+      <li><a href="https://github.com/theoklitosbam7/pstack-portable" target="_blank" rel="noopener noreferrer">GitHub — theoklitosbam7/pstack-portable</a></li>
+      <li><a href="https://github.com/ahmedbenaw/pstack" target="_blank" rel="noopener noreferrer">GitHub — ahmedbenaw/pstack（v1.2.0）</a></li>
+      <li><a href="https://github.com/mariusflorescu/pstack-t3" target="_blank" rel="noopener noreferrer">GitHub — mariusflorescu/pstack-t3</a></li>
+      <li><a href="https://github.com/michael-denyer/agent-formal-verify" target="_blank" rel="noopener noreferrer">GitHub — michael-denyer/agent-formal-verify（v0.4.28）</a></li>
+      <li><a href="https://github.com/ofux/lauren" target="_blank" rel="noopener noreferrer">GitHub — ofux/lauren（v0.1.6）</a></li>
+      <li><a href="https://ai.engineer/code/2026/talks/lauren-tan" target="_blank" rel="noopener noreferrer">AI Engineer CODE 2026 — All Code Is Slop (Except Mine)</a></li>
+      <li><a href="https://www.mindstudio.ai/blog/delusional-prompting-ai-agents" target="_blank" rel="noopener noreferrer">MindStudio — Delusional Prompting: Why Absurd AI Agent Goals Beat Modest Ones</a></li>
+      <li><a href="https://note.com/takibisan/n/n745c44bf1456?hl=en" target="_blank" rel="noopener noreferrer">たきびラボ — Benchmarking 4 Absurd Requests Against Normal Prompts</a></li>
+      <li><a href="https://aistudio.google.com/docs/models/gemini-4-neon" target="_blank" rel="noopener noreferrer">Google AI Studio — Gemini 4 Neon</a></li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>

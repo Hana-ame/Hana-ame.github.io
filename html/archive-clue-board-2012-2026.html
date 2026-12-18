@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>档案线索看板 · 2012–2026 原始材料关联图谱</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --cork-dark: #1d1612;
+      --cork-mid: #2b211a;
+      --cork-warm: #3a2c22;
+      --paper-bg: #f6f0e4;
+      --paper-border: #d9ccb4;
+      --ink-main: #1f1b18;
+      --ink-muted: #5c534a;
+      --red-yarn: #d92638;
+      --red-yarn-bright: #ff4d5e;
+      --amber-accent: #d99b38;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--cork-dark);
+      color: #f3ece1;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+
+    /* Corkboard textured surface */
+    .cork-surface {
+      background-color: var(--cork-mid);
+      background-image:
+        radial-gradient(circle at 50% 42%, rgba(92, 69, 50, 0.45) 0%, rgba(28, 21, 16, 0.88) 82%),
+        radial-gradient(rgba(255, 224, 180, 0.06) 1px, transparent 1px),
+        radial-gradient(rgba(0, 0, 0, 0.18) 1px, transparent 1px);
+      background-size: 100% 100%, 22px 22px, 13px 13px;
+      background-position: 0 0, 0 0, 7px 7px;
+    }
+
+    /* Evidence paper card */
+    .clue-card {
+      position: absolute;
+      width: 248px;
+      background: linear-gradient(180deg, #faf5eb 0%, #f3eadb 100%);
+      color: var(--ink-main);
+      border: 1px solid var(--paper-border);
+      border-radius: 4px;
+      box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.48),
+        0 2px 6px rgba(0, 0, 0, 0.32),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: box-shadow 0.2s ease, opacity 0.22s ease, filter 0.22s ease, border-color 0.2s ease;
+      z-index: 10;
+    }
+
+    .clue-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 23px,
+        rgba(130, 110, 85, 0.07) 24px
+      );
+      pointer-events: none;
+      border-radius: 4px;
+    }
+
+    .clue-card:hover {
+      box-shadow:
+        0 16px 34px rgba(0, 0, 0, 0.62),
+        0 0 0 2px rgba(217, 38, 56, 0.45);
+      z-index: 25;
+    }
+
+    .clue-card.is-dragging {
+      cursor: grabbing;
+      box-shadow:
+        0 24px 44px rgba(0, 0, 0, 0.72),
+        0 0 0 2px rgba(255, 77, 94, 0.85);
+      z-index: 40;
+      transition: none;
+    }
+
+    .clue-card.is-selected {
+      box-shadow:
+        0 18px 38px rgba(0, 0, 0, 0.68),
+        0 0 0 2.5px #e63946;
+      z-index: 30;
+    }
+
+    .clue-card.is-dimmed {
+      opacity: 0.24;
+      filter: grayscale(0.55);
+    }
+
+    .clue-card.is-neighbor {
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.55),
+        0 0 0 2px rgba(217, 155, 56, 0.85);
+      z-index: 24;
+    }
+
+    /* Realistic pushpin */
+    .pushpin {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      z-index: 12;
+      box-shadow:
+        0 4px 6px rgba(0, 0, 0, 0.55),
+        inset -3px -3px 5px rgba(0, 0, 0, 0.35),
+        inset 3px 3px 5px rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+
+    .pushpin::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .pin-institution { background: radial-gradient(circle at 35% 35%, #ff5c6c, #b31929); }
+    .pin-economy { background: radial-gradient(circle at 35% 35%, #f5c056, #a86c0d); }
+    .pin-tension { background: radial-gradient(circle at 35% 35%, #66b3ff, #1c5ca3); }
+
+    /* Category stamp */
+    .stamp-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 2px;
+      border: 1.5px solid currentColor;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .stamp-institution { color: #a61c2b; background: rgba(166, 28, 43, 0.08); }
+    .stamp-economy { color: #8c5a08; background: rgba(180, 120, 15, 0.1); }
+    .stamp-tension { color: #1d4f8c; background: rgba(29, 79, 140, 0.09); }
+
+    /* SVG red string styling */
+    .yarn-path {
+      fill: none;
+      stroke: var(--red-yarn);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      opacity: 0.84;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+
+    .yarn-path.is-highlighted {
+      stroke: var(--red-yarn-bright);
+      stroke-width: 3.6;
+      opacity: 1;
+      filter: drop-shadow(0 0 6px rgba(255, 77, 94, 0.7));
+    }
+
+    .yarn-path.is-dimmed {
+      opacity: 0.14;
+    }
+
+    .yarn-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 16;
+      cursor: pointer;
+    }
+
+    .link-pill {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .link-pill.is-dimmed {
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(18, 14, 11, 0.7);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 96, 74, 0.55);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(165, 132, 102, 0.8);
+    }
+
+    /* Inspector panel transition */
+    #inspector {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    #inspector.is-closed {
+      transform: translateX(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-width: 768px) {
+      #inspector.is-closed {
+        transform: translateY(105%);
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Investigation Toolbar -->
+  <header class="shrink-0 z-40 bg-[#15110e]/95 border-b border-[#47382b] px-3 sm:px-5 py-2.5 shadow-lg">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand / Case Header -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-[#b81d2d] text-white font-black text-xs tracking-wider shadow-inner shrink-0">
+          FILE
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-[#f7efe2] tracking-wide truncate">
+              2012–2026 原始档案线索看板
+            </h1>
+            <span id="clue-counter" class="hidden md:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-[#2b221b] text-[#d6b88e] border border-[#4a3a2c]">
+              8 份一手档案 · 11 条红线
+            </span>
+          </div>
+          <p class="text-[11px] text-[#a99885] truncate">
+            仅基于全国人大、二十大报告、中央纪委、国家统计局及 IMF 原始文献
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter Pills & Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div id="filter-group" class="flex items-center gap-1 bg-[#221b15] p-1 rounded-md border border-[#3f3126]">
+          <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 text-xs font-medium rounded transition bg-[#c92434] text-white">
+            全部线索
+          </button>
+          <button type="button" data-filter="institution" class="filter-btn px-2.5 py-1 text-xs font-medium rounded transition text-[#cbbca8] hover:text-white hover:bg-[#33281f]">
+            制度与治理
+          </button>
+          <button type="button" data-filter="economy" class="filter-btn px-2.5 py-1 text-xs font-medium rounded transition text-[#cbbca8] hover:text-white hover:bg-[#33281f]">
+            民生与产业
+          </button>
+          <button type="button" data-filter="tension" class="filter-btn px-2.5 py-1 text-xs font-medium rounded transition text-[#cbbca8] hover:text-white hover:bg-[#33281f]">
+            宏观与外部张力
+          </button>
+        </div>
+
+        <div class="relative">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="搜索数据或文献..."
+            aria-label="搜索档案"
+            class="w-36 sm:w-44 bg-[#221b15] text-xs text-[#f3ece1] placeholder-[#8c7c6a] border border-[#46372a] rounded-md pl-2.5 pr-7 py-1.5 focus:outline-none focus:border-[#d92638]"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            title="清除搜索"
+            class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-[#9c8b78] hover:text-white text-xs px-1"
+          >
+            ✕
+          </button>
+        </div>
+
+        <button
+          id="toggle-labels-btn"
+          type="button"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#4f3e30] bg-[#2a211a] text-[#e6d5be] hover:bg-[#3a2d23] transition"
+        >
+          隐藏红线标注
+        </button>
+
+        <button
+          id="reset-layout-btn"
+          type="button"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#4f3e30] bg-[#2a211a] text-[#e6d5be] hover:bg-[#3a2d23] transition"
+        >
+          重置排版
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="relative flex-1 overflow-hidden flex">
+    <!-- Scrollable Corkboard Viewport -->
+    <main id="board-viewport" class="relative flex-1 overflow-auto cork-surface">
+      <div id="board-canvas" class="relative" style="width: 1230px; height: 790px;">
+        <!-- Subtle watermark title on the corkboard -->
+        <div class="pointer-events-none select-none absolute top-5 left-7 opacity-25 font-mono text-xs tracking-[0.22em] text-[#e8d5bc] uppercase">
+          EVIDENCE WALL // PRIMARY SOURCES ONLY // VERIFIED CHRONOLOGY
+        </div>
+
+        <!-- SVG Red Strings Layer -->
+        <svg id="string-layer" class="absolute inset-0 w-full h-full pointer-events-none" style="z-index: 15;">
+          <defs>
+            <filter id="yarn-shadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
+          </defs>
+          <g id="yarn-paths-group"></g>
+          <g id="yarn-labels-group"></g>
+        </svg>
+
+        <!-- Cards Container -->
+        <div id="cards-layer" class="absolute inset-0"></div>
+      </div>
+    </main>
+
+    <!-- Dossier Inspector Drawer -->
+    <aside
+      id="inspector"
+      class="is-closed fixed md:absolute right-0 bottom-0 md:top-0 w-full md:w-[400px] max-h-[78vh] md:max-h-full h-auto md:h-full z-50 bg-[#1a1511]/98 border-t md:border-t-0 md:border-l border-[#4c3c2e] shadow-2xl flex flex-col"
+    >
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-[#3b2f24] bg-[#14100d]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="inspector-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#b81d2d] text-white uppercase">
+            DOSSIER
+          </span>
+          <span id="inspector-header-label" class="text-xs font-semibold text-[#d6c2a8] truncate">
+            原始档案检视器
+          </span>
+        </div>
+        <button
+          id="close-inspector-btn"
+          type="button"
+          aria-label="关闭详情面板"
+          class="w-7 h-7 flex items-center justify-center rounded text-[#b5a38e] hover:text-white hover:bg-[#2d231b] transition text-base"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="inspector-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-sm"></div>
+    </aside>
+  </div>
+
+  <!-- Bottom Hint Bar -->
+  <footer class="shrink-0 z-30 bg-[#14100d] border-t border-[#3b2f24] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9f8e7b]">
+    <div class="flex items-center gap-3 flex-wrap">
+      <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d92638] inline-block"></span>制度与治理</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#d99b38] inline-block"></span>民生与产业</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#3b82d6] inline-block"></span>宏观与外部张力</span>
+    </div>
+    <div>
+      拖拽任意档案卡片可自由排布，红线实时联动 · 点击卡片或红线查看完整一手数据
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const CATEGORY_META = {
+        institution: { label: '制度与治理', stampClass: 'stamp-institution', pinClass: 'pin-institution' },
+        economy: { label: '民生与产业', stampClass: 'stamp-economy', pinClass: 'pin-economy' },
+        tension: { label: '宏观与外部张力', stampClass: 'stamp-tension', pinClass: 'pin-tension' }
+      };
+
+      const CARDS = [
+        {
+          id: 'c1',
+          code: 'DOC-01',
+          category: 'institution',
+          title: '2018年宪法修正案',
+          source: '第十三届全国人大一次会议第三次全体会议',
+          date: '2018年3月11日',
+          summary: '21项修订高票通过，取消国家主席连任两届限制，增设国家监察委。',
+          metrics: [
+            { label: '赞成票', value: '2958 / 2964' },
+            { label: '反对 / 弃权', value: '2 / 3 票' }
+          ],
+          details: [
+            '应到代表 2980 人，出席 2964 人；表决结果为赞成 2958 票、反对 2 票、弃权 3 票、无效 1 票（赞成率超 99.7%）。',
+            '修正案共包含 21 项修订，其中删除了国家主席、副主席“连续任职不得超过两届”的宪法限制。',
+            '将“习近平新时代中国特色社会主义思想”写入宪法序言。',
+            '在国家机构体系中增设“国家监察委员会”，强化对公职人员的监察覆盖。'
+          ],
+          defaultX: 34,
+          defaultY: 56,
+          x: 34,
+          y: 56,
+          rotate: -1.4
+        },
+        {
+          id: 'c2',
+          code: 'DOC-02',
+          category: 'institution',
+          title: '中共二十大报告',
+          source: '新华社受权发布',
+          date: '2022年10月16日',
+          summary: '确立“中国式现代化”中心任务、双循环格局与“统筹发展和安全”。',
+          metrics: [
+            { label: '首位原则', value: '党的全面领导' },
+            { label: '发展格局', value: '国内国际双循环' }
+          ],
+          details: [
+            '明确中心任务是“以中国式现代化全面推进中华民族伟大复兴”。',
+            '将“坚持和加强党的全面领导”列为前进道路上五大重大原则之首。',
+            '提出着力推动高质量发展，加快构建“以国内大循环为主体、国内国际双循环相互促进”的新发展格局。',
+            '明确提出“统筹发展和安全”，要求增强忧患意识、坚持底线思维，准备经受“风高浪急甚至惊涛骇浪的重大考验”。'
+          ],
+          defaultX: 336,
+          defaultY: 48,
+          x: 336,
+          y: 48,
+          rotate: 0.9
+        },
+        {
+          id: 'c3',
+          code: 'DOC-03',
+          category: 'institution',
+          title: '十九届中央纪委工作报告',
+          source: '中央纪律检查委员会（向二十大报告）',
+          date: '2022年10月',
+          summary: '五年间立案 306.6 万件、处分 299.2 万人，中管干部立案 261 人。',
+          metrics: [
+            { label: '全国立案', value: '306.6 万件' },
+            { label: '处分人数', value: '299.2 万人' }
+          ],
+          details: [
+            '十九大以来五年间，中央纪委国家监委立案审查调查中管干部 261 人。',
+            '全国纪检监察机关共立案 306.6 万件，处分 299.2 万人。',
+            '立案审查调查行贿人员 4.8 万人，移送检察机关 1.3 万人。',
+            '在高压震慑与政策感召下，8.1 万人向纪检监察机关主动投案；报告强调紧盯权力集中、资金密集、资源富集领域。'
+          ],
+          defaultX: 38,
+          defaultY: 445,
+          x: 38,
+          y: 445,
+          rotate: 1.3
+        },
+        {
+          id: 'c4',
+          code: 'DOC-04',
+          category: 'economy',
+          title: '全国脱贫攻坚总结表彰讲话',
+          source: '新华社受权发布（习近平讲话原文）',
+          date: '2021年2月25日',
+          summary: '9899 万农村贫困人口脱贫、832 个贫困县摘帽，同时提示区域差距犹存。',
+          metrics: [
+            { label: '脱贫人口', value: '9899 万人' },
+            { label: '新改建农村公路', value: '110 万公里' }
+          ],
+          details: [
+            '官方宣告现行标准下 9899 万农村贫困人口全部脱贫，832 个贫困县全部摘帽。',
+            '基础设施方面：新改建农村公路 110 万公里、新增铁路里程 3.5 万公里；贫困地区农网供电可靠率达 99%，贫困村通光纤和 4G 比例均超 98%。',
+            '讲话原文同时保留审慎判断：“脱贫摘帽不是终点……解决发展不平衡不充分问题、缩小城乡区域发展差距、实现人的全面发展和全体人民共同富裕仍然任重道远。”'
+          ],
+          defaultX: 338,
+          defaultY: 455,
+          x: 338,
+          y: 455,
+          rotate: -1.1
+        },
+        {
+          id: 'c5',
+          code: 'DOC-05',
+          category: 'economy',
+          title: '2025年国民经济统计公报',
+          source: '中华人民共和国国家统计局',
+          date: '2026年2月28日',
+          summary: 'GDP 增长 5.0%，新能源汽车年产 1652.4 万辆，绿电与装备制造高增。',
+          metrics: [
+            { label: '2025 GDP增速', value: '+5.0%' },
+            { label: '新能源车产量', value: '1652.4 万辆 (+25.1%)' }
+          ],
+          details: [
+            '2025 年全年国内生产总值（GDP）比上年增长 5.0%，国民总收入比上年增长 5.1%。',
+            '清洁能源发电量（水电、核电、风电、太阳能）达 42481 亿千瓦时，同比增长 14.4%；万元 GDP 二氧化碳排放比上年下降 5.0%。',
+            '新能源汽车产量 1652.4 万辆（+25.1%），连续 11 年居全球首位，产量超 2020 年（146 万辆）的 10 倍。',
+            '规模以上装备制造业增加值增长 9.2%，占比提升至 36.8%。'
+          ],
+          defaultX: 642,
+          defaultY: 54,
+          x: 642,
+          y: 54,
+          rotate: -0.8
+        },
+        {
+          id: 'c6',
+          code: 'DOC-06',
+          category: 'tension',
+          title: '房地产行业深度收缩',
+          source: 'IMF《中国 2025 年第四条磋商报告》',
+          date: '2026年2月13日',
+          summary: '地产调整进入第四年，住宅投资占 GDP 比重腰斩，竣工降近四成。',
+          metrics: [
+            { label: '住宅投资/GDP', value: '12.3% → 6.1%' },
+            { label: '竣工较2021年', value: '下降近 40%' }
+          ],
+          details: [
+            'IMF 指出中国房地产行业收缩已进入第四年，仍是拖累经济增长的主要因素。',
+            '住宅投资占 GDP 比重从 2020 年的峰值 12.3% 降至 2025 年的 6.1%。',
+            '尽管“白名单”保交楼机制取得一定进展，但房屋竣工面积仍比 2021 年水平低近 40%。',
+            '2024 年中以来的支持政策初期稳定了高能级城市需求，但效果逐步衰减，库存过剩的低能级城市跌幅更深。'
+          ],
+          defaultX: 944,
+          defaultY: 62,
+          x: 944,
+          y: 62,
+          rotate: 1.4
+        },
+        {
+          id: 'c7',
+          code: 'DOC-07',
+          category: 'tension',
+          title: '通缩压力与地方债务约束',
+          source: 'IMF《中国 2025 年第四条磋商报告》',
+          date: '2026年2月13日',
+          summary: 'GDP 平减指数连降 10 季度，PPI 连跌超三年，地方债制约逆周期发力。',
+          metrics: [
+            { label: 'GDP平减指数', value: '连续 10 季度为负' },
+            { label: '2025产出缺口', value: '约 -1.0%' }
+          ],
+          details: [
+            'IMF 测算 2025 年中国经济仍低于潜在产出，产出缺口估计为 -1%。',
+            '核心通胀 2024 年均值仅 0.5%，2025 年 12 月小幅升至 1.2%；工业生产者出厂价格（PPI）连续下跌超过三年，GDP 平减指数已连续 10 个季度负增长。',
+            '报告分析认为，通缩压力与房地产长期调整导致的内需疲软、地方政府债务积压（限制了地方逆周期调节能力）及部分行业潜在产能过剩密切相关。'
+          ],
+          defaultX: 644,
+          defaultY: 452,
+          x: 644,
+          y: 452,
+          rotate: 1.1
+        },
+        {
+          id: 'c8',
+          code: 'DOC-08',
+          category: 'tension',
+          title: '全球增长贡献与关税摩擦',
+          source: 'IMF《中国 2025 年第四条磋商报告》',
+          date: '2026年2月13日',
+          summary: '近三年贡献全球增长约 30%，同时美对华有效关税较 2024 年升约 23 百分点。',
+          metrics: [
+            { label: '全球增长贡献', value: '近三年约 30%' },
+            { label: '美对华有效关税', value: '+23 百分点' }
+          ],
+          details: [
+            'IMF 肯定中国经济在多重冲击下的韧性：过去三年中国对全球经济增长的贡献约占 30%，执行董事会并积极评价了中国在人工智能领域的进展。',
+            '外部贸易摩擦显著升温：截至 2025 年 12 月，美国对中国出口商品的有效关税较 2024 年水平上升约 23 个百分点，中国对美进口商品有效关税上升约 11 个百分点。',
+            'IMF 执行董事会建议中国推进以市场为导向的企业部门改革、进一步开放服务业并在不同所有制企业间落实“竞争中性”。'
+          ],
+          defaultX: 946,
+          defaultY: 446,
+          x: 946,
+          y: 446,
+          rotate: -1.3
+        }
+      ];
+
+      const LINKS = [
+        {
+          id: 'l1',
+          from: 'c1',
+          to: 'c2',
+          label: '修宪 → 路线延续', labelT: 0.5,
+          category: 'institution',
+          rationale: '2018 年宪法修正案取消国家主席连任两届限制并将指导思想入宪，为 2022 年二十大报告中“坚持和加强党的全面领导”及长期战略议程提供了制度与法律层面的延续保障。'
+        },
+        {
+          id: 'l2',
+          from: 'c1',
+          to: 'c3',
+          label: '国家监察委 → 反腐', labelT: 0.68,
+          category: 'institution',
+          rationale: '2018 年修宪正式增设“国家监察委员会”，与中央纪委合署办公，直接支撑了十九届中央纪委工作报告中披露的五年立案 306.6 万件、处分 299.2 万人的大规模监察覆盖。'
+        },
+        {
+          id: 'l3',
+          from: 'c3',
+          to: 'c4',
+          label: '纪检 → 扶贫落地', labelT: 0.5,
+          category: 'institution',
+          rationale: '强化的党政问责与纪检体系（中纪委报告），与脱贫攻坚期间层层压实责任、派驻驻村第一书记并确保 9899 万人脱贫及基建资金落地的执行机制高度关联。'
+        },
+        {
+          id: 'l4',
+          from: 'c2',
+          to: 'c4',
+          label: '共同富裕议程', labelT: 0.68,
+          category: 'economy',
+          rationale: '2021 年脱贫总结讲话中强调“脱贫摘帽不是终点，缩小城乡区域发展差距任重道远”，这一目标在 2022 年二十大报告中被纳入“全体人民共同富裕的中国式现代化”总框架。'
+        },
+        {
+          id: 'l5',
+          from: 'c2',
+          to: 'c5',
+          label: '高质量发展 → 制造', labelT: 0.5,
+          category: 'economy',
+          rationale: '二十大报告提出“高质量发展”与“创新驱动发展战略”，在 2025 年国家统计局公报中体现为新能源汽车年产 1652.4 万辆、清洁能源发电增 14.4%、装备制造业占比升至 36.8%。'
+        },
+        {
+          id: 'l6',
+          from: 'c5',
+          to: 'c6',
+          label: '新旧动能对冲', labelT: 0.5,
+          category: 'economy',
+          rationale: '对照国家统计局 2025 公报与 IMF 报告可见明显的“双速结构”：一边是绿能、新能源车和装备制造高速扩张，另一边是住宅投资占 GDP 比重从 12.3% 腰斩至 6.1%，新动能正承压对冲地产下行。'
+        },
+        {
+          id: 'l7',
+          from: 'c6',
+          to: 'c7',
+          label: '地产收缩 → 通缩/地方债', labelT: 0.72,
+          category: 'tension',
+          rationale: 'IMF 第四条磋商报告明确将连续四年的房地产深度收缩、居民需求疲弱与地方政府债务积压联系在一起，指出它们共同压低了通胀（GDP 平减指数连续 10 季度为负）并限制地方逆周期调节空间。'
+        },
+        {
+          id: 'l8',
+          from: 'c7',
+          to: 'c8',
+          label: '内需弱 → 关税风险', labelT: 0.5,
+          category: 'tension',
+          rationale: 'IMF 报告指出，2025 年私人内需疲弱背景下，经济增长高度依赖强劲的净出口支撑；而截至 2025 年 12 月美对华有效关税抬升约 23 个百分点，使“出口拉动”面临更大的外部下行风险。'
+        },
+        {
+          id: 'l9',
+          from: 'c2',
+          to: 'c8',
+          label: '统筹发展与安全', labelT: 0.34,
+          category: 'tension',
+          rationale: '二十大报告提前将外部环境定性为“不确定难预料因素增多、准备经受风高浪急甚至惊涛骇浪的重大考验”，与 IMF 报告中记录的 2024–2025 年中美双边有效关税大幅抬升相互印证。'
+        },
+        {
+          id: 'l10',
+          from: 'c5',
+          to: 'c8',
+          label: '全球30%贡献', labelT: 0.74,
+          category: 'economy',
+          rationale: '国家统计局披露的新能源车与装备制造高增，对应了 IMF 报告中对中国近三年贡献全球约 30% 经济增长及人工智能进展的肯定，也构成了国际贸易博弈的核心焦点。'
+        },
+        {
+          id: 'l11',
+          from: 'c4',
+          to: 'c7',
+          label: '城乡差距与内需', labelT: 0.5,
+          category: 'tension',
+          rationale: '2021 年脱贫讲话已坦承“发展不平衡不充分、城乡区域差距”尚待长期解决；IMF 2025 报告同样指出居民端内需偏弱与名义工资增速放缓仍是制约走出低通胀的关键变量。'
+        }
+      ];
+
+      // App State
+      const state = {
+        activeCategory: 'all',
+        searchQuery: '',
+        selectedCardId: null,
+        selectedLinkId: null,
+        hoveredCardId: null,
+        showLabels: true
+      };
+
+      const boardCanvas = document.getElementById('board-canvas');
+      const cardsLayer = document.getElementById('cards-layer');
+      const yarnPathsGroup = document.getElementById('yarn-paths-group');
+      const yarnLabelsGroup = document.getElementById('yarn-labels-group');
+      const inspector = document.getElementById('inspector');
+      const inspectorBody = document.getElementById('inspector-body');
+      const inspectorBadge = document.getElementById('inspector-badge');
+      const inspectorHeaderLabel = document.getElementById('inspector-header-label');
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      const toggleLabelsBtn = document.getElementById('toggle-labels-btn');
+      const resetLayoutBtn = document.getElementById('reset-layout-btn');
+      const closeInspectorBtn = document.getElementById('close-inspector-btn');
+      const clueCounter = document.getElementById('clue-counter');
+
+      const cardElements = new Map();
+
+      function getCardById(id) {
+        return CARDS.find((c) => c.id === id);
+      }
+
+      function getLinkById(id) {
+        return LINKS.find((l) => l.id === id);
+      }
+
+      function getPinCoords(card) {
+        const el = cardElements.get(card.id);
+        const width = el ? el.offsetWidth : 248;
+        return {
+          x: card.x + width / 2,
+          y: card.y
+        };
+      }
+
+      function cardMatchesFilters(card) {
+        const catOk = state.activeCategory === 'all' || card.category === state.activeCategory;
+        const q = state.searchQuery.trim().toLowerCase();
+        if (!q) return catOk;
+        const haystack = [
+          card.code,
+          card.title,
+          card.source,
+          card.date,
+          card.summary,
+          ...card.metrics.map((m) => m.label + ' ' + m.value),
+          ...card.details
+        ].join(' ').toLowerCase();
+        return catOk && haystack.includes(q);
+      }
+
+      function getConnectedCardIds(cardId) {
+        const set = new Set();
+        LINKS.forEach((l) => {
+          if (l.from === cardId) set.add(l.to);
+          if (l.to === cardId) set.add(l.from);
+        });
+        return set;
+      }
+
+      function buildCards() {
+        cardsLayer.innerHTML = '';
+        cardElements.clear();
+
+        CARDS.forEach((card) => {
+          const meta = CATEGORY_META[card.category];
+          const el = document.createElement('article');
+          el.className = 'clue-card p-3.5 pt-4';
+          el.dataset.cardId = card.id;
+          el.style.left = card.x + 'px';
+          el.style.top = card.y + 'px';
+          el.style.transform = `rotate(${card.rotate}deg)`;
+
+          const metricsHtml = card.metrics.map((m) => `
+            <div class="bg-[#ebe1ce]/90 border border-[#d6c7ac] rounded px-2 py-1">
+              <div class="text-[10px] text-[#6d6154] leading-tight">${m.label}</div>
+              <div class="text-xs font-bold text-[#1f1914] leading-snug mt-0.5">${m.value}</div>
+            </div>
+          `).join('');
+
+          el.innerHTML = `
+            <div class="pushpin ${meta.pinClass}"></div>
+            <div class="flex items-center justify-between gap-2 mb-1.5 relative z-10">
+              <span class="stamp-badge ${meta.stampClass}">${meta.label}</span>
+              <span class="font-mono text-[10px] font-bold text-[#7a6b5b]">${card.code}</span>
+            </div>
+            <h2 class="text-[15px] font-extrabold text-[#191410] leading-snug mb-1 relative z-10">${card.title}</h2>
+            <div class="text-[11px] text-[#685b4e] font-medium mb-2 relative z-10 flex items-center justify-between gap-1">
+              <span class="truncate">${card.source}</span>
+              <span class="font-mono shrink-0 text-[10px] text-[#8a7968]">${card.date}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 mb-2 relative z-10">
+              ${metricsHtml}
+            </div>
+            <p class="text-[11.5px] text-[#3c342d] leading-relaxed mb-2 relative z-10">${card.summary}</p>
+            <div class="flex items-center justify-between pt-1.5 border-t border-dashed border-[#cfc0a6] text-[10.5px] font-semibold text-[#a81d2b] relative z-10">
+              <span>原始档案已核验</span>
+              <span>点击查验 →</span>
+            </div>
+          `;
+
+          attachCardInteractions(el, card);
+          cardsLayer.appendChild(el);
+          cardElements.set(card.id, el);
+        });
+      }
+
+      function attachCardInteractions(el, card) {
+        let isDragging = false;
+        let moved = false;
+        let startPointerX = 0;
+        let startPointerY = 0;
+        let startCardX = 0;
+        let startCardY = 0;
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          isDragging = true;
+          moved = false;
+          startPointerX = e.clientX;
+          startPointerY = e.clientY;
+          startCardX = card.x;
+          startCardY = card.y;
+          el.setPointerCapture(e.pointerId);
+          el.classList.add('is-dragging');
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - startPointerX;
+          const dy = e.clientY - startPointerY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            moved = true;
+          }
+          const maxX = boardCanvas.offsetWidth - el.offsetWidth - 16;
+          const maxY = boardCanvas.offsetHeight - el.offsetHeight - 16;
+          card.x = Math.max(16, Math.min(maxX, startCardX + dx));
+          card.y = Math.max(24, Math.min(maxY, startCardY + dy));
+          el.style.left = card.x + 'px';
+          el.style.top = card.y + 'px';
+          renderStrings();
+        });
+
+        function endDrag(e) {
+          if (!isDragging) return;
+          isDragging = false;
+          el.classList.remove('is-dragging');
+          if (el.hasPointerCapture(e.pointerId)) {
+            el.releasePointerCapture(e.pointerId);
+          }
+          if (!moved) {
+            selectCard(card.id);
+          }
+        }
+
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+
+        el.addEventListener('mouseenter', () => {
+          if (!isDragging) {
+            state.hoveredCardId = card.id;
+            updateVisualStates();
+          }
+        });
+
+        el.addEventListener('mouseleave', () => {
+          if (state.hoveredCardId === card.id) {
+            state.hoveredCardId = null;
+            updateVisualStates();
+          }
+        });
+      }
+
+      function renderStrings() {
+        yarnPathsGroup.innerHTML = '';
+        yarnLabelsGroup.innerHTML = '';
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        LINKS.forEach((link) => {
+          const fromCard = getCardById(link.from);
+          const toCard = getCardById(link.to);
+          if (!fromCard || !toCard) return;
+
+          const p1 = getPinCoords(fromCard);
+          const p2 = getPinCoords(toCard);
+
+          // Natural slight gravity sag on the red string
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const sag = Math.min(44, Math.max(14, dist * 0.085));
+          const cx = (p1.x + p2.x) / 2;
+          const cy = (p1.y + p2.y) / 2 + sag;
+
+          // Point on quadratic Bezier at t = link.labelT || 0.5
+          const t = link.labelT || 0.5;
+          const omt = 1 - t;
+          const mx = omt * omt * p1.x + 2 * omt * t * cx + t * t * p2.x;
+          const my = omt * omt * p1.y + 2 * omt * t * cy + t * t * p2.y;
+
+          const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+
+          const g = document.createElementNS(svgNS, 'g');
+          g.dataset.linkId = link.id;
+
+          const visiblePath = document.createElementNS(svgNS, 'path');
+          visiblePath.setAttribute('d', d);
+          visiblePath.setAttribute('class', 'yarn-path');
+          visiblePath.setAttribute('filter', 'url(#yarn-shadow)');
+          visiblePath.dataset.linkId = link.id;
+
+          const hitPath = document.createElementNS(svgNS, 'path');
+          hitPath.setAttribute('d', d);
+          hitPath.setAttribute('class', 'yarn-hit');
+          hitPath.style.pointerEvents = 'stroke';
+          hitPath.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectLink(link.id);
+          });
+
+          g.appendChild(visiblePath);
+          g.appendChild(hitPath);
+          yarnPathsGroup.appendChild(g);
+
+          if (state.showLabels) {
+            const labelGroup = document.createElementNS(svgNS, 'g');
+            labelGroup.setAttribute('class', 'link-pill');
+            labelGroup.dataset.linkId = link.id;
+            labelGroup.style.pointerEvents = 'all';
+            labelGroup.addEventListener('click', (e) => {
+              e.stopPropagation();
+              selectLink(link.id);
+            });
+
+            const textLen = link.label.length;
+            const pillW = Math.max(82, textLen * 10.5 + 14);
+            const pillH = 20;
+
+            const rect = document.createElementNS(svgNS, 'rect');
+            rect.setAttribute('x', (mx - pillW / 2).toFixed(1));
+            rect.setAttribute('y', (my - pillH / 2).toFixed(1));
+            rect.setAttribute('width', pillW);
+            rect.setAttribute('height', pillH);
+            rect.setAttribute('rx', '3');
+            rect.setAttribute('fill', '#1c1511');
+            rect.setAttribute('fill-opacity', '0.92');
+            rect.setAttribute('stroke', '#b82332');
+            rect.setAttribute('stroke-width', '1');
+
+            const text = document.createElementNS(svgNS, 'text');
+            text.setAttribute('x', mx.toFixed(1));
+            text.setAttribute('y', (my + 3.8).toFixed(1));
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('fill', '#f5e8d3');
+            text.setAttribute('font-size', '10.5');
+            text.setAttribute('font-weight', '600');
+            text.textContent = link.label;
+
+            labelGroup.appendChild(rect);
+            labelGroup.appendChild(text);
+            yarnLabelsGroup.appendChild(labelGroup);
+          }
+        });
+
+        updateVisualStates();
+      }
+
+      function updateVisualStates() {
+        const matchedIds = new Set(CARDS.filter(cardMatchesFilters).map((c) => c.id));
+        const focusCardId = state.hoveredCardId || state.selectedCardId;
+        const focusLink = state.selectedLinkId ? getLinkById(state.selectedLinkId) : null;
+        const neighbors = focusCardId ? getConnectedCardIds(focusCardId) : new Set();
+
+        let visibleCardsCount = 0;
+
+        CARDS.forEach((card) => {
+          const el = cardElements.get(card.id);
+          if (!el) return;
+          el.classList.remove('is-selected', 'is-dimmed', 'is-neighbor');
+
+          const matchesFilter = matchedIds.has(card.id);
+          if (matchesFilter) visibleCardsCount++;
+
+          if (state.selectedCardId === card.id) {
+            el.classList.add('is-selected');
+          } else if (focusLink && (focusLink.from === card.id || focusLink.to === card.id)) {
+            el.classList.add('is-neighbor');
+          } else if (focusCardId) {
+            if (neighbors.has(card.id)) {
+              el.classList.add('is-neighbor');
+            } else if (focusCardId !== card.id) {
+              el.classList.add('is-dimmed');
+            }
+          } else if (!matchesFilter) {
+            el.classList.add('is-dimmed');
+          }
+        });
+
+        let visibleLinksCount = 0;
+
+        LINKS.forEach((link) => {
+          const pathEl = yarnPathsGroup.querySelector(`path.yarn-path[data-link-id="${link.id}"]`);
+          const labelEl = yarnLabelsGroup.querySelector(`g.link-pill[data-link-id="${link.id}"]`);
+          const bothMatch = matchedIds.has(link.from) && matchedIds.has(link.to);
+          const categoryMatch = state.activeCategory === 'all' || link.category === state.activeCategory || bothMatch;
+          if (bothMatch) visibleLinksCount++;
+
+          let highlighted = false;
+          let dimmed = false;
+
+          if (focusLink) {
+            highlighted = focusLink.id === link.id;
+            dimmed = !highlighted;
+          } else if (focusCardId) {
+            highlighted = link.from === focusCardId || link.to === focusCardId;
+            dimmed = !highlighted;
+          } else if (!categoryMatch || !bothMatch) {
+            dimmed = true;
+          }
+
+          if (pathEl) {
+            pathEl.classList.toggle('is-highlighted', highlighted);
+            pathEl.classList.toggle('is-dimmed', dimmed);
+          }
+          if (labelEl) {
+            labelEl.classList.toggle('is-dimmed', dimmed);
+          }
+        });
+
+        clueCounter.textContent = `${visibleCardsCount} / ${CARDS.length} 份档案 · ${visibleLinksCount} 条红线`;
+      }
+
+      function selectCard(cardId) {
+        state.selectedCardId = cardId;
+        state.selectedLinkId = null;
+        const card = getCardById(cardId);
+        if (!card) return;
+
+        const meta = CATEGORY_META[card.category];
+        const connectedLinks = LINKS.filter((l) => l.from === card.id || l.to === card.id);
+
+        inspectorBadge.textContent = card.code;
+        inspectorHeaderLabel.textContent = `${meta.label} · 原始文献核验`;
+
+        const metricsHtml = card.metrics.map((m) => `
+          <div class="bg-[#251e18] border border-[#443529] rounded-md p-2.5">
+            <div class="text-[11px] text-[#a69581]">${m.label}</div>
+            <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${m.value}</div>
+          </div>
+        `).join('');
+
+        const detailsHtml = card.details.map((d) => `
+          <li class="flex items-start gap-2 text-[#dfd2c0] leading-relaxed">
+            <span class="text-[#e63946] font-bold mt-0.5">▪</span>
+            <span>${d}</span>
+          </li>
+        `).join('');
+
+        const linksHtml = connectedLinks.map((l) => {
+          const otherId = l.from === card.id ? l.to : l.from;
+          const otherCard = getCardById(otherId);
+          return `
+            <button
+              type="button"
+              data-jump-card="${otherCard.id}"
+              class="w-full text-left p-2.5 rounded-md bg-[#231c16] hover:bg-[#31261e] border border-[#453629] hover:border-[#d92638] transition group"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#ff6b78] group-hover:text-[#ff8590]">${l.label}</span>
+                <span class="font-mono text-[10px] text-[#9c8a76]">${otherCard.code}</span>
+              </div>
+              <div class="text-xs text-[#e5d8c5] mt-1 font-medium">关联档案：${otherCard.title}</div>
+              <div class="text-[11px] text-[#a79784] mt-1 leading-relaxed">${l.rationale}</div>
+            </button>
+          `;
+        }).join('');
+
+        inspectorBody.innerHTML = `
+          <div>
+            <h2 class="text-lg font-extrabold text-[#faf2e6] leading-snug">${card.title}</h2>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#bfa98e]">
+              <span class="px-2 py-0.5 rounded bg-[#2a211a] border border-[#4a3a2d]">来源：${card.source}</span>
+              <span class="font-mono px-2 py-0.5 rounded bg-[#2a211a] border border-[#4a3a2d]">日期：${card.date}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${metricsHtml}
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#d99b38]">原始材料核心记录</h3>
+            <ul class="space-y-2 text-[13px]">
+              ${detailsHtml}
+            </ul>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[#3b2f24]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#ff6b78]">
+              红线关联线索 (${connectedLinks.length})
+            </h3>
+            <div class="space-y-2">
+              ${linksHtml}
+            </div>
+          </div>
+        `;
+
+        inspectorBody.querySelectorAll('[data-jump-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-jump-card');
+            selectCard(targetId);
+            scrollCardIntoView(targetId);
+          });
+        });
+
+        inspector.classList.remove('is-closed');
+        updateVisualStates();
+      }
+
+      function selectLink(linkId) {
+        state.selectedLinkId = linkId;
+        state.selectedCardId = null;
+        const link = getLinkById(linkId);
+        if (!link) return;
+
+        const fromCard = getCardById(link.from);
+        const toCard = getCardById(link.to);
+
+        inspectorBadge.textContent = 'RED STRING';
+        inspectorHeaderLabel.textContent = '红线关联逻辑检视';
+
+        inspectorBody.innerHTML = `
+          <div class="p-3.5 rounded-md bg-[#2a1719] border border-[#7c222c]">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[#ff8a95]">连接线索</div>
+            <h2 class="text-base font-extrabold text-[#fff2f3] mt-1">${link.label}</h2>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#d99b38]">关联逻辑（基于原始文献）</h3>
+            <p class="text-[13px] text-[#e5d8c6] leading-relaxed bg-[#231c16] p-3.5 rounded-md border border-[#3f3126]">
+              ${link.rationale}
+            </p>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[#3b2f24]">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#cbb79e]">两端原始档案</h3>
+            <div class="space-y-2">
+              <button type="button" data-jump-card="${fromCard.id}" class="w-full text-left p-3 rounded-md bg-[#251e18] hover:bg-[#33281f] border border-[#47382b] hover:border-[#d92638] transition">
+                <div class="flex items-center justify-between text-[11px] text-[#a99782]">
+                  <span>起点档案 · ${fromCard.source}</span>
+                  <span class="font-mono">${fromCard.code}</span>
+                </div>
+                <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${fromCard.title}</div>
+                <div class="text-xs text-[#bfa98e] mt-1">${fromCard.summary}</div>
+              </button>
+              <button type="button" data-jump-card="${toCard.id}" class="w-full text-left p-3 rounded-md bg-[#251e18] hover:bg-[#33281f] border border-[#47382b] hover:border-[#d92638] transition">
+                <div class="flex items-center justify-between text-[11px] text-[#a99782]">
+                  <span>关联档案 · ${toCard.source}</span>
+                  <span class="font-mono">${toCard.code}</span>
+                </div>
+                <div class="text-sm font-bold text-[#f7eee0] mt-0.5">${toCard.title}</div>
+                <div class="text-xs text-[#bfa98e] mt-1">${toCard.summary}</div>
+              </button>
+            </div>
+          </div>
+        `;
+
+        inspectorBody.querySelectorAll('[data-jump-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-jump-card');
+            selectCard(targetId);
+            scrollCardIntoView(targetId);
+          });
+        });
+
+        inspector.classList.remove('is-closed');
+        updateVisualStates();
+      }
+
+      function scrollCardIntoView(cardId) {
+        const el = cardElements.get(cardId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        }
+      }
+
+      function closeInspector() {
+        state.selectedCardId = null;
+        state.selectedLinkId = null;
+        inspector.classList.add('is-closed');
+        updateVisualStates();
+      }
+
+      // Bind Toolbar Controls
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const filter = btn.dataset.filter;
+          state.activeCategory = filter;
+          state.selectedCardId = null;
+          state.selectedLinkId = null;
+          inspector.classList.add('is-closed');
+
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            const active = b.dataset.filter === filter;
+            b.className = active
+              ? 'filter-btn px-2.5 py-1 text-xs font-medium rounded transition bg-[#c92434] text-white'
+              : 'filter-btn px-2.5 py-1 text-xs font-medium rounded transition text-[#cbbca8] hover:text-white hover:bg-[#33281f]';
+          });
+          updateVisualStates();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        updateVisualStates();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        updateVisualStates();
+      });
+
+      toggleLabelsBtn.addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        toggleLabelsBtn.textContent = state.showLabels ? '隐藏红线标注' : '显示红线标注';
+        renderStrings();
+      });
+
+      resetLayoutBtn.addEventListener('click', () => {
+        CARDS.forEach((card) => {
+          card.x = card.defaultX;
+          card.y = card.defaultY;
+          const el = cardElements.get(card.id);
+          if (el) {
+            el.style.left = card.x + 'px';
+            el.style.top = card.y + 'px';
+          }
+        });
+        renderStrings();
+      });
+
+      closeInspectorBtn.addEventListener('click', closeInspector);
+
+      boardCanvas.addEventListener('click', (e) => {
+        if (e.target === boardCanvas || e.target.id === 'cards-layer') {
+          closeInspector();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeInspector();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        renderStrings();
+      });
+
+      // Initialize
+      buildCards();
+      renderStrings();
+    })();
+  </script>
+</body>
+</html>

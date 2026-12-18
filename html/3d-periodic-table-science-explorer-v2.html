@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>3D 交互式元素周期表 · Three.js 科学探索仪</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: rgba(11, 17, 32, 0.82);
+    --panel-strong: rgba(10, 15, 28, 0.94);
+    --border: rgba(148, 163, 184, 0.18);
+    --border-bright: rgba(56, 189, 248, 0.55);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #0f1b38 0%, #060a16 55%, #03050b 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+    user-select: none;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    cursor: grab;
+  }
+  #canvas-container.dragging {
+    cursor: grabbing;
+  }
+
+  /* Top Header Bar */
+  .top-bar {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  .top-bar > * {
+    pointer-events: auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  }
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fff;
+    letter-spacing: -0.5px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 12px;
+    min-width: 240px;
+    max-width: 340px;
+    flex: 1;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .search-wrap:focus-within {
+    border-color: var(--border-bright);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+  }
+  .search-wrap svg {
+    width: 15px;
+    height: 15px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  #search-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+  }
+  #search-input::placeholder {
+    color: var(--dim);
+  }
+  #search-clear {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0 2px;
+    display: none;
+  }
+  #search-clear:hover { color: #fff; }
+
+  .search-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--panel-strong);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-height: 280px;
+    overflow-y: auto;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    display: none;
+    z-index: 50;
+  }
+  .search-dropdown.open { display: block; }
+  .search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    transition: background 0.15s;
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover { background: rgba(56, 189, 248, 0.15); }
+  .search-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .search-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fff;
+  }
+  .search-name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .search-meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+  }
+
+  .btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    color: #fff;
+    background: rgba(148, 163, 184, 0.14);
+  }
+  .btn.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(99, 102, 241, 0.35));
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+  }
+
+  /* Bottom Control Dock */
+  .bottom-dock {
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .bottom-dock > * {
+    pointer-events: auto;
+  }
+
+  .control-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 6px 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+  }
+
+  .divider {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+  }
+
+  .temp-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .temp-control input[type="range"] {
+    width: 115px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .temp-readout {
+    min-width: 78px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: #38bdf8;
+    font-size: 12px;
+  }
+
+  .select-styled {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    border-radius: 8px;
+    padding: 5px 8px;
+    outline: none;
+    cursor: pointer;
+  }
+  .select-styled:hover {
+    border-color: var(--border-bright);
+  }
+
+  /* Category Filter Pills */
+  .category-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(9, 14, 26, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .category-bar::-webkit-scrollbar { display: none; }
+
+  .cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s;
+  }
+  .cat-pill:hover { color: #fff; background: rgba(255,255,255,0.08); }
+  .cat-pill.active {
+    color: #fff;
+    border-color: rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.14);
+  }
+  .cat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Hover Tooltip */
+  #tooltip {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    background: rgba(9, 14, 28, 0.94);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 12px;
+    padding: 10px 13px;
+    min-width: 190px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    transform: translate(-50%, -115%);
+    transition: opacity 0.12s ease;
+  }
+  #tooltip.visible { opacity: 1; }
+  .tt-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .tt-symbol {
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .tt-z {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tt-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .tt-grid {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 12px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .tt-val {
+    color: var(--text);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Right Detail Drawer */
+  #detail-drawer {
+    position: fixed;
+    top: 72px;
+    right: 14px;
+    bottom: 118px;
+    width: 390px;
+    max-width: calc(100vw - 28px);
+    background: var(--panel-strong);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    z-index: 40;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: translateX(calc(100% + 28px));
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #detail-drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-header {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+  }
+  .drawer-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.14;
+    background: var(--el-color, #38bdf8);
+    pointer-events: none;
+  }
+  .el-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .el-tile-big {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 8, 17, 0.75);
+    border: 2px solid var(--el-color, #38bdf8);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.28);
+    flex-shrink: 0;
+  }
+  .el-tile-big .z-num {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1;
+  }
+  .el-tile-big .sym {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .el-tile-big .mass {
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .el-title-wrap h2 {
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .el-title-wrap .en-name {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .el-tags {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text);
+  }
+  .tag-cat {
+    border-color: var(--el-color, #38bdf8);
+    color: #fff;
+  }
+
+  .drawer-close {
+    position: relative;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.7);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    display: grid;
+    place-items: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .drawer-close:hover {
+    color: #fff;
+    border-color: rgba(255,255,255,0.35);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148,163,184,0.3) transparent;
+  }
+
+  .bohr-box {
+    background: rgba(3, 6, 15, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #bohr-canvas {
+    width: 118px;
+    height: 118px;
+    flex-shrink: 0;
+  }
+  .bohr-info {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .bohr-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .bohr-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: #e2e8f0;
+    word-break: break-word;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .summary-text {
+    font-size: 13px;
+    line-height: 1.62;
+    color: #cbd5e1;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .stat-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+  }
+  .bar-head span:first-child { color: var(--muted); }
+  .bar-head span:last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--el-color, #38bdf8), #a5f3fc);
+    transition: width 0.35s ease;
+  }
+
+  .drawer-nav {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(6, 10, 20, 0.75);
+  }
+
+  .legend-badge {
+    position: fixed;
+    top: 72px;
+    left: 14px;
+    z-index: 15;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 240px;
+  }
+  .legend-title {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 11.5px;
+  }
+  .legend-gradient {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1d4ed8, #06b6d4, #22c55e, #eab308, #ef4444);
+    margin: 2px 0;
+  }
+  .legend-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .top-bar { gap: 8px; }
+    .brand-sub { display: none; }
+    .search-wrap { min-width: 160px; order: 3; max-width: 100%; flex-basis: 100%; }
+    #detail-drawer {
+      top: auto;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      width: auto;
+      max-width: none;
+      height: 68vh;
+      transform: translateY(calc(100% + 20px));
+    }
+    #detail-drawer.open { transform: translateY(0); }
+    .legend-badge { display: none; }
+    .divider { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<!-- Top Navigation -->
+<div class="top-bar">
+  <div class="brand">
+    <div class="brand-logo">PT</div>
+    <div>
+      <div class="brand-title">3D 元素周期表</div>
+      <div class="brand-sub">Three.js · 118 种元素全景数据仪</div>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input id="search-input" type="text" placeholder="搜索元素（如：金 / Au / 79 / Iron）" autocomplete="off" />
+    <button id="search-clear" title="清空">×</button>
+    <div id="search-dropdown" class="search-dropdown"></div>
+  </div>
+
+  <div class="quick-actions">
+    <button class="btn" id="btn-autorotate" title="开关自动旋转">↻ 旋转</button>
+    <button class="btn" id="btn-reset" title="重置视角">⌖ 重置</button>
+  </div>
+</div>
+
+<!-- Dynamic Color / Property Legend -->
+<div class="legend-badge" id="legend-badge">
+  <div class="legend-title" id="legend-title">提示 · 交互操作</div>
+  <div id="legend-body">左键拖拽旋转 · 滚轮缩放 · 右键平移 · 点击元素查看电子壳层与百科数据</div>
+</div>
+
+<!-- Hover Tooltip -->
+<div id="tooltip">
+  <div class="tt-head">
+    <span class="tt-symbol" id="tt-symbol">H</span>
+    <span class="tt-z" id="tt-z">#1</span>
+  </div>
+  <div class="tt-name" id="tt-name">氢 · Hydrogen</div>
+  <div class="tt-grid" id="tt-grid"></div>
+</div>
+
+<!-- Right Detail Drawer -->
+<aside id="detail-drawer" aria-label="元素详情面板">
+  <div class="drawer-header" id="drawer-header">
+    <div class="el-hero">
+      <div class="el-tile-big" id="el-tile-big">
+        <span class="z-num" id="d-z">1</span>
+        <span class="sym" id="d-sym">H</span>
+        <span class="mass" id="d-mass">1.008</span>
+      </div>
+      <div class="el-title-wrap">
+        <h2><span id="d-zh">氢</span></h2>
+        <div class="en-name" id="d-en">Hydrogen</div>
+        <div class="el-tags" id="d-tags"></div>
+      </div>
+    </div>
+    <button class="drawer-close" id="drawer-close" title="关闭">×</button>
+  </div>
+
+  <div class="drawer-body">
+    <div class="bohr-box">
+      <canvas id="bohr-canvas" width="236" height="236"></canvas>
+      <div class="bohr-info">
+        <div>
+          <div class="bohr-label">电子排布式</div>
+          <div class="bohr-val" id="d-config">1s¹</div>
+        </div>
+        <div>
+          <div class="bohr-label">各层电子数</div>
+          <div class="bohr-val" id="d-shells">1</div>
+        </div>
+        <div>
+          <div class="bohr-label">质子 / 中子 / 电子</div>
+          <div class="bohr-val" id="d-pne">1 / 0 / 1</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">百科简介与特性</div>
+      <div class="summary-text" id="d-summary"></div>
+    </div>
+
+    <div>
+      <div class="section-title">物理与化学参数</div>
+      <div class="stats-grid" id="d-stats"></div>
+    </div>
+
+    <div>
+      <div class="section-title">周期表相对指标对比</div>
+      <div id="d-bars"></div>
+    </div>
+
+    <div>
+      <div class="section-title">历史与典型用途</div>
+      <div class="stats-grid" id="d-history"></div>
+    </div>
+  </div>
+
+  <div class="drawer-nav">
+    <button class="btn" id="btn-prev">← 上一个</button>
+    <span style="font-size:11px;color:var(--muted);" id="d-pos">1 / 118</span>
+    <button class="btn" id="btn-next">下一个 →</button>
+  </div>
+</aside>
+
+<!-- Bottom Controls -->
+<div class="bottom-dock">
+  <div class="control-strip">
+    <div style="display:flex;gap:4px;">
+      <button class="btn active" data-layout="table">平面表</button>
+      <button class="btn" data-layout="sphere">3D 球体</button>
+      <button class="btn" data-layout="helix">螺旋柱</button>
+      <button class="btn" data-layout="skyline">属性柱状</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="font-size:11.5px;color:var(--muted);">着色:</span>
+      <select id="color-mode" class="select-styled">
+        <option value="category">按元素分类</option>
+        <option value="block">按轨道区块 (s/p/d/f)</option>
+        <option value="phase">按当前温度物态</option>
+        <option value="electronegativity">按电负性热图</option>
+        <option value="radius">按原子半径热图</option>
+        <option value="ionization">按第一电离能热图</option>
+        <option value="melting">按熔点热图</option>
+      </select>
+    </div>
+
+    <div class="divider" id="skyline-div" style="display:none;"></div>
+
+    <div style="display:none;align-items:center;gap:6px;" id="skyline-wrap">
+      <span style="font-size:11.5px;color:var(--muted);">柱高:</span>
+      <select id="skyline-prop" class="select-styled">
+        <option value="mass">相对原子质量</option>
+        <option value="electronegativity">电负性</option>
+        <option value="ionization">第一电离能</option>
+        <option value="radius">原子半径</option>
+        <option value="melt">熔点</option>
+        <option value="boil">沸点</option>
+        <option value="density">密度</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="temp-control">
+      <span>温度模拟</span>
+      <input type="range" id="temp-slider" min="0" max="6000" step="10" value="298" />
+      <span class="temp-readout" id="temp-readout">298 K (25°C)</span>
+    </div>
+  </div>
+
+  <div class="category-bar" id="category-bar"></div>
+</div>
+
+<script>
+// ==================== Categories & Styling ====================
+const CATEGORIES = {
+  nonmetal:     { label: '活泼非金属', color: '#22c55e' },
+  noble:        { label: '稀有气体',   color: '#a855f7' },
+  alkali:       { label: '碱金属',     color: '#ef4444' },
+  alkaline:     { label: '碱土金属',   color: '#f97316' },
+  metalloid:    { label: '类金属',     color: '#14b8a6' },
+  halogen:      { label: '卤素',       color: '#eab308' },
+  transition:   { label: '过渡金属',   color: '#3b82f6' },
+  post:         { label: '贫金属',     color: '#06b6d4' },
+  lanthanide:   { label: '镧系元素',   color: '#ec4899' },
+  actinide:     { label: '锕系元素',   color: '#f43f5e' }
+};
+
+const BLOCK_COLORS = {
+  s: '#ef4444',
+  p: '#eab308',
+  d: '#3b82f6',
+  f: '#ec4899'
+};
+
+const PHASE_COLORS = {
+  solid:   '#38bdf8',
+  liquid:  '#10b981',
+  gas:     '#f59e0b',
+  unknown: '#64748b'
+};
+
+// ==================== Complete 118 Elements Dataset ====================
+// Fields: [z, sym, zh, en, mass, cat, period, group, block, x, y, meltK, boilK, density, eneg, ionKJ, radPm, ox, config, shells, year, discoverer, uses, summary]
+// x = column 1..18, y = row 1..7 (lanthanides row 9 col 4..18, actinides row 10 col 4..18)
+const RAW_ELEMENTS = [
+  [1,'H','氢','Hydrogen',1.008,'nonmetal',1,1,'s',1,1,13.99,20.27,0.00008988,2.20,1312,53,'-1, +1','1s¹',[1],'1766','亨利·卡文迪什','火箭燃料、合成氨、燃料电池','宇宙中最丰富的元素，占可见物质质量约75%，是恒星核聚变的起点。'],
+  [2,'He','氦','Helium',4.0026,'noble',1,18,'s',18,1,0.95,4.22,0.0001785,null,2372,31,'0','1s²',[2],'1868','皮埃尔·让森','超导磁体冷却、气球、潜水呼吸气','沸点最低的已知元素，化学性质极度稳定，也是宇宙中第二丰度的元素。'],
+  [3,'Li','锂','Lithium',6.94,'alkali',2,1,'s',1,2,453.65,1603,0.534,0.98,520,167,'+1','[He] 2s¹',[2,1],'1817','约翰·阿尔韦德松','锂离子电池、航空合金、精神类药物','最轻的金属和固体元素，密度仅为水的一半，可浮在煤油与水上。'],
+  [4,'Be','铍','Beryllium',9.0122,'alkaline',2,2,'s',2,2,1560,2742,1.85,1.57,900,112,'+2','[He] 2s²',[2,2],'1798','路易-尼古拉·沃克兰','詹姆斯·韦伯望远镜镜面、X射线窗口','质轻而刚度极高的金属，熔点高于铝和镁，但其粉尘具有剧毒。'],
+  [5,'B','硼','Boron',10.81,'metalloid',2,13,'p',13,2,2349,4200,2.34,2.04,801,87,'+3','[He] 2s² 2p¹',[2,3],'1808','盖-吕萨克等','硼硅玻璃、核反应堆控制棒、永磁体','典型的类金属半导体，能够吸收热中子，是植物生长的必需微量元素。'],
+  [6,'C','碳','Carbon',12.011,'nonmetal',2,14,'p',14,2,3800,4300,2.267,2.55,1086,67,'-4, +2, +4','[He] 2s² 2p²',[2,4],'古代','史前已知','有机生命、石墨烯、金刚石、钢铁','有机化学与生命的基石，能形成超过一千万种化合物，同素异形体性质迥异。'],
+  [7,'N','氮','Nitrogen',14.007,'nonmetal',2,15,'p',15,2,63.15,77.36,0.001251,3.04,1402,56,'-3, +3, +5','[He] 2s² 2p³',[2,5],'1772','丹尼尔·卢瑟福','液氮冷冻、化肥、食品保护气','约占地球大气容积的78%，氮氮三键极为牢固，是蛋白质和DNA的关键组分。'],
+  [8,'O','氧','Oxygen',15.999,'nonmetal',2,16,'p',16,2,54.36,90.2,0.001429,3.44,1314,48,'-2, -1','[He] 2s² 2p⁴',[2,6],'1774','普里斯特利/舍勒','呼吸作用、炼钢、火箭氧化剂','地壳中含量最高的元素，占大气约21%，支撑着地球绝大多数需氧生命。'],
+  [9,'F','氟','Fluorine',18.998,'halogen',2,17,'p',17,2,53.48,85.03,0.001696,3.98,1681,42,'-1','[He] 2s² 2p⁵',[2,7],'1886','亨利·莫瓦桑','牙膏防蛀、特氟龙涂层、制冷剂','电负性最高、化学活性最强的非金属元素，能与几乎所有元素剧烈反应。'],
+  [10,'Ne','氖','Neon',20.18,'noble',2,18,'p',18,2,24.56,27.07,0.0009002,null,2081,38,'0','[He] 2s² 2p⁶',[2,8],'1898','拉姆齐/特拉弗斯','霓虹灯、低温制冷、氦氖激光器','在高压放电时会发出标志性的橙红色光芒，化学性质极度惰性。'],
+  [11,'Na','钠','Sodium',22.99,'alkali',3,1,'s',1,3,370.94,1156,0.968,0.93,496,190,'+1','[Ne] 3s¹',[2,8,1],'1807','汉弗莱·戴维','食盐、街灯、液态钠冷却剂','柔软的银白色金属，遇水会剧烈反应放出氢气并燃烧，需保存在煤油中。'],
+  [12,'Mg','镁','Magnesium',24.305,'alkaline',3,2,'s',2,3,923,1363,1.738,1.31,738,145,'+2','[Ne] 3s²',[2,8,2],'1755','约瑟夫·布莱克','轻量化合金、烟花、叶绿素核心','地球上最轻的常用结构金属之一，燃烧时发出耀眼白光，且是人体必需矿物质。'],
+  [13,'Al','铝','Aluminium',26.982,'post',3,13,'p',13,3,933.47,2743,2.7,1.61,578,118,'+3','[Ne] 3s² 3p¹',[2,8,3],'1825','汉斯·奥斯特','飞机机身、易拉罐、高压输电线','地壳中含量最高的金属元素，表面会形成致密氧化膜保护内部不被腐蚀。'],
+  [14,'Si','硅','Silicon',28.085,'metalloid',3,14,'p',14,3,1687,3538,2.329,1.9,787,111,'-4, +4','[Ne] 3s² 3p²',[2,8,4],'1824','永斯·贝采利乌斯','半导体芯片、太阳能电池、玻璃','地壳中含量第二高的元素，单晶硅是现代计算机与微电子工业的支柱。'],
+  [15,'P','磷','Phosphorus',30.974,'nonmetal',3,15,'p',15,3,317.3,553.7,1.823,2.19,1012,98,'-3, +3, +5','[Ne] 3s² 3p³',[2,8,5],'1669','亨尼格·布兰德','化肥、火柴、DNA/ATP骨架','首个有确切发现记录的元素，白磷在空气中易自燃，红磷则稳定安全得多。'],
+  [16,'S','硫','Sulfur',32.06,'nonmetal',3,16,'p',16,3,388.36,717.8,2.07,2.58,1000,88,'-2, +4, +6','[Ne] 3s² 3p⁴',[2,8,6],'古代','史前已知','硫酸生产、橡胶硫化、火药','明亮的黄色晶体，在火山口附近天然存在，是工业“化学之母”硫酸的原料。'],
+  [17,'Cl','氯','Chlorine',35.45,'halogen',3,17,'p',17,3,171.6,239.11,0.0032,3.16,1251,79,'-1, +1, +5, +7','[Ne] 3s² 3p⁵',[2,8,7],'1774','卡尔·舍勒','饮用水消毒、PVC塑料、漂白剂','常温下为黄绿色刺激性剧毒气体，但其化合物氯化钠却是生命必需品。'],
+  [18,'Ar','氩','Argon',39.95,'noble',3,18,'p',18,3,83.81,87.3,0.001784,null,1521,71,'0','[Ne] 3s² 3p⁶',[2,8,8],'1894','瑞利/拉姆齐','焊接保护气、双层玻璃隔热、照明','地球大气中第三丰富的气体（约0.93%），名字源于希腊语“懒惰”。'],
+  [19,'K','钾','Potassium',39.098,'alkali',4,1,'s',1,4,336.7,1032,0.862,0.82,419,243,'+1','[Ar] 4s¹',[2,8,8,1],'1807','汉弗莱·戴维','钾肥、神经信号传导、玻璃制造','比钠更软、更活泼的碱金属，焰色反应呈独特的浅紫色，维持细胞膜电位。'],
+  [20,'Ca','钙','Calcium',40.078,'alkaline',4,2,'s',2,4,1115,1757,1.55,1.0,590,194,'+2','[Ar] 4s²',[2,8,8,2],'1808','汉弗莱·戴维','水泥建筑、骨骼与牙齿、炼铁脱硫','人体中含量最高的金属元素，是构成脊椎动物骨骼与外壳的核心材料。'],
+  [21,'Sc','钪','Scandium',44.956,'transition',4,3,'d',3,4,1814,3109,2.985,1.36,633,184,'+3','[Ar] 3d¹ 4s²',[2,8,9,2],'1879','拉尔斯·尼尔松','高强度铝钪合金、体育器材、燃料电池','质轻而稀有的过渡金属，门捷列夫曾成功预言其存在（称其为“类硼”）。'],
+  [22,'Ti','钛','Titanium',47.867,'transition',4,4,'d',4,4,1941,3560,4.506,1.54,659,176,'+2, +3, +4','[Ar] 3d² 4s²',[2,8,10,2],'1791','威廉·格雷戈尔','航天器外壳、人工关节、白色颜料','比强度极高、耐海水腐蚀且生物相容性极佳，被誉为“太空金属”。'],
+  [23,'V','钒','Vanadium',50.942,'transition',4,5,'d',5,4,2183,3680,6.11,1.63,651,171,'+2, +3, +4, +5','[Ar] 3d³ 4s²',[2,8,11,2],'1801','德尔里奥','高强工具钢、液流储能电池、催化剂','以北欧爱与美女神命名，其不同氧化态的水溶液会呈现出绚丽的多种色彩。'],
+  [24,'Cr','铬','Chromium',51.996,'transition',4,6,'d',6,4,2180,2944,7.15,1.66,653,166,'+2, +3, +6','[Ar] 3d⁵ 4s¹',[2,8,13,1],'1797','路易-尼古拉·沃克兰','不锈钢、电镀装饰层、宝石致色','不锈钢耐腐蚀的关键元素（需含量超过10.5%），也是红宝石和祖母绿的致色元素。'],
+  [25,'Mn','锰','Manganese',54.938,'transition',4,7,'d',7,4,1519,2334,7.21,1.55,717,161,'+2, +4, +7','[Ar] 3d⁵ 4s²',[2,8,13,2],'1774','约翰·甘恩','炼钢脱氧、碱性电池、铁路轨道钢','硬而脆的银灰色金属，在炼钢中几乎不可替代，也是植物光合作用光解水的核心。'],
+  [26,'Fe','铁','Iron',55.845,'transition',4,8,'d',8,4,1811,3134,7.874,1.83,762,156,'+2, +3','[Ar] 3d⁶ 4s²',[2,8,14,2],'古代','史前已知','建筑钢材、血红蛋白、地球磁场核心','按质量计是地球上含量最高的元素，支撑着现代文明基础设施与人体氧气运输。'],
+  [27,'Co','钴','Cobalt',58.933,'transition',4,9,'d',9,4,1768,3200,8.9,1.88,760,152,'+2, +3','[Ar] 3d⁷ 4s²',[2,8,15,2],'1735','格奥尔格·勃兰特','锂电正极材料、高温合金、钴蓝颜料','具铁磁性的蓝灰色金属，也是维生素B12分子结构中的中心金属原子。'],
+  [28,'Ni','镍','Nickel',58.693,'transition',4,10,'d',10,4,1728,3186,8.908,1.91,737,149,'+2, +3','[Ar] 3d⁸ 4s²',[2,8,16,2],'1751','阿克塞尔·克朗斯泰特','不锈钢、硬币、动力电池、催化剂','耐高温抗腐蚀且具磁性，地球内核的主要成分之一就是铁镍合金。'],
+  [29,'Cu','铜','Copper',63.546,'transition',4,11,'d',11,4,1357.77,2835,8.96,1.9,745,145,'+1, +2','[Ar] 3d¹⁰ 4s¹',[2,8,18,1],'古代','史前已知','电线电缆、电路板、青铜合金','人类最早大规模使用的金属之一，导电导热性仅次于银，呈现独特的红橙色光泽。'],
+  [30,'Zn','锌','Zinc',65.38,'transition',4,12,'d',12,4,692.68,1180,7.14,1.65,906,142,'+2','[Ar] 3d¹⁰ 4s²',[2,8,18,2],'1746','安德烈亚斯·马格拉夫','镀锌防锈、黄铜合金、干电池','对人体数百种酶至关重要，常用于钢铁热浸镀层以牺牲阳极保护钢铁。'],
+  [31,'Ga','镓','Gallium',69.723,'post',4,13,'p',13,4,302.91,2477,5.91,1.81,579,136,'+3','[Ar] 3d¹⁰ 4s² 4p¹',[2,8,18,3],'1875','保罗·布瓦博德朗','LED照明、氮化镓快充、射频芯片','熔点仅29.76°C，放在掌心就能融化成银色液滴，是门捷列夫预言的“类铝”。'],
+  [32,'Ge','锗','Germanium',72.63,'metalloid',4,14,'p',14,4,1211.4,3106,5.323,2.01,762,125,'+2, +4','[Ar] 3d¹⁰ 4s² 4p²',[2,8,18,4],'1886','克莱门斯·温克勒','光纤通信、红外热成像、半导体','最早用于制造晶体管的半导体材料，在红外光学夜视镜头中不可或缺。'],
+  [33,'As','砷','Arsenic',74.922,'metalloid',4,15,'p',15,4,1090,887,5.727,2.18,947,114,'-3, +3, +5','[Ar] 3d¹⁰ 4s² 4p³',[2,8,18,5],'1250','阿尔伯图斯·麦格努斯','砷化镓芯片、木材防腐、靶向药物','以三氧化二砷（砒霜）闻名，但在现代光电半导体与白血病治疗中发挥重要作用。'],
+  [34,'Se','硒','Selenium',78.971,'nonmetal',4,16,'p',16,4,494,958,4.81,2.55,941,103,'-2, +4, +6','[Ar] 3d¹⁰ 4s² 4p⁴',[2,8,18,6],'1817','永斯·贝采利乌斯','光电传感器、玻璃脱色、抗氧化酶','具有明显的光电导特性，光照下电阻急剧下降，也是人体必需的微量元素。'],
+  [35,'Br','溴','Bromine',79.904,'halogen',4,17,'p',17,4,265.8,332,3.1028,2.96,1140,94,'-1, +1, +5','[Ar] 3d¹⁰ 4s² 4p⁵',[2,8,18,7],'1826','巴拉尔/勒维希','阻燃剂、摄影感光材料、水处理','常温常压下唯二的液态元素之一，呈红棕色挥发液体，气味刺鼻。'],
+  [36,'Kr','氪','Krypton',83.798,'noble',4,18,'p',18,4,115.78,119.93,0.003749,3.0,1351,88,'0, +2','[Ar] 3d¹⁰ 4s² 4p⁶',[2,8,18,8],'1898','拉姆齐/特拉弗斯','闪光灯、高端双层玻璃、卫星电推','在放电管中发出明亮白光，可用于制造深空探测器霍尔推进器的推进剂。'],
+  [37,'Rb','铷','Rubidium',85.468,'alkali',5,1,'s',1,5,312.45,961,1.532,0.82,403,265,'+1','[Kr] 5s¹',[2,8,18,8,1],'1861','本生/基尔霍夫','原子钟、量子物理实验、特种玻璃','极为活泼的软金属，焰色呈深红色，用于实现玻色-爱因斯坦凝聚态研究。'],
+  [38,'Sr','锶','Strontium',87.62,'alkaline',5,2,'s',2,5,1050,1655,2.64,0.95,549,219,'+2','[Kr] 5s²',[2,8,18,8,2],'1790','阿代尔·克劳福德','红色烟花、光学原子钟、磁铁','以苏格兰小村斯特朗蒂安命名，锶化合物让烟花绽放出鲜艳的深红色火焰。'],
+  [39,'Y','钇','Yttrium',88.906,'transition',5,3,'d',3,5,1799,3203,4.472,1.22,600,212,'+3','[Kr] 4d¹ 5s²',[2,8,18,9,2],'1794','约翰·加多林','高温超导材料、YAG激光、LED荧光粉','常与稀土元素伴生，是制造红光荧光粉和军用固态激光器的核心原料。'],
+  [40,'Zr','锆','Zirconium',91.224,'transition',5,4,'d',4,5,2128,4682,6.52,1.33,640,206,'+4','[Kr] 4d² 5s²',[2,8,18,10,2],'1789','马丁·克拉普罗特','核燃料包壳、陶瓷牙冠、人造锆石','热中子吸收截面极低且极耐腐蚀，是核电站反应堆燃料棒的理想外套。'],
+  [41,'Nb','铌','Niobium',92.906,'transition',5,5,'d',5,5,2750,5017,8.57,1.6,652,198,'+3, +5','[Kr] 4d⁴ 5s¹',[2,8,18,12,1],'1801','查尔斯·哈切特','超导磁体、火箭喷管合金、钢材微合金','用于制造核磁共振(MRI)与大型强子对撞机的低温超导磁体线圈。'],
+  [42,'Mo','钼','Molybdenum',95.95,'transition',5,6,'d',6,5,2896,4912,10.28,2.16,684,190,'+2, +4, +6','[Kr] 4d⁵ 5s¹',[2,8,18,13,1],'1778','卡尔·舍勒','高强耐热钢、固体润滑剂、生物固氮酶','熔点极高（2623°C），少量添加即可显著提高钢材的高温强度与韧性。'],
+  [43,'Tc','鍀','Technetium',98,'transition',5,7,'d',7,5,2430,4538,11.0,1.9,702,183,'+4, +7','[Kr] 4d⁵ 5s²',[2,8,18,13,2],'1937','塞格雷/佩里埃','核医学显像造影(Tc-99m)、防腐研究','原子序数最小的人工放射性元素，所有同位素均不稳定，在地球上几乎无天然储量。'],
+  [44,'Ru','钌','Ruthenium',101.07,'transition',5,8,'d',8,5,2607,4423,12.45,2.2,710,178,'+3, +4, +8','[Kr] 4d⁷ 5s¹',[2,8,18,15,1],'1844','卡尔·克劳斯','硬盘磁记录层、耐磨电触点、催化剂','铂系贵金属之一，常用于增强铂和钯的硬度，以及氨合成高效催化剂。'],
+  [45,'Rh','铑','Rhodium',102.91,'transition',5,9,'d',9,5,2237,3968,12.41,2.28,720,173,'+3','[Kr] 4d⁸ 5s¹',[2,8,18,16,1],'1803','威廉·沃拉斯顿','汽车三元催化器、高反射镜、珠宝电镀','最昂贵的贵金属之一，反光率极高且极其抗腐蚀，大量用于净化汽车尾气氮氧化物。'],
+  [46,'Pd','钯','Palladium',106.42,'transition',5,10,'d',10,5,1828.05,3236,12.023,2.2,804,169,'+2, +4','[Kr] 4d¹⁰',[2,8,18,18],'1803','威廉·沃拉斯顿','催化转化器、氢纯化膜、精密电阻','常温下能吸收自身体积约900倍的氢气，在有机偶联反应（诺奖级）中极为关键。'],
+  [47,'Ag','银','Silver',107.87,'transition',5,11,'d',11,5,1234.93,2435,10.49,1.93,731,165,'+1','[Kr] 4d¹⁰ 5s¹',[2,8,18,18,1],'古代','史前已知','太阳能银浆、精密导电层、抗菌材料','所有金属中导电性、导热性和可见光反射率均排名第一的贵金属。'],
+  [48,'Cd','镉','Cadmium',112.41,'transition',5,12,'d',12,5,594.22,1040,8.65,1.69,868,161,'+2','[Kr] 4d¹⁰ 5s²',[2,8,18,18,2],'1817','斯特罗迈尔','镍镉电池、量子点显示、核反应控制棒','熔点较低的蓝白色软金属，可高效吸收中子，但具有较强的重金属毒性。'],
+  [49,'In','铟','Indium',114.82,'post',5,13,'p',13,5,429.75,2345,7.31,1.78,558,156,'+3','[Kr] 4d¹⁰ 5s² 5p¹',[2,8,18,18,3],'1863','赖希/里希特','智能手机触控屏(ITO)、低温焊料','极软的金属，弯折时会发出“哭叫声”，氧化铟锡是现代透明触控屏的关键材料。'],
+  [50,'Sn','锡','Tin',118.71,'post',5,14,'p',14,5,505.08,2875,7.265,1.96,709,145,'+2, +4','[Kr] 4d¹⁰ 5s² 5p²',[2,8,18,18,4],'古代','史前已知','电子焊料、马口铁食品罐、青铜','低温（低于13.2°C）下会缓慢转变为粉末状的灰锡，即著名的“锡疫”现象。'],
+  [51,'Sb','锑','Antimony',121.76,'metalloid',5,15,'p',15,5,903.78,1860,6.697,2.05,834,133,'-3, +3, +5','[Kr] 4d¹⁰ 5s² 5p³',[2,8,18,18,5],'古代','史前已知','阻燃协效剂、铅酸电池合金、红外器件','具有热缩冷胀特性的类金属，铸造时能清晰复制模具细节，广泛用于阻燃材料。'],
+  [52,'Te','碲','Tellurium',127.6,'metalloid',5,16,'p',16,5,722.66,1261,6.24,2.1,869,123,'-2, +4, +6','[Kr] 4d¹⁰ 5s² 5p⁴',[2,8,18,18,6],'1782','米勒·冯·赖兴施泰因','碲化镉光伏板、热电制冷片、光盘','地壳中极其稀有的类金属，却在太阳系宇宙丰度中高于许多重元素。'],
+  [53,'I','碘','Iodine',126.9,'halogen',5,17,'p',17,5,386.85,457.4,4.933,2.66,1008,115,'-1, +1, +5, +7','[Kr] 4d¹⁰ 5s² 5p⁵',[2,8,18,18,7],'1811','贝尔纳·库尔图瓦','碘伏消毒、甲状腺素、偏振片','紫黑色带金属光泽的片状固体，受热直接升华为绚丽的紫色蒸气。'],
+  [54,'Xe','氙','Xenon',131.29,'noble',5,18,'p',18,5,161.4,165.05,0.005894,2.6,1170,108,'0, +2, +4, +6','[Kr] 4d¹⁰ 5s² 5p⁶',[2,8,18,18,8],'1898','拉姆齐/特拉弗斯','离子推进器、汽车氙气灯、麻醉剂','最先被成功合成化合物的稀有气体之一，是深空离子发动机最常用的推进工质。'],
+  [55,'Cs','铯','Cesium',132.91,'alkali',6,1,'s',1,6,301.7,944,1.93,0.79,376,298,'+1','[Xe] 6s¹',[2,8,18,18,8,1],'1860','本生/基尔霍夫','国际标准铯原子钟、光电倍增管','金黄色的极软碱金属，电负性最低，国际单位“秒”正是由铯-133原子跃迁定义。'],
+  [56,'Ba','钡','Barium',137.33,'alkaline',6,2,'s',2,6,1000,2118,3.51,0.89,503,253,'+2','[Xe] 6s²',[2,8,18,18,8,2],'1808','汉弗莱·戴维','消化道造影(钡餐)、绿色烟花、钻井泥浆','密度较大的碱土金属，可溶性钡盐有剧毒，但硫酸钡难溶于水用于医学X射线造影。'],
+  // Lanthanides (57-71) row 9 col 4..18
+  [57,'La','镧','Lanthanum',138.91,'lanthanide',6,3,'f',4,9,1193,3737,6.162,1.1,538,195,'+3','[Xe] 5d¹ 6s²',[2,8,18,18,9,2],'1839','卡尔·莫桑德尔','相机光学玻璃、镍氢电池、石油裂化','镧系元素的领头羊，名字来自希腊语“隐藏”，高折射率镜片离不开氧化镧。'],
+  [58,'Ce','铈','Cerium',140.12,'lanthanide',6,3,'f',5,9,1068,3716,6.77,1.12,534,185,'+3, +4','[Xe] 4f¹ 5d¹ 6s²',[2,8,18,19,9,2],'1803','贝采利乌斯等','打火石合金、玻璃抛光粉、尾气净化','地壳中含量最高的稀土元素，丰度甚至超过铜，摩擦易产生明亮火花。'],
+  [59,'Pr','镨','Praseodymium',140.91,'lanthanide',6,3,'f',6,9,1208,3793,6.77,1.13,527,247,'+3','[Xe] 4f³ 6s²',[2,8,18,21,8,2],'1885','冯·韦尔斯巴赫','高强永磁体、焊工护目镜、陶瓷黄颜料','能有效吸收黄光，常用于制作护目镜以及给玻璃和陶瓷着色成嫩绿色。'],
+  [60,'Nd','钕','Neodymium',144.24,'lanthanide',6,3,'f',7,9,1297,3347,7.01,1.14,533,206,'+3','[Xe] 4f⁴ 6s²',[2,8,18,22,8,2],'1885','冯·韦尔斯巴赫','钕铁硼强磁铁、风力发电机、耳机扬声器','现代最强商用永磁体的核心，支撑着新能源汽车驱动电机与微型扬声器。'],
+  [61,'Pm','钷','Promethium',145,'lanthanide',6,3,'f',8,9,1315,3273,7.26,1.13,540,205,'+3','[Xe] 4f⁵ 6s²',[2,8,18,23,8,2],'1945','马林斯基等','微型核电池、夜光涂料研究','镧系中唯一没有稳定同位素的放射性元素，以盗火的泰坦神普罗米修斯命名。'],
+  [62,'Sm','钐','Samarium',150.36,'lanthanide',6,3,'f',9,9,1345,2067,7.52,1.17,545,238,'+2, +3','[Xe] 4f⁶ 6s²',[2,8,18,24,8,2],'1879','保罗·布瓦博德朗','钐钴耐高温磁铁、核反应堆中子吸收','钐钴磁铁在高温下极不易退磁，广泛用于航空发动机与高精度伺服电机。'],
+  [63,'Eu','铕','Europium',151.96,'lanthanide',6,3,'f',10,9,1099,1802,5.244,1.2,547,231,'+2, +3','[Xe] 4f⁷ 6s²',[2,8,18,25,8,2],'1901','欧仁-阿纳托尔·德马尔赛','欧元防伪荧光墨水、红蓝荧光粉','稀土中最活泼的金属之一，其配合物在紫外线照射下会发出极其纯净的红光。'],
+  [64,'Gd','钆','Gadolinium',157.25,'lanthanide',6,3,'f',11,9,1585,3546,7.9,1.2,593,233,'+3','[Xe] 4f⁷ 5d¹ 6s²',[2,8,18,25,9,2],'1880','让·马里尼亚克','MRI核磁共振造影剂、磁制冷材料','拥有7个未成对f电子，顺磁性极强，是目前最常用的核磁共振增强造影剂核心。'],
+  [65,'Tb','铽','Terbium',158.93,'lanthanide',6,3,'f',12,9,1629,3503,8.23,1.2,566,225,'+3, +4','[Xe] 4f⁹ 6s²',[2,8,18,27,8,2],'1843','卡尔·莫桑德尔','绿色荧光粉、磁致伸缩材料(声呐)','与镝、铁构成的合金在磁场中可发生显著形变，是海洋声呐换能器的核心。'],
+  [66,'Dy','镝','Dysprosium',162.5,'lanthanide',6,3,'f',13,9,1680,2840,8.54,1.22,573,228,'+3','[Xe] 4f¹⁰ 6s²',[2,8,18,28,8,2],'1886','保罗·布瓦博德朗','耐高温电动车磁体、核控制棒','加入钕铁硼磁铁可大幅提升矫顽力和工作温度，避免电机高温退磁。'],
+  [67,'Ho','钬','Holmium',164.93,'lanthanide',6,3,'f',14,9,1734,2993,8.79,1.23,581,226,'+3','[Xe] 4f¹¹ 6s²',[2,8,18,29,8,2],'1878','索雷/克莱夫','医用钬激光碎石、超强磁场聚磁极','拥有所有天然元素中最大的磁矩，可用于制造高精度的外科微创激光器。'],
+  [68,'Er','铒','Erbium',167.26,'lanthanide',6,3,'f',15,9,1802,3141,9.066,1.24,589,226,'+3','[Xe] 4f¹² 6s²',[2,8,18,30,8,2],'1843','卡尔·莫桑德尔','光纤信号放大器(EDFA)、粉红玻璃','跨洋海底光缆中掺铒光纤放大器的核心，让光信号无需转电就能远距离传输。'],
+  [69,'Tm','铥','Thulium',168.93,'lanthanide',6,3,'f',16,9,1818,2223,9.32,1.25,597,222,'+2, +3','[Xe] 4f¹³ 6s²',[2,8,18,31,8,2],'1879','佩尔·特奥多尔·克莱夫','便携式X光机、医用手术激光','除放射性钷外最稀有的稳定稀土元素，名字源自古代北欧传说中的“极北之地”。'],
+  [70,'Yb','镱','Ytterbium',173.05,'lanthanide',6,3,'f',17,9,1097,1469,6.9,1.1,603,222,'+2, +3','[Xe] 4f¹⁴ 6s²',[2,8,18,32,8,2],'1878','让·马里尼亚克','高功率光纤激光器、超高精度原子钟','拥有极为精确的光晶格跃迁频率，用于制造目前最精准的光学原子钟之一。'],
+  [71,'Lu','镥','Lutetium',174.97,'lanthanide',6,3,'d',18,9,1925,3675,9.841,1.27,524,217,'+3','[Xe] 4f¹⁴ 5d¹ 6s²',[2,8,18,32,9,2],'1907','于尔班/韦尔斯巴赫','PET正电子扫描晶体、核医疗靶向药','镧系中最重、最硬、密度最大的元素，其放射性同位素Lu-177用于肿瘤精准治疗。'],
+  // Period 6 continuation
+  [72,'Hf','铪','Hafnium',178.49,'transition',6,4,'d',4,6,2506,4876,13.31,1.3,659,208,'+4','[Xe] 4f¹⁴ 5d² 6s²',[2,8,18,32,10,2],'1923','科斯特/赫维西','先进制程芯片栅极介质、核潜艇控制棒','化学性质与锆极相似，却极易吸收中子；现代CPU高k栅极材料的核心成分。'],
+  [73,'Ta','钽','Tantalum',180.95,'transition',6,5,'d',5,6,3290,5731,16.69,1.5,761,200,'+5','[Xe] 4f¹⁴ 5d³ 6s²',[2,8,18,32,11,2],'1802','安德斯·埃克贝里','微型钽电容器、人体骨科植入物','极度耐酸碱腐蚀，在人体内几乎不会产生排异反应，广泛用于精密电子电容。'],
+  [74,'W','钨','Tungsten',183.84,'transition',6,6,'d',6,6,3695,5828,19.25,2.36,770,193,'+4, +6','[Xe] 4f¹⁴ 5d⁴ 6s²',[2,8,18,32,12,2],'1783','埃卢亚尔兄弟','白炽灯丝、穿甲弹芯、硬质合金刀具','所有纯金属中熔点最高（3422°C），密度与黄金几乎完全相同。'],
+  [75,'Re','铼','Rhenium',186.21,'transition',6,7,'d',7,6,3459,5869,21.02,1.9,760,188,'+4, +6, +7','[Xe] 4f¹⁴ 5d⁵ 6s²',[2,8,18,32,13,2],'1925','诺达克等','航空发动机涡轮叶片、重整催化剂','最后一个被发现的稳定天然元素，赋予航空单晶涡轮叶片极致的抗蠕变能力。'],
+  [76,'Os','锇','Osmium',190.23,'transition',6,8,'d',8,6,3306,5285,22.59,2.2,840,185,'+3, +4, +8','[Xe] 4f¹⁴ 5d⁶ 6s²',[2,8,18,32,14,2],'1803','史密森·坦南特','高端钢笔笔尖、电触点、生物染色剂','自然界中密度最大的元素（22.59 g/cm³），其四氧化锇挥发性强且具刺鼻臭味。'],
+  [77,'Ir','铱','Iridium',192.22,'transition',6,9,'d',9,6,2719,4701,22.56,2.2,880,180,'+3, +4','[Xe] 4f¹⁴ 5d⁷ 6s²',[2,8,18,32,15,2],'1803','史密森·坦南特','航天火花塞、OLED磷光材料、坩埚','最耐腐蚀的金属之一；白垩纪地层中的铱异常层是小行星灭绝恐龙的关键证据。'],
+  [78,'Pt','铂','Platinum',195.08,'transition',6,10,'d',10,6,2041.4,4098,21.45,2.28,870,177,'+2, +4','[Xe] 4f¹⁴ 5d⁹ 6s¹',[2,8,18,32,17,1],'1735','安东尼奥·德·乌略亚','氢燃料电池催化、抗癌药物(顺铂)、首饰','延展性与化学惰性极佳的“白金”，是汽车尾气净化和绿氢制取的核心催化剂。'],
+  [79,'Au','金','Gold',196.97,'transition',6,11,'d',11,6,1337.33,3243,19.3,2.54,890,174,'+1, +3','[Xe] 4f¹⁴ 5d¹⁰ 6s¹',[2,8,18,32,18,1],'古代','史前已知','货币储备、芯片金线键合、航天反射膜','相对论效应使其呈现灿烂金黄色，1克黄金可拉出长达2公里的细丝而不易断裂。'],
+  [80,'Hg','汞','Mercury',200.59,'transition',6,12,'d',12,6,234.32,629.88,13.534,2.0,1007,171,'+1, +2','[Xe] 4f¹⁴ 5d¹⁰ 6s²',[2,8,18,32,18,2],'古代','史前已知','历史温度计/气压计、荧光灯、金矿提取','唯一的常温液态金属，俗称水银，因相对论收缩效应导致金属键极弱。'],
+  [81,'Tl','铊','Thallium',204.38,'post',6,13,'p',13,6,577,1746,11.85,1.62,589,156,'+1, +3','[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹',[2,8,18,32,18,3],'1861','威廉·克鲁克斯','红外光学晶体、核医学心肌显像','因光谱上亮绿色谱线得名（意为绿芽），极易通过皮肤吸收，毒性极强。'],
+  [82,'Pb','铅','Lead',207.2,'post',6,14,'p',14,6,600.61,2022,11.34,2.33,716,154,'+2, +4','[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²',[2,8,18,32,18,4],'古代','史前已知','铅酸蓄电池、X射线防辐射屏、配重','质地柔软且密度高，是衰减放射性衰变序列中稳定存在的终点元素。'],
+  [83,'Bi','铋','Bismuth',208.98,'post',6,15,'p',15,6,544.7,1837,9.78,2.02,703,143,'+3, +5','[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³',[2,8,18,32,18,5],'1753','克劳德·热弗鲁瓦','胃药(次水杨酸铋)、彩虹阶梯晶体、合金','具有极强抗磁性，在空气中氧化凝固会生长出美轮美奂的彩虹色漏斗状晶体。'],
+  [84,'Po','钋','Polonium',209,'post',6,16,'p',16,6,527,1235,9.196,2.0,812,135,'+2, +4','[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴',[2,8,18,32,18,6],'1898','居里夫妇','航天同位素温差发电器、防静电刷','由居里夫人以祖国波兰命名，释放强烈的α射线，剧毒且极度稀有。'],
+  [85,'At','砹','Astatine',210,'halogen',6,17,'p',17,6,575,610,6.35,2.2,899,127,'-1, +1','[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵',[2,8,18,32,18,7],'1940','科森/麦肯齐/塞格雷','靶向α放射性肿瘤治疗研究','地壳中自然存在总量最少的元素（全球总计可能不足1克），半衰期仅数小时。'],
+  [86,'Rn','氡','Radon',222,'noble',6,18,'p',18,6,202,211.5,0.00973,2.2,1037,120,'0, +2','[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶',[2,8,18,32,18,8],'1900','弗里德里希·多恩','地震监测研究、室内辐射检测对象','无色无味的放射性惰性气体，是自然界岩石中铀/钍衰变的产物，需注意地下室通风。'],
+  [87,'Fr','钫','Francium',223,'alkali',7,1,'s',1,7,300,950,2.48,0.7,380,348,'+1','[Rn] 7s¹',[2,8,18,32,18,8,1],'1939','玛格丽特·佩雷','基础物理研究、原子光谱实验','最不稳定的自然界碱金属，最稳定同位素半衰期仅22分钟，也是最后一个自然界发现的元素。'],
+  [88,'Ra','镭','Radium',226,'alkaline',7,2,'s',2,7,973,2010,5.5,0.9,509,283,'+2','[Rn] 7s²',[2,8,18,32,18,8,2],'1898','居里夫妇','历史夜光表盘、早期放疗研究','居里夫妇从数吨沥青铀矿中艰苦提取而出，能自发释放微弱蓝色辉光与巨大衰变热。'],
+  // Actinides (89-103) row 10 col 4..18
+  [89,'Ac','锕','Actinium',227,'actinide',7,3,'f',4,10,1323,3471,10.07,1.1,499,195,'+3','[Rn] 6d¹ 7s²',[2,8,18,32,18,9,2],'1899','安德烈-路易·德比埃纳','中子源、肿瘤靶向放疗(Ac-225)','锕系元素的开端，在暗处会因电离周围空气而发出幽幽的淡蓝色光芒。'],
+  [90,'Th','钍','Thorium',232.04,'actinide',7,3,'f',5,10,2023,5061,11.72,1.3,587,180,'+4','[Rn] 6d² 7s²',[2,8,18,32,18,10,2],'1829','永斯·贝采利乌斯','第四代熔盐核堆燃料、高耐热合金','地壳储量远高于铀，被视为未来清洁、更安全的钍基熔盐核能战略资源。'],
+  [91,'Pa','镤','Protactinium',231.04,'actinide',7,3,'f',6,10,1841,4300,15.37,1.5,568,180,'+4, +5','[Rn] 5f² 6d¹ 7s²',[2,8,18,32,20,9,2],'1913','法扬斯/格林等','海洋古气候年代测定、核科研','极度稀有的放射性重金属，名字意为“锕之母”，是铀-235衰变链中的中间体。'],
+  [92,'U','铀','Uranium',238.03,'actinide',7,3,'f',7,10,1405.3,4404,19.1,1.38,598,175,'+4, +6','[Rn] 5f³ 6d¹ 7s²',[2,8,18,32,21,9,2],'1789','马丁·克拉普罗特','核电站燃料(U-235)、地质定年、配重','天然存在的最重主要元素，1千克铀-235完全裂变释放的能量相当于约2700吨标准煤。'],
+  [93,'Np','镎','Neptunium',237,'actinide',7,3,'f',8,10,917,4273,20.45,1.36,605,175,'+3, +4, +5, +6','[Rn] 5f⁴ 6d¹ 7s²',[2,8,18,32,22,9,2],'1940','麦克米伦/艾贝尔森','生产钚-238原料、中子探测器','首个被人工合成的超铀元素，以紧邻天王星之外的行星“海王星”命名。'],
+  [94,'Pu','钚','Plutonium',244,'actinide',7,3,'f',9,10,912.5,3505,19.85,1.28,585,175,'+3, +4, +6','[Rn] 5f⁶ 7s²',[2,8,18,32,24,8,2],'1940','西博格等','深空探测器核电池(Pu-238)、核燃料','旅行者号、好奇号与毅力号火星车赖以生存数十年的放射性同位素电源核心。'],
+  [95,'Am','镅','Americium',243,'actinide',7,3,'f',10,10,1449,2880,12.0,1.13,578,175,'+3, +4','[Rn] 5f⁷ 7s²',[2,8,18,32,25,8,2],'1944','西博格团队','家用电离式烟雾报警器、测厚仪','许多家庭天花板上的烟雾报警器中都含有极微量的镅-241，释放安全且易被烟雾阻挡的α射线。'],
+  [96,'Cm','锔','Curium',247,'actinide',7,3,'f',11,10,1613,3383,13.51,1.28,581,176,'+3','[Rn] 5f⁷ 6d¹ 7s²',[2,8,18,32,25,9,2],'1944','西博格团队','火星车α粒子X射线光谱仪、核科研','为纪念居里夫妇而命名，自身衰变放热强烈，在黑暗中会发出淡紫色辉光。'],
+  [97,'Bk','锫','Berkelium',247,'actinide',7,3,'f',12,10,1259,2900,14.78,1.3,601,176,'+3, +4','[Rn] 5f⁹ 7s²',[2,8,18,32,27,8,2],'1949','西博格/吉奥索等','合成117号等超重元素的关键靶材','以发现地美国加州伯克利命名，年产量仅毫克级，价格高昂。'],
+  [98,'Cf','锎','Californium',251,'actinide',7,3,'f',13,10,1173,1743,15.1,1.3,608,176,'+3','[Rn] 5f¹⁰ 7s²',[2,8,18,32,28,8,2],'1950','西博格/吉奥索等','强中子源、石油勘探、核反应启动','极为昂贵的人工元素，1微克锎-252每秒可自发裂变释放约230万个中子。'],
+  [99,'Es','锿','Einsteinium',252,'actinide',7,3,'f',14,10,1133,1269,8.84,1.3,619,176,'+3','[Rn] 5f¹¹ 7s²',[2,8,18,32,29,8,2],'1952','阿尔伯特·吉奥索等','超重元素合成靶材、前沿化学实验','最初是在1952年“常春藤麦克”热核试验的珊瑚礁残骸中发现的，以爱因斯坦命名。'],
+  [100,'Fm','镄','Fermium',257,'actinide',7,3,'f',15,10,1800,null,9.7,1.3,627,176,'+2, +3','[Rn] 5f¹² 7s²',[2,8,18,32,30,8,2],'1952','阿尔伯特·吉奥索等','仅限核物理实验室微观研究','通过常规中子俘获所能合成的最重元素，以物理学家恩里科·费米命名。'],
+  [101,'Md','钔','Mendelevium',258,'actinide',7,3,'f',16,10,1100,null,10.3,1.3,635,176,'+2, +3','[Rn] 5f¹³ 7s²',[2,8,18,32,31,8,2],'1955','吉奥索/西博格等','前沿核化学单原子级研究','为纪念元素周期表之父门捷列夫而命名，当年仅合成出17个原子就完成了确认。'],
+  [102,'No','锘','Nobelium',259,'actinide',7,3,'f',17,10,1100,null,9.9,1.3,642,176,'+2, +3','[Rn] 5f¹⁴ 7s²',[2,8,18,32,32,8,2],'1966','杜布纳联合核研究所','基础核结构与溶液化学研究','以阿尔弗雷德·诺贝尔命名，是少数在水溶液中以+2价态比+3价更稳定的锕系元素。'],
+  [103,'Lr','铹','Lawrencium',266,'actinide',7,3,'d',18,10,1900,null,15.6,1.3,470,171,'+3','[Rn] 5f¹⁴ 7s² 7p¹',[2,8,18,32,32,8,3],'1961','吉奥索等','前沿相对论电子排布研究','因强烈的相对论效应，其最外层电子被预测进入7p轨道而非6d轨道，打破常规排布规则。'],
+  // Period 7 continuation (Transactinides)
+  [104,'Rf','𬬻','Rutherfordium',267,'transition',7,4,'d',4,7,2400,5800,23.2,null,580,157,'+4','[Rn] 5f¹⁴ 6d² 7s²',[2,8,18,32,32,10,2],'1964','杜布纳/伯克利','核物理与超重化学实验','第一个超锕系元素，以发现原子核的物理学家欧内斯特·卢瑟福命名。'],
+  [105,'Db','𬭊','Dubnium',268,'transition',7,5,'d',5,7,null,null,29.3,null,665,149,'+5','[Rn] 5f¹⁴ 6d³ 7s²',[2,8,18,32,32,11,2],'1967','杜布纳/伯克利','前沿单原子化学性质研究','以俄罗斯核物理研究重镇杜布纳命名，预测化学性质类似钽与铌。'],
+  [106,'Sg','𬭳','Seaborgium',269,'transition',7,6,'d',6,7,null,null,35.0,null,757,143,'+6','[Rn] 5f¹⁴ 6d⁴ 7s²',[2,8,18,32,32,12,2],'1974','伯克利实验室','超重过渡金属气相化学研究','首次以在世科学家（格伦·西博格）命名的元素，化学行为类似钨。'],
+  [107,'Bh','𬭛','Bohrium',270,'transition',7,7,'d',7,7,null,null,37.1,null,740,141,'+7','[Rn] 5f¹⁴ 6d⁵ 7s²',[2,8,18,32,32,13,2],'1981','德国GSI','前沿核物理研究','以量子力学先驱尼尔斯·玻尔命名，最稳定同位素半衰期约为1分钟左右。'],
+  [108,'Hs','𬭶','Hassium',277,'transition',7,8,'d',8,7,null,null,40.7,null,730,134,'+8','[Rn] 5f¹⁴ 6d⁶ 7s²',[2,8,18,32,32,14,2],'1984','德国GSI','高价氧化物挥发实验','理论预测其密度可达约40.7 g/cm³，几乎是锇和铱的两倍，目前仅合成出极少原子。'],
+  [109,'Mt','鿏','Meitnerium',278,'transition',7,9,'d',9,7,null,null,37.4,null,800,129,'+3, +6','[Rn] 5f¹⁴ 6d⁷ 7s²',[2,8,18,32,32,15,2],'1982','德国GSI','核裂变与超重核稳定性研究','为纪念参与发现核裂变的女物理学家莉泽·迈特纳而命名。'],
+  [110,'Ds','𫟼','Darmstadtium',281,'transition',7,10,'d',10,7,null,null,34.8,null,960,128,'+2, +4, +6','[Rn] 5f¹⁴ 6d⁸ 7s²',[2,8,18,32,32,16,2],'1994','德国GSI','重离子碰撞核物理实验','以发现地德国达姆施塔特命名，处于铂同族位置，半衰期最长约十余秒。'],
+  [111,'Rg','𬬭','Roentgenium',282,'transition',7,11,'d',11,7,null,null,28.7,null,1020,121,'+3','[Rn] 5f¹⁴ 6d⁹ 7s²',[2,8,18,32,32,17,2],'1994','德国GSI','相对论金族元素性质预测','以X射线发现者威廉·伦琴命名，位于金的正下方，理论预测可能呈银灰色而非金色。'],
+  [112,'Cn','鿔','Copernicium',285,'transition',7,12,'d',12,7,null,340,14.0,null,1155,122,'+2','[Rn] 5f¹⁴ 6d¹⁰ 7s²',[2,8,18,32,32,18,2],'1996','德国GSI','挥发性超重元素实验','以天文学家哥白尼命名，受相对论效应影响，常温下甚至可能是极易挥发的液体或气体。'],
+  [113,'Nh','鿭','Nihonium',286,'post',7,13,'p',13,7,700,1430,16.0,null,705,170,'+1, +3','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹',[2,8,18,32,32,18,3],'2004','日本理化学研究所(RIKEN)','超重元素合成极限研究','亚洲首个获得IUPAC命名的化学元素，名字源于日语“日本”(Nihon)。'],
+  [114,'Fl','𫓧','Flerovium',289,'post',7,14,'p',14,7,200,380,14.0,null,824,180,'+2','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²',[2,8,18,32,32,18,4],'1998','杜布纳/利弗莫尔','“稳定岛”核结构探索','以核物理学家弗廖罗夫命名，科学家预测它接近传说中的超重元素“稳定岛”边缘。'],
+  [115,'Mc','镆','Moscovium',290,'post',7,15,'p',15,7,670,1400,13.5,null,538,187,'+1, +3','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³',[2,8,18,32,32,18,5],'2003','杜布纳/利弗莫尔','重离子聚变与α衰变链研究','以发现机构所在的莫斯科州命名，所有已知同位素都在毫秒至秒级内迅速衰变。'],
+  [116,'Lv','𫟷','Livermorium',293,'post',7,16,'p',16,7,709,1085,12.9,null,724,183,'+2','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴',[2,8,18,32,32,18,6],'2000','杜布纳/利弗莫尔','超重氧族化学性质研究','以美国劳伦斯利弗莫尔国家实验室命名，半衰期仅数十毫秒。'],
+  [117,'Ts','鿬','Tennessine',294,'halogen',7,17,'p',17,7,723,883,7.2,null,743,165,'+1, +3','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵',[2,8,18,32,32,18,7],'2010','杜布纳/橡树岭/范德堡','极重卤素金属化趋势研究','以美国田纳西州命名，尽管位于卤素列，但受相对论效应影响预计更接近类金属或金属。'],
+  [118,'Og','鿫','Oganesson',294,'noble',7,18,'p',18,7,325,450,5.0,null,839,152,'0, +2, +4','[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶',[2,8,18,32,32,18,8],'2002','杜布纳/利弗莫尔','量子化学极限与稳定岛验证','目前已知最重元素，以仍在世的核物理学家尤里·奥加涅相命名；理论预测常温下竟可能是固态！']
+];
+
+const ELEMENTS = RAW_ELEMENTS.map(e => ({
+  z: e[0], sym: e[1], zh: e[2], en: e[3], mass: e[4], cat: e[5],
+  period: e[6], group: e[7], block: e[8], x: e[9], y: e[10],
+  melt: e[11], boil: e[12], density: e[13], electronegativity: e[14],
+  ionization: e[15], radius: e[16], ox: e[17], config: e[18], shells: e[19],
+  year: e[20], discoverer: e[21], uses: e[22], summary: e[23]
+}));
+
+// Max values for normalization
+const MAX_VALS = {
+  mass: 294,
+  electronegativity: 3.98,
+  ionization: 2372,
+  radius: 348,
+  melt: 3800,
+  boil: 5869,
+  density: 22.59
+};
+
+// ==================== Helper Functions ====================
+function getPhaseAtTemp(el, tempK) {
+  if (el.melt === null && el.boil === null) return 'unknown';
+  if (el.melt !== null && tempK < el.melt) return 'solid';
+  if (el.boil !== null && tempK >= el.boil) return 'gas';
+  if (el.melt !== null && el.boil !== null && tempK >= el.melt && tempK < el.boil) return 'liquid';
+  if (el.melt !== null && el.boil === null) return tempK < el.melt ? 'solid' : 'liquid';
+  return 'unknown';
+}
+
+function phaseLabel(p) {
+  if (p === 'solid') return '固态';
+  if (p === 'liquid') return '液态';
+  if (p === 'gas') return '气态';
+  return '未知';
+}
+
+function formatTemp(k) {
+  if (k === null || k === undefined) return '未知';
+  const c = k - 273.15;
+  return `${k.toFixed(k < 100 ? 1 : 0)} K (${c.toFixed(c < -50 || c > 500 ? 0 : 1)}°C)`;
+}
+
+function formatDensity(d, el) {
+  if (d === null || d === undefined) return '未知';
+  if (d < 0.05) return `${(d * 1000).toFixed(3)} g/L`;
+  return `${d} g/cm³`;
+}
+
+function heatColor(t) {
+  // Smooth blue -> cyan -> green -> yellow -> red
+  const stops = [
+    [0.0,  29,  78, 216],
+    [0.25,  6, 182, 212],
+    [0.5,  34, 197,  94],
+    [0.75, 234, 179,  8],
+    [1.0,  239,  68,  68]
+  ];
+  t = Math.max(0, Math.min(1, t));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i], b = stops[i + 1];
+    if (t >= a[0] && t <= b[0]) {
+      const f = (t - a[0]) / (b[0] - a[0]);
+      const r = Math.round(a[1] + (b[1] - a[1]) * f);
+      const g = Math.round(a[2] + (b[2] - a[2]) * f);
+      const bl = Math.round(a[3] + (b[3] - a[3]) * f);
+      return `rgb(${r},${g},${bl})`;
+    }
+  }
+  return '#64748b';
+}
+
+function getElementColor(el, mode, tempK) {
+  if (mode === 'category') return CATEGORIES[el.cat].color;
+  if (mode === 'block') return BLOCK_COLORS[el.block] || '#64748b';
+  if (mode === 'phase') return PHASE_COLORS[getPhaseAtTemp(el, tempK)];
+  if (mode === 'electronegativity') {
+    if (el.electronegativity === null) return '#334155';
+    return heatColor((el.electronegativity - 0.7) / (3.98 - 0.7));
+  }
+  if (mode === 'radius') {
+    if (el.radius === null) return '#334155';
+    return heatColor((el.radius - 31) / (348 - 31));
+  }
+  if (mode === 'ionization') {
+    if (el.ionization === null) return '#334155';
+    return heatColor((el.ionization - 376) / (2372 - 376));
+  }
+  if (mode === 'melting') {
+    if (el.melt === null) return '#334155';
+    return heatColor(Math.min(1, el.melt / 3800));
+  }
+  return CATEGORIES[el.cat].color;
+}
+
+// ==================== App State ====================
+const state = {
+  layout: 'table',       // table | sphere | helix | skyline
+  colorMode: 'category',
+  skylineProp: 'mass',
+  tempK: 298,
+  activeCat: 'all',
+  searchQuery: '',
+  selectedZ: null,
+  hoveredZ: null,
+  autoRotate: false
+};
+
+// ==================== Three.js Scene Setup ====================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050811, 0.00018);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 1, 14000);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+container.appendChild(renderer.domElement);
+
+// Lights
+const ambientLight = new THREE.AmbientLight(0xcbd5e1, 0.85);
+scene.add(ambientLight);
+const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 0.75);
+dirLight1.position.set(1200, 1800, 1600);
+scene.add(dirLight1);
+const dirLight2 = new THREE.DirectionalLight(0x818cf8, 0.55);
+dirLight2.position.set(-1400, -800, -1000);
+scene.add(dirLight2);
+
+// Starfield Background
+const starCount = 1600;
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(starCount * 3);
+const starColors = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  const r = 1800 + Math.random() * 4800;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+  starPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+  starPos[i * 3 + 2] = r * Math.cos(phi);
+  const hue = 0.55 + Math.random() * 0.2;
+  const c = new THREE.Color().setHSL(hue, 0.5, 0.65 + Math.random() * 0.3);
+  starColors[i * 3] = c.r;
+  starColors[i * 3 + 1] = c.g;
+  starColors[i * 3 + 2] = c.b;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+const starMat = new THREE.PointsMaterial({ size: 8, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false });
+const starField = new THREE.Points(starGeo, starMat);
+scene.add(starField);
+
+// Subtle grid floor for table / skyline modes
+const gridHelper = new THREE.GridHelper(3200, 32, 0x1e3a5f, 0x0f172a);
+gridHelper.position.y = -820;
+gridHelper.material.opacity = 0.45;
+gridHelper.material.transparent = true;
+scene.add(gridHelper);
+
+// Main group holding all elements
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+// ==================== Texture Generator for Crisp 3D Tiles ====================
+function createTileTexture(el, borderHex) {
+  const w = 256, h = 296;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#0b1224');
+  grad.addColorStop(1, '#070b17');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Tinted header glow
+  const glow = ctx.createRadialGradient(w * 0.5, h * 0.44, 12, w * 0.5, h * 0.44, 140);
+  glow.addColorStop(0, hexToRgba(borderHex, 0.28));
+  glow.addColorStop(1, hexToRgba(borderHex, 0.0));
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  // Outer glowing border
+  ctx.strokeStyle = borderHex;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, w - 10, h - 10);
+
+  // Inner thin border
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+
+  // Atomic Number
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 34px "Inter", "PingFang SC", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(String(el.z), 24, 52);
+
+  // Atomic Mass
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 22px "Inter", sans-serif';
+  ctx.textAlign = 'right';
+  const massStr = el.mass >= 100 ? el.mass.toFixed(1) : (el.mass >= 10 ? el.mass.toFixed(2) : el.mass.toFixed(3));
+  ctx.fillText(massStr, w - 24, 48);
+
+  // Chemical Symbol
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 96px "Inter", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = borderHex;
+  ctx.shadowBlur = 18;
+  ctx.fillText(el.sym, w / 2, 168);
+  ctx.shadowBlur = 0;
+
+  // Chinese Name
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 38px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(el.zh, w / 2, 224);
+
+  // English Name
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '500 21px "Inter", sans-serif';
+  ctx.fillText(el.en.length > 12 ? el.en.slice(0, 11) + '…' : el.en, w / 2, 260);
+
+  // Phase dot top-left near mass? bottom strip bar
+  ctx.fillStyle = borderHex;
+  ctx.fillRect(24, h - 22, w - 48, 5);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function hexToRgba(col, alpha) {
+  if (col.startsWith('rgb(')) {
+    return col.replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
+  }
+  const c = new THREE.Color(col);
+  return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${alpha})`;
+}
+
+// ==================== Build 3D Element Meshes & Skyline Bars ====================
+const TILE_W = 122, TILE_H = 142, TILE_D = 16;
+const tileGeo = new THREE.BoxGeometry(TILE_W, TILE_H, TILE_D);
+const barGeo = new THREE.BoxGeometry(TILE_W * 0.86, 1, TILE_H * 0.86);
+barGeo.translate(0, 0.5, 0); // pivot at bottom
+
+const nodeList = [];
+const interactiveMeshes = [];
+
+const targets = {
+  table: [],
+  sphere: [],
+  helix: [],
+  skyline: []
+};
+
+ELEMENTS.forEach((el, i) => {
+  const colorStr = getElementColor(el, state.colorMode, state.tempK);
+  const colorObj = new THREE.Color(colorStr);
+
+  const sideMat = new THREE.MeshStandardMaterial({
+    color: colorObj.clone().multiplyScalar(0.35),
+    emissive: colorObj.clone().multiplyScalar(0.28),
+    metalness: 0.4,
+    roughness: 0.35,
+    transparent: true,
+    opacity: 0.92
+  });
+  const frontTex = createTileTexture(el, colorStr);
+  const frontMat = new THREE.MeshBasicMaterial({
+    map: frontTex,
+    transparent: true,
+    opacity: 1
+  });
+  const backMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1224,
+    emissive: colorObj.clone().multiplyScalar(0.18),
+    roughness: 0.4,
+    transparent: true,
+    opacity: 0.92
+  });
+
+  const mats = [sideMat, sideMat, sideMat, sideMat, frontMat, backMat];
+  const mesh = new THREE.Mesh(tileGeo, mats);
+  mesh.userData = { el, index: i, colorObj };
+
+  // Start cleanly in table position for instant readability
+  const initTx = (el.x - 9.5) * 140;
+  const initTy = -(el.y - 5.0) * 152 + (el.y >= 9 ? -14 : 0) + 25;
+  mesh.position.set(initTx, initTy, 0);
+
+  // Skyline bar (hidden unless skyline mode)
+  const barMat = new THREE.MeshStandardMaterial({
+    color: colorObj,
+    emissive: colorObj.clone().multiplyScalar(0.42),
+    metalness: 0.35,
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.85
+  });
+  const barMesh = new THREE.Mesh(barGeo, barMat);
+  barMesh.visible = false;
+  barMesh.userData = { el, index: i };
+
+  worldGroup.add(mesh);
+  worldGroup.add(barMesh);
+
+  nodeList.push({
+    el, mesh, barMesh, frontMat, sideMat, backMat, barMat,
+    targetPos: new THREE.Vector3(),
+    targetQuat: new THREE.Quaternion(),
+    targetScale: 1,
+    targetBarH: 1,
+    targetOpacity: 1,
+    jitterPhase: Math.random() * Math.PI * 2
+  });
+  interactiveMeshes.push(mesh);
+
+  // 1) TABLE layout
+  const tx = (el.x - 9.5) * 140;
+  const ty = -(el.y - 5.0) * 152 + (el.y >= 9 ? -14 : 0) + 25;
+  const tObj = new THREE.Object3D();
+  tObj.position.set(tx, ty, 0);
+  targets.table.push(tObj);
+
+  // 2) SPHERE layout (Golden spiral)
+  const phi = Math.acos(-1 + (2 * i + 1) / ELEMENTS.length);
+  const theta = Math.sqrt(ELEMENTS.length * Math.PI) * phi;
+  const sRadius = 860;
+  const sObj = new THREE.Object3D();
+  sObj.position.setFromSphericalCoords(sRadius, phi, theta);
+  const lookOut = sObj.position.clone().multiplyScalar(2);
+  sObj.lookAt(lookOut);
+  targets.sphere.push(sObj);
+
+  // 3) HELIX layout
+  const hTheta = i * 0.22 + Math.PI;
+  const hy = -(i * 12.5) + 720;
+  const hRadius = 960;
+  const hObj = new THREE.Object3D();
+  hObj.position.setFromCylindricalCoords(hRadius, hTheta, hy);
+  hObj.lookAt(hObj.position.x * 2, hObj.position.y, hObj.position.z * 2);
+  targets.helix.push(hObj);
+
+  // 4) SKYLINE layout (flat tilted table with vertical bars)
+  const kObj = new THREE.Object3D();
+  kObj.position.set((el.x - 9.5) * 144, -460, (el.y - 5.2) * 166);
+  kObj.rotation.x = -Math.PI / 2;
+  targets.skyline.push(kObj);
+});
+
+// ==================== Custom Orbit Camera Controller ====================
+const camState = {
+  theta: 0,
+  phi: Math.PI / 2 - 0.08,
+  radius: 2650,
+  targetTheta: 0,
+  targetPhi: Math.PI / 2 - 0.08,
+  targetRadius: 2650,
+  pan: new THREE.Vector3(0, 0, 0),
+  targetPan: new THREE.Vector3(0, 0, 0),
+  isDragging: false,
+  isPanning: false,
+  lastX: 0,
+  lastY: 0,
+  dragDist: 0,
+  pinchDist: 0
+};
+
+function updateCameraImmediate() {
+  const sinPhi = Math.sin(camState.phi);
+  camera.position.set(
+    camState.pan.x + camState.radius * sinPhi * Math.sin(camState.theta),
+    camState.pan.y + camState.radius * Math.cos(camState.phi),
+    camState.pan.z + camState.radius * sinPhi * Math.cos(camState.theta)
+  );
+  camera.lookAt(camState.pan);
+}
+
+function resetCameraForLayout(layout) {
+  camState.targetPan.set(0, 0, 0);
+  if (layout === 'table') {
+    camState.targetTheta = 0;
+    camState.targetPhi = Math.PI / 2 - 0.04;
+    camState.targetRadius = window.innerWidth < 768 ? 4350 : 3020;
+  } else if (layout === 'sphere') {
+    camState.targetTheta = 0.25;
+    camState.targetPhi = Math.PI / 2 - 0.12;
+    camState.targetRadius = window.innerWidth < 768 ? 3400 : 2450;
+  } else if (layout === 'helix') {
+    camState.targetTheta = 0;
+    camState.targetPhi = Math.PI / 2 - 0.16;
+    camState.targetRadius = window.innerWidth < 768 ? 3600 : 2650;
+  } else if (layout === 'skyline') {
+    camState.targetTheta = 0.42;
+    camState.targetPhi = Math.PI / 2 - 0.62;
+    camState.targetRadius = window.innerWidth < 768 ? 4300 : 2950;
+    camState.targetPan.set(0, -120, 0);
+  }
+}
+
+// Mouse / Touch events
+container.addEventListener('contextmenu', e => e.preventDefault());
+
+container.addEventListener('pointerdown', e => {
+  camState.isDragging = true;
+  camState.isPanning = e.button === 2 || e.shiftKey;
+  camState.lastX = e.clientX;
+  camState.lastY = e.clientY;
+  camState.dragDist = 0;
+  container.classList.add('dragging');
+});
+
+window.addEventListener('pointermove', e => {
+  const dx = e.clientX - camState.lastX;
+  const dy = e.clientY - camState.lastY;
+  camState.lastX = e.clientX;
+  camState.lastY = e.clientY;
+
+  if (camState.isDragging) {
+    camState.dragDist += Math.hypot(dx, dy);
+    if (camState.isPanning) {
+      const panSpeed = camState.radius * 0.0012;
+      const right = new THREE.Vector3();
+      const up = new THREE.Vector3();
+      camera.matrix.extractBasis(right, up, new THREE.Vector3());
+      camState.targetPan.addScaledVector(right, -dx * panSpeed);
+      camState.targetPan.addScaledVector(up, dy * panSpeed);
+    } else {
+      camState.targetTheta -= dx * 0.0055;
+      camState.targetPhi = Math.max(0.18, Math.min(Math.PI - 0.18, camState.targetPhi - dy * 0.0055));
+    }
+  } else {
+    handleHover(e.clientX, e.clientY);
+  }
+});
+
+window.addEventListener('pointerup', e => {
+  if (camState.isDragging && camState.dragDist < 6) {
+    handleClick(e.clientX, e.clientY);
+  }
+  camState.isDragging = false;
+  camState.isPanning = false;
+  container.classList.remove('dragging');
+});
+
+container.addEventListener('wheel', e => {
+  e.preventDefault();
+  const zoomFactor = e.deltaY > 0 ? 1.09 : 0.92;
+  camState.targetRadius = Math.max(420, Math.min(6200, camState.targetRadius * zoomFactor));
+}, { passive: false });
+
+// Touch pinch zoom
+container.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    camState.pinchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: true });
+container.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (camState.pinchDist > 0) {
+      const ratio = camState.pinchDist / d;
+      camState.targetRadius = Math.max(420, Math.min(6200, camState.targetRadius * ratio));
+    }
+    camState.pinchDist = d;
+  }
+}, { passive: true });
+
+// ==================== Raycasting (Hover & Click) ====================
+const raycaster = new THREE.Raycaster();
+const mouseNDC = new THREE.Vector2();
+const tooltip = document.getElementById('tooltip');
+
+function pickElement(clientX, clientY) {
+  mouseNDC.x = (clientX / window.innerWidth) * 2 - 1;
+  mouseNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hits = raycaster.intersectObjects(interactiveMeshes, false);
+  return hits.length > 0 ? hits[0].object.userData.el : null;
+}
+
+function handleHover(x, y) {
+  const el = pickElement(x, y);
+  if (el) {
+    state.hoveredZ = el.z;
+    container.style.cursor = 'pointer';
+    const col = getElementColor(el, state.colorMode, state.tempK);
+    document.getElementById('tt-symbol').textContent = el.sym;
+    document.getElementById('tt-symbol').style.color = col;
+    document.getElementById('tt-z').textContent = `#${el.z} · ${CATEGORIES[el.cat].label}`;
+    document.getElementById('tt-name').textContent = `${el.zh} · ${el.en}`;
+    const p = phaseLabel(getPhaseAtTemp(el, state.tempK));
+    document.getElementById('tt-grid').innerHTML = `
+      <span>相对原子质量</span><span class="tt-val">${el.mass}</span>
+      <span>${state.tempK}K 下状态</span><span class="tt-val">${p}</span>
+      <span>电负性</span><span class="tt-val">${el.electronegativity ?? '—'}</span>
+      <span>原子半径</span><span class="tt-val">${el.radius ? el.radius + ' pm' : '—'}</span>
+    `;
+    tooltip.style.left = `${x}px`;
+    tooltip.style.top = `${y - 12}px`;
+    tooltip.classList.add('visible');
+  } else {
+    state.hoveredZ = null;
+    container.style.cursor = camState.isDragging ? 'grabbing' : 'grab';
+    tooltip.classList.remove('visible');
+  }
+}
+
+function handleClick(x, y) {
+  const el = pickElement(x, y);
+  if (el) {
+    selectElement(el.z, true);
+  }
+}
+
+// ==================== Update Visual Targets & Colors ====================
+function applyLayoutAndFilters(recolor = false) {
+  const q = state.searchQuery.trim().toLowerCase();
+  const isSky = state.layout === 'skyline';
+  gridHelper.visible = (state.layout === 'table' || isSky);
+  gridHelper.position.y = isSky ? -468 : -820;
+
+  nodeList.forEach((node, i) => {
+    const el = node.el;
+    const tgt = targets[state.layout][i];
+
+    // Filter match
+    const catMatch = state.activeCat === 'all' || el.cat === state.activeCat;
+    const searchMatch = !q ||
+      el.zh.includes(q) ||
+      el.sym.toLowerCase().includes(q) ||
+      el.en.toLowerCase().includes(q) ||
+      String(el.z) === q;
+    const isMatched = catMatch && searchMatch;
+    const isSelected = state.selectedZ === el.z;
+
+    node.targetPos.copy(tgt.position);
+    node.targetQuat.copy(tgt.quaternion);
+
+    // Pop forward if selected or filtered
+    if (isSelected && !isSky) {
+      const forward = new THREE.Vector3(0, 0, 110).applyQuaternion(tgt.quaternion);
+      node.targetPos.add(forward);
+      node.targetScale = 1.18;
+    } else if (!isMatched) {
+      node.targetScale = 0.88;
+    } else {
+      node.targetScale = 1.0;
+    }
+
+    node.targetOpacity = isMatched ? 1.0 : 0.14;
+
+    // Skyline bar height
+    if (isSky) {
+      const prop = state.skylineProp;
+      const val = el[prop];
+      const maxV = MAX_VALS[prop] || 1;
+      const norm = val ? Math.max(0.03, val / maxV) : 0.02;
+      node.targetBarH = norm * 880;
+      node.barMesh.visible = true;
+      node.barMesh.position.set(tgt.position.x, tgt.position.y + 4, tgt.position.z);
+    } else {
+      node.barMesh.visible = false;
+    }
+
+    // Recolor textures / materials
+    if (recolor) {
+      const hex = getElementColor(el, state.colorMode, state.tempK);
+      const c = new THREE.Color(hex);
+      node.frontMat.map.dispose();
+      node.frontMat.map = createTileTexture(el, hex);
+      node.frontMat.needsUpdate = true;
+      node.sideMat.color.copy(c).multiplyScalar(0.35);
+      node.sideMat.emissive.copy(c).multiplyScalar(0.28);
+      node.backMat.emissive.copy(c).multiplyScalar(0.18);
+      node.barMat.color.copy(c);
+      node.barMat.emissive.copy(c).multiplyScalar(0.42);
+    }
+  });
+
+  updateLegend();
+}
+
+function updateLegend() {
+  const title = document.getElementById('legend-title');
+  const body = document.getElementById('legend-body');
+  if (state.colorMode === 'category') {
+    title.textContent = '着色：元素家族分类';
+    body.textContent = '拖拽旋转 · 滚轮缩放 · 点击查看详情';
+  } else if (state.colorMode === 'block') {
+    title.textContent = '着色：电子轨道区块';
+    body.innerHTML = '红: s 区 · 黄: p 区 · 蓝: d 区 · 粉: f 区（按最外层最高能级电子分类）';
+  } else if (state.colorMode === 'phase') {
+    title.textContent = `着色：${state.tempK} K 物态分布`;
+    body.innerHTML = '蓝: 固态 · 绿: 液态 · 橙: 气态（气态在 3D 中会呈现轻微热运动颤动）';
+  } else if (state.colorMode === 'electronegativity') {
+    title.textContent = '热图：鲍林电负性';
+    body.innerHTML = '<div class="legend-gradient"></div><div class="legend-scale"><span>0.7 (Cs)</span><span>3.98 (F)</span></div>';
+  } else if (state.colorMode === 'radius') {
+    title.textContent = '热图：原子半径 (pm)';
+    body.innerHTML = '<div class="legend-gradient"></div><div class="legend-scale"><span>31 (He)</span><span>348 (Fr)</span></div>';
+  } else if (state.colorMode === 'ionization') {
+    title.textContent = '热图：第一电离能 (kJ/mol)';
+    body.innerHTML = '<div class="legend-gradient"></div><div class="legend-scale"><span>376 (Cs)</span><span>2372 (He)</span></div>';
+  } else if (state.colorMode === 'melting') {
+    title.textContent = '热图：熔点温度 (K)';
+    body.innerHTML = '<div class="legend-gradient"></div><div class="legend-scale"><span>~1 K (He)</span><span>3800 K (C)</span></div>';
+  }
+}
+
+// ==================== Detail Drawer & Bohr Atom Animation ====================
+const drawer = document.getElementById('detail-drawer');
+const bohrCanvas = document.getElementById('bohr-canvas');
+const bohrCtx = bohrCanvas.getContext('2d');
+let bohrEl = null;
+let bohrAngle = 0;
+
+function drawBohrAtom() {
+  if (!bohrEl || !drawer.classList.contains('open')) return;
+  const w = bohrCanvas.width, h = bohrCanvas.height;
+  const cx = w / 2, cy = h / 2;
+  bohrCtx.clearRect(0, 0, w, h);
+
+  const col = CATEGORIES[bohrEl.cat].color;
+  const shells = bohrEl.shells;
+  const maxR = 104;
+  const minR = 24;
+  const step = shells.length > 1 ? (maxR - minR) / (shells.length - 1) : 0;
+
+  // Nucleus glow
+  const ng = bohrCtx.createRadialGradient(cx, cy, 2, cx, cy, 22);
+  ng.addColorStop(0, '#fff');
+  ng.addColorStop(0.4, col);
+  ng.addColorStop(1, 'rgba(0,0,0,0)');
+  bohrCtx.fillStyle = ng;
+  bohrCtx.beginPath();
+  bohrCtx.arc(cx, cy, 22, 0, Math.PI * 2);
+  bohrCtx.fill();
+
+  // Nucleus text
+  bohrCtx.fillStyle = '#050811';
+  bohrCtx.font = 'bold 14px "Inter", sans-serif';
+  bohrCtx.textAlign = 'center';
+  bohrCtx.textBaseline = 'middle';
+  bohrCtx.fillText(bohrEl.sym, cx, cy);
+
+  // Shells & Electrons
+  shells.forEach((count, si) => {
+    const r = minR + si * step;
+    bohrCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    bohrCtx.lineWidth = 1.5;
+    bohrCtx.beginPath();
+    bohrCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    bohrCtx.stroke();
+
+    const dir = si % 2 === 0 ? 1 : -1;
+    const speed = 0.7 / (1 + si * 0.35);
+    for (let ei = 0; ei < count; ei++) {
+      const a = bohrAngle * speed * dir + (ei / count) * Math.PI * 2;
+      const ex = cx + Math.cos(a) * r;
+      const ey = cy + Math.sin(a) * r;
+      bohrCtx.fillStyle = '#7dd3fc';
+      bohrCtx.shadowColor = '#38bdf8';
+      bohrCtx.shadowBlur = 8;
+      bohrCtx.beginPath();
+      bohrCtx.arc(ex, ey, shells.length > 5 ? 3.2 : 4, 0, Math.PI * 2);
+      bohrCtx.fill();
+      bohrCtx.shadowBlur = 0;
+    }
+  });
+}
+
+function selectElement(z, focusCamera = false) {
+  const el = ELEMENTS.find(item => item.z === z);
+  if (!el) return;
+  state.selectedZ = z;
+  bohrEl = el;
+  const col = CATEGORIES[el.cat].color;
+  drawer.style.setProperty('--el-color', col);
+
+  document.getElementById('d-z').textContent = el.z;
+  document.getElementById('d-sym').textContent = el.sym;
+  document.getElementById('d-mass').textContent = el.mass;
+  document.getElementById('d-zh').textContent = el.zh;
+  document.getElementById('d-en').textContent = el.en;
+  document.getElementById('d-pos').textContent = `${el.z} / 118`;
+
+  const pNow = phaseLabel(getPhaseAtTemp(el, state.tempK));
+  document.getElementById('d-tags').innerHTML = `
+    <span class="tag tag-cat">${CATEGORIES[el.cat].label}</span>
+    <span class="tag">第 ${el.period} 周期 · ${el.group} 族</span>
+    <span class="tag">${el.block} 区</span>
+    <span class="tag">${pNow} (${state.tempK}K)</span>
+  `;
+
+  document.getElementById('d-config').textContent = el.config;
+  document.getElementById('d-shells').textContent = el.shells.join(' · ');
+  const neutrons = Math.max(0, Math.round(el.mass) - el.z);
+  document.getElementById('d-pne').textContent = `${el.z} / ~${neutrons} / ${el.z}`;
+  document.getElementById('d-summary').textContent = el.summary;
+
+  document.getElementById('d-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">熔点</div><div class="stat-value">${formatTemp(el.melt)}</div></div>
+    <div class="stat-card"><div class="stat-label">沸点</div><div class="stat-value">${formatTemp(el.boil)}</div></div>
+    <div class="stat-card"><div class="stat-label">密度 (STP)</div><div class="stat-value">${formatDensity(el.density, el)}</div></div>
+    <div class="stat-card"><div class="stat-label">常见氧化态</div><div class="stat-value">${el.ox || '—'}</div></div>
+    <div class="stat-card"><div class="stat-label">鲍林电负性</div><div class="stat-value">${el.electronegativity ?? '未知'}</div></div>
+    <div class="stat-card"><div class="stat-label">原子半径</div><div class="stat-value">${el.radius ? el.radius + ' pm' : '未知'}</div></div>
+  `;
+
+  const barsData = [
+    { label: '相对原子质量', val: el.mass, max: MAX_VALS.mass, unit: '' },
+    { label: '电负性', val: el.electronegativity, max: MAX_VALS.electronegativity, unit: '' },
+    { label: '第一电离能', val: el.ionization, max: MAX_VALS.ionization, unit: ' kJ/mol' },
+    { label: '原子半径', val: el.radius, max: MAX_VALS.radius, unit: ' pm' },
+    { label: '熔点', val: el.melt, max: MAX_VALS.melt, unit: ' K' },
+    { label: '密度', val: el.density, max: MAX_VALS.density, unit: ' g/cm³' }
+  ];
+  document.getElementById('d-bars').innerHTML = barsData.map(b => {
+    const pct = b.val !== null && b.val !== undefined ? Math.max(2, Math.min(100, (b.val / b.max) * 100)) : 0;
+    const text = b.val !== null && b.val !== undefined ? `${b.val}${b.unit}` : '未知';
+    return `
+      <div class="bar-row">
+        <div class="bar-head"><span>${b.label}</span><span>${text}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('d-history').innerHTML = `
+    <div class="stat-card"><div class="stat-label">发现年份</div><div class="stat-value">${el.year}</div></div>
+    <div class="stat-card"><div class="stat-label">发现者 / 机构</div><div class="stat-value">${el.discoverer}</div></div>
+    <div class="stat-card" style="grid-column:span 2;"><div class="stat-label">典型用途</div><div class="stat-value" style="font-weight:500;">${el.uses}</div></div>
+  `;
+
+  drawer.classList.add('open');
+  applyLayoutAndFilters(false);
+
+  if (focusCamera) {
+    const idx = z - 1;
+    const tgt = targets[state.layout][idx];
+    camState.targetPan.copy(tgt.position);
+    if (state.layout === 'table') {
+      camState.targetTheta = 0;
+      camState.targetPhi = Math.PI / 2 - 0.04;
+      camState.targetRadius = Math.min(camState.targetRadius, 1250);
+    }
+  }
+}
+
+document.getElementById('drawer-close').addEventListener('click', () => {
+  drawer.classList.remove('open');
+  state.selectedZ = null;
+  applyLayoutAndFilters(false);
+});
+document.getElementById('btn-prev').addEventListener('click', () => {
+  const next = state.selectedZ ? (state.selectedZ > 1 ? state.selectedZ - 1 : 118) : 1;
+  selectElement(next, false);
+});
+document.getElementById('btn-next').addEventListener('click', () => {
+  const next = state.selectedZ ? (state.selectedZ < 118 ? state.selectedZ + 1 : 1) : 1;
+  selectElement(next, false);
+});
+
+// ==================== UI Controls Wiring ====================
+// Layout buttons
+document.querySelectorAll('[data-layout]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-layout]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.layout = btn.dataset.layout;
+    const showSky = state.layout === 'skyline';
+    document.getElementById('skyline-div').style.display = showSky ? 'block' : 'none';
+    document.getElementById('skyline-wrap').style.display = showSky ? 'flex' : 'none';
+    applyLayoutAndFilters(false);
+    resetCameraForLayout(state.layout);
+  });
+});
+
+// Color mode selector
+document.getElementById('color-mode').addEventListener('change', e => {
+  state.colorMode = e.target.value;
+  applyLayoutAndFilters(true);
+});
+
+// Skyline property selector
+document.getElementById('skyline-prop').addEventListener('change', e => {
+  state.skylineProp = e.target.value;
+  applyLayoutAndFilters(false);
+});
+
+// Temperature slider
+const tempSlider = document.getElementById('temp-slider');
+const tempReadout = document.getElementById('temp-readout');
+tempSlider.addEventListener('input', e => {
+  state.tempK = parseInt(e.target.value, 10);
+  const c = Math.round(state.tempK - 273.15);
+  tempReadout.textContent = `${state.tempK} K (${c}°C)`;
+  if (state.colorMode === 'phase') {
+    applyLayoutAndFilters(true);
+  }
+  if (state.selectedZ) {
+    const el = ELEMENTS.find(x => x.z === state.selectedZ);
+    if (el) {
+      const tags = document.getElementById('d-tags').querySelectorAll('.tag');
+      if (tags.length >= 4) {
+        tags[3].textContent = `${phaseLabel(getPhaseAtTemp(el, state.tempK))} (${state.tempK}K)`;
+      }
+    }
+  }
+});
+
+// Auto rotate & reset
+document.getElementById('btn-autorotate').addEventListener('click', function () {
+  state.autoRotate = !state.autoRotate;
+  this.classList.toggle('active', state.autoRotate);
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  resetCameraForLayout(state.layout);
+});
+
+// Category pills
+const catBar = document.getElementById('category-bar');
+function renderCatBar() {
+  let html = `<button class="cat-pill ${state.activeCat === 'all' ? 'active' : ''}" data-cat="all">全部 (118)</button>`;
+  Object.entries(CATEGORIES).forEach(([key, info]) => {
+    const count = ELEMENTS.filter(e => e.cat === key).length;
+    html += `<button class="cat-pill ${state.activeCat === key ? 'active' : ''}" data-cat="${key}"><span class="cat-dot" style="background:${info.color};"></span>${info.label} (${count})</button>`;
+  });
+  catBar.innerHTML = html;
+  catBar.querySelectorAll('.cat-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      state.activeCat = p.dataset.cat;
+      renderCatBar();
+      applyLayoutAndFilters(false);
+    });
+  });
+}
+renderCatBar();
+
+// Search input & dropdown
+const searchInput = document.getElementById('search-input');
+const searchClear = document.getElementById('search-clear');
+const searchDropdown = document.getElementById('search-dropdown');
+
+function updateSearchUI() {
+  const q = searchInput.value.trim();
+  state.searchQuery = q;
+  searchClear.style.display = q ? 'block' : 'none';
+  applyLayoutAndFilters(false);
+
+  if (!q) {
+    searchDropdown.classList.remove('open');
+    return;
+  }
+  const ql = q.toLowerCase();
+  const matches = ELEMENTS.filter(el =>
+    el.zh.includes(q) ||
+    el.sym.toLowerCase().includes(ql) ||
+    el.en.toLowerCase().includes(ql) ||
+    String(el.z) === q
+  ).slice(0, 12);
+
+  if (matches.length === 0) {
+    searchDropdown.innerHTML = `<div style="padding:10px 12px;font-size:12px;color:var(--muted);">未找到匹配的元素</div>`;
+  } else {
+    searchDropdown.innerHTML = matches.map(el => `
+      <div class="search-item" data-z="${el.z}">
+        <div class="search-item-left">
+          <div class="search-badge" style="background:${CATEGORIES[el.cat].color};">${el.sym}</div>
+          <div>
+            <div class="search-name">${el.zh} · ${el.en}</div>
+            <div class="search-meta">#${el.z} · ${CATEGORIES[el.cat].label}</div>
+          </div>
+        </div>
+        <span class="search-meta">${el.mass}</span>
+      </div>
+    `).join('');
+    searchDropdown.querySelectorAll('.search-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const z = parseInt(item.dataset.z, 10);
+        selectElement(z, true);
+        searchDropdown.classList.remove('open');
+      });
+    });
+  }
+  searchDropdown.classList.add('open');
+}
+
+searchInput.addEventListener('input', updateSearchUI);
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const q = searchInput.value.trim().toLowerCase();
+    const first = ELEMENTS.find(el =>
+      el.zh.includes(searchInput.value.trim()) ||
+      el.sym.toLowerCase() === q ||
+      el.en.toLowerCase() === q ||
+      String(el.z) === q
+    );
+    if (first) {
+      selectElement(first.z, true);
+      searchDropdown.classList.remove('open');
+    }
+  }
+});
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  updateSearchUI();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) {
+    searchDropdown.classList.remove('open');
+  }
+});
+
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+  if (document.activeElement === searchInput) return;
+  if (e.key === 'Escape') {
+    drawer.classList.remove('open');
+    state.selectedZ = null;
+    applyLayoutAndFilters(false);
+  } else if (e.key === 'ArrowLeft' && state.selectedZ) {
+    selectElement(state.selectedZ > 1 ? state.selectedZ - 1 : 118, false);
+  } else if (e.key === 'ArrowRight' && state.selectedZ) {
+    selectElement(state.selectedZ < 118 ? state.selectedZ + 1 : 1, false);
+  }
+});
+
+// Resize handler
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ==================== Render Loop ====================
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const elapsed = clock.elapsedTime;
+  bohrAngle += dt * 1.8;
+
+  // Smooth camera damping
+  if (state.autoRotate && !camState.isDragging) {
+    camState.targetTheta += dt * 0.22;
+  }
+  const damp = 0.085;
+  camState.theta += (camState.targetTheta - camState.theta) * damp;
+  camState.phi += (camState.targetPhi - camState.phi) * damp;
+  camState.radius += (camState.targetRadius - camState.radius) * damp;
+  camState.pan.lerp(camState.targetPan, damp);
+  updateCameraImmediate();
+
+  // Subtle starfield drift
+  starField.rotation.y += dt * 0.006;
+
+  // Morph nodes smoothly
+  const lerpK = 0.095;
+  for (let i = 0; i < nodeList.length; i++) {
+    const n = nodeList[i];
+    const phaseNow = getPhaseAtTemp(n.el, state.tempK);
+
+    // Subtle gas thermal jitter when in gas state at current temperature
+    let jx = 0, jy = 0, jz = 0;
+    if (phaseNow === 'gas' && state.layout !== 'skyline' && state.colorMode === 'phase') {
+      const amp = Math.min(18, 3 + (state.tempK / 6000) * 14);
+      jx = Math.sin(elapsed * 4.2 + n.jitterPhase) * amp;
+      jy = Math.cos(elapsed * 3.7 + n.jitterPhase * 1.3) * amp;
+      jz = Math.sin(elapsed * 3.1 + n.jitterPhase * 0.7) * amp;
+    }
+
+    n.mesh.position.x += (n.targetPos.x + jx - n.mesh.position.x) * lerpK;
+    n.mesh.position.y += (n.targetPos.y + jy - n.mesh.position.y) * lerpK;
+    n.mesh.position.z += (n.targetPos.z + jz - n.mesh.position.z) * lerpK;
+    n.mesh.quaternion.slerp(n.targetQuat, lerpK);
+
+    const sTarget = (state.hoveredZ === n.el.z ? n.targetScale * 1.09 : n.targetScale);
+    const curS = n.mesh.scale.x + (sTarget - n.mesh.scale.x) * 0.16;
+    n.mesh.scale.set(curS, curS, curS);
+
+    const curOp = n.frontMat.opacity + (n.targetOpacity - n.frontMat.opacity) * 0.12;
+    n.frontMat.opacity = curOp;
+    n.sideMat.opacity = curOp * 0.92;
+    n.backMat.opacity = curOp * 0.92;
+
+    if (n.barMesh.visible) {
+      const curH = n.barMesh.scale.y + (n.targetBarH - n.barMesh.scale.y) * 0.1;
+      n.barMesh.scale.y = curH;
+      n.barMat.opacity = curOp * 0.85;
+    }
+  }
+
+  drawBohrAtom();
+  renderer.render(scene, camera);
+}
+
+// Initialize
+resetCameraForLayout('table');
+updateCameraImmediate();
+applyLayoutAndFilters(false);
+animate();
+</script>
+</body>
+</html>

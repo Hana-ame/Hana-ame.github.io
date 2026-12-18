@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeDO（Neural Deformable Optimizer）论文与技术讨论全景简报</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · engineering & physics simulation synthesis · answer-first compact hero with inline KPI strip · mechanism → benchmarks → accuracy → O(1) critique → mathematical scope → sources · Space Grotesk + Noto Sans SC + JetBrains Mono · Crisp Gallery White (#FFFFFF) with Deep Teal (#0F766E / #115E59) & Amber (#B45309 / #92400E) · 0px radius · inline KPI emphasis · full-bleed boundary matrix band · inline SVG architecture schematic + horizontal FPS bar chart */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F4F6F8;
+      --ink: #111827;
+      --ink2: #374151;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #0F766E;
+      --accent-text: #115E59;
+      --accent-2: #B45309;
+      --accent-2-text: #92400E;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+      --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      --font-display: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 88px;
+      background: var(--paper);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-all { grid-column: 1 / -1; }
+    .col-main { grid-column: 1 / 10; }
+    .measure { max-width: 68ch; }
+
+    /* Typography */
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4.2vw, 50px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin: 0 0 18px;
+      text-wrap: pretty;
+    }
+
+    .deck {
+      font-size: 17px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 66ch;
+      margin: 0 0 32px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 2.5vw, 30px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0 0 16px;
+      text-wrap: pretty;
+    }
+
+    h3 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 0 0 10px;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--ink);
+    }
+
+    /* Sections */
+    .sec-s {
+      grid-column: 1 / -1;
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .sec-first {
+      grid-column: 1 / -1;
+      margin-top: 40px;
+      padding-top: 28px;
+      border-top: 2px solid var(--ink);
+    }
+
+    /* Hero KPI Strip (0 cards, hairline only) */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .kpi-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-num {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .kpi-label {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--mute);
+    }
+
+    /* Asymmetric Split */
+    .split {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 20px;
+      align-items: start;
+    }
+
+    .split-left {
+      grid-column: 1 / 5;
+    }
+
+    .split-right {
+      grid-column: 5 / -1;
+    }
+
+    /* Open Multi-Column Strips */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin-top: 24px;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 24px;
+    }
+
+    .strip-col {
+      padding-top: 16px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .strip-col.accent-top {
+      border-top: 2px solid var(--accent);
+    }
+
+    .strip-col.warn-top {
+      border-top: 2px solid var(--accent-2);
+    }
+
+    /* Semantic Math Formula Block */
+    .eq-block {
+      margin: 20px 0 24px;
+      padding: 14px 0 14px 18px;
+      border-left: 3px solid var(--accent);
+      font-family: 'Times New Roman', Georgia, serif;
+      font-size: 19px;
+      line-height: 1.5;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+
+    .eq-block var {
+      font-style: italic;
+    }
+
+    .eq-inline {
+      font-family: 'Times New Roman', Georgia, serif;
+      font-size: 1.05em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .eq-inline var {
+      font-style: italic;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* Lists */
+    ul.open-list, ol.open-list {
+      margin: 12px 0 0;
+      padding-left: 20px;
+      color: var(--ink2);
+    }
+
+    ul.open-list li, ol.open-list li {
+      margin-bottom: 10px;
+    }
+
+    ul.open-list li:last-child, ol.open-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Pull Quote */
+    blockquote.pull-quote {
+      margin: 24px 0 32px;
+      padding: 4px 0 4px 24px;
+      border-left: 4px solid var(--accent);
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.3vw, 28px);
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      max-width: 52ch;
+    }
+
+    /* Figures & Inline SVG */
+    figure {
+      margin: 28px 0 32px;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+      margin: 0 0 14px;
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--mute);
+      margin-top: 10px;
+    }
+
+    svg.viz {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .bar-row {
+      transition: opacity 0.15s ease;
+      cursor: default;
+    }
+
+    svg.viz:hover .bar-row {
+      opacity: 0.42;
+    }
+
+    svg.viz:hover .bar-row:hover {
+      opacity: 1;
+    }
+
+    /* Open Tables (max 3, 0 zebra stripes) */
+    .table-wrap {
+      overflow: visible;
+      margin: 24px 0 28px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      color: var(--mute);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 12px 11px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    tbody tr.highlight td {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    tbody tr.highlight td.accent-val {
+      color: var(--accent-text);
+    }
+
+    td.warn-val {
+      color: var(--accent-2-text);
+      font-weight: 500;
+    }
+
+    /* Single Full-Bleed Band */
+    .full-band {
+      grid-column: 1 / -1;
+      margin-top: 64px;
+      margin-inline: calc(-1 * var(--pad-x));
+      padding: 48px var(--pad-x);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    /* Sources */
+    .sources-list {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink2);
+    }
+
+    .sources-list li {
+      margin-bottom: 8px;
+    }
+
+    /* Responsive (screen only so A4 print preserves layout) */
+    @media screen and (max-width: 900px) {
+      .col-main { grid-column: 1 / -1; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-left, .split-right { grid-column: 1 / -1; }
+      .cols-3 { grid-template-columns: 1fr; }
+    }
+
+    @media screen and (max-width: 720px) {
+      body { padding: 40px var(--pad-x) 64px; }
+      .cols-2 { grid-template-columns: 1fr; }
+      .table-wrap { overflow-x: auto; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+      .kpi-strip, .cols-2, .cols-3 { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Hero: Answer-First Technical Brief -->
+    <header class="col-all">
+      <h1>NeDO：用 11 万参数将物理求解器里的“求逆矩阵”做成实时神经优化器</h1>
+      <p class="deck">
+        大连理工大学与 NVIDIA 于 2026 年 12 月联合发布 <a href="https://zhoujingyu.com/nedo.pdf" target="_blank" rel="noopener noreferrer">Neural Deformable Optimizer（NeDO）</a>。本简报整合论文核心机制、实测基准，以及围绕“准确性（有损/无损）、局限范围、O(1) 打表类比辨析与数学适用边界”的完整技术讨论。
+      </p>
+      <div class="kpi-strip">
+        <div class="kpi-item">
+          <span class="kpi-num">113,574</span>
+          <span class="kpi-label">网络总参数量，单层衣服训练后零微调跨物理泛化</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">64.98 FPS</span>
+          <span class="kpi-label">45.4K 面双层服装（5 次迭代，RTX 4090，零穿插）</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">98 min</span>
+          <span class="kpi-label">单卡 RTX 4090 全无监督训练耗时，无需教师求解器</span>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-num">100×</span>
+          <span class="kpi-label">相同挂钟时间内，残差比经典 VBD 低 2 个数量级</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Core Mechanism -->
+    <section class="sec-first">
+      <div class="split">
+        <div class="split-left">
+          <h2>从“黑盒猜下一帧”转向“迭代最小化隐式欧拉势能”</h2>
+          <p>
+            论文由大连理工大学周靖宇、周晨阳（共同一作）、曹俊杰（通讯）与 NVIDIA 的 Miles Macklin、Anka He Chen（通讯，VBD 一作）联合完成。
+          </p>
+        </div>
+        <div class="split-right measure">
+          <p>
+            传统布料与软体模拟（Newton、GIPC、VBD）在每个时间步都要通过迭代最小化隐式欧拉法的<strong>增量势能（Incremental Potential）</strong>来求解下一帧顶点位置：
+          </p>
+          <div class="eq-block" aria-label="隐式欧拉增量势能最小化公式">
+            <var>X</var><sub><var>t</var>+1</sub> = arg min<sub><var>X</var></sub> <var>G</var>(<var>X</var>) = arg min<sub><var>X</var></sub> &nbsp;<sup>1</sup>&frasl;<sub>2<var>h</var><sup>2</sup></sub> ‖<var>X</var> &minus; <var>Y</var>‖<sub><var>M</var></sub><sup>2</sup> + <var>E</var>(<var>X</var>)
+          </div>
+          <p>
+            以往学习型模拟器（ContourCraft、SENC、ClothTransformer 等）采用<strong>一次性预测（One-shot）</strong>路线，直接黑盒预测下一帧顶点坐标，推理时无法靠加算力提精度，且穿模难以根除。NeDO 的突破在于保留经典优化循环，只用极轻量图神经网络替代单步位移更新器：每一步输出增量 <span class="eq-inline">&Delta;<var>X</var><sup>(<var>k</var>)</sup></span>，迭代 <var>K</var> 次逐步逼近精确解。
+          </p>
+          <p>
+            <strong>只看梯度（Gradients are All You Need）：</strong>每个顶点只输入当前增量势能梯度 <span class="eq-inline"><var>g</var><sub><var>i</var></sub><sup>(<var>k</var>)</sup> = &nabla;<sub><var>x</var><sub><var>i</var></sub></sub><var>G</var>(<var>X</var><sup>(<var>k</var>)</sup>)</span> 及过去 <span class="eq-inline"><var>k</var><sub>his</sub> = 3</span> 步的归一化历史梯度与历史位移，<strong>完全不输入质量、材质参数、坐标或 Hessian 矩阵</strong>。因此任何新能量项（缝合、塑性、四面体体积弹性）或拓扑变化（撕裂、破碎），只要能求出顶点梯度，就能直接复用同一个权重（15 件单层服装 + 56 段人体动作无监督训练，以更新后的增量势能直接作为损失函数）。
+          </p>
+        </div>
+      </div>
+
+      <!-- Visual 1: Clean Geometric Architecture Loop Schematic -->
+      <figure>
+        <div class="fig-title">NeDO 将轻量 GNN 嵌入经典优化循环，每步位移后立即执行 DAT 防穿插截断</div>
+        <svg class="viz" viewBox="0 0 720 240" role="img" aria-label="NeDO 单步迭代优化闭环示意图">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+            </marker>
+            <marker id="arr-mute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4B5563"/>
+            </marker>
+          </defs>
+
+          <!-- Step 1 -->
+          <g class="bar-row">
+            <title>输入端：仅计算当前增量势能梯度及过去3步历史梯度与位移（单点21维）</title>
+            <rect x="12" y="34" width="152" height="106" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+            <text x="26" y="60" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#111827">1. 物理梯度计算</text>
+            <text x="26" y="84" font-family="JetBrains Mono, monospace" font-size="13" fill="#115E59">g(k) = ∇G(X(k))</text>
+            <text x="26" y="106" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">附带近 3 步历史</text>
+            <text x="26" y="124" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">梯度与位移（21 维）</text>
+          </g>
+
+          <line x1="164" y1="87" x2="194" y2="87" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Step 2 -->
+          <g class="bar-row">
+            <title>113,574 参数图神经网络：共享MLP + 1-hop 邻域聚合 + 方向头/全局步长头解耦预测</title>
+            <rect x="198" y="34" width="176" height="106" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+            <text x="212" y="60" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#115E59">2. 轻量 GNN（114K）</text>
+            <text x="212" y="84" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#111827">1-hop 邻域均值聚合</text>
+            <text x="212" y="106" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#374151">方向头 d(k) · 全局步长 s(k)</text>
+            <text x="212" y="124" font-family="JetBrains Mono, monospace" font-size="13" fill="#115E59">ΔX(k) = s(k) · d(k)</text>
+          </g>
+
+          <line x1="374" y1="87" x2="404" y2="87" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Step 3 -->
+          <g class="bar-row">
+            <title>几何防穿插截断：在每次更新后应用 Divide and Truncate 平面截断</title>
+            <rect x="408" y="34" width="152" height="106" fill="#FFFFFF" stroke="#B45309" stroke-width="1.5"/>
+            <text x="422" y="60" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#92400E">3. DAT 截断</text>
+            <text x="422" y="84" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#111827">几何防穿插滤波</text>
+            <text x="422" y="106" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">可与人体网格联合</text>
+            <text x="422" y="124" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#92400E">运行时主要耗时项</text>
+          </g>
+
+          <line x1="560" y1="87" x2="590" y2="87" stroke="#0F766E" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Step 4 -->
+          <g class="bar-row">
+            <title>更新至无穿插新状态，继续下一次迭代</title>
+            <rect x="594" y="34" width="114" height="106" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+            <text x="608" y="60" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#111827">4. 状态推进</text>
+            <text x="608" y="84" font-family="JetBrains Mono, monospace" font-size="13" fill="#111827">X(k+1)</text>
+            <text x="608" y="106" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">严格无穿插</text>
+            <text x="608" y="124" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">不锁死布料</text>
+          </g>
+
+          <!-- Loop feedback arrow -->
+          <path d="M 651 140 L 651 196 L 88 196 L 88 144" fill="none" stroke="#4B5563" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arr-mute)"/>
+          <rect x="230" y="182" width="276" height="28" fill="#FFFFFF"/>
+          <text x="368" y="201" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="500" fill="#374151">重复 K 次迭代（如 5 / 20 / 30 步）直至达到预算</text>
+        </svg>
+        <figcaption>结构依据 <a href="https://zhoujingyu.com/nedo.pdf" target="_blank" rel="noopener noreferrer">NeDO 论文第 3 节与图 4</a> 整理。每次截断后的状态直接作为下一步迭代起点，因此截断不会导致布料像 One-shot 方法那样永久卡死。</figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 2: Benchmarks & Fact-Check -->
+    <section class="sec-s">
+      <div class="col-main measure">
+        <h2>同时间残差比 VBD 低两个数量级，但“快 100 倍”需要拆开看</h2>
+        <p>
+          作者在 X 平台宣传“100x faster than VBD”，核对<a href="https://zhoujingyu.com/nedo.pdf" target="_blank" rel="noopener noreferrer">论文原文</a>与第三方核查（<a href="https://cellcog.ai/blog/nvidia-nedo-cloth-solver/" target="_blank" rel="noopener noreferrer">CellCog</a>）后，实际加速指标应拆成两层理解：<strong>单次迭代耗时</strong> NeDO 为 0.37 ms、VBD 为 2.43 ms（快约 <strong>6.6 倍</strong>）；<strong>在相同挂钟时间预算内</strong>，NeDO 的残差比 VBD 低 <strong>2 个数量级（100 倍）</strong>、比 Newton-CG 低 4 个数量级。落到完整双层服装模拟的端到端有效帧率上，NeDO（5 次迭代）约为同预算 VBD 的 <strong>5.4 倍</strong>，且是唯一在 60 FPS 以上保持严格零穿插的方法。
+        </p>
+      </div>
+
+      <!-- Visual 2: Quantitative Horizontal Bar Chart -->
+      <figure>
+        <div class="fig-title">双层服装基准中，NeDO 以 5 次迭代跑出 64.98 FPS 且保持零穿插</div>
+        <svg class="viz" viewBox="0 0 720 430" role="img" aria-label="双层服装场景各方法有效帧率与穿插情况对比柱状图">
+          <!-- Vertical Gridlines: x=190 is 0 FPS, scale = 6.4 px per FPS (70 FPS = 448px -> x=638) -->
+          <line x1="190" y1="24" x2="190" y2="378" stroke="#111827" stroke-width="1.2"/>
+          <line x1="318" y1="24" x2="318" y2="378" stroke="#D1D5DB" stroke-width="1"/>
+          <line x1="446" y1="24" x2="446" y2="378" stroke="#D1D5DB" stroke-width="1"/>
+          <line x1="574" y1="24" x2="574" y2="378" stroke="#D1D5DB" stroke-width="1"/>
+
+          <!-- Axis ticks -->
+          <text x="190" y="398" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">0</text>
+          <text x="318" y="398" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">20</text>
+          <text x="446" y="398" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">40</text>
+          <text x="574" y="398" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">60</text>
+          <text x="414" y="420" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#4B5563">有效帧率（Effective FPS，60 Hz 目标，RTX 4090）</text>
+
+          <!-- Row 1: NeDO 5 iter (64.98) -->
+          <g class="bar-row">
+            <title>NeDO (5 次迭代): 64.98 FPS，0 穿插</title>
+            <text x="180" y="54" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#115E59">NeDO（5 次迭代）</text>
+            <rect x="190" y="36" width="415.9" height="26" fill="#0F766E"/>
+            <text x="614" y="54" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#115E59">64.98</text>
+          </g>
+
+          <!-- Row 2: ClothTransformer (53.58) -->
+          <g class="bar-row">
+            <title>ClothTransformer (1/60s): 53.58 FPS，但每帧超 4.4 万对穿插并在 0.73s 失败</title>
+            <text x="180" y="98" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" fill="#374151">ClothTransformer</text>
+            <rect x="190" y="80" width="342.9" height="26" fill="#B45309"/>
+            <text x="541" y="98" font-family="JetBrains Mono, monospace" font-size="13" fill="#92400E">53.58（44K+ 穿插/失败）</text>
+          </g>
+
+          <!-- Row 3: NeDO 20 iter (28.40) -->
+          <g class="bar-row">
+            <title>NeDO (20 次迭代): 28.40 FPS，0 穿插</title>
+            <text x="180" y="142" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#115E59">NeDO（20 次迭代）</text>
+            <rect x="190" y="124" width="181.8" height="26" fill="#0F766E"/>
+            <text x="380" y="142" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600" fill="#115E59">28.40（零穿插）</text>
+          </g>
+
+          <!-- Row 4: SENC 1/30s (12.62) -->
+          <g class="bar-row">
+            <title>SENC (1/30s): 12.62 FPS，每帧约 1,575 对穿插</title>
+            <text x="180" y="186" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" fill="#374151">SENC（1/30 s）</text>
+            <rect x="190" y="168" width="80.8" height="26" fill="#B45309"/>
+            <text x="279" y="186" font-family="JetBrains Mono, monospace" font-size="13" fill="#92400E">12.62（1,575 穿插）</text>
+          </g>
+
+          <!-- Row 5: VBD 5 iter (12.12) -->
+          <g class="bar-row">
+            <title>VBD (5 次迭代): 12.12 FPS，人体穿插 294.18 对，8.83s 后滑落</title>
+            <text x="180" y="230" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" fill="#374151">VBD（5 次迭代）</text>
+            <rect x="190" y="212" width="77.6" height="26" fill="#6B7280"/>
+            <text x="276" y="230" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">12.12（滑落/人体穿插）</text>
+          </g>
+
+          <!-- Row 6: ContourCraft 1/30s (11.65) -->
+          <g class="bar-row">
+            <title>ContourCraft (1/30s): 11.65 FPS，每帧 5.44 对穿插</title>
+            <text x="180" y="274" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" fill="#374151">ContourCraft（1/30 s）</text>
+            <rect x="190" y="256" width="74.6" height="26" fill="#B45309"/>
+            <text x="273" y="274" font-family="JetBrains Mono, monospace" font-size="13" fill="#92400E">11.65（5.4 穿插）</text>
+          </g>
+
+          <!-- Row 7: VBD 20 iter (4.67) -->
+          <g class="bar-row">
+            <title>VBD (20 次迭代): 4.67 FPS，人体穿插 2.28 对</title>
+            <text x="180" y="318" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" fill="#374151">VBD（20 次迭代）</text>
+            <rect x="190" y="300" width="29.9" height="26" fill="#6B7280"/>
+            <text x="228" y="318" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">4.67（2.3 人体穿插）</text>
+          </g>
+
+          <!-- Row 8: GIPC (0.28) -->
+          <g class="bar-row">
+            <title>GIPC (1/300s): 0.28 FPS，0 穿插</title>
+            <text x="180" y="362" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="14" fill="#374151">GIPC（1/300 s）</text>
+            <rect x="190" y="344" width="3" height="26" fill="#6B7280"/>
+            <text x="201" y="362" font-family="JetBrains Mono, monospace" font-size="13" fill="#4B5563">0.28（零穿插）</text>
+          </g>
+        </svg>
+        <figcaption>数据来源：<a href="https://zhoujingyu.com/nedo/" target="_blank" rel="noopener noreferrer">NeDO 项目主页与论文表 1</a>（Two layers，45.4K 三角面，单张 RTX 4090）。青色为 NeDO，灰色为传统数值求解器，琥珀色为一次性神经模拟器。</figcaption>
+      </figure>
+
+      <!-- Open Table 1: Comprehensive Benchmark & Cost -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>方法</th>
+              <th>时间步 / 迭代</th>
+              <th class="num">双层 FPS ↑</th>
+              <th class="num">街舞 FPS ↑</th>
+              <th class="num">参数量 / 训练耗时</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td>NeDO（本文，5 步）</td>
+              <td>1/300 s · 5 iter</td>
+              <td class="num accent-val">64.98</td>
+              <td class="num warn-val">NaN（发散）</td>
+              <td class="num accent-val">0.11M / 98 min</td>
+            </tr>
+            <tr class="highlight">
+              <td>NeDO（本文，20 步）</td>
+              <td>1/300 s · 20 iter</td>
+              <td class="num accent-val">28.40</td>
+              <td class="num accent-val">21.55</td>
+              <td class="num accent-val">0.11M / 98 min</td>
+            </tr>
+            <tr>
+              <td>VBD（经典局部求解器）</td>
+              <td>1/300 s · 5 / 20 iter</td>
+              <td class="num">12.12 / 4.67</td>
+              <td class="num warn-val">均 NaN</td>
+              <td class="num">数值求解器</td>
+            </tr>
+            <tr>
+              <td>GIPC（零穿插基准）</td>
+              <td>1/300 s · 收敛</td>
+              <td class="num">0.28</td>
+              <td class="num">0.13</td>
+              <td class="num">数值求解器</td>
+            </tr>
+            <tr>
+              <td>ContourCraft</td>
+              <td>1/30 s · One-shot</td>
+              <td class="num">11.65</td>
+              <td class="num">1.07</td>
+              <td class="num">8.52M / ≥ 48 h</td>
+            </tr>
+            <tr>
+              <td>SENC</td>
+              <td>1/30 s · One-shot</td>
+              <td class="num">12.62</td>
+              <td class="num">19.55</td>
+              <td class="num">5.78M / ≥ 48 h</td>
+            </tr>
+            <tr>
+              <td>ClothTransformer</td>
+              <td>1/60 s · One-shot</td>
+              <td class="num warn-val">53.58（失败）</td>
+              <td class="num warn-val">OOM</td>
+              <td class="num">140.90M / ≥ 300 h</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Accuracy Debate (Lossless vs Lossy) -->
+    <section class="sec-s">
+      <div class="col-main measure">
+        <h2>准确性辨析：物理目标“无损对齐”，运行时“按迭代买精度”</h2>
+        <p>
+          针对“NeDO 究竟是无损还是有损”这一核心追问，结论不是非黑即白：它摆脱了传统 AI 代理模型“误差写死”的宿命，但在有限算力预算与工程实现上，依然带有明确的近似边界。
+        </p>
+      </div>
+      <div class="cols-2">
+        <div class="strip-col accent-top">
+          <h3>为什么它在目标上趋近“无损”</h3>
+          <ul class="open-list">
+            <li><strong>目标函数一致：</strong>最小化的正是传统求解器的隐式欧拉增量势能 <span class="eq-inline"><var>G</var>(<var>X</var>)</span>，每步实时计算真实物理梯度，可用标准残差（Residual）直接验收。</li>
+            <li><strong>算力可换精度：</strong>扭转四面体弹性柱测试中，NeDO 迭代 10 次即与完全收敛的参考解重合（VBD 需 15 次）；犰狳 3 倍极限拉伸下（30 次迭代），与收敛参考解的均方根距离在 0.87 s 时为 <strong>0.6 mm</strong>、4 s 时为 <strong>2.4 mm</strong>。</li>
+            <li><strong>零穿插且摩擦保真：</strong>在双层服装和街舞（20 步）测试中自穿插、层间穿插、人体穿插全部为 0，5 步迭代即可稳住衣物摩擦不滑落。</li>
+          </ul>
+        </div>
+        <div class="strip-col warn-top">
+          <h3>它在哪些环节依然是“有损”的</h3>
+          <ul class="open-list">
+            <li><strong>有限迭代截断误差：</strong>5 次迭代跑到 65 FPS 属于“视觉/物理够用”，并未收敛到机器精度；剧烈街舞动作下 5 步直接 NaN，必须加到 20 步。</li>
+            <li><strong>经验收敛，无严格理论证明：</strong>NeDO 默认不做线搜索（论文测得网络步长中位数达精确线搜索的 0.97，带人体接触时为 0.71，不加线搜索最终残差反而低约 3 倍），但在极端分布外输入下缺乏单调下降的数学保证。</li>
+            <li><strong>人体轨迹轻微偏离与罚函数近似：</strong>DAT 联合截断阻挡预设人体动作时，人体在该步会偏离原动画；三次接触罚函数面向图形学/机器人，无法替代残差 <span class="eq-inline">10<sup>&minus;10</sup></span> 级的工程有限元应力校核。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: The O(1) Lookup Table Pushback -->
+    <section class="sec-s">
+      <div class="col-main measure">
+        <h2>为什么“O(1) 打表”类比只对了一半？</h2>
+        <p>
+          讨论中我们将 NeDO 类比为“用查表把高复杂度计算降成 <span class="eq-inline"><var>O</var>(1)</span>”。这个直觉抓住了它把“求逆矩阵”摊销进离线权重的本质，但细抠算法复杂度和数值机制，有三处硬伤必须拆穿：
+        </p>
+      </div>
+
+      <blockquote class="pull-quote">
+        “它不像 O(1) 查表，更像用 11 万参数去猜牛顿法里逆 Hessian 的近似作用——猜得不算绝对准，但因为猜得够快，多猜几轮反超老实算矩阵。”
+      </blockquote>
+
+      <div class="cols-3">
+        <div class="strip-col">
+          <h3>1. 整体根本不是 O(1)</h3>
+          <p>
+            单顶点过一遍 MLP 是 <span class="eq-inline"><var>O</var>(1)</span>，但整张网格有 <var>N</var> 个点，网络总量至少 <span class="eq-inline"><var>O</var>(<var>N</var>)</span>。更关键的是，前期的物理梯度计算与后期的 BVH 碰撞检测 + DAT 截断（<span class="eq-inline"><var>O</var>(<var>N</var> log <var>N</var>)</span> 起步）才是真正耗时大头，这部分完全没被“打表”掉。
+          </p>
+        </div>
+        <div class="strip-col">
+          <h3>2. 21 维连续空间打不了表</h3>
+          <p>
+            真正的 LUT 存进去绝对精确、没存就查不到。NeDO 单点输入 4 步梯度 + 3 步位移已达 21 维连续向量，离散打表早遇维度灾难；且它连训练集状态都给不出精确表值，本质上是靠非线性拟合给出近似拟牛顿方向，再靠外层迭代纠偏。
+          </p>
+        </div>
+        <div class="strip-col">
+          <h3>3. 没绕开全局耦合复杂度</h3>
+          <p>
+            查 <span class="mono">sin(x)</span> 一次即终结，但弹性力学全局耦合（拽衣角影响领口）。NeDO 只有 1 层邻域聚合，单步视野极窄，仍属局部迭代法，遇到高刚度（400 MPa 玻璃破碎需 25 μs 步长 + 30 步迭代）或剧烈动作仍需叠加迭代次数把信息传开。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Full-Bleed Band — Mathematical Scope & Current Limitations -->
+    <section class="full-band">
+      <div class="col-main measure">
+        <h2>神经拟牛顿范式的数学适用边界与 NeDO 当前局限</h2>
+        <p>
+          把视角从具体论文拉高到“用轻量 GNN 替代 <span class="eq-inline"><var>H</var><sup>&minus;1</sup><var>g</var></span>（学习型拟牛顿 / 非线性预条件器）”这一通用范式，它能不能用，取决于目标问题是否满足特定的数学结构。
+        </p>
+      </div>
+
+      <!-- Open Table 2: Applicable Scope Matrix -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>数学 / 工程维度</th>
+              <th>主场（如鱼得水，适合直接套用）</th>
+              <th>盲区（吃力、失效或需换架构）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>目标函数形态</strong></td>
+              <td>无约束或软罚函数化的标量势能最小化 <span class="eq-inline">min <var>G</var>(<var>x</var>)</span>，一阶梯度廉价可微（布料、软体、ARAP 几何形变、网格平滑、机器人软体抓取）。</td>
+              <td class="warn-val">硬等式约束 / KKT 鞍点问题（不可压缩流体压力投影、多刚体机械关节链），以及写不成标量势能的非对称/强对流系统（高雷诺数流体）。</td>
+            </tr>
+            <tr>
+              <td><strong>空间耦合与拓扑</strong></td>
+              <td>稀疏局部耦合（椭圆型 PDE 特征），且网格拓扑频繁动态变化（撕裂、破碎、接触集合剧变）——无需反复重构传统预条件器。</td>
+              <td class="warn-val">长程全局强耦合主导的低频误差（极细极硬长杆、刚性桁架），1-hop 局部网络信息传播慢，需引入多重网格或直接稀疏分解。</td>
+            </tr>
+            <tr>
+              <td><strong>精度与稳定性要求</strong></td>
+              <td>追求中高精度 + 实时/交互级速度（残差压低 2–4 个数量级即可），允许在每步迭代内嵌入 DAT 截断或几何投影。</td>
+              <td class="warn-val">要求机器精度（<span class="eq-inline">10<sup>&minus;10</sup>–10<sup>&minus;14</sup></span>）或严格数学收敛证明的严肃科学计算（航空结构有限元、电路仿真）；仅适合做传统求解器的热启动。</td>
+            </tr>
+            <tr>
+              <td><strong>NeDO 当前落地限制</strong></td>
+              <td>开源推理代码（Apache-2.0，PyTorch + Warp）与单个预训练权重；社区已移植 WebGPU、Apple Metal/MLX、Rust+Vulkan、Blender 及 1.3 MB ONNX 手机 AR。</td>
+              <td class="warn-val">要求初始网格必须无穿插（无法自动解开已有穿模）；训练代码与可配置历史窗口尚未放出；尚未覆盖流体与通用刚体，且尚处非同行评审早期阶段。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 6: Sources -->
+    <section class="sec-s">
+      <h2>参考资料与官方链接</h2>
+      <ol class="sources-list">
+        <li>
+          Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin, Anka He Chen. <a href="https://zhoujingyu.com/nedo.pdf" target="_blank" rel="noopener noreferrer">Neural Deformable Optimizer (Paper PDF)</a>, Dalian University of Technology &amp; NVIDIA, December 2026.
+        </li>
+        <li>
+          <a href="https://zhoujingyu.com/nedo/" target="_blank" rel="noopener noreferrer">NeDO Official Project Page</a> — 包含交互式 WebGPU 浏览器实时演示、各场景对比数据与社区移植项目汇总。
+        </li>
+        <li>
+          <a href="https://github.com/zhojyu/nedo" target="_blank" rel="noopener noreferrer">zhojyu/nedo on GitHub</a> — 官方 Apache-2.0 精简推理实现、15 个示例场景配置与预训练权重（<span class="mono">checkpoints/2026-12-05.pt</span>）。
+        </li>
+        <li>
+          Nitish Garg. <a href="https://cellcog.ai/blog/nvidia-nedo-cloth-solver/" target="_blank" rel="noopener noreferrer">NVIDIA's NeDO: A 110K-Parameter Cloth Solver, Explained</a>, CellCog, December 6, 2026 — 推文宣传与论文实测数据的独立核查。
+        </li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
