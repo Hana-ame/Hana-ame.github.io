@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Катюша · 喀秋莎（五维学唱卡）</title>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --surface: #ffffff;
+      --surface-soft: #f4efe6;
+      --border: #e6dfd3;
+      --border-strong: #d5c9b6;
+      --text: #1e2433;
+      --text-muted: #5c6475;
+      --accent: #3d5a80;
+      --accent-soft: #eaf0f6;
+      --gold: #a66f38;
+      --gold-soft: #f7efe4;
+      --teal: #2e6f68;
+      --teal-soft: #e8f3f1;
+      --rose: #9b4d5a;
+      --rose-soft: #f8ebee;
+      --shadow: 0 6px 20px rgba(30, 36, 51, 0.05);
+      --radius: 14px;
+      --scale: 1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 26px 18px 64px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #27374d 0%, #3d5a80 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 26px 28px 22px;
+      box-shadow: 0 12px 28px rgba(39, 55, 77, 0.16);
+      margin-bottom: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .hero-meta {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3vw, 29px);
+      font-weight: 700;
+    }
+
+    .hero p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 13.5px;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 2px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      user-select: none;
+    }
+
+    .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .chip-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .chip-btn.secondary.active { background: var(--gold); border-color: var(--gold); color: #ffffff; }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .action-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 24px 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+    }
+
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .lyric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    .lyric-card:hover { border-color: var(--border-strong); }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-num { font-weight: 700; color: var(--accent); }
+
+    .speak-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .speak-btn:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .speak-btn.speaking { background: var(--teal); border-color: var(--teal); color: #ffffff; }
+
+    .rows { display: flex; flex-direction: column; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1ece3;
+      align-items: baseline;
+    }
+
+    .row:last-child { border-bottom: none; }
+    .row.hidden { display: none; }
+
+    .row-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-align: center;
+      white-space: nowrap;
+      align-self: start;
+      margin-top: 2px;
+    }
+
+    .row-orig .row-label { background: var(--accent-soft); color: var(--accent); }
+    .row-syl .row-label { background: var(--gold-soft); color: var(--gold); }
+    .row-phon .row-label { background: var(--teal-soft); color: var(--teal); }
+    .row-lit .row-label { background: var(--rose-soft); color: var(--rose); }
+    .row-free .row-label { background: #eceef4; color: #394256; }
+
+    .row-content { min-width: 0; word-break: break-word; }
+
+    .orig-text {
+      font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+      font-size: calc(18px * var(--scale));
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .free-text {
+      font-size: calc(15.5px * var(--scale));
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .align-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-bottom: 1px solid #f1ece3;
+    }
+
+    .align-table-wrap.hidden { display: none; }
+
+    .align-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+    }
+
+    .align-table tr { border-bottom: 1px solid #f1ece3; }
+    .align-table tr:last-child { border-bottom: none; }
+    .align-table tr.hidden { display: none; }
+
+    .align-table th.label-cell {
+      width: 106px;
+      min-width: 106px;
+      padding: 9px 12px 9px 16px;
+      text-align: left;
+      vertical-align: middle;
+      font-weight: 700;
+      background: var(--surface);
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+
+    .align-table th.label-cell .row-label {
+      display: inline-block;
+      width: 78px;
+      margin-top: 0;
+    }
+
+    .align-table td.word-cell {
+      display: table-cell;
+      width: 1px;
+      padding: 9px 11px;
+      white-space: nowrap;
+      vertical-align: middle;
+      border-left: 1px dashed #ece5d9;
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .align-table td.word-cell:first-of-type { border-left: none; padding-left: 4px; }
+    .align-table td.word-cell.highlight { background: #fff1cc; }
+    .align-table td.spacer-cell { width: auto; padding: 0; }
+
+    .align-table tr.row-syl td.word-cell {
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: calc(15.5px * var(--scale));
+      font-weight: 600;
+      color: #7c4d1e;
+    }
+
+    .align-table tr.row-phon td.word-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: calc(13.5px * var(--scale));
+      color: var(--teal);
+    }
+
+    .align-table tr.row-lit td.word-cell {
+      font-size: calc(13.5px * var(--scale));
+      color: #6b3440;
+    }
+
+    .aligned-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #f1ece3;
+    }
+
+    .aligned-wrap.hidden { display: none; }
+
+    .word-box {
+      background: #fbf9f5;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 58px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .word-box:hover { border-color: var(--accent); background: #f4f8fc; }
+    .wb-syl { font-size: calc(15px * var(--scale)); font-weight: 700; color: #7c4d1e; }
+    .wb-phon { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: calc(12.5px * var(--scale)); color: var(--teal); }
+    .wb-lit { font-size: calc(12.5px * var(--scale)); color: #6b3440; border-top: 1px dashed var(--border); padding-top: 3px; margin-top: 1px; }
+    .wb-syl.hidden, .wb-phon.hidden, .wb-lit.hidden { display: none; }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .note-card h3 { margin: 0 0 10px; font-size: 14.5px; color: var(--accent); }
+    .note-list { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text); }
+    .note-list li { margin-bottom: 6px; }
+    .note-list code {
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--gold);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e2433;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 50;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 600px) {
+      .page { padding: 14px 10px 48px; }
+      .hero { padding: 18px 16px; }
+      .row { grid-template-columns: 1fr; gap: 4px; padding: 9px 12px; }
+      .row-label { justify-self: start; }
+      .toolbar { position: static; }
+      .align-table th.label-cell { width: 82px; min-width: 82px; padding: 8px 6px 8px 10px; }
+      .align-table th.label-cell .row-label { width: 62px; }
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar, .speak-btn, .toast { display: none !important; }
+      .hero { background: #ffffff; color: #1e2433; border: 1px solid #d5c9b6; box-shadow: none; }
+      .hero p, .hero-meta { color: #5c6475; }
+      .lyric-card, .note-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="hero-tag">俄语五维学唱卡 · 难度：初级</span>
+        <span class="hero-meta">米·伊萨科夫斯基 / 马·勃兰切尔 · 共 16 句</span>
+      </div>
+      <h1>Катюша · 喀秋莎</h1>
+      <p>原词 · 西里尔分音节 · 拼读音节 · 逐词直译 · 整句意译 — 点击任意词可同步高亮整列</p>
+    </header>
+
+    <section class="toolbar" aria-label="显示与排版控制">
+      <div class="toolbar-group" id="rowToggles">
+        <span class="toolbar-label">显示行：</span>
+        <button type="button" class="chip-btn active" data-row="orig">1 原词</button>
+        <button type="button" class="chip-btn active" data-row="syl">2 分音节</button>
+        <button type="button" class="chip-btn active" data-row="phon">3 拼读</button>
+        <button type="button" class="chip-btn active" data-row="lit">4 直译</button>
+        <button type="button" class="chip-btn active" data-row="free">5 意译</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" class="chip-btn secondary active" id="modeFiveBtn">标准 5 行对齐</button>
+        <button type="button" class="chip-btn secondary" id="modeAlignBtn">逐词卡片</button>
+        <button type="button" class="action-btn" id="fontDownBtn" aria-label="缩小字号">A-</button>
+        <button type="button" class="action-btn" id="fontUpBtn" aria-label="放大字号">A+</button>
+        <button type="button" class="action-btn" id="printBtn">打印 / 存PDF</button>
+      </div>
+    </section>
+
+    <main id="lyricsContainer"></main>
+
+    <h2 class="section-title">发音要点与易混字母速查</h2>
+    <section class="notes-grid">
+      <div class="note-card">
+        <h3>《喀秋莎》发音要点</h3>
+        <ul class="note-list"><li>形容词阳性单数第二格词尾 <code>-ого</code> 中的 <code>г</code> 固定读 <code>v</code>：<code>степ-но́-го</code>（stip-nó-va）、<code>си́-зо-го</code>（sí-za-va）、<code>то-го́</code>（ta-vó）、<code>ко-то́-ро-го</code>（ka-tó-ra-va）。</li><li><code>со́лн-цем</code> 中的 <code>л</code> 不发音，读 <code>són-tsem</code>。</li><li><code>вслед</code> 词尾清化读 <code>fslyet</code>，<code>сбе-ре-жёт</code> 里的 <code>с</code> 在 <code>б</code> 前浊化读 <code>zbi-ri-zhót</code>。</li><li>旋律大家耳熟能详，最适合练习俄语动词过去时词尾 <code>-ла / -ли</code> 的节奏感。</li></ul>
+      </div>
+      <div class="note-card">
+        <h3>西里尔字母“假朋友”提醒</h3>
+        <ul class="note-list">
+          <li><code>В / в</code> 读 <code>v</code>（清辅音前读 <code>f</code>），不是 b。</li>
+          <li><code>Н / н</code> 读 <code>n</code>，不是 h；<code>Р / р</code> 读大舌音 <code>r</code>，不是 p。</li>
+          <li><code>С / с</code> 读 <code>s</code>，不是 c；<code>У / у</code> 读 <code>u</code>，不是 y。</li>
+          <li><code>Х / х</code> 读 <code>kh</code>（像“喝”的声母）；<code>ь</code> 不发音，表示前面辅音发软音（拼读标 <code>'</code>）。</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const LINES = [
+  {
+    "section": "第一段",
+    "orig": "Расцветали яблони и груши,",
+    "syl": [
+      "Рас-цве-та́-ли",
+      "я́б-ло-ни",
+      "и",
+      "гру́-ши,"
+    ],
+    "phon": [
+      "ras-tsvi-tá-li",
+      "yáb-la-ni",
+      "i",
+      "grú-shi"
+    ],
+    "lit": [
+      "盛开了",
+      "苹果树",
+      "和",
+      "梨树"
+    ],
+    "free": "正当梨花和苹果花盛开，"
+  },
+  {
+    "section": "第一段",
+    "orig": "Поплыли туманы над рекой.",
+    "syl": [
+      "По-плы-ли́",
+      "ту-ма́-ны",
+      "над_ре-ко́й."
+    ],
+    "phon": [
+      "pa-ply-lí",
+      "tu-má-ny",
+      "nad-ri-kóy"
+    ],
+    "lit": [
+      "飘起了",
+      "薄雾",
+      "在河面上"
+    ],
+    "free": "河面上飘荡着轻柔的薄雾。"
+  },
+  {
+    "section": "第一段",
+    "orig": "Выходила на берег Катюша,",
+    "syl": [
+      "Вы-хо-ди́-ла",
+      "на_бе́-рег",
+      "Ка-тю́-ша,"
+    ],
+    "phon": [
+      "vy-kha-dí-la",
+      "ná-bi-rik",
+      "ka-tyú-sha"
+    ],
+    "lit": [
+      "走出来",
+      "到岸边",
+      "喀秋莎"
+    ],
+    "free": "喀秋莎走到河岸边，"
+  },
+  {
+    "section": "第一段",
+    "orig": "На высокий берег на крутой.",
+    "syl": [
+      "На_вы-со́-кий",
+      "бе́-рег",
+      "на_кру-то́й."
+    ],
+    "phon": [
+      "na-vy-só-kiy",
+      "byé-rik",
+      "na-kru-tóy"
+    ],
+    "lit": [
+      "到高高的",
+      "河岸",
+      "到陡峭的"
+    ],
+    "free": "走到那高峻陡峭的岸上。"
+  },
+  {
+    "section": "第二段",
+    "orig": "Выходила, песню заводила",
+    "syl": [
+      "Вы-хо-ди́-ла,",
+      "пе́с-ню",
+      "за-во-ди́-ла"
+    ],
+    "phon": [
+      "vy-kha-dí-la",
+      "pyés'-nyu",
+      "za-va-dí-la"
+    ],
+    "lit": [
+      "走出来",
+      "歌曲",
+      "唱起了"
+    ],
+    "free": "她走出家门，唱起一首歌，"
+  },
+  {
+    "section": "第二段",
+    "orig": "Про степного, сизого орла,",
+    "syl": [
+      "Про_степ-но́-го,",
+      "си́-зо-го",
+      "ор-ла́,"
+    ],
+    "phon": [
+      "pra-stip-nó-va",
+      "sí-za-va",
+      "ar-lá"
+    ],
+    "lit": [
+      "关于草原的",
+      "灰蓝色的",
+      "雄鹰"
+    ],
+    "free": "歌唱草原上灰蓝色的雄鹰，"
+  },
+  {
+    "section": "第二段",
+    "orig": "Про того, которого любила,",
+    "syl": [
+      "Про_то-го́,",
+      "ко-то́-ро-го",
+      "лю-би́-ла,"
+    ],
+    "phon": [
+      "pra-ta-vó",
+      "ka-tó-ra-va",
+      "lyu-bí-la"
+    ],
+    "lit": [
+      "关于那个人",
+      "她所",
+      "深爱的"
+    ],
+    "free": "歌唱她深深爱恋的那个人，"
+  },
+  {
+    "section": "第二段",
+    "orig": "Про того, чьи письма берегла.",
+    "syl": [
+      "Про_то-го́,",
+      "чьи",
+      "пи́сь-ма",
+      "бе-рег-ла́."
+    ],
+    "phon": [
+      "pra-ta-vó",
+      "ch'i",
+      "pís'-ma",
+      "bi-rig-lá"
+    ],
+    "lit": [
+      "关于那个人",
+      "他的",
+      "信件",
+      "珍藏着"
+    ],
+    "free": "歌唱她珍藏着书信的爱人。"
+  },
+  {
+    "section": "第三段",
+    "orig": "Ой ты, песня, песенка девичья,",
+    "syl": [
+      "Ой",
+      "ты,",
+      "пе́с-ня,",
+      "пе́-сен-ка",
+      "де-ви́-чья,"
+    ],
+    "phon": [
+      "oy",
+      "ty",
+      "pyés'-nya",
+      "pyé-sin-ka",
+      "di-ví-ch'ya"
+    ],
+    "lit": [
+      "啊",
+      "你",
+      "歌儿",
+      "小曲儿",
+      "少女的"
+    ],
+    "free": "啊，你这少女的歌儿呀，"
+  },
+  {
+    "section": "第三段",
+    "orig": "Ты лети за ясным солнцем вслед.",
+    "syl": [
+      "Ты",
+      "ле-ти́",
+      "за_я́с-ным",
+      "со́лн-цем",
+      "вслед."
+    ],
+    "phon": [
+      "ty",
+      "li-tí",
+      "za-yás-nym",
+      "són-tsem",
+      "fslyet"
+    ],
+    "lit": [
+      "你",
+      "飞吧",
+      "追随明媚的",
+      "太阳",
+      "紧随其后"
+    ],
+    "free": "请追随着明媚的阳光飞去吧。"
+  },
+  {
+    "section": "第三段",
+    "orig": "И бойцу на дальнем пограничье",
+    "syl": [
+      "И_бой-цу́",
+      "на_да́ль-нем",
+      "по-гра-ни́-чье"
+    ],
+    "phon": [
+      "i-bay-tsú",
+      "na-dál'-nim",
+      "pa-gra-ní-ch'ye"
+    ],
+    "lit": [
+      "给战士",
+      "在遥远的",
+      "边疆"
+    ],
+    "free": "向遥远边疆上的那位战士，"
+  },
+  {
+    "section": "第三段",
+    "orig": "От Катюши передай привет!",
+    "syl": [
+      "От_Ка-тю́-ши",
+      "пе-ре-да́й",
+      "при-ве́т!"
+    ],
+    "phon": [
+      "at-ka-tyú-shi",
+      "pi-ri-dáy",
+      "pri-vyét"
+    ],
+    "lit": [
+      "代喀秋莎",
+      "转达",
+      "问候"
+    ],
+    "free": "代喀秋莎捎去一声问候！"
+  },
+  {
+    "section": "第四段",
+    "orig": "Пусть он вспомнит девушку простую,",
+    "syl": [
+      "Пусть",
+      "он",
+      "вспо́м-нит",
+      "де́-вуш-ку",
+      "про-сту́-ю,"
+    ],
+    "phon": [
+      "pust'",
+      "on",
+      "fspóm-nit",
+      "dyé-vush-ku",
+      "pra-stú-yu"
+    ],
+    "lit": [
+      "愿",
+      "他",
+      "想起",
+      "姑娘",
+      "朴素的"
+    ],
+    "free": "愿他想起这位纯朴的姑娘，"
+  },
+  {
+    "section": "第四段",
+    "orig": "Пусть услышит, как она поёт,",
+    "syl": [
+      "Пусть",
+      "у-слы́-шит,",
+      "как",
+      "о-на́",
+      "по-ёт,"
+    ],
+    "phon": [
+      "pust'",
+      "u-slý-shit",
+      "kak",
+      "a-ná",
+      "pa-yót"
+    ],
+    "lit": [
+      "愿",
+      "听见",
+      "如何",
+      "她",
+      "歌唱"
+    ],
+    "free": "愿他听见她动人的歌声，"
+  },
+  {
+    "section": "第四段",
+    "orig": "Пусть он землю бережёт родную,",
+    "syl": [
+      "Пусть",
+      "он",
+      "зе́м-лю",
+      "бе-ре-жёт",
+      "род-ну́-ю,"
+    ],
+    "phon": [
+      "pust'",
+      "on",
+      "zyém-lyu",
+      "bi-ri-zhót",
+      "rad-nú-yu"
+    ],
+    "lit": [
+      "愿",
+      "他",
+      "土地",
+      "守护",
+      "故乡的"
+    ],
+    "free": "愿他守护好亲爱的祖国大地，"
+  },
+  {
+    "section": "第四段",
+    "orig": "А любовь Катюша сбережёт.",
+    "syl": [
+      "А",
+      "лю-бо́вь",
+      "Ка-тю́-ша",
+      "сбе-ре-жёт."
+    ],
+    "phon": [
+      "a",
+      "lyu-bóf'",
+      "ka-tyú-sha",
+      "zbi-ri-zhót"
+    ],
+    "lit": [
+      "而",
+      "爱情",
+      "喀秋莎",
+      "会珍藏守护"
+    ],
+    "free": "而爱情就由喀秋莎来守护。"
+  }
+];
+
+    const state = {
+      visibleRows: { orig: true, syl: true, phon: true, lit: true, free: true },
+      mode: "five",
+      scale: 1,
+      activeHighlight: null
+    };
+
+    const container = document.getElementById("lyricsContainer");
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function renderCells(arr, cardKey) {
+      return (
+        arr
+          .map((txt, idx) => {
+            const isHl =
+              state.activeHighlight &&
+              state.activeHighlight.cardKey === cardKey &&
+              state.activeHighlight.wordIdx === idx;
+            return `<td class="word-cell${isHl ? " highlight" : ""}" data-card="${cardKey}" data-word="${idx}">${txt}</td>`;
+          })
+          .join("") + '<td class="spacer-cell"></td>'
+      );
+    }
+
+    function render() {
+      let html = "";
+      let currentSection = "";
+
+      LINES.forEach((line, i) => {
+        const lineNum = i + 1;
+        const cardKey = "line-" + lineNum;
+        if (line.section !== currentSection) {
+          currentSection = line.section;
+          html += `<h2 class="section-title">${currentSection}</h2>`;
+        }
+
+        const showMid = state.visibleRows.syl || state.visibleRows.phon || state.visibleRows.lit;
+        let bodyHtml = "";
+
+        if (state.mode === "five") {
+          bodyHtml = `
+            <div class="rows">
+              <div class="row row-orig${state.visibleRows.orig ? "" : " hidden"}">
+                <span class="row-label">原词</span>
+                <div class="row-content orig-text">${line.orig}</div>
+              </div>
+            </div>
+            <div class="align-table-wrap${showMid ? "" : " hidden"}">
+              <table class="align-table">
+                <tbody>
+                  <tr class="row-syl${state.visibleRows.syl ? "" : " hidden"}">
+                    <th class="label-cell"><span class="row-label">分音节</span></th>
+                    ${renderCells(line.syl, cardKey)}
+                  </tr>
+                  <tr class="row-phon${state.visibleRows.phon ? "" : " hidden"}">
+                    <th class="label-cell"><span class="row-label">拼读</span></th>
+                    ${renderCells(line.phon, cardKey)}
+                  </tr>
+                  <tr class="row-lit${state.visibleRows.lit ? "" : " hidden"}">
+                    <th class="label-cell"><span class="row-label">直译</span></th>
+                    ${renderCells(line.lit, cardKey)}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rows">
+              <div class="row row-free${state.visibleRows.free ? "" : " hidden"}">
+                <span class="row-label">意译</span>
+                <div class="row-content free-text">${line.free}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          const boxes = line.syl
+            .map((s, idx) => `
+              <div class="word-box">
+                <div class="wb-syl${state.visibleRows.syl ? "" : " hidden"}">${s}</div>
+                <div class="wb-phon${state.visibleRows.phon ? "" : " hidden"}">${line.phon[idx]}</div>
+                <div class="wb-lit${state.visibleRows.lit ? "" : " hidden"}">${line.lit[idx]}</div>
+              </div>
+            `)
+            .join("");
+
+          bodyHtml = `
+            <div class="rows">
+              <div class="row row-orig${state.visibleRows.orig ? "" : " hidden"}">
+                <span class="row-label">原词</span>
+                <div class="row-content orig-text">${line.orig}</div>
+              </div>
+            </div>
+            <div class="aligned-wrap${showMid ? "" : " hidden"}">${boxes}</div>
+            <div class="rows">
+              <div class="row row-free${state.visibleRows.free ? "" : " hidden"}">
+                <span class="row-label">意译</span>
+                <div class="row-content free-text">${line.free}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        html += `
+          <article class="lyric-card" data-card="${cardKey}">
+            <div class="card-head">
+              <span class="card-num">第 ${lineNum} 句</span>
+              <button type="button" class="speak-btn" data-speak="${line.orig.replace(/"/g, "&quot;")}">
+                🔊 慢速朗读
+              </button>
+            </div>
+            ${bodyHtml}
+          </article>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    document.getElementById("rowToggles").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-row]");
+      if (!btn) return;
+      const key = btn.dataset.row;
+      state.visibleRows[key] = !state.visibleRows[key];
+      btn.classList.toggle("active", state.visibleRows[key]);
+      render();
+    });
+
+    const modeFiveBtn = document.getElementById("modeFiveBtn");
+    const modeAlignBtn = document.getElementById("modeAlignBtn");
+
+    modeFiveBtn.addEventListener("click", () => {
+      state.mode = "five";
+      modeFiveBtn.classList.add("active");
+      modeAlignBtn.classList.remove("active");
+      render();
+    });
+
+    modeAlignBtn.addEventListener("click", () => {
+      state.mode = "align";
+      modeAlignBtn.classList.add("active");
+      modeFiveBtn.classList.remove("active");
+      render();
+    });
+
+    function updateScale(delta) {
+      state.scale = Math.max(0.85, Math.min(1.3, +(state.scale + delta).toFixed(2)));
+      document.documentElement.style.setProperty("--scale", String(state.scale));
+      showToast(`字号比例：${Math.round(state.scale * 100)}%`);
+    }
+
+    document.getElementById("fontDownBtn").addEventListener("click", () => updateScale(-0.1));
+    document.getElementById("fontUpBtn").addEventListener("click", () => updateScale(0.1));
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    container.addEventListener("click", (e) => {
+      const cell = e.target.closest(".word-cell");
+      if (cell) {
+        const cardKey = cell.dataset.card;
+        const wordIdx = Number(cell.dataset.word);
+        if (
+          state.activeHighlight &&
+          state.activeHighlight.cardKey === cardKey &&
+          state.activeHighlight.wordIdx === wordIdx
+        ) {
+          state.activeHighlight = null;
+        } else {
+          state.activeHighlight = { cardKey, wordIdx };
+        }
+        render();
+        return;
+      }
+
+      const speakBtn = e.target.closest(".speak-btn");
+      if (speakBtn) {
+        if (!("speechSynthesis" in window)) {
+          showToast("当前浏览器不支持语音朗读功能");
+          return;
+        }
+        const text = speakBtn.dataset.speak;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ru-RU";
+        utter.rate = 0.78;
+
+        document.querySelectorAll(".speak-btn.speaking").forEach((b) => {
+          b.classList.remove("speaking");
+          b.textContent = "🔊 慢速朗读";
+        });
+
+        speakBtn.classList.add("speaking");
+        speakBtn.textContent = "⏹ 朗读中...";
+
+        utter.onend = () => {
+          speakBtn.classList.remove("speaking");
+          speakBtn.textContent = "🔊 慢速朗读";
+        };
+        utter.onerror = () => {
+          speakBtn.classList.remove("speaking");
+          speakBtn.textContent = "🔊 慢速朗读";
+          showToast("设备可能未安装俄语语音包，请对照拼读练习");
+        };
+        window.speechSynthesis.speak(utter);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
