@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>生产级数据库工程与底层原理手册：Redis &amp; CockroachDB</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --code-bg: #f1f5f9;
+      --pre-bg: #0f172a;
+      --pre-text: #e2e8f0;
+      --redis: #dc2626;
+      --redis-soft: #fef2f2;
+      --crdb: #4f46e5;
+      --crdb-soft: #eef2ff;
+      --deep: #0f766e;
+      --deep-soft: #f0fdfa;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --danger-bg: #fef2f2;
+      --danger-border: #ef4444;
+      --tip-bg: #f0fdf4;
+      --tip-border: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+      font-size: 15px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 1.08rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand span {
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { background: var(--code-bg); color: var(--text); }
+    .tab-btn.active[data-target="redis"] { background: var(--redis); border-color: var(--redis); color: #fff; }
+    .tab-btn.active[data-target="crdb"] { background: var(--crdb); border-color: var(--crdb); color: #fff; }
+    .tab-btn.active[data-target="all"] { background: var(--text); border-color: var(--text); color: #fff; }
+
+    /* Layout */
+    .layout {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px;
+      align-items: start;
+    }
+
+    /* Sidebar TOC */
+    aside {
+      position: sticky;
+      top: 76px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .toc-group { margin-bottom: 18px; }
+    .toc-group.hidden { display: none; }
+
+    .toc-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 10px 0 6px;
+      padding-left: 8px;
+    }
+
+    .toc-title.redis { color: var(--redis); }
+    .toc-title.crdb { color: var(--crdb); }
+    .toc-title.deep { color: var(--deep); margin-top: 14px; }
+
+    .toc-list { list-style: none; padding: 0; margin: 0; }
+    .toc-list a {
+      display: block;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 5px 8px;
+      border-radius: 6px;
+      transition: all 0.12s;
+    }
+
+    .toc-list a:hover { background: var(--code-bg); color: var(--text); }
+
+    /* Main */
+    main { min-width: 0; }
+
+    .manual {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .manual.active { display: block; }
+
+    .manual-header {
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-redis { background: var(--redis-soft); color: var(--redis); }
+    .badge-crdb { background: var(--crdb-soft); color: var(--crdb); }
+    .badge-deep { background: var(--deep-soft); color: var(--deep); }
+
+    .part-divider {
+      margin: 44px 0 24px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: var(--deep-soft);
+      border: 1px solid #99f6e4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .part-divider strong {
+      font-size: 1.05rem;
+      color: var(--deep);
+    }
+
+    .part-divider span {
+      font-size: 0.84rem;
+      color: #115e59;
+    }
+
+    h1 { margin: 0 0 8px; font-size: 1.9rem; line-height: 1.25; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.96rem; }
+
+    h2 {
+      margin: 34px 0 14px;
+      font-size: 1.28rem;
+      padding: 3px 0 3px 14px;
+      border-left: 4px solid var(--text);
+      scroll-margin-top: 84px;
+    }
+
+    #redis h2 { border-left-color: var(--redis); }
+    #crdb h2 { border-left-color: var(--crdb); }
+    h2.deep-h2 { border-left-color: var(--deep) !important; }
+
+    h3 { margin: 20px 0 8px; font-size: 1.02rem; color: #1e293b; }
+    p { margin: 8px 0 14px; }
+    ul, ol { padding-left: 22px; margin: 8px 0 16px; }
+    li { margin-bottom: 7px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.87em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .code-wrap { position: relative; margin: 14px 0 20px; }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+    pre {
+      background: var(--pre-bg);
+      color: var(--pre-text);
+      padding: 16px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.58;
+      margin: 0;
+    }
+
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0 22px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    th { background: var(--bg); font-weight: 700; white-space: nowrap; }
+
+    .callout {
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin: 16px 0 20px;
+      border-left: 4px solid;
+      font-size: 0.93rem;
+    }
+
+    .callout-warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .callout-danger { background: var(--danger-bg); border-color: var(--danger-border); }
+    .callout-tip { background: var(--tip-bg); border-color: var(--tip-border); }
+
+    .qa-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 14px 0;
+      background: #fcfcfd;
+    }
+
+    .qa-q {
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .qa-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #e0e7ff;
+      color: #3730a3;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px; }
+      aside { position: static; max-height: none; }
+      .manual { padding: 22px 18px; }
+    }
+
+    @media print {
+      header, aside, .copy-btn { display: none !important; }
+      .layout { display: block; padding: 0; }
+      .manual {
+        display: block !important;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        page-break-after: always;
+      }
+      pre { white-space: pre-wrap; word-break: break-all; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">生产级数据库工程与底层手册 <span>Engineering + Internals</span></div>
+      <nav class="tabs" aria-label="手册切换">
+        <button class="tab-btn active" data-target="redis">Redis 完整版</button>
+        <button class="tab-btn" data-target="crdb">CockroachDB 完整版</button>
+        <button class="tab-btn" data-target="all">全部展开</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside aria-label="目录导航">
+      <div class="toc-group" data-toc="redis">
+        <div class="toc-title redis">Redis 工程实践</div>
+        <ul class="toc-list">
+          <li><a href="#r-arch">1. 线程模型与运行时</a></li>
+          <li><a href="#r-ds">2. 数据结构与编码阈值</a></li>
+          <li><a href="#r-key">3. Key 规范与 Big/Hot Key</a></li>
+          <li><a href="#r-cache">4. 缓存架构与双写一致性</a></li>
+          <li><a href="#r-lock">5. 分布式锁与 Lua 脚本</a></li>
+          <li><a href="#r-ha">6. 持久化、主从与 Cluster</a></li>
+          <li><a href="#r-conf">7. 生产配置与内核调优</a></li>
+          <li><a href="#r-ops">8. 监控指标与排错 Runbook</a></li>
+        </ul>
+        <div class="toc-title deep">Redis 底层与面试深挖</div>
+        <ul class="toc-list">
+          <li><a href="#r-deep-ds">9. SDS / 渐进式 Rehash / 跳表 / Listpack</a></li>
+          <li><a href="#r-deep-mem">10. 过期策略与近似 LRU / LFU</a></li>
+          <li><a href="#r-deep-ha">11. COW / PSYNC / 脑裂 / 16384 槽位</a></li>
+        </ul>
+      </div>
+
+      <div class="toc-group hidden" data-toc="crdb">
+        <div class="toc-title crdb">CockroachDB 工程实践</div>
+        <ul class="toc-list">
+          <li><a href="#c-arch">1. 五层架构概览</a></li>
+          <li><a href="#c-schema">2. Schema 与主键/索引规范</a></li>
+          <li><a href="#c-tx">3. 分布式事务与 40001 重试</a></li>
+          <li><a href="#c-query">4. 查询优化与执行计划</a></li>
+          <li><a href="#c-multi">5. 多活拓扑与数据驻留</a></li>
+          <li><a href="#c-deploy">6. 生产部署与硬件红线</a></li>
+          <li><a href="#c-ops">7. 备份恢复、CDC 与在线 DDL</a></li>
+          <li><a href="#c-trouble">8. 监控指标与排错 SQL</a></li>
+        </ul>
+        <div class="toc-title deep">CockroachDB 底层与面试深挖</div>
+        <ul class="toc-list">
+          <li><a href="#c-deep-tx">9. Parallel Commits（1-RTT 提交）</a></li>
+          <li><a href="#c-deep-hlc">10. HLC 时钟与不确定性区间</a></li>
+          <li><a href="#c-deep-raft">11. Multi-Raft、Leaseholder 与防幻读</a></li>
+          <li><a href="#c-deep-pebble">12. Pebble 存储引擎（LSM-Tree）</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <main>
+      <!-- ================================================================= -->
+      <!--                              REDIS                                -->
+      <!-- ================================================================= -->
+      <article id="redis" class="manual active">
+        <div class="manual-header">
+          <span class="badge badge-redis">IN-MEMORY DATA STORE / CACHE</span>
+          <h1>Redis 生产级工程与底层原理手册</h1>
+          <p class="subtitle">Part I 为生产规范、配置模板与排错；Part II 为底层数据结构、内存算法与面试高频深挖。</p>
+        </div>
+
+        <h2 id="r-arch">1. 线程模型与运行时</h2>
+        <ul>
+          <li><strong>命令执行单线程</strong>：核心数据结构读写始终在主线程（基于 epoll/kqueue 事件循环）串行执行，无锁竞争与上下文切换，但<strong>任何一条慢命令都会阻塞整个实例</strong>。</li>
+          <li><strong>多线程 I/O（Redis 6.0+）</strong>：网络套接字读写与协议解析可交由后台 I/O 线程并行处理（<code>io-threads 4</code>，<code>io-threads-do-reads yes</code>），适合高吞吐小包网络瓶颈场景。</li>
+          <li><strong>后台异步线程（BIO）</strong>：关闭大文件描述符、AOF 刷盘（<code>everysec</code>）、<code>UNLINK</code> 异步释放内存均在后台线程完成。</li>
+          <li><strong>单实例内存上限</strong>：为避免 <code>fork()</code> 页表复制卡顿与写时复制内存翻倍，生产单实例内存建议严格控制在 <strong>8GB ~ 16GB</strong> 以内。</li>
+        </ul>
+
+        <h2 id="r-ds">2. 数据结构与内部编码优化</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>类型</th>
+                <th>紧凑编码（省内存）</th>
+                <th>标准编码（高性能）</th>
+                <th>典型场景与工程注意项</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>String</strong></td>
+                <td><code>int</code> / <code>embstr</code>（≤44 字节）</td>
+                <td><code>raw</code>（&gt;44 字节）</td>
+                <td>缓存、计数器、分布式锁。<code>embstr</code> 仅需一次内存分配；单 Value 严禁超 10KB。</td>
+              </tr>
+              <tr>
+                <td><strong>Hash</strong></td>
+                <td><code>listpack</code>（旧版 ziplist）</td>
+                <td><code>hashtable</code></td>
+                <td>对象缓存、购物车。字段数 ≤ 512 且值 ≤ 64B 时走紧凑编码，省 50%+ 内存。</td>
+              </tr>
+              <tr>
+                <td><strong>List</strong></td>
+                <td><code>listpack</code> / <code>quicklist</code></td>
+                <td><code>quicklist</code></td>
+                <td>Timeline、轻量队列。避免 <code>LINDEX</code> 扫长链表。</td>
+              </tr>
+              <tr>
+                <td><strong>Set</strong></td>
+                <td><code>intset</code> / <code>listpack</code></td>
+                <td><code>hashtable</code></td>
+                <td>标签、去重。全整数且 ≤512 个走 <code>intset</code>；严禁对大 Set 执行 <code>SINTER</code>/<code>SMEMBERS</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>ZSet</strong></td>
+                <td><code>listpack</code></td>
+                <td><code>skiplist + dict</code></td>
+                <td>排行榜、延迟队列、滑动窗口限流。元素 ≤128 且成员 ≤64B 时走 <code>listpack</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>Bitmap / HLL</strong></td>
+                <td>String 位操作</td>
+                <td>12KB 固定矩阵</td>
+                <td>Bitmap 适合连续 ID 签到（警惕大偏移量）；HLL 统计千万 UV 仅需 12KB（误差 0.81%）。</td>
+              </tr>
+              <tr>
+                <td><strong>Stream</strong></td>
+                <td><code>rax</code> + <code>listpack</code></td>
+                <td>—</td>
+                <td>支持消费组与 ACK 的持久化队列。写入务必带 <code>MAXLEN ~ N</code> 防内存打爆。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="r-key">3. Key 规范、Big Key 与 Hot Key 治理</h2>
+        <ul>
+          <li><strong>命名规范</strong>：<code>{业务}:{模块}:{实体}:{ID}</code>（如 <code>pay:order:detail:884812</code>），全小写，≤64 字节；纯缓存必设 TTL + 5%~15% 随机抖动。</li>
+          <li><strong>Big Key 红线</strong>：String &gt; 10 KB；集合元素 &gt; 5,000 或总大小 &gt; 10 MB。拆分为多桶 Key，删除一律用异步 <code>UNLINK</code>。</li>
+          <li><strong>Hot Key 治理</strong>：应用层加本地缓存（Caffeine / Ristretto，短 TTL 3~10s）兜底；或加随机后缀拆分为多副本分散到 Cluster 不同分片。</li>
+        </ul>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code># 从节点低峰期扫描大 Key（每 100 条休眠 10ms）
+redis-cli -h 10.0.0.2 -p 6379 --bigkeys -i 0.01
+
+# 查看单个 Key 精确内存占用（字节）
+redis-cli MEMORY USAGE "ecom:cart:user:10086" SAMPLES 10
+
+# 异步删除大 Key
+redis-cli UNLINK "ecom:cart:user:10086"</code></pre>
+        </div>
+
+        <h2 id="r-cache">4. 缓存架构与双写一致性</h2>
+        <ul>
+          <li><strong>Cache-Aside（旁路缓存）</strong>：读先查缓存，未命中查 DB 回写；写<strong>先更新 DB，再删除缓存</strong>（避免并发覆盖脏数据）。极端并发可加延迟双删，或通过 <strong>Canal/Debezium 订阅 Binlog</strong> 经 MQ 异步删缓存。</li>
+          <li><strong>缓存穿透</strong>（查不存在数据）：缓存空值（短 TTL）+ 前置布隆过滤器（RedisBloom）。</li>
+          <li><strong>缓存击穿</strong>（热点 Key 过期）：分布式互斥锁 / Singleflight 单飞回源，或采用<strong>逻辑过期</strong>（物理永不过期，后台异步刷新）。</li>
+          <li><strong>缓存雪崩</strong>（大面积过期或宕机）：TTL 加随机值 + 高可用集群 + DB 层限流熔断。</li>
+        </ul>
+
+        <h2 id="r-lock">5. 分布式锁与 Lua 脚本规范</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code># 1. 原子加锁（value 为客户端唯一 UUID）
+SET lock:order:10086 "client-uuid-9f8a" NX PX 30000
+
+# 2. 原子解锁 Lua 脚本（校验 Token 一致才删，防超时误删）
+if redis.call("GET", KEYS[1]) == ARGV[1] then
+    return redis.call("DEL", KEYS[1])
+else
+    return 0
+end</code></pre>
+        </div>
+        <div class="callout callout-warn">
+          <strong>注意：</strong>业务耗时可能超过 TTL 时需开启看门狗续期；主从异步复制下存在极端双锁风险，金融级绝对互斥请改用 <strong>etcd / CockroachDB 乐观锁</strong>。
+        </div>
+
+        <h2 id="r-ha">6. 持久化、主从与 Cluster 架构</h2>
+        <ul>
+          <li><strong>持久化</strong>：纯缓存关闭持久化；需防丢开启 <strong>RDB + AOF 混合持久化</strong>（<code>aof-use-rdb-preamble yes</code>）+ <code>appendfsync everysec</code>。</li>
+          <li><strong>架构选型</strong>：&lt;16GB 且写 QPS &lt;5 万选 <strong>主从 + 哨兵</strong>；超单机容量上 <strong>Redis Cluster</strong>（至少 3 主 3 从），跨 Slot 多 Key 操作必须用 <strong>Hash Tag</strong>（如 <code>{user:42}:profile</code>）。</li>
+        </ul>
+
+        <h2 id="r-conf">7. 生产配置与 Linux 内核调优</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code># ===== redis.conf 核心生产参数 =====
+maxmemory 12gb
+maxmemory-policy allkeys-lfu
+appendonly yes
+appendfsync everysec
+aof-use-rdb-preamble yes
+no-appendfsync-on-rewrite yes
+repl-backlog-size 256mb
+lazyfree-lazy-eviction yes
+lazyfree-lazy-expire yes
+lazyfree-lazy-server-del yes
+slowlog-log-slower-than 10000
+rename-command FLUSHALL ""
+rename-command FLUSHDB ""
+rename-command KEYS ""
+
+# ===== Linux 宿主机必做内核调优 =====
+sysctl -w vm.overcommit_memory=1
+sysctl -w net.core.somaxconn=1024
+echo never > /sys/kernel/mm/transparent_hugepage/enabled
+echo never > /sys/kernel/mm/transparent_hugepage/defrag</code></pre>
+        </div>
+
+        <h2 id="r-ops">8. 监控指标与排错 Runbook</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>指标 / 命令</th><th>告警红线</th><th>根因与处理</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>mem_fragmentation_ratio</code></td><td>&gt;1.5 或 &lt;1.0</td><td>&gt;1.5 碎片严重（开 <code>activedefrag</code>）；&lt;1.0 触发 <strong>Swap</strong>，立刻扩容。</td></tr>
+              <tr><td><code>evicted_keys</code></td><td>持续 &gt;0</td><td>内存打满触发驱逐，查无 TTL 僵尸 Key 或 Big Key。</td></tr>
+              <tr><td><code>latest_fork_usec</code></td><td>&gt;50ms</td><td>检查是否关闭 THP、单实例内存是否过大。</td></tr>
+              <tr><td><code>LATENCY DOCTOR</code></td><td>出现毛刺报告</td><td>内置延迟诊断工具，直接定位 fork/AOF/慢命令抖动。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ==================== REDIS DEEP DIVE ==================== -->
+        <div class="part-divider">
+          <strong>Part II · Redis 底层原理与面试高频深挖</strong>
+          <span>数据结构 · 内存淘汰 · 写时复制 · 集群协议</span>
+        </div>
+
+        <h2 id="r-deep-ds" class="deep-h2">9. SDS、渐进式 Rehash、跳表与 Listpack</h2>
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>SDS（简单动态字符串）相比 C 字符串强在哪里？</div>
+          <p>SDS 头部记录了 <code>len</code>（已用长度）和 <code>alloc</code>（总容量）：获取长度 <strong>O(1)</strong>；靠 <code>len</code> 判断结束实现<strong>二进制安全</strong>（可存图片/Protobuf）；修改时通过<strong>空间预分配</strong>（&lt;1MB 翻倍，≥1MB 每次多分配 1MB）与<strong>惰性空间释放</strong>大幅减少 <code>malloc</code> 系统调用。</p>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>Dict 哈希表扩容时如何避免卡死单线程？（渐进式 Rehash）</div>
+          <p>每个 Dict 维护 <code>ht[0]</code> 和 <code>ht[1]</code> 两张表。扩容（负载因子 ≥1，或 BGSAVE 期间 ≥5）时，维护索引 <code>rehashidx = 0</code>。此后每次增删改查顺带把 <code>ht[0]</code> 在 <code>rehashidx</code> 槽位上的链表迁到 <code>ht[1]</code> 并递增索引（后台定时任务也会辅助）。迁移期间：<strong>新写入只进 <code>ht[1]</code>，查询/删除同时查两张表</strong>。</p>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>ZSet 为什么用跳表（SkipList）而不用红黑树或 B+树？</div>
+          <ul>
+            <li><strong>范围查询极快</strong>：<code>ZRANGEBYSCORE</code> 定位起点后沿最底层双向链表顺序遍历即可；红黑树需复杂中序遍历。</li>
+            <li><strong>内存与实现更优</strong>：晋升概率 P=0.25（最高 32 层），平均每节点仅 1.33 个指针，比红黑树更省内存且无复杂旋转。</li>
+            <li><strong>不用 B+树</strong>：B+树为磁盘按页 I/O 设计，纯内存操作无需页对齐且节点分裂合并开销大。</li>
+          </ul>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">进阶</span>Listpack 为什么取代了 Ziplist（压缩列表）？</div>
+          <p>Ziplist 每个节点存了<strong>前一个节点的长度（<code>prevlen</code>）</strong>（&lt;254B 用 1 字节，≥254B 用 5 字节）。头部插入大元素会导致后续节点 <code>prevlen</code> 集体膨胀，引发<strong>连锁更新（Cascade Update）</strong>，最坏退化为 O(N²)。<strong>Listpack</strong> 改为记录<strong>当前节点自身长度</strong>，彻底消除连锁更新。</p>
+        </div>
+
+        <h2 id="r-deep-mem" class="deep-h2">10. 过期删除与近似 LRU / LFU 算法</h2>
+        <ul>
+          <li><strong>过期策略（惰性 + 定期）</strong>：访问时检查过期才删（惰性）；后台默认每秒 10 次随机抽 20 个过期 Key 删除，若过期比例 &gt;25% 继续抽样，单次耗时上限 25ms 防阻塞。</li>
+          <li><strong>近似 LRU</strong>：标准 LRU 需维护全局双向链表，内存开销大。Redis 在每个 <code>redisObject</code> 头部塞入 <strong>24 位 <code>lru</code> 字段</strong>记录访问时间，淘汰时随机采样 <code>maxmemory-samples</code>（默认 5，调至 10 极接近精确 LRU）个 Key 淘汰最久未用的。</li>
+          <li><strong>LFU 24 位拆解</strong>：高 16 位 <code>ldt</code>（上次衰减的分钟级时间戳）+ 低 8 位 <code>logc</code>（对数访问计数器，上限 255）。访问按概率递增、长时间未访问随时间衰减，防止历史热点永久霸占内存。</li>
+        </ul>
+
+        <h2 id="r-deep-ha" class="deep-h2">11. 写时复制（COW）、主从脑裂与 16384 槽位</h2>
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>为什么生产 Redis 必须关闭 Linux 透明大页（THP）？</div>
+          <p><code>BGSAVE</code> 的 <code>fork()</code> 依赖写时复制（COW）。默认内存页是 4KB，开启 THP 后变成 <strong>2MB</strong>。哪怕父进程只改 10 字节，COW 也要拷贝整整 2MB，导致内存瞬间暴涨与严重延迟毛刺。</p>
+        </div>
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>主从脑裂怎么缓解？</div>
+          <p>网络分区导致旧 Master 仍在接写流量，Sentinel 已提拔新 Master，恢复后旧 Master 降级丢数据。配置 <code>min-replicas-to-write 1</code> 和 <code>min-replicas-max-lag 10</code>，确保至少有 1 个健康从节点同步，否则旧 Master 拒绝写入。</p>
+        </div>
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>Redis Cluster 为什么是 16384 个 Slot 而不是 65536？<code>MOVED</code> 和 <code>ASK</code> 有何区别？</div>
+          <p>节点间每秒通过 Gossip 心跳互发 <code>myslots</code> 位图：16384 位 = <strong>2 KB</strong>，65536 位 = <strong>8 KB</strong>，太耗带宽；且集群建议 ≤1000 节点，16384 槽位完全够用。<br>
+          <code>MOVED</code> 表示槽位已<strong>永久迁移完成</strong>（客户端更新本地路由表）；<code>ASK</code> 表示<strong>正在迁移中</strong>（仅本次请求临时转向，先发 <code>ASKING</code>，不更新路由表）。</p>
+        </div>
+      </article>
+
+      <!-- ================================================================= -->
+      <!--                           COCKROACHDB                             -->
+      <!-- ================================================================= -->
+      <article id="crdb" class="manual">
+        <div class="manual-header">
+          <span class="badge badge-crdb">DISTRIBUTED SQL / NEWSQL</span>
+          <h1>CockroachDB（蟑螂DB）工程与底层原理手册</h1>
+          <p class="subtitle">Part I 为分布式表设计、事务重试、多活与排错 SQL；Part II 为 Parallel Commits、HLC、Multi-Raft 与 Pebble 原理。</p>
+        </div>
+
+        <h2 id="c-arch">1. 五层架构概览</h2>
+        <ol>
+          <li><strong>SQL 层</strong>：兼容 PostgreSQL 协议，内置基于代价的优化器（CBO）与向量化执行引擎。</li>
+          <li><strong>事务层</strong>：MVCC + 严格 <strong>Serializable</strong> 隔离级别，通过 Write Intents 实现跨节点原子提交。</li>
+          <li><strong>分布层</strong>：有序 KV 空间按主键切分为默认 <strong>512 MiB 的 Range</strong>，自动分裂（Split）与均衡（Rebalance）。</li>
+          <li><strong>复制层</strong>：每个 Range 是一个独立 <strong>Raft 共识组</strong>（默认 3 副本），选出 <strong>Leaseholder</strong> 处理读写。</li>
+          <li><strong>存储层</strong>：Go 编写的自研 <strong>Pebble</strong>（LSM-Tree KV 引擎）。</li>
+        </ol>
+
+        <h2 id="c-schema">2. Schema 设计与主键/索引规范</h2>
+        <div class="callout callout-danger">
+          <strong>头号反模式：严禁使用自增整数（<code>SERIAL</code> / <code>IDENTITY</code>）或时间戳作为主键第一列！</strong><br>
+          顺序递增主键会让 100% 新写入砸在最后一个 Range 上，引发严重单点写热点，让分布式集群退化成单机性能。
+        </div>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code>CREATE TABLE orders (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    status STRING NOT NULL,
+    amount DECIMAL(12, 2) NOT NULL,
+    metadata JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    -- 覆盖索引（STORING）：避免分布式回表（Index Join 跨节点 RPC）
+    INDEX idx_user_created (user_id, created_at DESC) STORING (status, amount),
+    -- 倒排索引：高效查询 JSONB
+    INVERTED INDEX idx_metadata (metadata),
+    -- 部分索引：减小索引体积与写入放大
+    INDEX idx_pending (created_at) WHERE status = 'PENDING'
+) WITH (
+    ttl_expire_after = '180 days',
+    ttl_job_cron = '@daily'
+);
+
+-- 若强依赖递增时间索引，必须用 Hash-Sharded Index 打散热点
+CREATE INDEX idx_ts_sharded ON events (created_at)
+USING HASH WITH (bucket_count = 16);</code></pre>
+        </div>
+
+        <h2 id="c-tx">3. 分布式事务与 40001 并发重试</h2>
+        <p>Serializable 隔离级别下并发写冲突会返回 PG 错误码 <code>40001</code>（<code>serialization_failure</code>），应用层必须做指数退避重试：</p>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code>func ExecuteTxWithRetry(ctx context.Context, pool *pgxpool.Pool, fn func(pgx.Tx) error) error {
+    for attempt := 0; attempt &lt; 5; attempt++ {
+        tx, err := pool.Begin(ctx)
+        if err != nil { return err }
+        if err = fn(tx); err == nil {
+            if err = tx.Commit(ctx); err == nil { return nil }
+        } else {
+            _ = tx.Rollback(ctx)
+        }
+        var pgErr *pgconn.PgError
+        if errors.As(err, &amp;pgErr) &amp;&amp; pgErr.Code == "40001" {
+            time.Sleep(time.Duration((1&lt;&lt;attempt)*50+rand.Intn(50)) * time.Millisecond)
+            continue
+        }
+        return err
+    }
+    return fmt.Errorf("tx retry exhausted")
+}</code></pre>
+        </div>
+        <ul>
+          <li><strong>热点行更新</strong>：使用 <code>SELECT ... FOR UPDATE</code> 将冲突中止转为平滑排队。</li>
+          <li><strong>Follower Reads</strong>：允许 4.8s 延迟的只读查询加 <code>AS OF SYSTEM TIME follower_read_timestamp()</code>，直接读本地副本省去跨区 RTT。</li>
+          <li><strong>严禁长事务</strong>：不在事务内调外部 RPC；批量写控制在 100~500 行/批。</li>
+        </ul>
+
+        <h2 id="c-query">4. 查询优化与执行计划</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code>EXPLAIN ANALYZE (DISTSQL, VERBOSE)
+SELECT status, amount FROM orders WHERE user_id = '...' ORDER BY created_at DESC LIMIT 20;</code></pre>
+        </div>
+        <ul>
+          <li>重点排查 <code>full scan</code>（全表扫描打爆全集群 IO）与 <code>index join</code>（回表跨节点 RPC，用 <code>STORING</code> 消除）。大批量导入后手动执行 <code>ANALYZE table_name;</code> 更新统计信息。</li>
+        </ul>
+
+        <h2 id="c-multi">5. 多活拓扑与数据驻留（Multi-Region）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>表局部性</th><th>适用业务</th><th>读延迟</th><th>写延迟</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>REGIONAL BY TABLE</code></td><td>单区域业务表</td><td>本区极快 / 跨区慢</td><td>本区快 / 跨区慢</td></tr>
+              <tr><td><code>REGIONAL BY ROW</code></td><td>全球化用户表 / GDPR 合规</td><td>用户本区极快</td><td>用户本区快</td></tr>
+              <tr><td><code>GLOBAL</code></td><td>国家代码、汇率等只读配置</td><td><strong>全球本地极速读</strong></td><td>慢（跨全球共识）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="c-deploy">6. 生产部署、硬件与时钟同步</h2>
+        <ul>
+          <li><strong>规模</strong>：生产至少 3 节点，跨 Region 容灾（<code>SURVIVE REGION FAILURE</code>）至少 3 个独立 Region。</li>
+          <li><strong>磁盘</strong>：强烈推荐本地 <strong>NVMe SSD</strong>（≥3000 IOPS，延迟 &lt;1ms），磁盘抖动会直接拖垮 Raft 心跳。</li>
+          <li><strong>内存</strong>：启动参数设 <code>--cache=.25 --max-sql-memory=.25</code>。</li>
+          <li><strong>时钟同步</strong>：必须部署 <code>chronyd</code>。节点时钟偏移超过 <code>--max-offset</code>（默认 500ms）会<strong>主动自杀退出</strong>。</li>
+        </ul>
+
+        <h2 id="c-ops">7. 备份恢复、CDC 与在线变更</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code>-- 全量/增量备份（支持 PITR 任意时间点恢复）
+BACKUP DATABASE app_db INTO 's3://bucket/crdb?...' AS OF SYSTEM TIME '-10s' WITH revision_history;
+
+-- 开启 Changefeed（CDC）实时推 Kafka
+SET CLUSTER SETTING kv.rangefeed.enabled = true;
+CREATE CHANGEFEED FOR TABLE orders INTO 'kafka://broker:9092' WITH updated, resolved = '10s';</code></pre>
+        </div>
+        <p>初始化灌数严禁用普通 <code>INSERT</code>，必须用 <code>IMPORT INTO</code> 直接生成 SST 文件注入 Pebble；在线 DDL 默认异步无锁，大表建索引避开高峰并通过 <code>SHOW JOBS</code> 监控。</p>
+
+        <h2 id="c-trouble">8. 监控指标与排错 SQL</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">复制</button>
+          <pre><code>-- 1. 查超过 1 秒的活跃慢查询
+SELECT query_id, node_id, now() - start AS duration, query
+FROM [SHOW CLUSTER QUERIES] WHERE now() - start &gt; INTERVAL '1s' ORDER BY duration DESC;
+
+-- 2. 查事务冲突（Contention）最严重的表和索引
+SELECT table_name, index_name, num_contention_events, cumulative_contention_time
+FROM crdb_internal.transaction_contention_statistics ORDER BY cumulative_contention_time DESC LIMIT 10;
+
+-- 3. 查副本不足（Under-replicated）的 Range
+SELECT count(*) FROM crdb_internal.ranges_no_leases WHERE array_length(replicas, 1) &lt; 3;</code></pre>
+        </div>
+
+        <!-- ==================== COCKROACHDB DEEP DIVE ==================== -->
+        <div class="part-divider">
+          <strong>Part II · CockroachDB 底层原理与面试高频深挖</strong>
+          <span>Parallel Commits · HLC · Multi-Raft · Pebble LSM-Tree</span>
+        </div>
+
+        <h2 id="c-deep-tx" class="deep-h2">9. Parallel Commits：如何做到跨节点 1 RTT 提交？</h2>
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">杀手锏</span>传统 2PC 需要 2 个 RTT，CockroachDB 怎么压缩到 1 个 RTT？</div>
+          <p>写数据时先在目标 Key 写入带指针的 <strong>Write Intent（写意图）</strong>，指向全局唯一的 <strong>Transaction Record</strong>（状态：<code>PENDING</code> / <code>STAGING</code> / <code>COMMITTED</code> / <code>ABORTED</code>）。</p>
+          <p><strong>Parallel Commits 优化</strong>：事务在并发写入最后一批 Write Intents 的<strong>同时</strong>，并发将 Transaction Record 置为 <code>STAGING</code>（内含所有待确认 Intent Key 列表）。只要所有 Intent 和 <code>STAGING</code> 记录都成功落盘，事务逻辑上即<strong>原子提交</strong>，立刻返回客户端成功（<strong>仅 1 RTT</strong>），后台异步将 <code>STAGING</code> 改为 <code>COMMITTED</code> 并清理 Intent。</p>
+        </div>
+
+        <h2 id="c-deep-hlc" class="deep-h2">10. HLC 混合逻辑时钟与不确定性区间</h2>
+        <div class="qa-card">
+          <div class="qa-q"><span class="qa-tag">高频</span>没有 Google Spanner 的原子钟（TrueTime），如何保证全球强一致？</div>
+          <ul>
+            <li><strong>HLC（物理时钟 + 逻辑计数器）</strong>：节点间通信携带各自 HLC，接收方取 <code>max(本地时间, 收到时间)</code>，保证因果关系单调递增。</li>
+            <li><strong>不确定性区间（Read Uncertainty Interval）</strong>：设集群允许最大时钟偏移为 <code>max_offset</code>（默认 500ms）。事务 T 在时间戳 <code>ts</code> 读数据时，若发现某 Key 最新版本时间戳落在 <code>(ts, ts + max_offset]</code> 内，系统无法判断该写入发生在 T 之前还是之后。</li>
+            <li><strong>Read Restart 解法</strong>：触发内部读重启，将事务 T 的读时间戳推高到该新版本之后重读，从而不依赖原子钟保证线性一致性。若某节点时钟偏移真超 <code>max_offset</code>，节点直接<strong>主动自杀</strong>。</li>
+          </ul>
+        </div>
+
+        <h2 id="c-deep-raft" class="deep-h2">11. Multi-Raft、Leaseholder 与防幻读机制</h2>
+        <ul>
+          <li><strong>Multi-Raft 合并心跳（Coalesced Heartbeats）</strong>：单节点可能托管数万个 Range。CockroachDB 将发往同一目标节点的几千个 Range 心跳合并为一个 RPC，且长期无写入的 Range 进入 <strong>Quiescent（静默）</strong> 状态停发心跳。</li>
+          <li><strong>为什么读操作不走 Raft 共识？</strong> 每个 Range 维护一个基于时间的 <strong>Leaseholder（租约持有者）</strong>（通常与 Raft Leader 重合）。租约有效期内只有 Leaseholder 能处理读写，因此强一致读直接读本地 Pebble 引擎即可返回，无需 Raft 多数派确认。</li>
+          <li><strong>如何严格防幻读与写偏斜（Serializable）？</strong> Leaseholder 内存维护 <strong>Timestamp Cache</strong> 记录最近被读过的 Key 范围的最高读时间戳。若事务 A 读了 <code>[K1, K10]</code>（ts=100），事务 B 试图在 ts=90 插入 <code>K5</code>，Leaseholder 会强制把 B 的写时间戳推高到 101；若 B 推高后发现自己之前读过的数据在 <code>[90, 101]</code> 间被改过，立刻触发 <code>40001</code> 冲突重试。</li>
+        </ul>
+
+        <h2 id="c-deep-pebble" class="deep-h2">12. Pebble 存储引擎（LSM-Tree 原理）</h2>
+        <ul>
+          <li><strong>写入路径（极快）</strong>：先顺序追加写 <strong>WAL</strong> 防崩溃丢数据 → 写内存有序跳表 <strong>MemTable</strong> → 写满转为 <strong>Immutable MemTable</strong> → 后台异步刷盘生成不可变有序 <strong>SSTable</strong>（L0）→ 后台 <strong>Compaction</strong> 逐层合并（L0→L6）去重并清理过期 MVCC 旧版本。</li>
+          <li><strong>读取路径（抗读放大）</strong>：依次查 MemTable → L0（文件可能重叠）→ L1~L6（单层不重叠，二分查找）。依靠 <strong>Bloom Filter</strong> 快速跳过不含目标 Key 的 SSTable，依靠 <strong>Block Cache</strong> 缓存热点数据块。</li>
+        </ul>
+
+        <div class="callout callout-tip">
+          <strong>面试选型权衡（Trade-off）一句话总结：</strong><br>
+          • <strong>Redis</strong>：单线程无锁 + 内存紧凑编码换极致低延迟；代价是单机容量受限、异步复制弱一致、大 Key/Fork 易抖动。<br>
+          • <strong>CockroachDB</strong>：Multi-Raft + HLC + Parallel Commits 换全球强一致与抗毁高可用；代价是跨区写延迟高、序列化冲突需客户端重试、严禁自增主键。
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll('.tab-btn');
+    const manuals = document.querySelectorAll('.manual');
+    const tocGroups = document.querySelectorAll('.toc-group');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.target;
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        manuals.forEach(m => {
+          m.classList.toggle('active', target === 'all' || m.id === target);
+        });
+
+        tocGroups.forEach(g => {
+          g.classList.toggle('hidden', target !== 'all' && g.dataset.toc !== target);
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const code = btn.nextElementSibling.innerText;
+        try {
+          await navigator.clipboard.writeText(code);
+          const orig = btn.textContent;
+          btn.textContent = '已复制';
+          setTimeout(() => (btn.textContent = orig), 1500);
+        } catch {
+          btn.textContent = '复制失败';
+          setTimeout(() => (btn.textContent = '复制'), 1500);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
