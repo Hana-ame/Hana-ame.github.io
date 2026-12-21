@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NVIDIA GPU 全产线显存与浮点算力全景对比</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .nv-accent { color: #5b8f00; }
+    .nv-bg { background-color: #76b900; }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: inherit;
+    }
+    th.sticky-col {
+      z-index: 20;
+      background-color: #f1f5f9;
+    }
+    tbody tr:hover td {
+      background-color: #f8fafc;
+    }
+    tbody tr.selected-row td {
+      background-color: #f0fdf4;
+    }
+    .sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .num-cell {
+      font-variant-numeric: tabular-nums;
+    }
+    .est-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background-color: #fffbeb;
+      color: #b45309;
+      border: 1px dashed #f59e0b;
+      font-style: italic;
+      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .na-tag {
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Header -->
+    <header class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-lime-100 text-lime-800 text-xs font-semibold mb-2">
+            <span class="w-2 h-2 rounded-full bg-lime-600"></span>
+            截至 2026 年底主流产线全景
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            NVIDIA GPU 全产线显存与浮点算力对比
+          </h1>
+          <p class="text-sm text-slate-600 mt-1.5">
+            覆盖数据中心计算卡（Volta → Rubin）、专业工作站与消费级旗舰，支持按产线筛选、点击表头排序、切换稠密/稀疏算力与多卡并排对比。
+          </p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-xs text-slate-500">收录型号</div>
+            <div id="stat-total" class="text-xl font-bold text-slate-900 num-cell">15</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-xs text-slate-500">最高单卡显存</div>
+            <div class="text-xl font-bold text-emerald-700 num-cell">288 GB</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-center">
+            <div class="text-xs text-slate-500">最高带宽</div>
+            <div class="text-xl font-bold text-emerald-700 num-cell">22 TB/s</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls Bar -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Category Tabs -->
+        <div id="category-tabs" class="flex flex-wrap gap-2" role="tablist" aria-label="产线筛选">
+          <button type="button" data-cat="all" class="cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white transition">全部产线</button>
+          <button type="button" data-cat="datacenter" class="cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">数据中心计算卡</button>
+          <button type="button" data-cat="compliant" class="cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">合规特供 (H20/L20)</button>
+          <button type="button" data-cat="workstation" class="cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">专业工作站</button>
+          <button type="button" data-cat="consumer" class="cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">消费级旗舰</button>
+        </div>
+
+        <!-- Search & Sparsity Toggle -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:flex-none">
+            <input
+              id="search-input"
+              type="text"
+              placeholder="搜索型号 / 架构 / 显存..."
+              class="w-full sm:w-56 pl-3 pr-8 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-lime-500 focus:border-lime-500"
+            />
+            <button id="clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1" aria-label="清空搜索">✕</button>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="算力口径切换">
+            <button type="button" id="btn-dense" class="px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">稠密 Dense</button>
+            <button type="button" id="btn-sparse" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">2:4 稀疏 Sparse</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-3">
+          <div id="mode-note">
+            当前显示 <strong class="text-slate-700">稠密（Dense）峰值算力</strong>（单位：TFLOPS）；点击表头可排序。
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="inline-flex items-center gap-1 text-slate-700 font-medium"><span class="w-2 h-2 rounded-full bg-slate-800"></span>官方确认</span>
+            <span class="est-pill text-[11px] py-0 px-1.5">~估算上下界</span>
+            <span class="na-tag">不支持</span>
+          </div>
+        </div>
+        <button id="toggle-guide-btn" type="button" class="text-emerald-700 hover:text-emerald-900 font-medium underline underline-offset-2">
+          展开浮点精度说明
+        </button>
+      </div>
+
+      <!-- Collapsible Precision Guide -->
+      <div id="precision-guide" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900">FP64（双精度浮点）</div>
+          <p class="text-xs text-slate-600 mt-1">气象、流体力学、分子模拟等传统超算核心；仅 V100/A100/H100/H200/B200 具备高性能双精度，消费卡与 L 系列大幅精简。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900">FP32 / TF32（单精度）</div>
+          <p class="text-xs text-slate-600 mt-1">FP32 用于图形渲染与传统科学计算；TF32 是英伟达 Ampere 起引入的 Tensor Core 加速格式，兼顾单精度范围与矩阵吞吐。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900">FP16 / BF16（半精度）</div>
+          <p class="text-xs text-slate-600 mt-1">大模型预训练与高精度微调最常用的黄金标准；BF16 拥有与 FP32 相同的指数范围，训练不易溢出。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900">FP8（8位浮点）</div>
+          <p class="text-xs text-slate-600 mt-1">Hopper / Ada 架构起原生支持，大幅降低显存占用并翻倍吞吐，是目前生产环境大模型推理与混合精度训练的主力。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900">FP4（4位浮点）</div>
+          <p class="text-xs text-slate-600 mt-1">Blackwell（B200/B300/RTX 50）与 Rubin 架构引入的原生超低精度格式，专为万亿参数级 AI 推理吞吐最大化设计。</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900">稠密 vs 2:4 稀疏</div>
+          <p class="text-xs text-slate-600 mt-1">英伟达官方宣传常标称“2:4 结构化稀疏”算力（权重中每 4 个数有 2 个为 0 时理论翻倍），实际日常部署多参考稠密（Dense）算力。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Data Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs uppercase tracking-wider">
+              <th class="sticky-col py-3.5 pl-4 pr-3 font-semibold min-w-[190px] border-r border-slate-200">
+                型号 / 产线
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap">架构</th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap">
+                <button type="button" class="sort-btn" data-sort="year">年份 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap">
+                <button type="button" class="sort-btn" data-sort="vram">显存 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap">
+                <button type="button" class="sort-btn" data-sort="bw">带宽 (GB/s) <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap">
+                <button type="button" class="sort-btn" data-sort="tdp">功耗 (W) <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap text-right">
+                <button type="button" class="sort-btn" data-sort="fp64">FP64 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap text-right">
+                <button type="button" class="sort-btn" data-sort="fp32">FP32 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap text-right">
+                <button type="button" class="sort-btn" data-sort="tf32">TF32 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap text-right">
+                <button type="button" class="sort-btn" data-sort="fp16">FP16/BF16 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap text-right">
+                <button type="button" class="sort-btn" data-sort="fp8">FP8 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+              <th class="py-3.5 px-3 font-semibold whitespace-nowrap text-right">
+                <button type="button" class="sort-btn" data-sort="fp4">FP4 <span class="sort-icon text-slate-400">↕</span></button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="gpu-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div id="empty-state" class="hidden py-10 text-center text-sm text-slate-500">
+        没有找到匹配的型号，请尝试清空搜索或切换产线标签。
+      </div>
+    </section>
+
+    <!-- Interactive Chart + Side-by-Side Comparison -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Chart Panel -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">可视化指标对比</h2>
+            <p class="text-xs text-slate-500">随上方筛选与稠密/稀疏模式实时联动</p>
+          </div>
+          <select id="chart-metric" class="text-xs font-medium border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-lime-500">
+            <option value="vram">显存容量 (GB)</option>
+            <option value="bw">显存带宽 (GB/s)</option>
+            <option value="fp16" selected>FP16 / BF16 算力 (TFLOPS)</option>
+            <option value="fp8">FP8 算力 (TFLOPS)</option>
+            <option value="fp4">FP4 算力 (TFLOPS)</option>
+            <option value="fp32">FP32 算力 (TFLOPS)</option>
+            <option value="tdp">功耗 TDP (W)</option>
+          </select>
+        </div>
+        <div class="relative h-80 w-full">
+          <canvas id="gpu-chart"></canvas>
+        </div>
+      </section>
+
+      <!-- Side-by-Side Comparison Tray -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">多卡并排对比 (<span id="compare-count">0</span>/4)</h2>
+            <p class="text-xs text-slate-500">点击表格行即可加入或移出对比栏</p>
+          </div>
+          <button id="clear-compare" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2 py-1 rounded hover:bg-slate-100 transition">
+            清空对比
+          </button>
+        </div>
+        <div id="compare-cards" class="space-y-3 flex-1 overflow-y-auto max-h-80 pr-1"></div>
+      </section>
+    </div>
+
+    <footer class="text-xs text-slate-500 leading-relaxed px-1 pb-4">
+      数据说明：常规数字为官方/权威实测口径；<span class="est-pill text-[11px] py-0 px-1.5 mx-0.5">~估算上下界</span> 为官方未单独公开细分口径时按架构硬件比例或 2:4 稀疏上限推算的区间（鼠标悬停可看依据，图表按中值排序并以琥珀色区分）；<span class="na-tag mx-0.5">不支持</span> 表示该架构原生不支持此浮点格式。H100/H200/A100 的 FP64 列为 Tensor Core 双精度峰值，Vera Rubin 的 FP64 为标准双精度 33 TF（DGEMM Tensor Core 可达 200 TF）。
+    </footer>
+  </div>
+
+  <script>
+    const est = (min, max, reason = '按架构比例或同代规格推算') => ({ est: true, min, max, mid: (min + max) / 2, reason });
+
+    const GPU_DATA = [
+      {
+        id: 'vera-rubin',
+        name: 'Vera Rubin',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Rubin',
+        year: 2026,
+        yearLabel: '2026 H2',
+        vram: 288,
+        vramType: 'HBM4',
+        bw: 22000,
+        tdp: 2300,
+        tdpLabel: '1800-2300',
+        fp64: 33,
+        fp32: 130,
+        tf32: 2000, tf32s: est(3800, 4000, '按 2:4 稀疏理论上限估算'),
+        fp16: 4000, fp16s: est(7600, 8000, '按 2:4 稀疏理论上限估算'),
+        fp8: 17500, fp8s: est(33000, 35000, '按 2:4 稀疏理论上限估算'),
+        fp4: 50000, fp4s: est(70000, 100000, '官方单卡 NVFP4 推理 50 PF / 训练 35 PF，稀疏按理论区间估算'),
+        note: 'NVIDIA HGX 单卡官方口径：NVFP4 推理 50 PF（训练 35 PF）、FP64 DGEMM 达 200 TF；288GB HBM4 + 22TB/s。'
+      },
+      {
+        id: 'b300',
+        name: 'GB300 / B300',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Blackwell Ultra',
+        year: 2025,
+        yearLabel: '2025',
+        vram: 288,
+        vramType: 'HBM3e',
+        bw: 8000,
+        tdp: 1400,
+        tdpLabel: '1100-1400',
+        fp64: 1.3,
+        fp32: 80,
+        tf32: 1250, tf32s: 2500,
+        fp16: 2500, fp16s: 5000,
+        fp8: 5000, fp8s: 10000,
+        fp4: 15000, fp4s: 20000,
+        note: '按 GB300(1400W) 满血口径列示（HGX B300 1100W 版略低约 7–11%）；大幅削减 FP64 与 INT8，全力押注 FP4/FP8 与 288GB HBM3e。'
+      },
+      {
+        id: 'b200',
+        name: 'B200',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Blackwell',
+        year: 2024,
+        yearLabel: '2024-2025',
+        vram: 192,
+        vramType: 'HBM3e',
+        bw: 8000,
+        tdp: 1000,
+        tdpLabel: '1000',
+        fp64: 40,
+        fp32: 80,
+        tf32: 1100, tf32s: 2200,
+        fp16: 2250, fp16s: 4500,
+        fp8: 4500, fp8s: 9000,
+        fp4: 9000, fp4s: 18000,
+        note: '首代 Blackwell 旗舰，引入原生 FP4 Tensor Core 与 NVLink 5 整机柜架构。'
+      },
+      {
+        id: 'h200',
+        name: 'H200 SXM',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Hopper',
+        year: 2024,
+        yearLabel: '2024 Q2',
+        vram: 141,
+        vramType: 'HBM3e',
+        bw: 4800,
+        tdp: 700,
+        tdpLabel: '700',
+        fp64: 67,
+        fp32: 67,
+        tf32: 494.5, tf32s: 989,
+        fp16: 989.5, fp16s: 1979,
+        fp8: 1979, fp8s: 3958,
+        fp4: null, fp4s: null,
+        note: '首款 HBM3e 显存 GPU，显存较 H100 增 76%、带宽增 43%，LLM 推理主力。'
+      },
+      {
+        id: 'h100',
+        name: 'H100 SXM',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Hopper',
+        year: 2022,
+        yearLabel: '2022',
+        vram: 80,
+        vramType: 'HBM3',
+        bw: 3350,
+        tdp: 700,
+        tdpLabel: '700',
+        fp64: 67,
+        fp32: 67,
+        tf32: 494.5, tf32s: 989,
+        fp16: 989.5, fp16s: 1979,
+        fp8: 1979, fp8s: 3958,
+        fp4: null, fp4s: null,
+        note: '生成式 AI 爆发期标杆，引入 Transformer Engine 与原生 FP8。'
+      },
+      {
+        id: 'h20',
+        name: 'H20 SXM',
+        line: 'compliant',
+        lineLabel: '合规特供',
+        arch: 'Hopper',
+        year: 2024,
+        yearLabel: '2024',
+        vram: 96,
+        vramType: 'HBM3',
+        bw: 4000,
+        tdp: 400,
+        tdpLabel: '400',
+        fp64: 1.0,
+        fp32: 44,
+        tf32: 74, tf32s: est(140, 148, '官方未单独刊出，按 2:4 稀疏最高 2× 估算'),
+        fp16: 148, fp16s: est(280, 296, '官方未单独刊出，按 2:4 稀疏最高 2× 估算'),
+        fp8: 296, fp8s: 592,
+        fp4: null, fp4s: null,
+        note: '出口合规特供版；算力受限但保留 96GB HBM3 与 4TB/s 高带宽，适合大模型推理。'
+      },
+      {
+        id: 'l40s',
+        name: 'L40S PCIe',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Ada Lovelace',
+        year: 2023,
+        yearLabel: '2023',
+        vram: 48,
+        vramType: 'GDDR6 ECC',
+        bw: 864,
+        tdp: 350,
+        tdpLabel: '350',
+        fp64: est(1.4, 1.5, '按 Ada AD102 1:64 FP64/FP32 硬件比例估算'),
+        fp32: 91.6,
+        tf32: 183, tf32s: 366,
+        fp16: 362, fp16s: 724,
+        fp8: 733, fp8s: 1466,
+        fp4: null, fp4s: null,
+        note: 'L40 的 AI 满血版，带 Transformer Engine，FP8 算力较 L40 翻倍。'
+      },
+      {
+        id: 'l40',
+        name: 'L40 PCIe',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Ada Lovelace',
+        year: 2022,
+        yearLabel: '2022',
+        vram: 48,
+        vramType: 'GDDR6 ECC',
+        bw: 864,
+        tdp: 300,
+        tdpLabel: '300',
+        fp64: est(1.4, 1.5, '按 Ada AD102 1:64 FP64/FP32 硬件比例估算'),
+        fp32: 90.5,
+        tf32: 90.5, tf32s: est(175, 181, '按 2:4 稀疏理论 2× 估算'),
+        fp16: 181, fp16s: 362,
+        fp8: 362, fp8s: 724,
+        fp4: null, fp4s: null,
+        note: '通用数据中心卡，兼顾 3D 渲染、Omniverse、云图形与中轻量 AI 推理。'
+      },
+      {
+        id: 'l20',
+        name: 'L20 PCIe',
+        line: 'compliant',
+        lineLabel: '合规特供',
+        arch: 'Ada Lovelace',
+        year: 2024,
+        yearLabel: '2024',
+        vram: 48,
+        vramType: 'GDDR6 ECC',
+        bw: 864,
+        tdp: 275,
+        tdpLabel: '275',
+        fp64: est(0.9, 1.0, '按 Ada 1:64 FP64/FP32 硬件比例估算'),
+        fp32: 60,
+        tf32: 60, tf32s: est(115, 120, '按 2:4 稀疏理论 2× 估算'),
+        fp16: 120, fp16s: est(230, 240, '按 2:4 稀疏理论 2× 估算'),
+        fp8: 239, fp8s: est(465, 478, '按 2:4 稀疏理论 2× 估算'),
+        fp4: null, fp4s: null,
+        note: '合规特供 PCIe 卡；算力约为 L40S 的 1/3，但完整保留 48GB 显存与 864GB/s 带宽。'
+      },
+      {
+        id: 'a100',
+        name: 'A100 SXM',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Ampere',
+        year: 2020,
+        yearLabel: '2020',
+        vram: 80,
+        vramType: 'HBM2e',
+        bw: 2039,
+        tdp: 400,
+        tdpLabel: '400',
+        fp64: 19.5,
+        fp32: 19.5,
+        tf32: 156, tf32s: 312,
+        fp16: 312, fp16s: 624,
+        fp8: null, fp8s: null,
+        fp4: null, fp4s: null,
+        note: '上一代大模型训练功勋卡，支持 MIG 切分与 NVLink 3，不支持原生 FP8。'
+      },
+      {
+        id: 'v100',
+        name: 'V100 SXM2',
+        line: 'datacenter',
+        lineLabel: '数据中心',
+        arch: 'Volta',
+        year: 2018,
+        yearLabel: '2017-2018',
+        vram: 32,
+        vramType: 'HBM2',
+        bw: 900,
+        tdp: 300,
+        tdpLabel: '300',
+        fp64: 7.8,
+        fp32: 16,
+        tf32: null, tf32s: null,
+        fp16: 125, fp16s: null,
+        fp8: null, fp8s: null,
+        fp4: null, fp4s: null,
+        note: '首代搭载 Tensor Core 的数据中心卡，支持 FP64 超算与 FP16 深度学习（不支持稀疏）。'
+      },
+      {
+        id: 'rtx-pro-6000',
+        name: 'RTX PRO 6000 Blackwell',
+        line: 'workstation',
+        lineLabel: '专业工作站',
+        arch: 'Blackwell',
+        year: 2025,
+        yearLabel: '2025',
+        vram: 96,
+        vramType: 'GDDR7',
+        bw: 1800,
+        tdp: 600,
+        tdpLabel: '600',
+        fp64: 2.0,
+        fp32: 126,
+        tf32: 251.9, tf32s: 503.8,
+        fp16: 503.8, fp16s: 1007.6,
+        fp8: 1007.6, fp8s: 2015.2,
+        fp4: 2015.2, fp4s: 4030.4,
+        note: 'Workstation 版官方满血规格（Server 版 FP32 约 120 TF、带宽 1.6TB/s），96GB GDDR7 + 4×DP 2.1。'
+      },
+      {
+        id: 'rtx-6000-ada',
+        name: 'RTX 6000 Ada',
+        line: 'workstation',
+        lineLabel: '专业工作站',
+        arch: 'Ada Lovelace',
+        year: 2023,
+        yearLabel: '2023',
+        vram: 48,
+        vramType: 'GDDR6 ECC',
+        bw: 960,
+        tdp: 300,
+        tdpLabel: '300',
+        fp64: 1.42,
+        fp32: 91.1,
+        tf32: 182, tf32s: est(360, 364, '按 2:4 稀疏理论 2× 估算'),
+        fp16: est(360, 365, 'FP16 累加 Tensor Core 估算区间（FP32 累加约 182）'),
+        fp16s: est(720, 730, '按 2:4 稀疏理论 2× 估算'),
+        fp8: 728.5, fp8s: 1457,
+        fp4: null, fp4s: null,
+        note: '带 4×DP 视频输出与主动风扇，48GB ECC 显存，影视渲染与本地 AI 开发主力。'
+      },
+      {
+        id: 'rtx-5090',
+        name: 'RTX 5090',
+        line: 'consumer',
+        lineLabel: '消费级旗舰',
+        arch: 'Blackwell',
+        year: 2025,
+        yearLabel: '2025',
+        vram: 32,
+        vramType: 'GDDR7',
+        bw: 1792,
+        tdp: 575,
+        tdpLabel: '575',
+        fp64: est(1.6, 1.7, '按消费级 1:64 FP64/FP32 硬件比例估算'),
+        fp32: 104.8,
+        tf32: est(105, 210, '视累加精度与驱动配置，介于 FP32 与 FP16 稠密之间'),
+        tf32s: est(210, 419, '按 2:4 稀疏理论 2× 估算'),
+        fp16: 209.5, fp16s: 419,
+        fp8: 838.4, fp8s: 1676.8,
+        fp4: 1676, fp4s: 3352,
+        note: '消费级卡皇，512-bit 位宽 + 32GB GDDR7，原生 FP4，个人本地跑 32B 模型极佳。'
+      },
+      {
+        id: 'rtx-4090',
+        name: 'RTX 4090',
+        line: 'consumer',
+        lineLabel: '消费级旗舰',
+        arch: 'Ada Lovelace',
+        year: 2022,
+        yearLabel: '2022',
+        vram: 24,
+        vramType: 'GDDR6X',
+        bw: 1008,
+        tdp: 450,
+        tdpLabel: '450',
+        fp64: 1.29,
+        fp32: 82.6,
+        tf32: est(83, 165, '消费级 Ada TF32 稠密口径通常为 82.6（稀疏 165.2）'),
+        tf32s: est(165, 330, '按 2:4 稀疏理论 2× 估算'),
+        fp16: 165.2, fp16s: 330.4,
+        fp8: 330.3, fp8s: 660.6,
+        fp4: null, fp4s: null,
+        note: '经典消费级卡皇，24GB 显存 + 1TB/s 带宽，性价比极高的本地 AI 显卡。'
+      }
+    ];
+
+    const state = {
+      category: 'all',
+      search: '',
+      mode: 'dense',
+      sortKey: 'year',
+      sortDir: 'desc',
+      chartMetric: 'fp16',
+      selectedIds: ['vera-rubin', 'b300', 'h200', 'l40s']
+    };
+
+    let chartInstance = null;
+
+    function getPrecisionValue(gpu, key) {
+      if (state.mode === 'sparse') {
+        const sparseKey = key + 's';
+        if (gpu[sparseKey] !== undefined && gpu[sparseKey] !== null) {
+          return gpu[sparseKey];
+        }
+      }
+      return gpu[key];
+    }
+
+    function numericOf(val) {
+      if (val === null || val === undefined) return null;
+      if (typeof val === 'object' && val.est) return val.mid;
+      return val;
+    }
+
+    function fmtScalar(n) {
+      return n >= 1000 ? n.toLocaleString('en-US', { maximumFractionDigits: 1 }) : String(n);
+    }
+
+    function formatNum(val, suffix = '') {
+      if (val === null || val === undefined) return '<span class="na-tag">不支持</span>';
+      if (typeof val === 'object' && val.est) {
+        return `<span class="est-pill" title="${val.reason}">~${fmtScalar(val.min)}–${fmtScalar(val.max)}${suffix}</span>`;
+      }
+      return fmtScalar(val) + suffix;
+    }
+
+    function formatCompact(val) {
+      if (val === null || val === undefined) return '—';
+      if (typeof val === 'object' && val.est) {
+        return `<span class="text-amber-700 italic">~${fmtScalar(val.min)}–${fmtScalar(val.max)}</span>`;
+      }
+      return fmtScalar(val);
+    }
+
+    function getBadgeClass(line) {
+      if (line === 'datacenter') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (line === 'compliant') return 'bg-amber-50 text-amber-700 border-amber-200';
+      if (line === 'workstation') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      return 'bg-sky-50 text-sky-700 border-sky-200';
+    }
+
+    function getFilteredData() {
+      const q = state.search.trim().toLowerCase();
+      let list = GPU_DATA.filter(gpu => {
+        if (state.category !== 'all') {
+          if (state.category === 'datacenter') {
+            if (gpu.line !== 'datacenter' && gpu.line !== 'compliant') return false;
+          } else if (gpu.line !== state.category) {
+            return false;
+          }
+        }
+        if (q) {
+          const hay = `${gpu.name} ${gpu.arch} ${gpu.vramType} ${gpu.lineLabel} ${gpu.note}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const key = state.sortKey;
+        const rawA = ['tf32', 'fp16', 'fp8', 'fp4'].includes(key) ? getPrecisionValue(a, key) : a[key];
+        const rawB = ['tf32', 'fp16', 'fp8', 'fp4'].includes(key) ? getPrecisionValue(b, key) : b[key];
+        const valA = numericOf(rawA);
+        const valB = numericOf(rawB);
+        if (valA === null && valB === null) return 0;
+        if (valA === null) return 1;
+        if (valB === null) return -1;
+        return state.sortDir === 'asc' ? valA - valB : valB - valA;
+      });
+
+      return list;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('gpu-tbody');
+      const emptyEl = document.getElementById('empty-state');
+      const rows = getFilteredData();
+      document.getElementById('stat-total').textContent = rows.length;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      tbody.innerHTML = rows.map(gpu => {
+        const isSelected = state.selectedIds.includes(gpu.id);
+        const tf32 = getPrecisionValue(gpu, 'tf32');
+        const fp16 = getPrecisionValue(gpu, 'fp16');
+        const fp8 = getPrecisionValue(gpu, 'fp8');
+        const fp4 = getPrecisionValue(gpu, 'fp4');
+
+        return `
+          <tr data-id="${gpu.id}" class="cursor-pointer transition ${isSelected ? 'selected-row' : 'bg-white'}">
+            <td class="sticky-col py-3 pl-4 pr-3 border-r border-slate-100">
+              <div class="flex items-start gap-2.5">
+                <input type="checkbox" ${isSelected ? 'checked' : ''} aria-label="对比 ${gpu.name}" class="mt-1 h-4 w-4 rounded border-slate-300 text-lime-600 focus:ring-lime-500 pointer-events-none" />
+                <div>
+                  <div class="font-semibold text-slate-900 leading-snug">${gpu.name}</div>
+                  <span class="inline-block mt-1 px-1.5 py-0.5 text-[11px] font-medium rounded border ${getBadgeClass(gpu.line)}">${gpu.lineLabel}</span>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-slate-700 whitespace-nowrap font-medium">${gpu.arch}</td>
+            <td class="py-3 px-3 text-slate-600 whitespace-nowrap num-cell">${gpu.yearLabel}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-semibold text-slate-900 num-cell">${gpu.vram} GB</div>
+              <div class="text-[11px] text-slate-500">${gpu.vramType}</div>
+            </td>
+            <td class="py-3 px-3 text-slate-800 whitespace-nowrap num-cell font-medium">${gpu.bw.toLocaleString('en-US')}</td>
+            <td class="py-3 px-3 text-slate-600 whitespace-nowrap num-cell">${gpu.tdpLabel}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap num-cell text-slate-700">${formatNum(gpu.fp64)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap num-cell text-slate-700">${formatNum(gpu.fp32)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap num-cell text-slate-700">${formatNum(tf32)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap num-cell font-semibold text-slate-900">${formatNum(fp16)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap num-cell font-semibold text-emerald-700">${formatNum(fp8)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap num-cell font-semibold text-indigo-700">${formatNum(fp4)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('gpu-chart').getContext('2d');
+      const rows = getFilteredData();
+      const metric = state.chartMetric;
+
+      const metricLabels = {
+        vram: '显存容量 (GB)',
+        bw: '显存带宽 (GB/s)',
+        fp16: `FP16/BF16 (${state.mode === 'dense' ? '稠密' : '稀疏'} TFLOPS)`,
+        fp8: `FP8 (${state.mode === 'dense' ? '稠密' : '稀疏'} TFLOPS)`,
+        fp4: `FP4 (${state.mode === 'dense' ? '稠密' : '稀疏'} TFLOPS)`,
+        fp32: 'FP32 (TFLOPS)',
+        tdp: '功耗 TDP (W)'
+      };
+
+      const chartItems = rows
+        .map(gpu => {
+          const raw = ['tf32', 'fp16', 'fp8', 'fp4'].includes(metric) ? getPrecisionValue(gpu, metric) : gpu[metric];
+          return {
+            name: gpu.name,
+            line: gpu.line,
+            raw,
+            isEst: !!(raw && typeof raw === 'object' && raw.est),
+            value: numericOf(raw)
+          };
+        })
+        .filter(item => item.value !== null && item.value !== undefined)
+        .sort((a, b) => b.value - a.value);
+
+      const colors = chartItems.map(item => {
+        if (item.isEst) return '#f59e0b';
+        if (item.line === 'datacenter') return '#16a34a';
+        if (item.line === 'compliant') return '#d97706';
+        if (item.line === 'workstation') return '#4f46e5';
+        return '#0284c7';
+      });
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chartItems.map(i => i.name),
+          datasets: [{
+            label: metricLabels[metric],
+            data: chartItems.map(i => i.value),
+            backgroundColor: colors,
+            borderRadius: 6,
+            maxBarThickness: 24
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  const item = chartItems[c.dataIndex];
+                  if (item && item.isEst) {
+                    return `${metricLabels[metric]}: ~${fmtScalar(item.raw.min)}–${fmtScalar(item.raw.max)}（估算区间）`;
+                  }
+                  return `${metricLabels[metric]}: ${Number(c.raw).toLocaleString('en-US')}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: { color: '#64748b', font: { size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#0f172a', font: { size: 11, weight: '500' } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCompare() {
+      const container = document.getElementById('compare-cards');
+      const countEl = document.getElementById('compare-count');
+      const selected = state.selectedIds
+        .map(id => GPU_DATA.find(g => g.id === id))
+        .filter(Boolean);
+
+      countEl.textContent = selected.length;
+
+      if (selected.length === 0) {
+        container.innerHTML = `
+          <div class="h-40 flex items-center justify-center text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-4">
+            点击左侧表格中的任意 GPU 行，即可加入对比（最多 4 张）
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = selected.map(gpu => {
+        const fp16 = getPrecisionValue(gpu, 'fp16');
+        const fp8 = getPrecisionValue(gpu, 'fp8');
+        const fp4 = getPrecisionValue(gpu, 'fp4');
+
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-slate-900 text-sm">${gpu.name}</span>
+                  <span class="px-1.5 py-0.5 text-[10px] font-medium rounded border ${getBadgeClass(gpu.line)}">${gpu.arch}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${gpu.note}</div>
+              </div>
+              <button type="button" data-remove="${gpu.id}" class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-0.5 rounded" aria-label="移除 ${gpu.name}">✕</button>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center pt-1">
+              <div class="bg-white rounded-lg p-1.5 border border-slate-200/80">
+                <div class="text-[10px] text-slate-400">显存</div>
+                <div class="text-xs font-bold text-slate-900 num-cell">${gpu.vram}G</div>
+              </div>
+              <div class="bg-white rounded-lg p-1.5 border border-slate-200/80">
+                <div class="text-[10px] text-slate-400">带宽</div>
+                <div class="text-xs font-bold text-slate-900 num-cell">${gpu.bw >= 1000 ? (gpu.bw / 1000).toFixed(1) + 'TB/s' : gpu.bw + 'G'}</div>
+              </div>
+              <div class="bg-white rounded-lg p-1.5 border border-slate-200/80">
+                <div class="text-[10px] text-slate-400">FP16</div>
+                <div class="text-xs font-bold text-slate-900 num-cell">${formatCompact(fp16)}</div>
+              </div>
+              <div class="bg-white rounded-lg p-1.5 border border-slate-200/80">
+                <div class="text-[10px] text-slate-400">${fp4 !== null ? 'FP4' : 'FP8'}</div>
+                <div class="text-xs font-bold text-emerald-700 num-cell">${fp4 !== null ? formatCompact(fp4) : formatCompact(fp8)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSortIcons() {
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        const icon = btn.querySelector('.sort-icon');
+        if (btn.dataset.sort === state.sortKey) {
+          icon.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          icon.classList.remove('text-slate-400');
+          icon.classList.add('text-slate-900');
+        } else {
+          icon.textContent = '↕';
+          icon.classList.add('text-slate-400');
+          icon.classList.remove('text-slate-900');
+        }
+      });
+    }
+
+    function renderAll() {
+      updateSortIcons();
+      renderTable();
+      renderChart();
+      renderCompare();
+    }
+
+    // Event Listeners
+    document.getElementById('category-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-tab');
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      document.querySelectorAll('.cat-tab').forEach(t => {
+        const active = t === btn;
+        t.className = active
+          ? 'cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-900 text-white transition'
+          : 'cat-tab px-3.5 py-1.5 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      renderAll();
+    });
+
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search');
+    searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.search);
+      renderAll();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      state.search = '';
+      clearSearchBtn.classList.add('hidden');
+      renderAll();
+    });
+
+    const btnDense = document.getElementById('btn-dense');
+    const btnSparse = document.getElementById('btn-sparse');
+    const modeNote = document.getElementById('mode-note');
+    function setMode(mode) {
+      state.mode = mode;
+      const isDense = mode === 'dense';
+      btnDense.className = isDense
+        ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+        : 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      btnSparse.className = !isDense
+        ? 'px-3 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+        : 'px-3 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      modeNote.innerHTML = isDense
+        ? '当前显示 <strong class="text-slate-700">稠密（Dense）峰值算力</strong>（单位：TFLOPS）；点击任意表头可排序，勾选左侧复选框最多同时对比 4 张卡。'
+        : '当前显示 <strong class="text-emerald-700">2:4 结构化稀疏（Sparse）峰值算力</strong>（仅对官方公布稀疏口径的型号生效，其余保持稠密值）。';
+      renderAll();
+    }
+    btnDense.addEventListener('click', () => setMode('dense'));
+    btnSparse.addEventListener('click', () => setMode('sparse'));
+
+    document.getElementById('toggle-guide-btn').addEventListener('click', (e) => {
+      const guide = document.getElementById('precision-guide');
+      const hidden = guide.classList.toggle('hidden');
+      e.target.textContent = hidden ? '展开浮点精度说明' : '收起浮点精度说明';
+    });
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sort;
+        if (state.sortKey === key) {
+          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          state.sortKey = key;
+          state.sortDir = 'desc';
+        }
+        renderAll();
+      });
+    });
+
+    document.getElementById('gpu-tbody').addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-id]');
+      if (!tr) return;
+      const id = tr.dataset.id;
+      const idx = state.selectedIds.indexOf(id);
+      if (idx > -1) {
+        state.selectedIds.splice(idx, 1);
+      } else {
+        if (state.selectedIds.length >= 4) {
+          state.selectedIds.shift();
+        }
+        state.selectedIds.push(id);
+      }
+      renderTable();
+      renderCompare();
+    });
+
+    document.getElementById('compare-cards').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-remove]');
+      if (!btn) return;
+      state.selectedIds = state.selectedIds.filter(id => id !== btn.dataset.remove);
+      renderTable();
+      renderCompare();
+    });
+
+    document.getElementById('clear-compare').addEventListener('click', () => {
+      state.selectedIds = [];
+      renderTable();
+      renderCompare();
+    });
+
+    document.getElementById('chart-metric').addEventListener('change', (e) => {
+      state.chartMetric = e.target.value;
+      renderChart();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

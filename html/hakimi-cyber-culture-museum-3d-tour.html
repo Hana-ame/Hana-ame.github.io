@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>哈基米赛博文化博物馆 — 3D 漫步导览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --glass-bg: rgba(247, 245, 240, 0.84);
+    --glass-border: rgba(20, 22, 26, 0.12);
+    --ink: #14161A;
+    --ink2: #3A3F47;
+    --mute: #646B75;
+    --amber: #D97706;
+    --amber-dark: #92400E;
+    --cobalt: #1E40AF;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #E8E4DC;
+    font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  #canvas-wrap {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  #canvas-wrap:active {
+    cursor: grabbing;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Top bar */
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .brand-pill {
+    pointer-events: auto;
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 10px 16px;
+    box-shadow: 0 8px 24px rgba(17, 19, 23, 0.08);
+    max-width: 60vw;
+  }
+
+  .brand-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--mute);
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .top-actions {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 13px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(17, 19, 23, 0.07);
+    transition: background 0.16s, border-color 0.16s, transform 0.12s;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(20, 22, 26, 0.28);
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: var(--ink);
+    color: #FFFFFF;
+    border-color: var(--ink);
+  }
+
+  .btn-primary:hover {
+    background: #2B2F36;
+    border-color: #2B2F36;
+  }
+
+  .btn-amber {
+    background: var(--amber);
+    color: #FFFFFF;
+    border-color: var(--amber);
+  }
+
+  .btn-amber:hover {
+    background: #B45309;
+    border-color: #B45309;
+  }
+
+  /* Bottom exhibit strip */
+  .hud-bottom {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .tour-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 10px 28px rgba(17, 19, 23, 0.1);
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  .tour-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stop-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .stop-btn:hover {
+    background: rgba(20, 22, 26, 0.07);
+    color: var(--ink);
+  }
+
+  .stop-btn.active {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+
+  /* Exhibit detail modal card */
+  .info-panel {
+    position: fixed;
+    right: 16px;
+    bottom: 78px;
+    width: min(360px, calc(100vw - 32px));
+    background: rgba(252, 250, 246, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--glass-border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(17, 19, 23, 0.14);
+    z-index: 25;
+    transform: translateY(16px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+
+  .info-panel.open {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .info-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--amber-dark);
+    margin-bottom: 8px;
+  }
+
+  .info-close {
+    appearance: none;
+    border: none;
+    background: rgba(20, 22, 26, 0.07);
+    color: var(--ink);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .info-close:hover {
+    background: rgba(20, 22, 26, 0.15);
+  }
+
+  .info-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 10px;
+    color: var(--ink);
+  }
+
+  .info-desc {
+    font-size: 14px;
+    line-height: 1.68;
+    color: var(--ink2);
+    margin: 0 0 14px;
+  }
+
+  .info-fact {
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--mute);
+    padding-top: 10px;
+    border-top: 1px solid var(--glass-border);
+    margin-bottom: 14px;
+  }
+
+  .info-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .info-nav .btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  /* Crosshair hint */
+  .hint-chip {
+    position: fixed;
+    left: 16px;
+    bottom: 78px;
+    background: rgba(20, 22, 26, 0.72);
+    color: #FFFFFF;
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 15;
+    transition: opacity 0.3s ease;
+  }
+
+  /* Touch D-pad */
+  .dpad {
+    position: fixed;
+    left: 16px;
+    bottom: 78px;
+    display: none;
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(2, 40px);
+    gap: 4px;
+    z-index: 22;
+  }
+
+  .dpad button {
+    appearance: none;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    color: var(--ink);
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    touch-action: none;
+  }
+
+  .dpad button:active {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+
+  .dpad .up { grid-column: 2; grid-row: 1; }
+  .dpad .left { grid-column: 1; grid-row: 2; }
+  .dpad .down { grid-column: 2; grid-row: 2; }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+
+  @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+    .dpad { display: grid; }
+    .hint-chip { display: none; }
+    .brand-sub { display: none; }
+    .info-panel {
+      right: 12px;
+      left: 12px;
+      width: auto;
+      bottom: 74px;
+    }
+    .brand-pill {
+      padding: 8px 12px;
+    }
+    .brand-title {
+      font-size: 14px;
+    }
+    .btn {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+  }
+
+  /* Fallback if WebGL unavailable */
+  .fallback {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #F4F2EE;
+    color: #14161A;
+    padding: 40px 24px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-wrap" aria-label="哈基米赛博文化博物馆 3D 场景"></div>
+
+<!-- Top HUD -->
+<header class="hud-top">
+  <div class="brand-pill">
+    <h1 class="brand-title">哈基米赛博文化博物馆</h1>
+    <div class="brand-sub"><span class="dot-live"></span><span id="zone-label">中庭 · 蜂蜜特饮厅</span></div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="btn-audio" type="button">音效: 关</button>
+    <button class="btn" id="btn-reset" type="button">回到中庭</button>
+    <button class="btn btn-amber" id="btn-tour" type="button">开始自动导览</button>
+  </div>
+</header>
+
+<!-- Hint -->
+<div class="hint-chip" id="hint-chip">拖拽环顾 · WASD/方向键移动 · 点击展品查看详情</div>
+
+<!-- Touch Controls -->
+<div class="dpad" aria-label="移动控制">
+  <button class="up" type="button" data-move="forward" aria-label="前进">↑</button>
+  <button class="left" type="button" data-move="left" aria-label="左移">←</button>
+  <button class="down" type="button" data-move="backward" aria-label="后退">↓</button>
+  <button class="right" type="button" data-move="right" aria-label="右移">→</button>
+</div>
+
+<!-- Exhibit Detail Panel -->
+<aside class="info-panel" id="info-panel" aria-live="polite">
+  <div class="info-meta">
+    <span id="info-badge">展品 01 · 2021</span>
+    <button class="info-close" id="info-close" type="button" aria-label="关闭展品说明">×</button>
+  </div>
+  <h2 class="info-title" id="info-title">标题</h2>
+  <p class="info-desc" id="info-desc"></p>
+  <div class="info-fact" id="info-fact"></div>
+  <div class="info-nav">
+    <button class="btn" id="info-prev" type="button">← 上一件</button>
+    <button class="btn btn-primary" id="info-next" type="button">下一件 →</button>
+  </div>
+</aside>
+
+<!-- Bottom Tour Navigation -->
+<nav class="hud-bottom" aria-label="展品快速跳转">
+  <div class="tour-bar" id="tour-bar"></div>
+</nav>
+
+<div class="fallback" id="webgl-fallback">
+  <div>
+    <h2 style="font-family:'Noto Serif SC',serif;">无法初始化 3D 渲染器</h2>
+    <p style="color:#4A515E;max-width:38ch;">当前浏览环境暂不支持 WebGL，无法显示 3D 博物馆场景。请尝试在支持硬件加速的现代浏览器中打开。</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  if (typeof THREE === 'undefined') {
+    document.getElementById('webgl-fallback').style.display = 'flex';
+    return;
+  }
+
+  // ---- Exhibit Data (grounded in verified sources) ----
+  const EXHIBITS = [
+    {
+      id: 'honey',
+      label: '中庭 · 蜂蜜瓶',
+      zone: '中庭 · 蜂蜜特饮厅',
+      badge: '镇馆之宝 · 2021',
+      title: '东海帝王的蜂蜜特饮',
+      desc: '「哈基米」并不是日语里的「小猫咪」，而是日语「はちみー」（hachimi）的中文音译，源自「蜂蜜」（はちみつ）的口语省略。在《赛马娘 Pretty Derby》第二季中，东海帝王最爱的校园饮料就是一杯售价 1000 日元的蜂蜜特饮。',
+      fact: '数据出处：萌娘百科「哈基米」词条、维基百科「哈基米 (网络用语)」',
+      pos: [0, 2.0, 0],
+      camPos: [0, 2.35, 6.4],
+      lookAt: [0, 1.85, 0]
+    },
+    {
+      id: 'origin',
+      label: '01 蜂蜜之歌',
+      zone: '西翼 · 起源档案室',
+      badge: '展品 01 · 2021-03-23',
+      title: '《蜂蜜之歌》动画首播',
+      desc: '2021 年 3 月 23 日播出的《赛马娘》第二季第 12 集中，东海帝王即兴清唱了由声优 Machico 现场创作的《蜂蜜之歌》（はちみーのうた）。句式戏拟了 1991 年日本广告儿歌《鱼儿天国》，最初仅在赛马娘粉丝圈内流传。',
+      fact: '原词核心：はちみーをなめると / あしがーはやくーなる（喝了蜂蜜脚步就会变轻快）',
+      pos: [-11.5, 2.5, -5.5],
+      camPos: [-7.2, 1.9, -5.5],
+      lookAt: [-11.5, 2.45, -5.5]
+    },
+    {
+      id: 'mad',
+      label: '02 鬼畜黑胶',
+      zone: '西翼 · 音 MAD 展厅',
+      badge: '展品 02 · 2022-11-19',
+      title: '「万恶之源」音 MAD 混音',
+      desc: 'B站 UP 主「京桥刹那」将东海帝王哼唱的旋律与《CLANNAD》配乐《两个笨蛋》（馬鹿ふたり）融合，创作出病毒式传播的《哈基米调音-〈两个笨蛋〉》（BV1N14y1p7G3），播放量达 310 万，成为后世所有「哈基米音乐」的旋律起点。',
+      fact: '代表标签：鬼畜调音 · 音 MAD 模板 · 哈基米音乐之祖',
+      pos: [-9.2, 1.8, -11.4],
+      camPos: [-9.2, 2.1, -6.2],
+      lookAt: [-9.2, 1.95, -11.4]
+    },
+    {
+      id: 'cat',
+      label: '03 橘猫泛化',
+      zone: '北厅 · 萌宠泛化廊',
+      badge: '展品 03 · 2023-06 → 11',
+      title: '「哈基米的夏天」与萌宠出圈',
+      desc: '2023 年夏天，魔性配乐从 B站流入抖音等大众短视频平台，大量博主将其用作猫咪视频的 BGM。词义由此彻底脱离蜂蜜水，被广为误认为「小猫咪」。同年 11 月，「哈基米」入选《三联生活周刊》2023 年度十大热梗。',
+      fact: '延伸形象：后续网络流传的哈气橘猫「圆头耄耋」表情包也与该BGM深度绑定。',
+      pos: [0, 1.7, -11.4],
+      camPos: [0, 2.15, -6.0],
+      lookAt: [0, 1.85, -11.4]
+    },
+    {
+      id: 'soramimi',
+      label: '04 空耳铭文墙',
+      zone: '北厅 · 空耳语言学壁',
+      badge: '展品 04 · 语言学标本',
+      title: '从日文原词到「南北绿豆」',
+      desc: '在快速哼唱与反复鬼畜的传播中，原本清晰的日文歌词被中文耳朵重新解码：「はちみー」成了「哈基米」，「をなめると」（喝了的话）成了「南北绿豆」，「あしがー」（脚步）则常被听成「阿西吧」。',
+      fact: '正是这种无固定意义的音节组合，让它得以被套进任何荒诞二创场景。',
+      pos: [7.6, 2.6, -11.6],
+      camPos: [7.6, 2.25, -5.8],
+      lookAt: [7.6, 2.55, -11.6]
+    },
+    {
+      id: 'cosmos',
+      label: '05 曼波宇宙',
+      zone: '东翼 · 抽象宇宙馆',
+      badge: '展品 05 · 2024 → 2026',
+      title: '「曼波」合流与线下合唱',
+      desc: '2024 年起，AI 配音小剧场让同作角色「诗歌剧」的口癖「曼波」与哈基米合流。2025 年「哈基米南北绿豆」席卷 TikTok 与 YouTube，12 月获虎扑「2025 年度烂梗第 0 名」；2026 年 1 月 31 日，上海举办「哈基米 Only 展」全场合唱。',
+      fact: '动态装置：旋转的琥珀金与钴蓝球体象征无边界的「哈基米宇宙」二创生态。',
+      pos: [11.3, 2.2, -3.5],
+      camPos: [5.9, 2.2, -3.5],
+      lookAt: [11.3, 2.1, -3.5]
+    },
+    {
+      id: 'hakimi',
+      label: '06 同名彩蛋',
+      zone: '东翼 · 平行词源角',
+      badge: '展品 06 · 词源对照',
+      title: '阿拉伯姓氏 · Hakimi',
+      desc: '在中文搜索框里输入「哈基米」，往往会同时跳出橘猫与摩洛哥足球明星阿什拉夫·哈基米（Achraf Hakimi）。其实两者毫无关系：Hakimi 源自阿拉伯语 حكيم（智者 / 医生），是流传数百年的真实族姓，仅因音译撞车而在网络时空意外同框。',
+      fact: '对照：日语 hachimi（蜂蜜） vs. 阿拉伯语 hakimi（智者一族）。',
+      pos: [11.5, 2.55, 4.8],
+      camPos: [6.8, 2.1, 4.8],
+      lookAt: [11.5, 2.45, 4.8]
+    }
+  ];
+
+  // ---- Audio Synthesizer (Web Audio API, no external files) ----
+  let audioCtx = null;
+  let audioEnabled = false;
+  let chimeTimer = null;
+  const MELODY_NOTES = [523.25, 587.33, 659.25, 783.99, 659.25, 523.25, 392.00, 440.00];
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, dur = 0.28, vol = 0.06, type = 'sine') {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function playSelectChime() {
+    if (!audioEnabled) return;
+    ensureAudio();
+    playTone(587.33, 0.22, 0.055, 'triangle');
+    setTimeout(() => playTone(880.0, 0.35, 0.045, 'sine'), 85);
+  }
+
+  function startAmbientLoop() {
+    stopAmbientLoop();
+    let idx = 0;
+    chimeTimer = setInterval(() => {
+      if (!audioEnabled) return;
+      ensureAudio();
+      playTone(MELODY_NOTES[idx % MELODY_NOTES.length], 0.45, 0.022, 'sine');
+      idx++;
+    }, 620);
+  }
+
+  function stopAmbientLoop() {
+    if (chimeTimer) {
+      clearInterval(chimeTimer);
+      chimeTimer = null;
+    }
+  }
+
+  // ---- Canvas Texture Helpers ----
+  function makeTerrazzoTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ECE9E2';
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle tile grid
+    ctx.strokeStyle = 'rgba(130,124,112,0.14)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 512; i += 128) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+    }
+
+    // Terrazzo flecks
+    const flecks = ['#D3CBC0', '#C5BDB0', '#DFB774', '#9DA6B3', '#F9F7F2'];
+    for (let i = 0; i < 600; i++) {
+      ctx.fillStyle = flecks[i % flecks.length];
+      const x = (i * 97.3) % 512;
+      const y = (i * 53.7) % 512;
+      const r = 1.5 + (i % 4) * 0.9;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    return tex;
+  }
+
+  function makePlasterTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#F6F4EF';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1200; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.015)' : 'rgba(255,255,255,0.03)';
+      ctx.fillRect((i * 37) % 256, (i * 89) % 256, 3, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 2);
+    return tex;
+  }
+
+  function makePosterTexture({ bg, accent, tag, title, subtitle, lines, footer }) {
+    const c = document.createElement('canvas');
+    c.width = 768;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 768, 512);
+
+    // Top accent bar
+    ctx.fillStyle = accent;
+    ctx.fillRect(48, 46, 84, 8);
+
+    // Tag
+    ctx.fillStyle = accent;
+    ctx.font = 'bold 24px "Inter", "Noto Sans SC", sans-serif';
+    ctx.fillText(tag, 48, 102);
+
+    // Title
+    ctx.fillStyle = bg === '#13203A' ? '#F8FAFC' : '#14161A';
+    ctx.font = 'bold 50px "Noto Serif SC", serif';
+    ctx.fillText(title, 48, 174);
+
+    // Subtitle
+    ctx.fillStyle = bg === '#13203A' ? '#CBD5E1' : '#4A515E';
+    ctx.font = '26px "Noto Sans SC", sans-serif';
+    ctx.fillText(subtitle, 48, 224);
+
+    // Divider
+    ctx.fillStyle = bg === '#13203A' ? 'rgba(255,255,255,0.18)' : 'rgba(20,22,26,0.14)';
+    ctx.fillRect(48, 254, 672, 2);
+
+    // Lines
+    ctx.fillStyle = bg === '#13203A' ? '#E2E8F0' : '#2C313A';
+    ctx.font = '28px "Noto Sans SC", sans-serif';
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, 48, 314 + idx * 46);
+    });
+
+    // Footer
+    ctx.fillStyle = bg === '#13203A' ? '#94A3B8' : '#646B75';
+    ctx.font = '20px "Inter", "Noto Sans SC", sans-serif';
+    ctx.fillText(footer, 48, 464);
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeFloorPlaqueTexture(title, sub) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#181B20';
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 496, 144);
+    ctx.fillStyle = '#FBBF24';
+    ctx.font = 'bold 28px "Noto Serif SC", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 256, 70);
+    ctx.fillStyle = '#E5E7EB';
+    ctx.font = '22px "Noto Sans SC", sans-serif';
+    ctx.fillText(sub, 256, 114);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // ---- Three.js Scene Setup ----
+  const wrap = document.getElementById('canvas-wrap');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    document.getElementById('webgl-fallback').style.display = 'flex';
+    return;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.90;
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#EAE6DE');
+  scene.fog = new THREE.Fog('#EAE6DE', 18, 42);
+
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(-2.9, 2.18, 8.6);
+
+  // Lighting
+  const hemiLight = new THREE.HemisphereLight('#FFFDF8', '#B8B0A0', 0.56);
+  hemiLight.position.set(0, 12, 0);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight('#FFF4DF', 0.52);
+  dirLight.position.set(6, 14, 7);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.camera.near = 1;
+  dirLight.shadow.camera.far = 36;
+  const d = 15;
+  dirLight.shadow.camera.left = -d;
+  dirLight.shadow.camera.right = d;
+  dirLight.shadow.camera.top = d;
+  dirLight.shadow.camera.bottom = -d;
+  dirLight.shadow.bias = -0.0005;
+  scene.add(dirLight);
+
+  // Accent museum gallery spotlights
+  function addSpot(x, y, z, tx, ty, tz, color = '#FFE9C6', intensity = 0.85) {
+    const s = new THREE.SpotLight(color, intensity, 22, Math.PI / 4.2, 0.6, 1.2);
+    s.position.set(x, y, z);
+    s.target.position.set(tx, ty, tz);
+    scene.add(s);
+    scene.add(s.target);
+    return s;
+  }
+
+  addSpot(0, 6.2, 3, 0, 1.6, 0, '#FFDFA8', 0.85);
+  addSpot(-9.2, 6.2, -7.2, -9.2, 1.8, -11.4, '#FFF1D6', 0.75);
+  addSpot(0, 6.2, -7.2, 0, 1.7, -11.4, '#FFF1D6', 0.8);
+  addSpot(7.6, 6.2, -7.2, 7.6, 2.5, -11.6, '#FFF1D6', 0.75);
+  addSpot(7.2, 6.2, -3.5, 11.3, 2.2, -3.5, '#DCEBFF', 0.85);
+
+  // ---- Architecture: Sunlit Contemporary Gallery ----
+  const ROOM_W = 24;
+  const ROOM_D = 24;
+  const WALL_H = 6.6;
+
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: makeTerrazzoTexture(),
+    roughness: 0.65,
+    metalness: 0.02
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: makePlasterTexture(),
+    roughness: 0.9,
+    metalness: 0
+  });
+
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#272A30', roughness: 0.65 });
+  const timberMat = new THREE.MeshStandardMaterial({ color: '#A47548', roughness: 0.68 });
+  const marbleMat = new THREE.MeshStandardMaterial({ color: '#FAF9F6', roughness: 0.35, metalness: 0.05 });
+
+  function makeWall(w, h, x, y, z, ry = 0) {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.35), wallMat);
+    g.position.set(x, y, z);
+    g.rotation.y = ry;
+    g.receiveShadow = true;
+    scene.add(g);
+
+    // Baseboard
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, 0.42), trimMat);
+    b.position.set(x, 0.11, z);
+    b.rotation.y = ry;
+    scene.add(b);
+  }
+
+  makeWall(ROOM_W, WALL_H, 0, WALL_H / 2, -ROOM_D / 2, 0);
+  makeWall(ROOM_W, WALL_H, 0, WALL_H / 2, ROOM_D / 2, 0);
+  makeWall(ROOM_D, WALL_H, -ROOM_W / 2, WALL_H / 2, 0, Math.PI / 2);
+  makeWall(ROOM_D, WALL_H, ROOM_W / 2, WALL_H / 2, 0, Math.PI / 2);
+
+  // Ceiling with skylight glow panels
+  const ceilMat = new THREE.MeshStandardMaterial({ color: '#F3F0EA', roughness: 0.95 });
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), ceilMat);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = WALL_H;
+  scene.add(ceiling);
+
+  const skylightMat = new THREE.MeshBasicMaterial({ color: '#FFFDF7' });
+  for (let gx = -6; gx <= 6; gx += 6) {
+    for (let gz = -6; gz <= 6; gz += 6) {
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), skylightMat);
+      panel.rotation.x = Math.PI / 2;
+      panel.position.set(gx, WALL_H - 0.03, gz);
+      scene.add(panel);
+    }
+  }
+
+  // Timber beams under ceiling
+  for (let bx = -9; bx <= 9; bx += 6) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, ROOM_D), trimMat);
+    beam.position.set(bx, WALL_H - 0.16, 0);
+    scene.add(beam);
+  }
+
+  // Decorative amber floor ring around centerpiece
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(2.15, 2.32, 64),
+    new THREE.MeshStandardMaterial({ color: '#D97706', roughness: 0.4, metalness: 0.35, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.012;
+  scene.add(ring);
+
+  // Gallery wooden benches
+  function addBench(x, z, ry = 0) {
+    const grp = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 0.72), timberMat);
+    seat.position.y = 0.48;
+    seat.castShadow = true;
+    seat.receiveShadow = true;
+    grp.add(seat);
+    [-1.05, 1.05].forEach(lx => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.56), trimMat);
+      leg.position.set(lx, 0.22, 0);
+      leg.castShadow = true;
+      grp.add(leg);
+    });
+    grp.position.set(x, 0, z);
+    grp.rotation.y = ry;
+    scene.add(grp);
+  }
+
+  addBench(-4.8, 2.2, Math.PI / 6);
+  addBench(4.8, 2.2, -Math.PI / 6);
+  addBench(0, -4.6, 0);
+
+  // Track interactive meshes for raycasting
+  const clickableObjects = [];
+  function registerExhibit(obj, exhibitId) {
+    obj.traverse(child => {
+      if (child.isMesh) {
+        child.userData.exhibitId = exhibitId;
+        clickableObjects.push(child);
+      }
+    });
+  }
+
+  // Helper: Pedestal
+  function createPedestal(x, z, r = 1.0, h = 1.1) {
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, h, 36), marbleMat);
+    ped.position.set(x, h / 2, z);
+    ped.castShadow = true;
+    ped.receiveShadow = true;
+    scene.add(ped);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.04, r + 0.04, 0.06, 36), trimMat);
+    cap.position.set(x, h + 0.03, z);
+    scene.add(cap);
+    return h + 0.06;
+  }
+
+  // Helper: Framed wall artwork
+  function createFramedArt(tex, w, h, x, y, z, ry, exhibitId) {
+    const grp = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, h + 0.22, 0.14), trimMat);
+    frame.castShadow = true;
+    grp.add(frame);
+
+    const art = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.0 })
+    );
+    art.position.z = 0.075;
+    grp.add(art);
+
+    grp.position.set(x, y, z);
+    grp.rotation.y = ry;
+    scene.add(grp);
+    registerExhibit(grp, exhibitId);
+    return grp;
+  }
+
+  // ---- Centerpiece: Glowing Golden Honey Drink Jar (镇馆之宝) ----
+  const honeyTopY = createPedestal(0, 0, 1.15, 1.05);
+  const honeyGroup = new THREE.Group();
+  honeyGroup.position.set(0, honeyTopY + 0.85, 0);
+
+  // Outer glass jar
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: '#FFFBEB',
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.08,
+    metalness: 0.1,
+    clearcoat: 1.0
+  });
+  const jarBody = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 1.38, 32), glassMat);
+  jarBody.castShadow = true;
+  honeyGroup.add(jarBody);
+
+  // Inner golden honey liquid
+  const liquidMat = new THREE.MeshStandardMaterial({
+    color: '#C25E00',
+    emissive: '#B45309',
+    emissiveIntensity: 0.22,
+    roughness: 0.18,
+    metalness: 0.15
+  });
+  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.57, 1.08, 32), liquidMat);
+  liquid.position.y = -0.1;
+  honeyGroup.add(liquid);
+
+  // Lemon slice floating inside
+  const lemon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 0.08, 24),
+    new THREE.MeshStandardMaterial({ color: '#FDE047', emissive: '#EAB308', emissiveIntensity: 0.25, roughness: 0.4 })
+  );
+  lemon.position.set(0.08, 0.46, 0.04);
+  lemon.rotation.set(0.45, 0.3, -0.35);
+  honeyGroup.add(lemon);
+
+  // Lid
+  const lid = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.48, 0.5, 0.22, 32),
+    new THREE.MeshStandardMaterial({ color: '#92400E', roughness: 0.35, metalness: 0.6 })
+  );
+  lid.position.y = 0.78;
+  honeyGroup.add(lid);
+
+  // Honey aura ring
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.96, 0.025, 16, 64),
+    new THREE.MeshStandardMaterial({ color: '#FBBF24', emissive: '#F59E0B', emissiveIntensity: 0.65 })
+  );
+  halo.rotation.x = Math.PI / 2.2;
+  honeyGroup.add(halo);
+
+  scene.add(honeyGroup);
+  registerExhibit(honeyGroup, 'honey');
+
+  // Center plaque
+  const plaque = new THREE.Mesh(
+    new THREE.BoxGeometry(1.4, 0.44, 0.06),
+    new THREE.MeshStandardMaterial({ map: makeFloorPlaqueTexture('はちみー · 蜂蜜特饮', '点击任意展品开启导览') })
+  );
+  plaque.position.set(0, 0.55, 1.55);
+  plaque.rotation.x = -0.45;
+  scene.add(plaque);
+  registerExhibit(plaque, 'honey');
+
+  // ---- Exhibit 01: Origin Poster (West Wall) ----
+  const originTex = makePosterTexture({
+    bg: '#FAF7F0',
+    accent: '#D97706',
+    tag: 'EXHIBIT 01 · 2021.03.23',
+    title: '《蜂蜜之歌》动画首播',
+    subtitle: '《赛马娘 Pretty Derby》第二季 · 第 12 集',
+    lines: [
+      '角色：东海帝王（声优 Machico 即兴创作）',
+      '原词：はちみー はちみー はちみー',
+      '本义：1000 日元一杯的校园蜂蜜特饮'
+    ],
+    footer: 'HACHIMI MUSEUM ARCHIVE · WEST WING'
+  });
+  createFramedArt(originTex, 4.6, 3.05, -11.72, 2.75, -5.5, Math.PI / 2, 'origin');
+
+  // ---- Exhibit 02: Spinning Vinyl MAD Sculpture (North-West) ----
+  const madTopY = createPedestal(-9.2, -11.0, 0.9, 1.0);
+  const vinylGroup = new THREE.Group();
+  vinylGroup.position.set(-9.2, madTopY + 1.15, -10.8);
+  const disc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 0.95, 0.08, 48),
+    new THREE.MeshStandardMaterial({ color: '#111317', roughness: 0.28, metalness: 0.72 })
+  );
+  disc.rotation.x = Math.PI / 2;
+  disc.castShadow = true;
+  vinylGroup.add(disc);
+  const discLabel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.34, 0.12, 32),
+    new THREE.MeshStandardMaterial({ color: '#D97706', roughness: 0.4 })
+  );
+  discLabel.rotation.x = Math.PI / 2;
+  vinylGroup.add(discLabel);
+  const discRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.68, 0.015, 12, 48),
+    new THREE.MeshStandardMaterial({ color: '#FBBF24', emissive: '#D97706', emissiveIntensity: 0.35 })
+  );
+  vinylGroup.add(discRing);
+  scene.add(vinylGroup);
+  registerExhibit(vinylGroup, 'mad');
+
+  const madPoster = makePosterTexture({
+    bg: '#13203A',
+    accent: '#FBBF24',
+    tag: 'EXHIBIT 02 · 2022.11.19',
+    title: '鬼畜调音《两个笨蛋》',
+    subtitle: 'B站 UP 主「京桥刹那」· BV1N14y1p7G3',
+    lines: [
+      '融合《CLANNAD》BGM《馬鹿ふたり》',
+      '累计播放量约 310 万',
+      '被称为「哈基米音乐」万恶之源'
+    ],
+    footer: 'HACHIMI MUSEUM ARCHIVE · OTO-MAD HALL'
+  });
+  createFramedArt(madPoster, 3.8, 2.5, -9.2, 4.15, -11.72, 0, 'mad');
+
+  // ---- Exhibit 03: Geometric Orange Tabby Cat Sculpture (North Center) ----
+  const catTopY = createPedestal(0, -11.0, 0.98, 1.0);
+  const catGroup = new THREE.Group();
+  catGroup.position.set(0, catTopY, -11.0);
+  const catMat = new THREE.MeshStandardMaterial({ color: '#E07A33', roughness: 0.55 });
+  const catBellyMat = new THREE.MeshStandardMaterial({ color: '#FDF3E7', roughness: 0.7 });
+  const catEyeMat = new THREE.MeshStandardMaterial({ color: '#14161A', roughness: 0.2 });
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.6, 1.1, 24), catMat);
+  body.position.y = 0.55;
+  body.castShadow = true;
+  catGroup.add(body);
+
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16), catBellyMat);
+  belly.position.set(0, 0.48, 0.3);
+  belly.scale.set(0.85, 1.05, 0.55);
+  catGroup.add(belly);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 24), catMat);
+  head.position.y = 1.42;
+  head.castShadow = true;
+  catGroup.add(head);
+
+  // Cute ears
+  const earGeo = new THREE.ConeGeometry(0.18, 0.36, 4);
+  const earL = new THREE.Mesh(earGeo, catMat);
+  earL.position.set(-0.3, 1.84, 0.02);
+  earL.rotation.z = 0.28;
+  catGroup.add(earL);
+  const earR = new THREE.Mesh(earGeo, catMat);
+  earR.position.set(0.3, 1.84, 0.02);
+  earR.rotation.z = -0.28;
+  catGroup.add(earR);
+
+  // Eyes
+  const eyeGeo = new THREE.SphereGeometry(0.065, 12, 12);
+  const eyeL = new THREE.Mesh(eyeGeo, catEyeMat);
+  eyeL.position.set(-0.18, 1.47, 0.44);
+  catGroup.add(eyeL);
+  const eyeR = new THREE.Mesh(eyeGeo, catEyeMat);
+  eyeR.position.set(0.18, 1.47, 0.44);
+  catGroup.add(eyeR);
+
+  // Tail
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.9, 12), catMat);
+  tail.position.set(0.45, 0.58, -0.35);
+  tail.rotation.set(-0.4, 0.3, -0.65);
+  catGroup.add(tail);
+
+  scene.add(catGroup);
+  registerExhibit(catGroup, 'cat');
+
+  const catPoster = makePosterTexture({
+    bg: '#FAF7F0',
+    accent: '#E07A33',
+    tag: 'EXHIBIT 03 · 2023.06 → 11',
+    title: '「哈基米的夏天」萌宠出圈',
+    subtitle: '短视频平台如何重塑一个动漫词汇的含义',
+    lines: [
+      '配乐大量绑定猫咪视频 → 被误认为「猫」',
+      '2023.11 入选《三联生活周刊》年度十大热梗',
+      '衍生形象：橘猫哈气表情包「圆头耄耋」'
+    ],
+    footer: 'HACHIMI MUSEUM ARCHIVE · NORTH GALLERY'
+  });
+  createFramedArt(catPoster, 3.8, 2.5, 0, 4.15, -11.72, 0, 'cat');
+
+  // ---- Exhibit 04: Soramimi Alignment Wall (North-East) ----
+  const soramimiTex = makePosterTexture({
+    bg: '#FAF7F0',
+    accent: '#1E40AF',
+    tag: 'EXHIBIT 04 · 空耳对照墙',
+    title: '从《蜂蜜之歌》到「南北绿豆」',
+    subtitle: '日文歌词在中文互联网耳朵里的趣味变形',
+    lines: [
+      'はちみー（蜂蜜）  →  哈基米',
+      'をなめると（喝一口）→ 南北绿豆 / 那没路躲',
+      'あしがー（脚步）  →  阿西吧（空耳谐音）'
+    ],
+    footer: 'HACHIMI MUSEUM ARCHIVE · LINGUISTIC PANEL'
+  });
+  createFramedArt(soramimiTex, 4.8, 3.2, 7.6, 2.75, -11.72, 0, 'soramimi');
+
+  // ---- Exhibit 05: Kinetic Abstract Cosmos Sculpture (East Wing) ----
+  const cosmosTopY = createPedestal(10.8, -3.5, 0.95, 0.95);
+  const cosmosGroup = new THREE.Group();
+  cosmosGroup.position.set(10.8, cosmosTopY + 1.45, -3.5);
+
+  const sunCore = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 28, 28),
+    new THREE.MeshStandardMaterial({ color: '#F59E0B', emissive: '#D97706', emissiveIntensity: 0.5, roughness: 0.2 })
+  );
+  cosmosGroup.add(sunCore);
+
+  const orbitRing1 = new THREE.Mesh(
+    new THREE.TorusGeometry(1.15, 0.02, 12, 64),
+    new THREE.MeshStandardMaterial({ color: '#1E40AF', roughness: 0.4 })
+  );
+  orbitRing1.rotation.x = Math.PI / 2.6;
+  cosmosGroup.add(orbitRing1);
+
+  const orbitRing2 = new THREE.Mesh(
+    new THREE.TorusGeometry(1.5, 0.02, 12, 64),
+    new THREE.MeshStandardMaterial({ color: '#D97706', roughness: 0.4 })
+  );
+  orbitRing2.rotation.y = Math.PI / 3.2;
+  orbitRing2.rotation.x = Math.PI / 4;
+  cosmosGroup.add(orbitRing2);
+
+  const satColors = ['#1E40AF', '#10B981', '#F59E0B', '#EF4444'];
+  const satellites = satColors.map((col, i) => {
+    const s = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14 + (i % 2) * 0.05, 16, 16),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.22, roughness: 0.3 })
+    );
+    cosmosGroup.add(s);
+    return { mesh: s, radius: 1.05 + i * 0.16, speed: 0.9 + i * 0.25, phase: i * 1.57 };
+  });
+
+  scene.add(cosmosGroup);
+  registerExhibit(cosmosGroup, 'cosmos');
+
+  const cosmosPoster = makePosterTexture({
+    bg: '#13203A',
+    accent: '#34D399',
+    tag: 'EXHIBIT 05 · 2024 → 2026',
+    title: '曼波 × 南北绿豆宇宙',
+    subtitle: '毫无固定语义，却席卷全网的抽象狂欢',
+    lines: [
+      '2024：诗歌剧「曼波」与 AI 配音小剧场汇流',
+      '2025.12：虎扑「2025 年度烂梗第 0 名」',
+      '2026.01.31：上海宝山哈基米 Only 展全场合唱'
+    ],
+    footer: 'HACHIMI MUSEUM ARCHIVE · EAST WING'
+  });
+  createFramedArt(cosmosPoster, 3.8, 2.5, 11.72, 4.1, -3.5, -Math.PI / 2, 'cosmos');
+
+  // ---- Exhibit 06: Parallel Surname Hakimi (South-East Wall) ----
+  const hakimiTex = makePosterTexture({
+    bg: '#13203A',
+    accent: '#60A5FA',
+    tag: 'EXHIBIT 06 · 平行词源彩蛋',
+    title: '阿拉伯姓氏 · Hakimi',
+    subtitle: '中文搜索框里的意外撞车（حكيمي）',
+    lines: [
+      '词根 حكيم（Hakim）：意为「智者」或「医生」',
+      '知名持有者：摩洛哥足球运动员阿什拉夫·哈基米',
+      '与日语「はちみー」毫无词源关联'
+    ],
+    footer: 'HACHIMI MUSEUM ARCHIVE · PARALLEL ORIGIN'
+  });
+  createFramedArt(hakimiTex, 4.6, 3.05, 11.72, 2.75, 4.8, -Math.PI / 2, 'hakimi');
+
+  // ---- Camera & Movement State ----
+  let yaw = -0.28;
+  let pitch = -0.03;
+  const moveState = { forward: false, backward: false, left: false, right: false };
+  let isDragging = false;
+  let dragMoved = false;
+  let lastPX = 0;
+  let lastPY = 0;
+
+  let tween = null; // { startPos, endPos, startLook, endLook, t, dur }
+  let activeExhibitId = null;
+  let autoTour = false;
+  let autoTourTimer = null;
+  let autoTourIndex = 0;
+
+  const currentLookVec = new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+
+  function updateCameraEuler() {
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+    camera.rotation.z = 0;
+  }
+  updateCameraEuler();
+
+  function setZoneText(text) {
+    document.getElementById('zone-label').textContent = text;
+  }
+
+  function updateTourButtons(selectedId) {
+    document.querySelectorAll('.stop-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.id === selectedId);
+    });
+  }
+
+  function openExhibitPanel(ex) {
+    activeExhibitId = ex.id;
+    document.getElementById('info-badge').textContent = ex.badge;
+    document.getElementById('info-title').textContent = ex.title;
+    document.getElementById('info-desc').textContent = ex.desc;
+    document.getElementById('info-fact').textContent = ex.fact;
+    document.getElementById('info-panel').classList.add('open');
+    setZoneText(ex.zone);
+    updateTourButtons(ex.id);
+  }
+
+  function closeExhibitPanel() {
+    document.getElementById('info-panel').classList.remove('open');
+    activeExhibitId = null;
+    updateTourButtons(null);
+  }
+
+  function flyToExhibit(id, openPanel = true) {
+    const ex = EXHIBITS.find(e => e.id === id);
+    if (!ex) return;
+
+    playSelectChime();
+
+    const startPos = camera.position.clone();
+    const endPos = new THREE.Vector3(...ex.camPos);
+
+    // Current look target
+    const forward = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+    const startLook = camera.position.clone().addScaledVector(forward, 5);
+    const endLook = new THREE.Vector3(...ex.lookAt);
+
+    tween = { startPos, endPos, startLook, endLook, t: 0, dur: 1.15 };
+
+    if (openPanel) {
+      openExhibitPanel(ex);
+    }
+  }
+
+  function stopAutoTour() {
+    autoTour = false;
+    if (autoTourTimer) {
+      clearInterval(autoTourTimer);
+      autoTourTimer = null;
+    }
+    const btn = document.getElementById('btn-tour');
+    btn.textContent = '开始自动导览';
+    btn.classList.add('btn-amber');
+    btn.classList.remove('btn-primary');
+  }
+
+  function startAutoTour() {
+    autoTour = true;
+    autoTourIndex = 0;
+    const btn = document.getElementById('btn-tour');
+    btn.textContent = '停止自动导览';
+    btn.classList.remove('btn-amber');
+    btn.classList.add('btn-primary');
+
+    flyToExhibit(EXHIBITS[autoTourIndex].id, true);
+    autoTourTimer = setInterval(() => {
+      autoTourIndex = (autoTourIndex + 1) % EXHIBITS.length;
+      flyToExhibit(EXHIBITS[autoTourIndex].id, true);
+    }, 6200);
+  }
+
+  // ---- Build Bottom Tour Bar ----
+  const tourBar = document.getElementById('tour-bar');
+  EXHIBITS.forEach(ex => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'stop-btn';
+    b.textContent = ex.label;
+    b.dataset.id = ex.id;
+    b.addEventListener('click', () => {
+      stopAutoTour();
+      flyToExhibit(ex.id, true);
+    });
+    tourBar.appendChild(b);
+  });
+
+  // ---- Top & Panel Controls ----
+  document.getElementById('btn-tour').addEventListener('click', () => {
+    if (autoTour) stopAutoTour();
+    else startAutoTour();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    stopAutoTour();
+    closeExhibitPanel();
+    const forward = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+    tween = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(-2.9, 2.18, 8.6),
+      startLook: camera.position.clone().addScaledVector(forward, 5),
+      endLook: new THREE.Vector3(0, 1.85, 0),
+      t: 0,
+      dur: 1.0
+    };
+    setZoneText('中庭 · 蜂蜜特饮厅');
+  });
+
+  document.getElementById('btn-audio').addEventListener('click', (e) => {
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) {
+      ensureAudio();
+      startAmbientLoop();
+      e.currentTarget.textContent = '音效: 开';
+      playSelectChime();
+    } else {
+      stopAmbientLoop();
+      e.currentTarget.textContent = '音效: 关';
+    }
+  });
+
+  document.getElementById('info-close').addEventListener('click', () => {
+    stopAutoTour();
+    closeExhibitPanel();
+  });
+
+  document.getElementById('info-prev').addEventListener('click', () => {
+    stopAutoTour();
+    const idx = EXHIBITS.findIndex(e => e.id === activeExhibitId);
+    const prevIdx = (idx - 1 + EXHIBITS.length) % EXHIBITS.length;
+    flyToExhibit(EXHIBITS[prevIdx].id, true);
+  });
+
+  document.getElementById('info-next').addEventListener('click', () => {
+    stopAutoTour();
+    const idx = EXHIBITS.findIndex(e => e.id === activeExhibitId);
+    const nextIdx = (idx + 1) % EXHIBITS.length;
+    flyToExhibit(EXHIBITS[nextIdx].id, true);
+  });
+
+  // ---- Pointer / Touch Looking & Clicking ----
+  const dom = renderer.domElement;
+
+  dom.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    dragMoved = false;
+    lastPX = e.clientX;
+    lastPY = e.clientY;
+    tween = null;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastPX;
+    const dy = e.clientY - lastPY;
+    if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+    lastPX = e.clientX;
+    lastPY = e.clientY;
+
+    if (autoTour && dragMoved) stopAutoTour();
+
+    yaw -= dx * 0.0042;
+    pitch = Math.max(-0.55, Math.min(0.65, pitch - dy * 0.0036));
+    updateCameraEuler();
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+
+    if (!dragMoved) {
+      const rect = dom.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(clickableObjects, false);
+      if (hits.length > 0) {
+        const hitId = hits[0].object.userData.exhibitId;
+        if (hitId) {
+          stopAutoTour();
+          flyToExhibit(hitId, true);
+        }
+      }
+    }
+  });
+
+  // Wheel forward/back
+  dom.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (autoTour) stopAutoTour();
+    tween = null;
+    const step = -e.deltaY * 0.008;
+    moveCameraLocal(0, step);
+  }, { passive: false });
+
+  // Keyboard movement
+  const KEY_MAP = {
+    KeyW: 'forward', ArrowUp: 'forward',
+    KeyS: 'backward', ArrowDown: 'backward',
+    KeyA: 'left', ArrowLeft: 'left',
+    KeyD: 'right', ArrowRight: 'right'
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (KEY_MAP[e.code]) {
+      if (autoTour) stopAutoTour();
+      tween = null;
+      moveState[KEY_MAP[e.code]] = true;
+    } else if (e.code === 'Escape') {
+      stopAutoTour();
+      closeExhibitPanel();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (KEY_MAP[e.code]) moveState[KEY_MAP[e.code]] = false;
+  });
+
+  // Touch D-Pad
+  document.querySelectorAll('.dpad button').forEach(btn => {
+    const dir = btn.dataset.move;
+    const start = (ev) => {
+      ev.preventDefault();
+      if (autoTour) stopAutoTour();
+      tween = null;
+      moveState[dir] = true;
+    };
+    const end = () => { moveState[dir] = false; };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', end);
+    btn.addEventListener('pointercancel', end);
+  });
+
+  // Collision bounds
+  const LIMIT = 10.6;
+  const OBSTACLES = [
+    { x: 0, z: 0, r: 1.9 },
+    { x: -9.2, z: -11.0, r: 1.55 },
+    { x: 0, z: -11.0, r: 1.55 },
+    { x: 10.8, z: -3.5, r: 1.55 }
+  ];
+
+  function moveCameraLocal(strafe, forward) {
+    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const nx = camera.position.x + fwd.x * forward + right.x * strafe;
+    const nz = camera.position.z + fwd.z * forward + right.z * strafe;
+
+    let blocked = false;
+    if (nx < -LIMIT || nx > LIMIT || nz < -LIMIT || nz > LIMIT) blocked = true;
+    for (const o of OBSTACLES) {
+      if (Math.hypot(nx - o.x, nz - o.z) < o.r) {
+        blocked = true;
+        break;
+      }
+    }
+
+    if (!blocked) {
+      camera.position.x = nx;
+      camera.position.z = nz;
+    }
+  }
+
+  function updateZoneLabelByPosition() {
+    if (activeExhibitId) return;
+    const { x, z } = camera.position;
+    if (x < -5 && z < -2) setZoneText('西翼 · 起源与音 MAD');
+    else if (x > 5 && z < 1) setZoneText('东翼 · 抽象宇宙馆');
+    else if (x > 5 && z >= 1) setZoneText('东翼 · 平行词源角');
+    else if (z < -6) setZoneText('北厅 · 萌宠与空耳壁');
+    else setZoneText('中庭 · 蜂蜜特饮厅');
+  }
+
+  // ---- Resize ----
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ---- Render Loop ----
+  const clock = new THREE.Clock();
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.elapsedTime;
+
+    // Gentle exhibit animations
+    honeyGroup.rotation.y = elapsed * 0.42;
+    honeyGroup.position.y = honeyTopY + 0.85 + Math.sin(elapsed * 1.4) * 0.06;
+    halo.rotation.z = elapsed * 0.65;
+
+    vinylGroup.rotation.y = Math.sin(elapsed * 0.6) * 0.28;
+    disc.rotation.z = elapsed * 0.9;
+
+    catGroup.rotation.y = Math.sin(elapsed * 0.9) * 0.14;
+
+    cosmosGroup.rotation.y = elapsed * 0.22;
+    satellites.forEach(s => {
+      const a = elapsed * s.speed + s.phase;
+      s.mesh.position.set(
+        Math.cos(a) * s.radius,
+        Math.sin(a * 1.3) * 0.42,
+        Math.sin(a) * s.radius
+      );
+    });
+
+    // Camera tween
+    if (tween) {
+      tween.t += dt;
+      const u = Math.min(1, tween.t / tween.dur);
+      const e = easeInOutCubic(u);
+      camera.position.lerpVectors(tween.startPos, tween.endPos, e);
+      currentLookVec.lerpVectors(tween.startLook, tween.endLook, e);
+      camera.lookAt(currentLookVec);
+      yaw = camera.rotation.y;
+      pitch = camera.rotation.x;
+      if (u >= 1) tween = null;
+    } else {
+      const speed = 5.4 * dt;
+      const f = (moveState.forward ? 1 : 0) - (moveState.backward ? 1 : 0);
+      const s = (moveState.right ? 1 : 0) - (moveState.left ? 1 : 0);
+      if (f !== 0 || s !== 0) {
+        moveCameraLocal(s * speed, f * speed);
+        updateZoneLabelByPosition();
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+</body>
+</html>

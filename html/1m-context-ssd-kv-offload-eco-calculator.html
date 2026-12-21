@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1M 上下文 SSD KV 卸载与 Eco 档位算力经济模型计算器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(8px);
+    }
+    .preset-btn.active {
+      background: rgba(14, 165, 233, 0.18);
+      border-color: #38bdf8;
+      color: #7dd3fc;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-800 pb-5">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+          LLM 推理物理 Roofline &amp; Provider 单位经济模型
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          1M 上下文 SSD KV 卸载与 Eco 60s 攒批盈利核算器
+        </h1>
+        <p class="text-sm text-slate-400 max-w-3xl">
+          基于 DeepSeek-V4.1-Flash（890 B/tok 极致压缩、552B MoE / 16B 激活）与传统架构的真实参数，实时演算纯 SSD 卸载 vs 分层缓存（HBM Decode + SSD Prefix/Swap）的吞吐量天花板与利润来源。
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-preset="v41_eco" class="preset-btn active px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 transition">
+          V4.1 Eco · 分层缓存 (真实架构)
+        </button>
+        <button type="button" data-preset="v41_pure_ssd" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 transition">
+          V4.1 Flash · 纯 SSD Decode
+        </button>
+        <button type="button" data-preset="v41_lowlat" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 transition">
+          V4.1 Flash · 常规低延迟
+        </button>
+        <button type="button" data-preset="gqa_ssd" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 transition">
+          传统 70B GQA · 1M 放 SSD
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+      <!-- Left Controls (4 cols) -->
+      <aside class="xl:col-span-4 space-y-4">
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">模型与硬件参数</h2>
+            <button type="button" id="resetBtn" class="text-xs text-sky-400 hover:text-sky-300 transition">重置默认</button>
+          </div>
+
+          <!-- Architecture -->
+          <div class="space-y-1.5">
+            <label for="archSelect" class="block text-xs font-medium text-slate-400">模型架构与 KV 压缩规格</label>
+            <select id="archSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:border-sky-400 focus:outline-none">
+              <option value="v41_flash">DeepSeek-V4.1-Flash (890 B/tok · CSA2+FP4 · 552B/16B)</option>
+              <option value="v4_flash">DeepSeek-V4-Flash (3,560 B/tok · CSA/HCA)</option>
+              <option value="v32_mla">DeepSeek-V3.2 (85.9 KB/tok · MLA+DSA · 671B/37B)</option>
+              <option value="gqa_70b">传统 70B GQA-8 FP16 (320 KB/tok · Dense)</option>
+            </select>
+          </div>
+
+          <!-- KV Placement Mode -->
+          <div class="space-y-1.5">
+            <label for="kvModeSelect" class="block text-xs font-medium text-slate-400">KV 存储与卸载策略</label>
+            <select id="kvModeSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:border-sky-400 focus:outline-none">
+              <option value="tiered">分层缓存：活跃 Decode 放 HBM + 挂起/前缀放 SSD</option>
+              <option value="pure_ssd">极端纯 SSD：每步 Decode 都从 SSD 流式读 KV</option>
+            </select>
+          </div>
+
+          <!-- Context Length -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="contextSlider" class="text-slate-400">上下文长度 (Context Length)</label>
+              <span id="contextVal" class="font-mono-num font-semibold text-sky-300">1,024K (1M)</span>
+            </div>
+            <input id="contextSlider" type="range" min="16" max="1024" step="16" value="1024" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-mono-num">
+              <span>16K</span><span>256K</span><span>512K</span><span>1M</span>
+            </div>
+          </div>
+
+          <!-- Batch Size -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="batchSlider" class="text-slate-400">攒批规模 (Effective Batch Size)</label>
+              <span id="batchVal" class="font-mono-num font-semibold text-sky-300">384</span>
+            </div>
+            <input id="batchSlider" type="range" min="1" max="512" step="1" value="384" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-mono-num">
+              <span>1 (低延迟)</span><span>64</span><span>256</span><span>512 (极致Eco)</span>
+            </div>
+          </div>
+
+          <!-- SSD Bandwidth -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="ssdBwSlider" class="text-slate-400">单机 NVMe SSD 聚合读带宽</label>
+              <span id="ssdBwVal" class="font-mono-num font-semibold text-sky-300">28 GB/s</span>
+            </div>
+            <input id="ssdBwSlider" type="range" min="5" max="80" step="1" value="28" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-mono-num">
+              <span>5 (单盘Gen4)</span><span>28 (4盘RAID)</span><span>80 (8盘Gen5)</span>
+            </div>
+          </div>
+
+          <!-- Node Hardware -->
+          <div class="space-y-1.5 pt-2 border-t border-slate-800">
+            <label for="nodeSelect" class="block text-xs font-medium text-slate-400">推理节点硬件配置 (8 卡整机)</label>
+            <select id="nodeSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:border-sky-400 focus:outline-none">
+              <option value="h200_8x">8× H200 (1,128GB HBM · 27 TB/s 持续带宽)</option>
+              <option value="h20_8x">8× H20 (768GB HBM · 24 TB/s · 低价推理卡)</option>
+              <option value="budget_pcie">8× 廉价 PCIe 推理卡 / 低谷 Spot 算力</option>
+            </select>
+          </div>
+
+          <!-- Node Hourly Cost -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="nodeCostSlider" class="text-slate-400">整机算力小时成本 (含折旧/电费/Spot)</label>
+              <span id="nodeCostVal" class="font-mono-num font-semibold text-emerald-400">$12 / hr</span>
+            </div>
+            <input id="nodeCostSlider" type="range" min="4" max="40" step="1" value="12" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-mono-num">
+              <span>$4 (低谷填谷)</span><span>$14 (自建均摊)</span><span>$40 (按需云)</span>
+            </div>
+          </div>
+
+          <!-- Pricing Tier -->
+          <div class="space-y-1.5 pt-2 border-t border-slate-800">
+            <label for="pricingSelect" class="block text-xs font-medium text-slate-400">API 售卖档位 (每 1M Tokens)</label>
+            <select id="pricingSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:border-sky-400 focus:outline-none">
+              <option value="peak">官方 Peak ($0.30 Miss / $0.006 Hit / $1.20 Out)</option>
+              <option value="offpeak">官方 Off-Peak ($0.15 Miss / $0.003 Hit / $0.60 Out)</option>
+              <option value="eco_027x" selected>OpenCode Eco 0.27x ($0.081 Miss / $0.0016 Hit / $0.324 Out)</option>
+              <option value="eco_90off">极端 Promo 90% Off ($0.03 Miss / $0.0006 Hit / $0.12 Out)</option>
+            </select>
+          </div>
+
+          <!-- Cache Hit Rate -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="cacheHitSlider" class="text-slate-400">Coding Agent 前缀缓存命中率</label>
+              <span id="cacheHitVal" class="font-mono-num font-semibold text-emerald-400">92%</span>
+            </div>
+            <input id="cacheHitSlider" type="range" min="0" max="95" step="1" value="92" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-mono-num">
+              <span>0% (全重算)</span><span>75%</span><span>92% (Requesty 实测)</span>
+            </div>
+          </div>
+
+          <!-- Queue / Preemption Wait -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="queueWaitSlider" class="text-slate-400">攒批排队 + 低优抢占挂起时间</label>
+              <span id="queueWaitVal" class="font-mono-num font-semibold text-amber-400">45 s</span>
+            </div>
+            <input id="queueWaitSlider" type="range" min="0" max="60" step="1" value="45" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 font-mono-num">
+              <span>0s (实时)</span><span>25s</span><span>60s (极致攒批)</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Analytics (8 cols) -->
+      <main class="xl:col-span-8 space-y-5">
+
+        <!-- 4 KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="glass-card rounded-2xl p-4 space-y-1">
+            <div class="text-xs text-slate-400">单请求完整 KV 体积</div>
+            <div id="kpiKvSize" class="text-2xl font-bold font-mono-num text-white">--</div>
+            <div id="kpiSsdSlots" class="text-xs text-sky-300 font-mono-num">--</div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs text-slate-400">有效总吞吐量</span>
+              <span id="kpiBottleneckBadge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-300">--</span>
+            </div>
+            <div id="kpiTotalTps" class="text-2xl font-bold font-mono-num text-white">--</div>
+            <div id="kpiPerUserTps" class="text-xs text-slate-400 font-mono-num">--</div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-1">
+            <div class="text-xs text-slate-400">每 1M Output 硬件成本</div>
+            <div id="kpiCostOut" class="text-2xl font-bold font-mono-num text-emerald-400">--</div>
+            <div id="kpiPriceOut" class="text-xs text-slate-400 font-mono-num">--</div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-1">
+            <div class="text-xs text-slate-400">Provider 估算毛利率</div>
+            <div id="kpiMargin" class="text-2xl font-bold font-mono-num text-emerald-400">--</div>
+            <div id="kpiDailyProfit" class="text-xs text-slate-400 font-mono-num">--</div>
+          </div>
+        </section>
+
+        <!-- Dynamic Verdict Banner -->
+        <section id="verdictBox" class="rounded-2xl p-4 border text-sm leading-relaxed">
+          <div class="flex items-start gap-3">
+            <div id="verdictDot" class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0"></div>
+            <div id="verdictText" class="space-y-1"></div>
+          </div>
+        </section>
+
+        <!-- Charts Row -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Chart 1: Roofline -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">吞吐量 Roofline（随 Batch Size 变化）</h3>
+              <p class="text-xs text-slate-400">对比实际有效吞吐、HBM 权重上限与纯 SSD 流式读天花板 (tok/s)</p>
+            </div>
+            <div class="relative h-72">
+              <canvas id="rooflineChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2: Unit Economics -->
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">各售卖档位：售价 vs 硬件成本 ($/1M Out)</h3>
+              <p class="text-xs text-slate-400">低延迟小 Batch (B=16) vs 当前 Eco 大 Batch 成本对比</p>
+            </div>
+            <div class="relative h-72">
+              <canvas id="econChart"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- 60s Latency Anatomy -->
+        <section class="glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-white">「卡 60 秒」的时间到底花在哪了？（单次长上下文请求拆解）</h3>
+              <p class="text-xs text-slate-400">按当前上下文长度、缓存命中率与 SSD 带宽拆解端到端首字延迟 (TTFT)</p>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-slate-400">预计总首字延迟 (TTFT)：</span>
+              <span id="totalTtftVal" class="font-mono-num text-lg font-bold text-amber-400">--</span>
+            </div>
+          </div>
+
+          <!-- Stacked Progress Bar -->
+          <div class="w-full h-7 rounded-xl overflow-hidden flex bg-slate-900 border border-slate-800">
+            <div id="barQueue" class="bg-amber-500/90 h-full transition-all duration-300" title="攒批排队与低优抢占等待"></div>
+            <div id="barSwap" class="bg-sky-500/90 h-full transition-all duration-300" title="SSD KV Swap-in 读取"></div>
+            <div id="barPrefill" class="bg-violet-500/90 h-full transition-all duration-300" title="未命中部分 Prefill + 索引计算"></div>
+          </div>
+
+          <!-- Legend & exact numbers -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>
+                <span class="text-slate-300">攒批排队 / 抢占挂起</span>
+              </div>
+              <span id="latQueueText" class="font-mono-num font-semibold text-amber-300">--</span>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>
+                <span class="text-slate-300">SSD 读入 KV (Swap-in)</span>
+              </div>
+              <span id="latSwapText" class="font-mono-num font-semibold text-sky-300">--</span>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span>
+                <span class="text-slate-300">未命中 Prefill + 索引</span>
+              </div>
+              <span id="latPrefillText" class="font-mono-num font-semibold text-violet-300">--</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Architecture & Grounded Data Reference Tables -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Table 1: 1M Context KV Comparison -->
+          <div class="glass-card rounded-2xl p-5 space-y-3 overflow-x-auto">
+            <h3 class="text-sm font-semibold text-white">四大架构在 1M 上下文下的 SSD 可行性实测对比</h3>
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 pr-2 font-medium">架构</th>
+                  <th class="py-2 px-2 font-medium">KV / tok</th>
+                  <th class="py-2 px-2 font-medium">1M 总 KV</th>
+                  <th class="py-2 px-2 font-medium">28 GB/s 读全量</th>
+                  <th class="py-2 pl-2 font-medium">结论</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70 font-mono-num">
+                <tr class="bg-sky-500/5">
+                  <td class="py-2.5 pr-2 font-sans font-medium text-sky-300">DeepSeek V4.1 Flash</td>
+                  <td class="py-2.5 px-2 text-slate-200">~890 B</td>
+                  <td class="py-2.5 px-2 text-emerald-400 font-semibold">~0.89 GB</td>
+                  <td class="py-2.5 px-2 text-emerald-400">32 ms</td>
+                  <td class="py-2.5 pl-2 font-sans text-emerald-400">极佳 (HBM+SSD分层)</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-sans text-slate-200">DeepSeek V4-Flash</td>
+                  <td class="py-2.5 px-2 text-slate-300">~3.56 KB</td>
+                  <td class="py-2.5 px-2 text-slate-200">~3.56 GB</td>
+                  <td class="py-2.5 px-2 text-sky-300">127 ms</td>
+                  <td class="py-2.5 pl-2 font-sans text-sky-300">分层可行</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-sans text-slate-200">DeepSeek V3.2 (MLA)</td>
+                  <td class="py-2.5 px-2 text-slate-300">85.9 KB</td>
+                  <td class="py-2.5 px-2 text-amber-300">~83.9 GiB</td>
+                  <td class="py-2.5 px-2 text-amber-400">3.0 s</td>
+                  <td class="py-2.5 pl-2 font-sans text-amber-400">仅适前缀缓存</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 pr-2 font-sans text-slate-200">传统 70B GQA (FP16)</td>
+                  <td class="py-2.5 px-2 text-slate-300">320 KB</td>
+                  <td class="py-2.5 px-2 text-rose-400">~320 GiB</td>
+                  <td class="py-2.5 px-2 text-rose-400">11.4 s</td>
+                  <td class="py-2.5 pl-2 font-sans text-rose-400">Decode 不可行</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table 2: Verified Pricing & Profit Formula -->
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-semibold text-white">DeepSeek V4.1 Flash 官方与 Eco 真实定价基准</h3>
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 pr-2 font-medium">计费档位</th>
+                  <th class="py-2 px-2 font-medium">Input Miss</th>
+                  <th class="py-2 px-2 font-medium">Cache Hit</th>
+                  <th class="py-2 pl-2 font-medium">Output / 1M</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70 font-mono-num">
+                <tr>
+                  <td class="py-2 pr-2 font-sans text-slate-200">官方 Peak</td>
+                  <td class="py-2 px-2 text-slate-300">$0.300</td>
+                  <td class="py-2 px-2 text-slate-300">$0.006</td>
+                  <td class="py-2 pl-2 text-slate-200">$1.200</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-2 font-sans text-slate-200">官方 Off-Peak</td>
+                  <td class="py-2 px-2 text-slate-300">$0.150</td>
+                  <td class="py-2 px-2 text-slate-300">$0.003</td>
+                  <td class="py-2 pl-2 text-slate-200">$0.600</td>
+                </tr>
+                <tr class="bg-emerald-500/5">
+                  <td class="py-2 pr-2 font-sans text-emerald-300 font-medium">OpenCode Eco (0.27x)</td>
+                  <td class="py-2 px-2 text-emerald-300">$0.081</td>
+                  <td class="py-2 px-2 text-emerald-300">$0.0016</td>
+                  <td class="py-2 pl-2 text-emerald-300 font-semibold">$0.324</td>
+                </tr>
+                <tr>
+                  <td class="py-2 pr-2 font-sans text-amber-300">极端 Promo (90% Off)</td>
+                  <td class="py-2 px-2 text-amber-300">$0.030</td>
+                  <td class="py-2 px-2 text-amber-300">$0.0006</td>
+                  <td class="py-2 pl-2 text-amber-300">$0.120</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="text-[11px] text-slate-400 leading-relaxed pt-1">
+              注：模型参数与官方价格取自 DeepSeek-V4.1-Flash 论文（arXiv:2609.19969）及官方 API 定价文档；硬件吞吐量与毛利率为基于 Roofline 物理模型的动态估算值（假设 8 卡节点满载运行、典型 Coding Agent 每次请求含 100K 输入与 2K 输出）。
+            </p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // Grounded architecture specs
+    const ARCHITECTURES = {
+      v41_flash: {
+        name: 'DeepSeek-V4.1-Flash',
+        bytesPerToken: 890,
+        totalWeightGB: 552,   // 552B FP8 ~552GB
+        activeParamsB: 16,    // 16B active decode
+        prefillActiveB: 8,    // 8B active prefill
+        isMoE: true,
+        sparseDecodeFraction: 0.06, // CSA2 + Hierarchical Sparse Indexer reads Top-K blocks
+        sparseFloorMB: 24
+      },
+      v4_flash: {
+        name: 'DeepSeek-V4-Flash',
+        bytesPerToken: 3560,
+        totalWeightGB: 360,
+        activeParamsB: 20,
+        prefillActiveB: 16,
+        isMoE: true,
+        sparseDecodeFraction: 0.12,
+        sparseFloorMB: 48
+      },
+      v32_mla: {
+        name: 'DeepSeek-V3.2 (MLA)',
+        bytesPerToken: 85888, // 1408 B/tok/layer * 61 layers
+        totalWeightGB: 671,   // 671B FP8
+        activeParamsB: 37,
+        prefillActiveB: 37,
+        isMoE: true,
+        sparseDecodeFraction: 0.35,
+        sparseFloorMB: 256
+      },
+      gqa_70b: {
+        name: '传统 70B GQA-8 (FP16)',
+        bytesPerToken: 327680, // 2 * 80 * 8 * 128 * 2
+        totalWeightGB: 140,    // 70B FP16
+        activeParamsB: 70,
+        prefillActiveB: 70,
+        isMoE: false,
+        sparseDecodeFraction: 1.0, // Full dense KV scan every decode step
+        sparseFloorMB: 0
+      }
+    };
+
+    // Hardware node presets (8-GPU server)
+    const NODES = {
+      h200_8x: {
+        name: '8× H200',
+        hbmCapGB: 1128,    // 141GB * 8
+        hbmBwGBs: 27000,   // ~3.375 TB/s * 8 sustained
+        tflopsFP8: 15800,  // 8 * ~1979 TFLOPS FP8 peak
+        defaultCost: 12
+      },
+      h20_8x: {
+        name: '8× H20',
+        hbmCapGB: 768,     // 96GB * 8
+        hbmBwGBs: 24000,   // high HBM BW, lower FLOPS
+        tflopsFP8: 2368,   // 8 * 296 TFLOPS FP8
+        defaultCost: 8
+      },
+      budget_pcie: {
+        name: '8× 廉价 PCIe / 低谷 Spot',
+        hbmCapGB: 640,
+        hbmBwGBs: 9500,
+        tflopsFP8: 4800,
+        defaultCost: 5
+      }
+    };
+
+    // Verified pricing tiers ($ per 1M tokens)
+    const PRICING = {
+      peak:      { label: '官方 Peak',       inMiss: 0.30,  inHit: 0.006,  out: 1.20  },
+      offpeak:   { label: '官方 Off-Peak',   inMiss: 0.15,  inHit: 0.003,  out: 0.60  },
+      eco_027x:  { label: 'Eco 0.27x',       inMiss: 0.081, inHit: 0.0016, out: 0.324 },
+      eco_90off: { label: 'Promo 90% Off',   inMiss: 0.03,  inHit: 0.0006, out: 0.12  }
+    };
+
+    // Scenario presets
+    const PRESETS = {
+      v41_eco:      { arch: 'v41_flash', kvMode: 'tiered',   ctx: 1024, batch: 384, ssdBw: 28, node: 'h200_8x',     cost: 12, pricing: 'eco_027x', cacheHit: 92, queueWait: 45 },
+      v41_pure_ssd: { arch: 'v41_flash', kvMode: 'pure_ssd', ctx: 1024, batch: 384, ssdBw: 28, node: 'h200_8x',     cost: 12, pricing: 'eco_027x', cacheHit: 92, queueWait: 45 },
+      v41_lowlat:   { arch: 'v41_flash', kvMode: 'tiered',   ctx: 128,  batch: 16,  ssdBw: 28, node: 'h200_8x',     cost: 22, pricing: 'peak',     cacheHit: 80, queueWait: 0  },
+      gqa_ssd:      { arch: 'gqa_70b',   kvMode: 'pure_ssd', ctx: 1024, batch: 128, ssdBw: 28, node: 'budget_pcie', cost: 8,  pricing: 'eco_027x', cacheHit: 90, queueWait: 30 }
+    };
+
+    let state = { ...PRESETS.v41_eco };
+
+    const el = {
+      archSelect: document.getElementById('archSelect'),
+      kvModeSelect: document.getElementById('kvModeSelect'),
+      contextSlider: document.getElementById('contextSlider'),
+      contextVal: document.getElementById('contextVal'),
+      batchSlider: document.getElementById('batchSlider'),
+      batchVal: document.getElementById('batchVal'),
+      ssdBwSlider: document.getElementById('ssdBwSlider'),
+      ssdBwVal: document.getElementById('ssdBwVal'),
+      nodeSelect: document.getElementById('nodeSelect'),
+      nodeCostSlider: document.getElementById('nodeCostSlider'),
+      nodeCostVal: document.getElementById('nodeCostVal'),
+      pricingSelect: document.getElementById('pricingSelect'),
+      cacheHitSlider: document.getElementById('cacheHitSlider'),
+      cacheHitVal: document.getElementById('cacheHitVal'),
+      queueWaitSlider: document.getElementById('queueWaitSlider'),
+      queueWaitVal: document.getElementById('queueWaitVal'),
+      resetBtn: document.getElementById('resetBtn'),
+      kpiKvSize: document.getElementById('kpiKvSize'),
+      kpiSsdSlots: document.getElementById('kpiSsdSlots'),
+      kpiBottleneckBadge: document.getElementById('kpiBottleneckBadge'),
+      kpiTotalTps: document.getElementById('kpiTotalTps'),
+      kpiPerUserTps: document.getElementById('kpiPerUserTps'),
+      kpiCostOut: document.getElementById('kpiCostOut'),
+      kpiPriceOut: document.getElementById('kpiPriceOut'),
+      kpiMargin: document.getElementById('kpiMargin'),
+      kpiDailyProfit: document.getElementById('kpiDailyProfit'),
+      verdictBox: document.getElementById('verdictBox'),
+      verdictDot: document.getElementById('verdictDot'),
+      verdictText: document.getElementById('verdictText'),
+      totalTtftVal: document.getElementById('totalTtftVal'),
+      barQueue: document.getElementById('barQueue'),
+      barSwap: document.getElementById('barSwap'),
+      barPrefill: document.getElementById('barPrefill'),
+      latQueueText: document.getElementById('latQueueText'),
+      latSwapText: document.getElementById('latSwapText'),
+      latPrefillText: document.getElementById('latPrefillText')
+    };
+
+    // Physics & Economics Engine
+    function computeMetrics(archKey, kvMode, ctxK, batch, ssdBwGBs, nodeKey, nodeCostHr, pricingKey, cacheHitPct, queueWaitSec) {
+      const arch = ARCHITECTURES[archKey];
+      const node = NODES[nodeKey];
+      const price = PRICING[pricingKey];
+
+      const tokens = ctxK * 1024;
+      const singleKvGB = (arch.bytesPerToken * tokens) / (1024 ** 3);
+      const sessionsPer4TB = Math.floor(4000 / Math.max(singleKvGB, 0.0001));
+
+      // Effective KV read per request per decode step
+      const sparseGB = Math.max(singleKvGB * arch.sparseDecodeFraction, arch.sparseFloorMB / 1024);
+      const stepKvGB = Math.min(singleKvGB, sparseGB);
+
+      // Weight read per decode step (MoE activates more experts as batch grows, saturating at totalWeightGB)
+      const effectiveWeightGB = arch.isMoE
+        ? Math.min(arch.totalWeightGB, arch.activeParamsB * Math.pow(batch, 0.62))
+        : arch.totalWeightGB;
+
+      // HBM capacity check for tiered mode (if active batch KV overflows HBM, excess must spill to SSD)
+      const availHbmForKvGB = Math.max(20, node.hbmCapGB - arch.totalWeightGB - 40);
+      const totalActiveKvGB = batch * singleKvGB;
+      const spillFraction = kvMode === 'pure_ssd'
+        ? 1.0
+        : (totalActiveKvGB > availHbmForKvGB ? (totalActiveKvGB - availHbmForKvGB) / totalActiveKvGB : 0.0);
+
+      // Step time components (ms)
+      // HBM reads weights + HBM-resident KV portion
+      const hbmStepBytesGB = effectiveWeightGB + batch * stepKvGB * (1 - spillFraction);
+      const tHbmMs = (hbmStepBytesGB / node.hbmBwGBs) * 1000;
+
+      // Compute time (ms): 2 * activeParamsB (GFLOPs) * batch / (TFLOPs * util) => exact milliseconds!
+      const computeUtil = 0.38;
+      const tComputeMs = (2 * arch.activeParamsB * batch) / (node.tflopsFP8 * computeUtil);
+
+      // SSD streaming decode time (ms) for SSD-resident KV portion
+      const ssdStepBytesGB = batch * stepKvGB * spillFraction;
+      const tSsdMs = ssdStepBytesGB > 0 ? (ssdStepBytesGB / ssdBwGBs) * 1000 : 0;
+
+      // Pipelined step time (double-buffered overlap)
+      const tStepMs = Math.max(tHbmMs, tComputeMs, tSsdMs);
+      const totalTps = batch / (tStepMs / 1000);
+      const perUserTps = totalTps / batch;
+
+      const hbmLimitTps = batch / (tHbmMs / 1000);
+      const computeLimitTps = batch / (tComputeMs / 1000);
+      const pureSsdCapTps = ssdBwGBs / Math.max(stepKvGB, 1e-6);
+
+      // Bottleneck classification
+      let bottleneck = 'HBM 权重受限';
+      let bottleneckType = 'weight';
+      if (tSsdMs >= tHbmMs && tSsdMs >= tComputeMs && tSsdMs > 0) {
+        bottleneck = 'SSD I/O 瓶颈';
+        bottleneckType = 'ssd';
+      } else if (tComputeMs >= tHbmMs && tComputeMs >= tSsdMs) {
+        bottleneck = 'GPU 算力打满';
+        bottleneckType = 'compute';
+      }
+
+      // Economics: Hardware cost per 1M output tokens
+      const costPerSec = nodeCostHr / 3600;
+      const decodeCostPer1MOut = (costPerSec / Math.max(totalTps, 0.01)) * 1e6;
+
+      // Typical Coding Agent turn: 100k input (or ctx if smaller), 2k output
+      const sampleInTokens = Math.min(tokens, 100 * 1024);
+      const sampleOutTokens = 2000;
+      const uncachedInTokens = sampleInTokens * (1 - cacheHitPct / 100);
+      const cachedInTokens = sampleInTokens * (cacheHitPct / 100);
+
+      // Prefill compute time: 2 * prefillActiveB (1e9) * uncachedInTokens / 1e12 = 2 * prefillActiveB * (uncachedInTokens / 1e3) TFLOPs
+      const prefillTflops = 2 * arch.prefillActiveB * (uncachedInTokens / 1000);
+      const prefillSec = prefillTflops / (node.tflopsFP8 * 0.50);
+      const indexerSec = (uncachedInTokens / 1e6) * (archKey === 'v41_flash' ? 1.5 : 4.0);
+      const totalPrefillSec = prefillSec + indexerSec;
+
+      const swapInSec = singleKvGB / ssdBwGBs;
+      const totalTtftSec = queueWaitSec + swapInSec + totalPrefillSec;
+
+      // Per-request revenue vs hardware cost
+      const reqRev =
+        (uncachedInTokens / 1e6) * price.inMiss +
+        (cachedInTokens / 1e6) * price.inHit +
+        (sampleOutTokens / 1e6) * price.out;
+
+      const reqDecodeNodeSec = sampleOutTokens / Math.max(totalTps, 0.01);
+      const reqHardwareCost = costPerSec * (reqDecodeNodeSec + totalPrefillSec * 0.25);
+
+      const grossMarginPct = reqRev > 0 ? ((reqRev - reqHardwareCost) / reqRev) * 100 : -100;
+      const reqsPerDay = (86400 * 0.85) / Math.max(reqDecodeNodeSec + totalPrefillSec * 0.25, 0.0001);
+      const dailyProfit = reqsPerDay * (reqRev - reqHardwareCost);
+
+      const blendedCostPer1MOut = decodeCostPer1MOut * (1 + (totalPrefillSec * 0.25) / Math.max(reqDecodeNodeSec, 0.0001));
+
+      return {
+        singleKvGB,
+        stepKvGB,
+        sessionsPer4TB,
+        availHbmForKvGB,
+        totalActiveKvGB,
+        spillFraction,
+        totalTps,
+        perUserTps,
+        hbmLimitTps,
+        computeLimitTps,
+        pureSsdCapTps,
+        bottleneck,
+        bottleneckType,
+        decodeCostPer1MOut,
+        blendedCostPer1MOut,
+        priceOut: price.out,
+        grossMarginPct,
+        dailyProfit,
+        swapInSec,
+        totalPrefillSec,
+        queueWaitSec,
+        totalTtftSec
+      };
+    }
+
+    // Initialize Charts
+    const rooflineCtx = document.getElementById('rooflineChart').getContext('2d');
+    const rooflineChart = new Chart(rooflineCtx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: '实际有效吞吐 (tok/s)',
+            data: [],
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.14)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.25,
+            pointRadius: 2
+          },
+          {
+            label: 'HBM 权重上限',
+            data: [],
+            borderColor: '#10b981',
+            borderDash: [4, 4],
+            borderWidth: 1.5,
+            fill: false,
+            pointRadius: 0
+          },
+          {
+            label: '纯 SSD 流式读天花板',
+            data: [],
+            borderColor: '#f43f5e',
+            borderDash: [6, 4],
+            borderWidth: 2,
+            fill: false,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            borderColor: '#334155',
+            borderWidth: 1,
+            titleColor: '#f8fafc',
+            bodyColor: '#cbd5e1'
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'Batch Size (B)', color: '#94a3b8', font: { size: 11 } },
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { color: 'rgba(51, 65, 85, 0.35)' }
+          },
+          y: {
+            title: { display: true, text: '吞吐量 (tokens / s)', color: '#94a3b8', font: { size: 11 } },
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { color: 'rgba(51, 65, 85, 0.35)' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    const econCtx = document.getElementById('econChart').getContext('2d');
+    const econChart = new Chart(econCtx, {
+      type: 'bar',
+      data: {
+        labels: ['官方 Peak', '官方 Off-Peak', 'Eco 0.27x', 'Promo 90% Off'],
+        datasets: [
+          {
+            label: 'API Output 售价 ($/1M)',
+            data: [1.20, 0.60, 0.324, 0.12],
+            backgroundColor: 'rgba(56, 189, 248, 0.78)',
+            borderRadius: 6
+          },
+          {
+            label: '低延迟小 Batch 成本 (B=16)',
+            data: [],
+            backgroundColor: 'rgba(244, 63, 94, 0.72)',
+            borderRadius: 6
+          },
+          {
+            label: '当前配置硬件成本',
+            data: [],
+            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            borderColor: '#334155',
+            borderWidth: 1
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { display: false }
+          },
+          y: {
+            title: { display: true, text: 'USD / 1M Output Tokens', color: '#94a3b8', font: { size: 11 } },
+            ticks: { color: '#94a3b8', font: { size: 10 } },
+            grid: { color: 'rgba(51, 65, 85, 0.35)' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    function formatSize(gb) {
+      if (gb < 1) return `${(gb * 1024).toFixed(0)} MB`;
+      return `${gb.toFixed(2)} GB`;
+    }
+
+    function formatSec(sec) {
+      if (sec < 1) return `${(sec * 1000).toFixed(0)} ms`;
+      return `${sec.toFixed(1)} s`;
+    }
+
+    function syncInputsFromState() {
+      el.archSelect.value = state.arch;
+      el.kvModeSelect.value = state.kvMode;
+      el.contextSlider.value = state.ctx;
+      el.batchSlider.value = state.batch;
+      el.ssdBwSlider.value = state.ssdBw;
+      el.nodeSelect.value = state.node;
+      el.nodeCostSlider.value = state.cost;
+      el.pricingSelect.value = state.pricing;
+      el.cacheHitSlider.value = state.cacheHit;
+      el.queueWaitSlider.value = state.queueWait;
+    }
+
+    function render() {
+      el.contextVal.textContent = state.ctx === 1024 ? '1,024K (1M)' : `${state.ctx}K`;
+      el.batchVal.textContent = `${state.batch}`;
+      el.ssdBwVal.textContent = `${state.ssdBw} GB/s`;
+      el.nodeCostVal.textContent = `$${state.cost} / hr`;
+      el.cacheHitVal.textContent = `${state.cacheHit}%`;
+      el.queueWaitVal.textContent = `${state.queueWait} s`;
+
+      const m = computeMetrics(
+        state.arch, state.kvMode, state.ctx, state.batch, state.ssdBw,
+        state.node, state.cost, state.pricing, state.cacheHit, state.queueWait
+      );
+
+      // KPI 1: KV Size
+      el.kpiKvSize.textContent = formatSize(m.singleKvGB);
+      el.kpiSsdSlots.textContent = `4TB SSD 可存 ~${m.sessionsPer4TB.toLocaleString()} 个满载会话`;
+
+      // KPI 2: Throughput & Bottleneck
+      el.kpiTotalTps.textContent = `${Math.round(m.totalTps).toLocaleString()} tok/s`;
+      el.kpiPerUserTps.textContent = `单流约 ${m.perUserTps.toFixed(1)} tok/s · 纯SSD上限 ${Math.round(m.pureSsdCapTps).toLocaleString()}`;
+      el.kpiBottleneckBadge.textContent = m.bottleneck;
+      if (m.bottleneckType === 'ssd') {
+        el.kpiBottleneckBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else if (m.bottleneckType === 'compute') {
+        el.kpiBottleneckBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else {
+        el.kpiBottleneckBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+      }
+
+      // KPI 3: Cost vs Price
+      el.kpiCostOut.textContent = `$${m.blendedCostPer1MOut.toFixed(3)}`;
+      el.kpiPriceOut.textContent = `当前档位 Output 售价 $${m.priceOut.toFixed(3)} / 1M`;
+      el.kpiCostOut.className = m.blendedCostPer1MOut < m.priceOut
+        ? 'text-2xl font-bold font-mono-num text-emerald-400'
+        : 'text-2xl font-bold font-mono-num text-rose-400';
+
+      // KPI 4: Gross Margin
+      const clampedMargin = Math.max(-999, Math.min(99.9, m.grossMarginPct));
+      el.kpiMargin.textContent = `${clampedMargin.toFixed(1)}%`;
+      el.kpiMargin.className = clampedMargin >= 20
+        ? 'text-2xl font-bold font-mono-num text-emerald-400'
+        : clampedMargin >= 0
+          ? 'text-2xl font-bold font-mono-num text-amber-400'
+          : 'text-2xl font-bold font-mono-num text-rose-400';
+      const profitSign = m.dailyProfit >= 0 ? '+' : '-';
+      el.kpiDailyProfit.textContent = `单 8 卡节点估算日毛利 ${profitSign}$${Math.abs(Math.round(m.dailyProfit)).toLocaleString()}`;
+
+      // Dynamic Verdict Banner
+      if (m.bottleneckType === 'ssd') {
+        el.verdictBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-rose-500/10 border-rose-500/30 text-rose-100';
+        el.verdictDot.className = 'mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-rose-400';
+        el.verdictText.innerHTML = `<strong class="text-rose-300">撞上 SSD I/O 墙（每步流式读 SSD 不可行）：</strong>当前模式下 Decode 每步需从 SSD 搬运 <strong>${formatSize(m.stepKvGB * m.spillFraction)}/请求</strong>，${state.ssdBw} GB/s 带宽把总吞吐死锁在 <strong>${Math.round(m.totalTps).toLocaleString()} tok/s</strong>，硬件成本高达 <strong>$${m.blendedCostPer1MOut.toFixed(3)}/1M</strong>。这就是为什么真正赚钱的 Eco 架构不会每步都从 SSD 读 Decode KV，而是用 <strong>分层缓存（活跃 KV 留 HBM，挂起/前缀存 SSD）</strong>。`;
+      } else if (clampedMargin >= 30) {
+        el.verdictBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-emerald-500/10 border-emerald-500/30 text-emerald-100';
+        el.verdictDot.className = 'mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-emerald-400';
+        el.verdictText.innerHTML = `<strong class="text-emerald-300">高度有利可图（Eco 套利成立）：</strong>1M 上下文单请求 KV 仅 <strong>${formatSize(m.singleKvGB)}</strong>，${state.batch} 个活跃请求全部驻留 HBM（仅占 ${formatSize(m.totalActiveKvGB)}），数千个闲置/前缀会话存 4TB SSD（换入仅需 ${formatSec(m.swapInSec)}）。整机总吞吐达 <strong>${Math.round(m.totalTps).toLocaleString()} tok/s</strong>，硬件成本压至 <strong>$${m.blendedCostPer1MOut.toFixed(3)}/1M</strong>；叠加 ${state.cacheHit}% 前缀缓存命中，即便按 ${PRICING[state.pricing].label}（$${m.priceOut}/1M）售卖，毛利率仍达 <strong>${clampedMargin.toFixed(1)}%</strong>。`;
+      } else if (clampedMargin >= 0) {
+        el.verdictBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-amber-500/10 border-amber-500/30 text-amber-100';
+        el.verdictDot.className = 'mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-amber-400';
+        el.verdictText.innerHTML = `<strong class="text-amber-300">微利 / 依赖低谷填谷：</strong>当前总吞吐 <strong>${Math.round(m.totalTps).toLocaleString()} tok/s</strong>，硬件成本 <strong>$${m.blendedCostPer1MOut.toFixed(3)}/1M</strong> 接近售价 $${m.priceOut}/1M。Provider 需把 Batch 攒到 256+ 或切到低谷 Spot 算力（压低 $/hr）来放大毛利。`;
+      } else {
+        el.verdictBox.className = 'rounded-2xl p-4 border text-sm leading-relaxed bg-rose-500/10 border-rose-500/30 text-rose-100';
+        el.verdictDot.className = 'mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-rose-400';
+        el.verdictText.innerHTML = `<strong class="text-rose-300">当前配置倒挂亏损：</strong>Batch Size 过小（B=${state.batch}）或算力单价过高（$${state.cost}/hr），导致单位硬件成本（<strong>$${m.blendedCostPer1MOut.toFixed(3)}/1M</strong>）高于售价（$${m.priceOut}/1M）。这就是为什么低价 Eco 档位必须强行攒批（牺牲 60s 延迟）才能赚钱。`;
+      }
+
+      // Update Latency Anatomy Bar
+      const totalLat = Math.max(m.totalTtftSec, 0.01);
+      el.totalTtftVal.textContent = formatSec(m.totalTtftSec);
+      el.barQueue.style.width = `${(m.queueWaitSec / totalLat) * 100}%`;
+      el.barSwap.style.width = `${(m.swapInSec / totalLat) * 100}%`;
+      el.barPrefill.style.width = `${(m.totalPrefillSec / totalLat) * 100}%`;
+      el.latQueueText.textContent = formatSec(m.queueWaitSec);
+      el.latSwapText.textContent = formatSec(m.swapInSec);
+      el.latPrefillText.textContent = formatSec(m.totalPrefillSec);
+
+      // Update Chart 1: Roofline across Batch Size
+      const batchPoints = [1, 4, 8, 16, 32, 64, 128, 192, 256, 384, 512];
+      const actualSeries = [];
+      const hbmSeries = [];
+      const ssdCapSeries = [];
+      batchPoints.forEach((b) => {
+        const bm = computeMetrics(state.arch, state.kvMode, state.ctx, b, state.ssdBw, state.node, state.cost, state.pricing, state.cacheHit, state.queueWait);
+        actualSeries.push(Math.round(bm.totalTps));
+        hbmSeries.push(Math.round(bm.hbmLimitTps));
+        ssdCapSeries.push(Math.round(bm.pureSsdCapTps));
+      });
+      rooflineChart.data.labels = batchPoints.map((b) => `B=${b}`);
+      rooflineChart.data.datasets[0].data = actualSeries;
+      rooflineChart.data.datasets[1].data = hbmSeries;
+      rooflineChart.data.datasets[2].data = ssdCapSeries;
+      rooflineChart.update('none');
+
+      // Update Chart 2: Economics Comparison across 4 tiers
+      const lowBatchMetric = computeMetrics(state.arch, state.kvMode, state.ctx, 16, state.ssdBw, state.node, state.cost, state.pricing, state.cacheHit, 0);
+      const lowCost = Number(Math.min(lowBatchMetric.blendedCostPer1MOut, 2.0).toFixed(3));
+      const curCost = Number(Math.min(m.blendedCostPer1MOut, 2.0).toFixed(3));
+      econChart.data.datasets[1].data = [lowCost, lowCost, lowCost, lowCost];
+      econChart.data.datasets[2].data = [curCost, curCost, curCost, curCost];
+      econChart.update('none');
+    }
+
+    function bindControls() {
+      el.archSelect.addEventListener('change', (e) => { state.arch = e.target.value; clearPresetActive(); render(); });
+      el.kvModeSelect.addEventListener('change', (e) => { state.kvMode = e.target.value; clearPresetActive(); render(); });
+      el.contextSlider.addEventListener('input', (e) => { state.ctx = Number(e.target.value); clearPresetActive(); render(); });
+      el.batchSlider.addEventListener('input', (e) => { state.batch = Number(e.target.value); clearPresetActive(); render(); });
+      el.ssdBwSlider.addEventListener('input', (e) => { state.ssdBw = Number(e.target.value); clearPresetActive(); render(); });
+      el.nodeSelect.addEventListener('change', (e) => {
+        state.node = e.target.value;
+        state.cost = NODES[state.node].defaultCost;
+        el.nodeCostSlider.value = state.cost;
+        clearPresetActive();
+        render();
+      });
+      el.nodeCostSlider.addEventListener('input', (e) => { state.cost = Number(e.target.value); clearPresetActive(); render(); });
+      el.pricingSelect.addEventListener('change', (e) => { state.pricing = e.target.value; clearPresetActive(); render(); });
+      el.cacheHitSlider.addEventListener('input', (e) => { state.cacheHit = Number(e.target.value); clearPresetActive(); render(); });
+      el.queueWaitSlider.addEventListener('input', (e) => { state.queueWait = Number(e.target.value); clearPresetActive(); render(); });
+
+      el.resetBtn.addEventListener('click', () => applyPreset('v41_eco'));
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+    }
+
+    function clearPresetActive() {
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+    }
+
+    function applyPreset(presetKey) {
+      state = { ...PRESETS[presetKey] };
+      syncInputsFromState();
+      clearPresetActive();
+      const activeBtn = document.querySelector(`.preset-btn[data-preset="${presetKey}"]`);
+      if (activeBtn) activeBtn.classList.add('active');
+      render();
+    }
+
+    bindControls();
+    syncInputsFromState();
+    render();
+  </script>
+</body>
+</html>

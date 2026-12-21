@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专题五：形式化验证在硬件设计中的应用——从 RTL 等价性检查到芯片全栈边界</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Hardware Design & EDA Verification · Left-aligned technical brief hero + 3-column rationale strip · 4 sections + sources · IBM Plex Sans / Noto Sans SC / IBM Plex Mono · Cool Mineral Sage (#EEF3F1) + Deep Amber/Bronze (#B45309 / #78350F) · 0px radius · 1 SVG chip verification pipeline + 1 open table */
+    :root {
+      --paper: #EEF3F1;
+      --ink: #0F172A;
+      --ink2: #1E293B;
+      --mute: #475569;
+      --hair: #C7D4CE;
+      --accent: #B45309;
+      --accent-text: #78350F;
+      --font-display: 'IBM Plex Sans', 'Noto Sans SC', sans-serif;
+      --font-body: 'IBM Plex Sans', 'Noto Sans SC', -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+    body { font-family: var(--font-body); }
+    h1, h2 { font-family: var(--font-display); }
+    h1 { font-size: clamp(34px, 4.1vw, 50px); max-width: 24ch; }
+    .hero { padding-bottom: 30px; border-bottom: 2px solid var(--ink); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 88px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    p { margin: 0 0 16px; color: var(--ink2); }
+    .measure { max-width: 68ch; }
+    .deck {
+      margin: 18px 0 0;
+      max-width: 72ch;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--mute);
+    }
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { opacity: 0.82; }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+    .eq {
+      margin: 22px 0;
+      padding: 14px 0 14px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .eq-sub {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: 1 / -1; }
+    .sec-s {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin: 24px 0;
+    }
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin: 24px 0;
+    }
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin: 24px 0;
+    }
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+    .strip-item-accent {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+    .strip-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .strip-body {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      margin: 0;
+    }
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 18px 0 22px;
+      padding: 0;
+    }
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      color: var(--ink2);
+    }
+    ol.step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 1px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .table-wrap { overflow-x: auto; margin: 24px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+    td.num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    figure { margin: 34px 0; padding: 0; }
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+    svg.viz { display: block; width: 100%; height: auto; }
+    .svg-node { transition: opacity 0.15s ease; }
+    svg.viz:hover .svg-node { opacity: 0.8; }
+    svg.viz .svg-node:hover { opacity: 1; }
+    blockquote.pull {
+      margin: 34px 0;
+      padding: 10px 0 10px 24px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(19px, 2.1vw, 24px);
+      line-height: 1.52;
+      color: var(--ink);
+      max-width: 46ch;
+    }
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--mute);
+    }
+    ol.sources li { margin-bottom: 8px; }
+    @media screen and (max-width: 860px) {
+      .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none !important;
+        border-top: 1px solid var(--hair);
+        padding-left: 0 !important;
+        padding-top: 20px;
+      }
+      .strip-4, .strip-3, .strip-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .strip-item { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>形式化验证在硬件设计中的应用：从 RTL 等价性检查到芯片全栈边界</h1>
+      <p class="deck">
+        相比通用业务软件，芯片与数字硬件是形式化验证最成熟、渗透率最高的工业阵地。本专题解析硬件天然适配形式化方法的三大结构优势、流片前四阶段验证管线与代表工具（含 Lean 4 <code>bv_decide</code>），以及逻辑模型无法穿透的物理与微架构边界。
+      </p>
+    </header>
+
+    <section class="sec-s">
+      <h2>为何芯片设计比普通软件更适合也更迫切需要形式化验证</h2>
+      <div class="strip-3">
+        <div class="strip-item-accent">
+          <div class="strip-title">1. 流片缺陷不可逆的经济压力</div>
+          <p class="strip-body">软件缺陷可通过在线热补丁修复，而先进制程芯片一旦流片，掩膜与重新流片代价高达数百万至数千万美元。1994 年 Intel Pentium FDIV 浮点除法漏洞召回事件，直接推动了算术单元形式化验证成为大厂刚需。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">2. 规范极度精确且长期稳定</div>
+          <p class="strip-body">处理器指令集架构（x86、ARM、RISC-V）与 IEEE 754 浮点运算标准均具有无歧义的数学定义且跨代稳定，天然解决了形式化验证中最昂贵的 Layer 2 规范建模难题。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">3. 有限状态机天然可判定</div>
+          <p class="strip-body">数字电路本质上是有限位宽的布尔组合逻辑与有限状态机（FSM），没有动态堆内存分配、无界递归与复杂指针别名，极易转化为 SAT/SMT 与 BDD 求解器可全空间穷举的布尔等价问题。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>芯片流片前的四阶段形式化验证管线与代表工具</h2>
+      <figure>
+        <div class="fig-title">形式化验证贯穿芯片从架构定义到门级网表的逻辑全链路，在物理版图处移交物理签核</div>
+        <svg class="viz" viewBox="0 0 720 265" role="img" aria-label="芯片流片前四阶段形式化验证管线图：架构规范、RTL与模型检验、综合与LEC/SEC等价检查、门级网表与物理边界">
+          <g class="svg-node">
+            <title>阶段 1：架构与算术规范，使用 Sail、HOL Light、ACL2 等定义 ISA 与浮点精确语义</title>
+            <rect x="14" y="42" width="154" height="156" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+            <text x="91" y="70" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">1. 架构与算术规范</text>
+            <text x="91" y="96" text-anchor="middle" font-size="12" fill="#1E293B">ISA / IEEE 754 标准</text>
+            <text x="91" y="118" text-anchor="middle" font-size="12" fill="#475569">Sail / HOL Light / ACL2</text>
+            <line x1="30" y1="138" x2="152" y2="138" stroke="#E2E8F0" stroke-width="1"/>
+            <text x="91" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#78350F">高阶定理证明</text>
+            <text x="91" y="180" text-anchor="middle" font-size="11.5" fill="#475569">验证 FPU / 微架构算法</text>
+          </g>
+          <line x1="172" y1="120" x2="192" y2="120" stroke="#78350F" stroke-width="2"/>
+          <polygon points="192,114 202,120 192,126" fill="#78350F"/>
+
+          <g class="svg-node">
+            <title>阶段 2：RTL 设计与模型检验，使用 SVA 断言、JasperGold、VC Formal 与 Lean bv_decide</title>
+            <rect x="206" y="42" width="156" height="156" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+            <text x="284" y="70" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">2. RTL 模型检验</text>
+            <text x="284" y="96" text-anchor="middle" font-size="12" fill="#1E293B">Verilog / SystemVerilog</text>
+            <text x="284" y="118" text-anchor="middle" font-size="12" fill="#475569">SVA / BMC / bv_decide</text>
+            <line x1="222" y1="138" x2="346" y2="138" stroke="#E2E8F0" stroke-width="1"/>
+            <text x="284" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#78350F">协议与位向量验证</text>
+            <text x="284" y="180" text-anchor="middle" font-size="11.5" fill="#475569">总线死锁、缓存一致性</text>
+          </g>
+          <line x1="366" y1="120" x2="386" y2="120" stroke="#78350F" stroke-width="2"/>
+          <polygon points="386,114 396,120 386,126" fill="#78350F"/>
+
+          <g class="svg-node">
+            <title>阶段 3：逻辑综合与等价性检查，Formality 与 Conformal 证明 RTL 与门级网表功能严格等价</title>
+            <rect x="400" y="42" width="156" height="156" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+            <text x="478" y="70" text-anchor="middle" font-size="13.5" font-weight="700" fill="#78350F">3. LEC / SEC 等价检查</text>
+            <text x="478" y="96" text-anchor="middle" font-size="12" fill="#1E293B">RTL ↔ 门级网表</text>
+            <text x="478" y="118" text-anchor="middle" font-size="12" fill="#475569">Formality / Conformal</text>
+            <line x1="416" y1="138" x2="540" y2="138" stroke="#E2E8F0" stroke-width="1"/>
+            <text x="478" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#78350F">工业流片必检标配</text>
+            <text x="478" y="180" text-anchor="middle" font-size="11.5" fill="#475569">防止综合/时钟门控改语义</text>
+          </g>
+          <line x1="560" y1="120" x2="580" y2="120" stroke="#475569" stroke-width="2" stroke-dasharray="4 3"/>
+          <polygon points="580,114 590,120 580,126" fill="#475569"/>
+
+          <g class="svg-node">
+            <title>阶段 4：物理实现与微架构边界，超出布尔逻辑模型，需静态时序与物理仿真签核</title>
+            <rect x="594" y="42" width="112" height="156" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-width="2"/>
+            <text x="650" y="70" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991B1B">4. 物理边界</text>
+            <text x="650" y="98" text-anchor="middle" font-size="12" fill="#7F1D1D">工艺偏差</text>
+            <text x="650" y="120" text-anchor="middle" font-size="12" fill="#7F1D1D">物理时序</text>
+            <text x="650" y="142" text-anchor="middle" font-size="12" fill="#7F1D1D">电磁串扰</text>
+            <text x="650" y="166" text-anchor="middle" font-size="12" font-weight="600" fill="#991B1B">侧信道漏洞</text>
+          </g>
+          <text x="360" y="234" text-anchor="middle" font-size="12.5" fill="#475569">前三个阶段可由 SAT/SMT 与定理证明器提供数学级保证；第四阶段属于形式逻辑模型之外的物理与未建规维度</text>
+        </svg>
+        <figcaption>现代芯片形式化验证四阶段分工。Lean 4 的 <code>bv_decide</code> 策略通过外部 SAT 求解并导出 LRAT 证明证书交由极小内核重放，打通了高效位向量求解与高可信内核验证。</figcaption>
+      </figure>
+
+      <div class="strip-2">
+        <div class="strip-item">
+          <div class="strip-title">工业标配：等价性检查（LEC / SEC）与定理证明</div>
+          <p class="strip-body">
+            Synopsys Formality 与 Cadence Conformal 每日在芯片流片前执行组合与时序等价性检查，确保综合优化与低功耗改写未改变 RTL 功能；在算术单元与处理器微架构层，Intel 长期使用 <strong>HOL Light</strong>、AMD 使用 <strong>ACL2</strong> 证明浮点除法/开方单元符合 IEEE 754，MIT 的 <strong>Kami</strong> 则在 Coq 内直接连接 Bluespec 硬件设计与形式化证明。
+          </p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">Lean 4 的新桥梁：bv_decide + LRAT 内核重放</div>
+          <p class="strip-body">
+            硬件验证常涉及大规模位向量（bitvector）布尔公式。Lean 4 内置的 <code>bv_decide</code> 将位向量目标交由外部高性能 SAT 求解器寻找反例或不可满足证书（LRAT），再把该证书送回 Lean 极小内核重放验证，实现了“求解速度靠工业 SAT、最终可信度靠极小内核”的解耦。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>硬件形式化验证能保证什么，以及不可穿透的边界</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>验证维度</th>
+              <th>形式化验证是否覆盖</th>
+              <th>典型机制与现实表现</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>组合与时序功能等价</strong></td>
+              <td>完全覆盖</td>
+              <td>证明 RTL、优化后 RTL 与门级网表在全部 2<sup>n</sup> 输入组合下输出严格一致</td>
+            </tr>
+            <tr>
+              <td><strong>总线协议与缓存一致性</strong></td>
+              <td>高强度覆盖</td>
+              <td>通过模型检验与 SVA 断言排除死锁、活锁及非法状态迁移</td>
+            </tr>
+            <tr>
+              <td><strong>浮点与密码算术正确性</strong></td>
+              <td>完全覆盖</td>
+              <td>借由 HOL Light、ACL2 或 Lean 证明任意合法输入均满足 IEEE 754 舍入精度</td>
+            </tr>
+            <tr>
+              <td><strong>物理时序、工艺偏差与串扰</strong></td>
+              <td>不覆盖（模型之外）</td>
+              <td>逻辑门等价不保证晶体管建立/保持时间满足高频时钟，须靠静态时序分析（STA）与物理仿真签核</td>
+            </tr>
+            <tr>
+              <td><strong>微架构侧信道（Spectre / Meltdown）</strong></td>
+              <td>常规功能规范不覆盖</td>
+              <td>推测执行在架构指令集层面完全“功能正确”，但缓存计时差异泄露了机密信息；除非将时序非干扰显式写入规范，否则功能证明不会报警</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <blockquote class="pull">
+        无论对象是纯数学定理、软件系统还是硅片电路，形式化验证只对“被显式写进规范的那一层”提供数学级保障——识别模型边界，与完成内核验证同等重要。
+      </blockquote>
+    </section>
+
+    <section class="sec-s">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>J. Harrison (2006), <i>Floating-Point Verification Using Theorem Proving</i>（Intel HOL Light 浮点验证实践）。</li>
+        <li>D. M. Russinoff (1998), <i>A Mechanically Checked Proof of IEEE Compliance of the Floating Point Multiplication, Division and Square Root Algorithms of the AMD-K7 Processor</i>（AMD ACL2 实践）。</li>
+        <li>J. Choi et al. (2017), <i>Kami: A Platform for High-Level Parametric Hardware Specification and its Modular Verification</i>（MIT Coq 硬件验证框架）。</li>
+        <li>H. Becker et al. (2024), <i>Verified Bitblasting in Lean 4</i>（Lean 4 <code>bv_decide</code> 与 LRAT 证明证书重放架构）。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

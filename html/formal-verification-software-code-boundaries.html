@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专题四：形式化验证在普通软件代码中的应用边界、工具光谱与工程落地</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Balanced · Software Engineering & Verification · Asymmetric split hero with proof-to-code metric · 4 sections + sources · Plus Jakarta Sans / Noto Sans SC / IBM Plex Mono · Cool Architectural Grey (#F3F4F6) + Deep Indigo (#4338CA / #312E81) · 0px radius · 1 SVG verification spectrum + 1 open table */
+    :root {
+      --paper: #F3F4F6;
+      --ink: #111827;
+      --ink2: #1F2937;
+      --mute: #4B5563;
+      --hair: #D1D5DB;
+      --accent: #4338CA;
+      --accent-text: #312E81;
+      --font-display: 'Plus Jakarta Sans', 'Noto Sans SC', sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+    body { font-family: var(--font-body); }
+    h1, h2 { font-family: var(--font-display); }
+    h1 { font-size: clamp(34px, 4.1vw, 50px); }
+    .hero { padding-bottom: 34px; border-bottom: 2px solid var(--ink); }
+    .hero-metric { border-left: 1px solid var(--hair); padding-left: 24px; display: flex; flex-direction: column; justify-content: center; }
+    .big-num { font-family: var(--font-mono); font-size: clamp(40px, 4.6vw, 58px); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; color: var(--accent-text); white-space: nowrap; }
+    .big-num-caption { margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--mute); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 88px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    p { margin: 0 0 16px; color: var(--ink2); }
+    .measure { max-width: 68ch; }
+    .deck {
+      margin: 18px 0 0;
+      max-width: 72ch;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--mute);
+    }
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { opacity: 0.82; }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+    .eq {
+      margin: 22px 0;
+      padding: 14px 0 14px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .eq-sub {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: 1 / -1; }
+    .sec-s {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin: 24px 0;
+    }
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin: 24px 0;
+    }
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin: 24px 0;
+    }
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+    .strip-item-accent {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+    .strip-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .strip-body {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      margin: 0;
+    }
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 18px 0 22px;
+      padding: 0;
+    }
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      color: var(--ink2);
+    }
+    ol.step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 1px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .table-wrap { overflow-x: auto; margin: 24px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+    td.num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    figure { margin: 34px 0; padding: 0; }
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+    svg.viz { display: block; width: 100%; height: auto; }
+    .svg-node { transition: opacity 0.15s ease; }
+    svg.viz:hover .svg-node { opacity: 0.8; }
+    svg.viz .svg-node:hover { opacity: 1; }
+    blockquote.pull {
+      margin: 34px 0;
+      padding: 10px 0 10px 24px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(19px, 2.1vw, 24px);
+      line-height: 1.52;
+      color: var(--ink);
+      max-width: 46ch;
+    }
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--mute);
+    }
+    ol.sources li { margin-bottom: 8px; }
+    @media screen and (max-width: 860px) {
+      .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none !important;
+        border-top: 1px solid var(--hair);
+        padding-left: 0 !important;
+        padding-top: 20px;
+      }
+      .strip-4, .strip-3, .strip-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .strip-item { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero grid-12">
+      <div class="col-8">
+        <h1>形式化验证在普通软件代码中的应用边界与工程落地</h1>
+        <p class="deck">
+          Curry–Howard 同构、极小内核重放与等价性证明同样适用于软件工程，但普通代码与纯数学定理的核心差异在于规范稳定性与外部副作用。本专题梳理从静态类型到全强度定理证明的四级工程光谱、代表性工业案例，以及只验证关键内核的 ROI 决策准则。
+        </p>
+      </div>
+      <div class="col-4 hero-metric">
+        <div class="big-num">1:5–1:20</div>
+        <div class="big-num-caption">
+          全强度功能正确性形式化证明的典型<strong>代码与证明行数比</strong>。高昂的规范编写与同步维护成本，决定了它仅适合规范稳定、缺陷代价极高的底层核心模块。
+        </div>
+      </div>
+    </header>
+
+    <section class="sec-s">
+      <h2>从静态类型到全证明：软件形式化验证的四级工程光谱</h2>
+      <p class="measure">
+        软件工程中并不存在“要么完全不验证、要么全盘用 Lean/Coq 证明”的二元对立。实际生产系统按投入成本与保障强度，分布在从轻量级编译期检查到全强度交互式定理证明的连续光谱上。
+      </p>
+
+      <figure>
+        <div class="fig-title">随着验证强度递增，数学保障从内存/类型安全跃升至全语义等价，但规范成本呈指数上升</div>
+        <svg class="viz" viewBox="0 0 720 290" role="img" aria-label="软件形式化验证四级工程光谱图：从静态类型、属性测试、SMT自动验证到交互式定理证明">
+          <g class="svg-node">
+            <title>第一级：静态类型系统与 Rust 借用检查器，编译期零额外证明脚本即可消除空指针与数据竞争</title>
+            <rect x="16" y="152" width="156" height="92" rx="4" fill="#FFFFFF" stroke="#6366F1" stroke-width="2"/>
+            <text x="94" y="178" text-anchor="middle" font-size="13.5" font-weight="700" fill="#312E81">L1 · 静态类型与借用</text>
+            <text x="94" y="200" text-anchor="middle" font-size="12" fill="#374151">Rust / TS / Haskell</text>
+            <text x="94" y="220" text-anchor="middle" font-size="12" fill="#4B5563">自动保证内存与类型安全</text>
+          </g>
+          <g class="svg-node">
+            <title>第二级：属性测试与模糊测试，低成本探索边界反例但不给出全称证明</title>
+            <rect x="192" y="122" width="156" height="122" rx="4" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+            <text x="270" y="148" text-anchor="middle" font-size="13.5" font-weight="700" fill="#312E81">L2 · 属性与模糊测试</text>
+            <text x="270" y="172" text-anchor="middle" font-size="12" fill="#374151">QuickCheck / AFL / libFuzzer</text>
+            <text x="270" y="194" text-anchor="middle" font-size="12" fill="#4B5563">高性价比发现边界缺陷</text>
+            <text x="270" y="216" text-anchor="middle" font-size="12" fill="#4B5563">仅证伪，不保证无反例</text>
+          </g>
+          <g class="svg-node">
+            <title>第三级：SMT 自动程序验证与模型检验，面向协议、权限策略与并发状态机</title>
+            <rect x="368" y="84" width="160" height="160" rx="4" fill="#FFFFFF" stroke="#4338CA" stroke-width="2"/>
+            <text x="448" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="#312E81">L3 · SMT 自动验证</text>
+            <text x="448" y="134" text-anchor="middle" font-size="12" fill="#374151">Dafny / F* / Kani / TLA+</text>
+            <text x="448" y="156" text-anchor="middle" font-size="12" fill="#4B5563">前置/后置条件与循环不变式</text>
+            <text x="448" y="178" text-anchor="middle" font-size="12" fill="#4B5563">验证协议、策略与并发无死锁</text>
+            <text x="448" y="200" text-anchor="middle" font-size="12" fill="#312E81">适合关键业务内核</text>
+          </g>
+          <g class="svg-node">
+            <title>第四级：全强度交互式定理证明，覆盖编译器、微内核与密码原语</title>
+            <rect x="548" y="42" width="156" height="202" rx="4" fill="#312E81" stroke="#312E81" stroke-width="2"/>
+            <text x="626" y="70" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">L4 · 全强度定理证明</text>
+            <text x="626" y="96" text-anchor="middle" font-size="12" fill="#E0E7FF">Lean 4 / Rocq / Isabelle</text>
+            <text x="626" y="120" text-anchor="middle" font-size="12" fill="#E0E7FF">端到端语义等价证明</text>
+            <text x="626" y="144" text-anchor="middle" font-size="12" fill="#E0E7FF">CompCert / seL4 / HACL*</text>
+            <text x="626" y="172" text-anchor="middle" font-size="12" fill="#C7D2FE">证明比 1:5–1:20</text>
+            <text x="626" y="196" text-anchor="middle" font-size="12" fill="#C7D2FE">最高级数学保障</text>
+          </g>
+          <line x1="16" y1="262" x2="704" y2="262" stroke="#111827" stroke-width="1.5"/>
+          <text x="16" y="280" font-size="12.5" fill="#4B5563">低成本 / 日常业务通用</text>
+          <text x="704" y="280" text-anchor="end" font-size="12.5" font-weight="600" fill="#312E81">高成本 / 底层关键基础设施</text>
+        </svg>
+        <figcaption>软件形式化验证的四级工程梯度。从左至右，机器检查的对象逐步从语法类型深化到完整运行语义。</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec-s">
+      <h2>工业界代表性案例与普通业务代码的三大结构性瓶颈</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>代表项目 / 工具</th>
+              <th>验证层级与引擎</th>
+              <th>实际证明的数学性质</th>
+              <th>为何具备落地可行性</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>CompCert</strong></td>
+              <td>L4 · Rocq (Coq)</td>
+              <td>C 源码与编译生成的汇编代码在可观测行为上严格语义等价</td>
+              <td>编译器输入输出语义高度精确，一次验证惠及全部航空/工控下游代码</td>
+            </tr>
+            <tr>
+              <td><strong>seL4 微内核</strong></td>
+              <td>L4 · Isabelle/HOL</td>
+              <td>约万行 C 实现与抽象规范功能等价，且满足内存隔离与无缓冲区溢出</td>
+              <td>微内核体积刻意压小、边界极清晰，安全关键场景愿意承担高昂验证成本</td>
+            </tr>
+            <tr>
+              <td><strong>HACL* 密码学库</strong></td>
+              <td>L3–L4 · F*</td>
+              <td>椭圆曲线与哈希算法实现与数学定义等价、无内存越界且满足常数时间防计时侧信道</td>
+              <td>密码原语由标准 RFC 精确定义，且单点漏洞影响整个互联网通信安全</td>
+            </tr>
+            <tr>
+              <td><strong>Rust 借用检查器</strong></td>
+              <td>L1 · 仿射类型系统</td>
+              <td>编译期静默保证无悬垂指针、无二次释放与安全子集内无数据竞争</td>
+              <td>将有限但高价值的不变式内建到编译器，开发者无需手写形式证明</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>为何普通业务代码难以直接套用全强度证明</h3>
+      <div class="strip-3">
+        <div class="strip-item">
+          <div class="strip-title">1. 规范模糊且需求高频变更</div>
+          <p class="strip-body">数学定理的定义历经数十年保持稳定，而普通业务系统的需求每周都在演进。如果“正确行为”本身无法写成无歧义的数学规范（Layer 2 缺失），机器证明便失去锚点，且每次改需求都必须重写 5–20 倍体量的证明脚本。</p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">2. 常驻服务与终止性护栏冲突</div>
+          <p class="strip-body">操作系统、Web 服务器与事件循环设计上永不终止，与定理证明器的终止性护栏（防无限递归）存在直接张力。工程上必须通过余归纳（coinduction）或将系统拆分为“必然终止的单步状态转移函数 + 外部驱动循环”来绕开。</p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">3. 外部 I/O 与环境副作用难建模</div>
+          <p class="strip-body">网络抖动、磁盘损坏、第三方 API 超时与操作系统调度位于形式模型之外。即使程序内部逻辑 100% 经内核证明正确，一旦外部环境违背模型前提假设，真实系统仍可能失效。</p>
+        </div>
+      </div>
+
+      <blockquote class="pull">
+        软件工程的最佳实践不是去证明整个应用，而是将权限策略、共识状态机、解析器与密码原语抽离为纯函数“验证核心”，外围胶水层交由强类型系统与自动化测试护航。
+      </blockquote>
+    </section>
+
+    <section class="sec-s">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>X. Leroy (2009), <i>Formal verification of a realistic compiler</i>（CompCert 项目架构与语义保持证明）。</li>
+        <li>G. Klein et al. (2009), <i>seL4: Formal verification of an OS kernel</i>（微内核端到端功能正确性验证）。</li>
+        <li>J.-K. Zinzindohoué et al. (2017), <i>HACL*: A Verified Modern Cryptographic Library</i>（F* 密码学验证库）。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

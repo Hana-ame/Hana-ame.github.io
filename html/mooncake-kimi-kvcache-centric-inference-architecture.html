@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>专题解析：Mooncake (Kimi) KVCache 中心化推理架构</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #090e1a;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(8px);
+    }
+    .step-btn {
+      transition: all 0.16s ease;
+    }
+    .step-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #34d399;
+      color: #d1fae5;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.28);
+    }
+    .pillar-btn.active {
+      background: rgba(14, 165, 233, 0.18);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    .net-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #34d399;
+      color: #d1fae5;
+    }
+    .rej-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+    .node-highlight {
+      border-color: #34d399 !important;
+      background: rgba(16, 185, 129, 0.12) !important;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.18);
+    }
+    .node-reject {
+      border-color: #fb7185 !important;
+      background: rgba(244, 63, 94, 0.14) !important;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Hero Header -->
+    <header class="glass-card rounded-2xl p-6 sm:p-7 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          专题深度拆解 · USENIX FAST '25 · Moonshot AI × 清华大学
+        </div>
+        <span class="text-xs font-mono-num text-slate-400">arXiv:2407.00079 · github.com/kvcache-ai/Mooncake</span>
+      </div>
+      <div class="space-y-2 max-w-4xl">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          Mooncake (Kimi)：以 KVCache 为中心的推理集群架构到底厉害在哪？
+        </h1>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          传统推理框架（如早期 vLLM）是 <strong>GPU 算力中心化</strong>：把 Prefill 和 Decode 混在一台机器里，长文本算完就扔。Mooncake 的核心反转是 <strong>“用更便宜的存储换更昂贵的算力（Trading More Storage for Less Computation）”</strong>——不需要单独采购天价存储集群，而是把现有 GPU 服务器里<strong>原本闲置的 CPU 内存、本地 NVMe SSD 和多张 RDMA 网卡</strong>全部池化成一个全局 KVCache Store，由大脑 <strong>Conductor</strong> 统一调度。
+        </p>
+      </div>
+
+      <!-- 4 Headline Verified Stats -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">Kimi 真实负载请求容量</div>
+          <div class="text-xl font-bold font-mono-num text-emerald-400 mt-0.5">+75% ~ +115%</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">A800 +115% · H800 +107%</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">极端长上下文仿真吞吐</div>
+          <div class="text-xl font-bold font-mono-num text-sky-400 mt-0.5">最高 +525%</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">相同 TTFT/TBT SLO 约束下</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">多网卡 RoCE 实测带宽</div>
+          <div class="text-xl font-bold font-mono-num text-emerald-400 mt-0.5">87~190 GB/s</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">4×200G / 8×400G（TCP 的 2.4–4.6×）</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">TBT 流畅度达标率</div>
+          <div class="text-xl font-bold font-mono-num text-amber-300 mt-0.5">~100% vs 57%</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">对比 PD 混部 vLLM 基线</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Interactive 6-Step Request Lifecycle -->
+    <section class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div class="space-y-1">
+          <h2 class="text-lg font-bold text-white">一、一个 128K 长上下文请求在 Mooncake 里是如何流转的？</h2>
+          <p class="text-xs text-slate-400">点击任意步骤按钮（或自动播放），观察请求如何经过 Conductor、Store、Prefill、Transfer Engine 和 Decode。</p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button type="button" id="playFlowBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+            ▶ 自动播放链路
+          </button>
+          <button type="button" id="prevStepBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+            ← 上一步
+          </button>
+          <button type="button" id="nextStepBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-300 border border-slate-700 hover:border-slate-500 transition">
+            下一步 →
+          </button>
+        </div>
+      </div>
+
+      <!-- Step Buttons -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" id="stepBtnGroup"></div>
+
+      <!-- Interactive Topology Diagram -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 sm:p-5">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-stretch text-xs">
+          <div id="nodeClient" class="rounded-xl p-3.5 border border-slate-800 bg-slate-900/70 transition space-y-1">
+            <div class="text-[10px] font-mono-num text-slate-500 uppercase">Entry</div>
+            <div class="font-bold text-white">客户端请求</div>
+            <div class="text-[11px] text-slate-400">128K Prompt<br/>PrefixHash 分块</div>
+          </div>
+          <div id="nodeConductor" class="rounded-xl p-3.5 border border-slate-800 bg-slate-900/70 transition space-y-1">
+            <div class="text-[10px] font-mono-num text-emerald-400 uppercase">Brain</div>
+            <div class="font-bold text-white">Conductor 调度器</div>
+            <div class="text-[11px] text-slate-400">查哈希 + 算 TTFT<br/>Early Rejection 闸门</div>
+          </div>
+          <div id="nodePrefill" class="rounded-xl p-3.5 border border-slate-800 bg-slate-900/70 transition space-y-1">
+            <div class="text-[10px] font-mono-num text-sky-400 uppercase">Compute</div>
+            <div class="font-bold text-white">Prefill 集群 (CPP)</div>
+            <div class="text-[11px] text-slate-400">分块流水线并行<br/>逐层读写 KVCache</div>
+          </div>
+          <div id="nodeStoreTE" class="rounded-xl p-3.5 border border-slate-800 bg-slate-900/70 transition space-y-1">
+            <div class="text-[10px] font-mono-num text-violet-400 uppercase">Memory + Net</div>
+            <div class="font-bold text-white">Store &amp; RDMA TE</div>
+            <div class="text-[11px] text-slate-400">DRAM + SSD 池化<br/>多网卡零拷贝直传</div>
+          </div>
+          <div id="nodeDecode" class="rounded-xl p-3.5 border border-slate-800 bg-slate-900/70 transition space-y-1">
+            <div class="text-[10px] font-mono-num text-amber-400 uppercase">Output</div>
+            <div class="font-bold text-white">Decode 集群</div>
+            <div class="text-[11px] text-slate-400">独立连续批处理<br/>丝滑 TBT 无抢占</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Step Explanation Card -->
+      <div id="stepDetailCard" class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div class="lg:col-span-8 space-y-2">
+          <div class="flex items-center gap-2">
+            <span id="stepBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-300">STEP 1/6</span>
+            <h3 id="stepTitle" class="text-base font-bold text-white">--</h3>
+          </div>
+          <p id="stepBody" class="text-sm text-slate-300 leading-relaxed">--</p>
+        </div>
+        <div class="lg:col-span-4 rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-1.5 font-mono-num text-xs">
+          <div class="text-[11px] text-slate-500 font-sans font-semibold">本步关键公式 / 工程机制</div>
+          <div id="stepCode" class="text-emerald-300 whitespace-pre-wrap leading-relaxed">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Deep-Dive into the 4 Pillars from the Screenshot -->
+    <section class="glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-white">二、精讲截图里的四大核心支柱（为什么缺一不可？）</h2>
+        <p class="text-xs text-slate-400">对应你截图中的 4 个模块，点击按钮逐一拆解其设计动机、底层细节与工程踩坑点。</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="pillarBtnGroup">
+        <button type="button" data-pillar="conductor" class="pillar-btn active text-left rounded-xl border border-slate-700 bg-slate-950 p-3 transition">
+          <div class="text-xs font-bold text-white">1. Conductor 全局调度</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">缓存亲和 vs 负载权衡</div>
+        </button>
+        <button type="button" data-pillar="te" class="pillar-btn text-left rounded-xl border border-slate-700 bg-slate-950 p-3 transition">
+          <div class="text-xs font-bold text-white">2. Transfer Engine (TE)</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">多网卡 RDMA + NUMA 亲和</div>
+        </button>
+        <button type="button" data-pillar="store" class="pillar-btn text-left rounded-xl border border-slate-700 bg-slate-950 p-3 transition">
+          <div class="text-xs font-bold text-white">3. DRAM + SSD 分层池</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">盘活闲置资源 + 对象策略</div>
+        </button>
+        <button type="button" data-pillar="backpressure" class="pillar-btn text-left rounded-xl border border-slate-700 bg-slate-950 p-3 transition">
+          <div class="text-xs font-bold text-white">4. 热点副本与背压</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Early Rejection 提前拒单</div>
+        </button>
+      </div>
+
+      <div id="pillarContent" class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1"></div>
+
+      <!-- Dynamic Computation Graph + Interactive Calculation Problem for Selected Mooncake Pillar -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 pt-4 border-t border-slate-800">
+        <div class="xl:col-span-7 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">计算图（随上方 4 大支柱动态切换）</h3>
+              <p id="mcCgSub" class="text-xs text-slate-400">--</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">COMPUTE GRAPH</span>
+          </div>
+          <div id="mcComputeGraph" class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 overflow-x-auto"></div>
+        </div>
+
+        <div class="xl:col-span-5 rounded-2xl bg-slate-950/85 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">动态计算题（边看边算）</h3>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">自测 + 解析</span>
+          </div>
+          <div id="mcQuizPrompt" class="text-xs text-slate-200 leading-relaxed bg-slate-900 rounded-xl p-3 border border-slate-800">--</div>
+          <div id="mcQuizOptions" class="grid grid-cols-2 gap-2"></div>
+          <div id="mcQuizFeedback" class="hidden rounded-xl border p-2.5 text-xs leading-relaxed"></div>
+          <button type="button" id="mcToggleStepsBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition">
+            显示分步计算过程
+          </button>
+          <div id="mcQuizSteps" class="hidden rounded-xl bg-slate-900 border border-slate-800 p-3 space-y-1 font-mono-num text-xs text-emerald-300 leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Quantitative Evidence (TE Bandwidth + Early Rejection + Benchmarks) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Left: Transfer Engine 40GB KV Simulator -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="space-y-1">
+          <h3 class="text-base font-bold text-white">三、Transfer Engine 实测：传 40 GB KV 要多久？</h3>
+          <p class="text-xs text-slate-400">以 Llama3-70B 128K 上下文（约 40 GB KVCache）为例，切换网络方案对比耗时（来源：Mooncake GitHub）。</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2" id="netBtnGroup">
+          <button type="button" data-net="tcp" class="net-btn rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 transition">
+            传统 TCP
+          </button>
+          <button type="button" data-net="roce4x200" class="net-btn active rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 transition">
+            4×200G RoCE
+          </button>
+          <button type="button" data-net="roce8x400" class="net-btn rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 transition">
+            8×400G RoCE
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">实测聚合带宽</div>
+            <div id="netBwVal" class="text-lg font-bold font-mono-num text-emerald-400 mt-0.5">--</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">40 GB 传输耗时</div>
+            <div id="netTimeVal" class="text-lg font-bold font-mono-num text-sky-400 mt-0.5">--</div>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">相对 TCP 加速比</div>
+            <div id="netSpeedupVal" class="text-lg font-bold font-mono-num text-amber-300 mt-0.5">--</div>
+          </div>
+        </div>
+
+        <div class="relative h-56">
+          <canvas id="teChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: Early Rejection Simulator (Table 2 from paper) -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="space-y-1">
+          <h3 class="text-base font-bold text-white">四、Early Rejection：为什么“提前拒单”能省算力？</h3>
+          <p class="text-xs text-slate-400">论文 23,000 请求 2× 回放过载实验（Table 2）：8P+8D 集群下不同背压策略导致的浪费/被拒请求数。</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2" id="rejBtnGroup">
+          <button type="button" data-rej="baseline" class="rej-btn rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 transition">
+            无提前拒单
+          </button>
+          <button type="button" data-rej="early" class="rej-btn rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 transition">
+            Early Rejection
+          </button>
+          <button type="button" data-rej="predict" class="rej-btn active rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 transition">
+            ER + 负载预测
+          </button>
+        </div>
+
+        <div id="rejSummaryBox" class="rounded-xl border p-3.5 text-xs leading-relaxed"></div>
+
+        <div class="relative h-56">
+          <canvas id="rejChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Mooncake vs DeepSeek 3FS vs Traditional vLLM -->
+    <section class="glass-card rounded-2xl p-5 sm:p-6 space-y-4 overflow-x-auto">
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-white">五、一张表看懂：Mooncake 和 DeepSeek 3FS、早期 vLLM 有什么本质区别？</h2>
+        <p class="text-xs text-slate-400">同样是做 KVCache 复用，三者的“资源假设”和“落地成本”完全不同。</p>
+      </div>
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2.5 pr-3 font-medium">对比维度</th>
+            <th class="py-2.5 px-3 font-medium">早期 vLLM（PD 混部）</th>
+            <th class="py-2.5 px-3 font-medium text-emerald-300">Mooncake (Kimi)</th>
+            <th class="py-2.5 pl-3 font-medium text-sky-300">DeepSeek 3FS 全闪池</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/70">
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-200">KVCache 存在哪</td>
+            <td class="py-2.5 px-3 text-slate-400">仅本地 GPU HBM（容量极小）</td>
+            <td class="py-2.5 px-3 text-emerald-200">池化现有 GPU 节点的闲置 CPU DRAM + 本地 SSD</td>
+            <td class="py-2.5 pl-3 text-sky-200">独立 300 节点全闪存储集群（~100 PiB）</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-200">Prefill 与 Decode</td>
+            <td class="py-2.5 px-3 text-slate-400">混部（长 Prefill 卡死 Decode）</td>
+            <td class="py-2.5 px-3 text-emerald-200">完全分离（Prefill 用 CPP 分块流水线）</td>
+            <td class="py-2.5 pl-3 text-sky-200">完全分离（任意节点无地域访问 3FS）</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-200">路由亲和策略</td>
+            <td class="py-2.5 px-3 text-slate-400">普通负载均衡</td>
+            <td class="py-2.5 px-3 text-emerald-200">Conductor 强感知缓存哈希 + 负载权衡</td>
+            <td class="py-2.5 pl-3 text-sky-200">弱亲和（全局存储池对计算节点透明）</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-200">传输与 I/O 协议</td>
+            <td class="py-2.5 px-3 text-slate-400">无跨机 KV 传输或普通 TCP</td>
+            <td class="py-2.5 px-3 text-emerald-200">自研 TE：多网卡 RoCE/IB 零拷贝直传</td>
+            <td class="py-2.5 pl-3 text-sky-200">USRBIO + 专用 Chunk API（绕过 FUSE）</td>
+          </tr>
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-200">硬件采购门槛</td>
+            <td class="py-2.5 px-3 text-slate-400">最低</td>
+            <td class="py-2.5 px-3 text-emerald-200">中（复用现有机器，需配好 RDMA）</td>
+            <td class="py-2.5 pl-3 text-sky-200">极高（需建大规模专用全闪存储集群）</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-[11px] text-slate-500 pt-1">
+        数据来源：Mooncake 论文（arXiv:2407.00079 / USENIX FAST '25）、Mooncake GitHub（github.com/kvcache-ai/Mooncake）、SGLang CPP 博客（2026-01）及 DeepSeek 3FS 开源仓库（2026-12）。
+      </p>
+    </section>
+
+  </div>
+
+  <script>
+    // ==================== 1. 6-STEP LIFECYCLE DATA ====================
+    const STEPS = [
+      {
+        label: '1. 前缀哈希',
+        title: '把 Prompt 切成定长 Block 并计算链式 PrefixHash',
+        body: '新请求到达后，System 不再把文本当成一个整体，而是按固定块大小 B（如 512 tokens）切成连续块，并对每一块计算包含其所有前缀信息的哈希值。这样哪怕只改了最后一句提问，前面 100K 的系统提示词和历史对话哈希完全一致，可直接去重复用。',
+        code: 'block_keys =\n  PrefixHash(prompt_tokens, B)\n// 每块哈希依赖前序所有块\n// 保证精确前缀匹配 & 全局去重',
+        nodes: ['nodeClient'],
+        reject: false
+      },
+      {
+        label: '2. 调度打分',
+        title: 'Conductor 遍历所有 Prefill 节点，权衡“命中收益”与“排队耗时”',
+        body: 'Conductor 不盲目把请求扔给“缓存命中最多”的那台机器——因为如果那台机器已经堵死了，等排队的时间比远程重算还要长。它会实时对比每个候选节点的总预期首字延迟（TTFT），选出综合最快的 (Prefill, Decode) 组合。',
+        code: 'for p in Prefill_Pool:\n  T_est = T_transfer\n        + T_queue(p)\n        + T_prefill(miss_tokens)\n// 选 T_est 最小的节点 p',
+        nodes: ['nodeConductor'],
+        reject: false
+      },
+      {
+        label: '3. 提前拒单',
+        title: 'Early Rejection 双重闸门：不满足 SLO 直接拒单，绝不白算 Prefill',
+        body: '过载时最惨的情况是“Prefill 辛辛苦苦花 5 秒算完了 128K，转给 Decode 时发现 Decode 已经爆了，只好把请求丢掉”。Conductor 在 Prefill 之前就会同时校验 TTFT SLO 和预测后的 Decode TBT SLO，不达标直接提前拒绝，避免算力浪费。',
+        code: 'if T_est > TTFT_SLO:\n  return EARLY_REJECT\nif predict_TBT(d) > TBT_SLO:\n  return EARLY_REJECT\n// 节省 9.9%–14.2% 无效拒单',
+        nodes: ['nodeConductor'],
+        reject: true
+      },
+      {
+        label: '4. 分块 Prefill',
+        title: 'Prefill 节点开启 CPP（Chunked Pipeline Parallelism）+ 逐层读写',
+        body: '超长 128K–1M 提示词单卡算不动、多机流水线又容易产生大量气泡（Bubbles）。Mooncake 把长提示词再切成微块（Chunks）流水线送入多台 GPU，同时在后台异步逐层（Layer-by-layer）从 Store 拉取命中的旧 KV、推回新算出的增量 KV。',
+        code: 'Layer L: Compute(chunk_k)\n  || Async Load(L+1 KV from Store)\n  || Async Store(L-1 KV to Store)\n// 计算与跨机 I/O 流水线重叠',
+        nodes: ['nodePrefill', 'nodeStoreTE'],
+        reject: false
+      },
+      {
+        label: '5. RDMA 直传',
+        title: 'Transfer Engine 多网卡零拷贝直传 KV 给目标 Decode 节点',
+        body: 'Prefill 产生的 KVCache 通过自研 Transfer Engine 切片，同时打满服务器上的多张 RoCE/IB RDMA 网卡（如 mlx5_1@local → mlx5_3@target），绕过 CPU 拷贝和 TCP 协议栈，以 87–190 GB/s 的带宽零拷贝送到 Decode 节点的显存/内存。',
+        code: 'TE.transfer(slices):\n  multi_NIC = [mlx5_0..mlx5_7]\n  NUMA_aware_path_select()\n  zero_copy_RDMA_read_write()\n// 遇故障自动切换备用网卡路径',
+        nodes: ['nodeStoreTE', 'nodeDecode'],
+        reject: false
+      },
+      {
+        label: '6. Decode 复用',
+        title: 'Decode 节点丝滑生成 Token，热块自动多副本、冷块落盘 SSD',
+        body: 'Decode 节点完全不受长 Prefill 打扰，TBT 达标率接近 100%。与此同时，Mooncake Store 根据访问热度动态管理生命周期：高频系统提示词在多个节点保留软/硬固定副本（防网络热点拥塞），不再活跃的会话从 DRAM 异步溢写到廉价 NVMe SSD。',
+        code: 'Store Policy:\n  Hot prefix -> DRAM + Multi-replica\n  Warm/Idle  -> async spill to SSD\n  Critical   -> soft_pin / hard_pin\n// 引擎重启不丢失缓存池',
+        nodes: ['nodeDecode', 'nodeStoreTE'],
+        reject: false
+      }
+    ];
+
+    // ==================== 2. 4 PILLARS DATA ====================
+    const PILLARS = {
+      conductor: {
+        leftTitle: '为什么普通负载均衡在长文本下会彻底失效？',
+        leftPoints: [
+          '<strong>只看缓存命中 → 热点雪崩：</strong>如果所有带同一 System Prompt 的请求都死磕同一台 Prefill 节点，它的排队延迟会瞬间炸掉。',
+          '<strong>只看节点负载 → 缓存浪费：</strong>如果随机轮询派发，多轮对话会打到完全没缓存的节点，每次都要重算几十万 token 的 Prefill。',
+          '<strong>Conductor 的解法：</strong>用统一的事件驱动索引维护“节点 ↔ KVCache 块哈希”映射，在调度瞬间估算 <code>T_transfer + T_queue + T_prefill</code>，同时校验下游 Decode 节点的 <code>TBT SLO</code> 和显存余量。'
+        ],
+        rightTitle: '工程实现关键点（来自 GitHub Issue #977 / FAST \'25）',
+        rightCards: [
+          { k: '索引同步机制', v: '增量事件推送，而非全量轮询' },
+          { k: 'Prefill 选点原则', v: '综合 TTFT 最小，而非最长前缀' },
+          { k: 'Decode 选点原则', v: '以 TBT SLO 为硬约束做均衡' },
+          { k: '核心挑战', v: '网络抖动导致的 TTFT 预测偏差' }
+        ]
+      },
+      te: {
+        leftTitle: '为什么不用普通 TCP，而要单独写 Transfer Engine？',
+        leftPoints: [
+          '<strong>KV 体积太大：</strong>Llama3-70B 128K 上下文的 KV 约 40 GB，走传统 TCP 协议栈需要反复进出内核态和 CPU 拷贝，延迟根本压不下去。',
+          '<strong>多网卡聚合与拓扑感知：</strong>现代 8 卡 GPU 服务器通常配有多张 200G/400G 网卡。TE 会按 NUMA 亲和性建立最优跨机 RDMA 连接（如 <code>mlx5_1@local → mlx5_3@target</code>），避免跨 PCIe Switch / QPI 抢带宽。',
+          '<strong>切片并行 + 容错：</strong>单次传输被内部切成多个 Slice 并行走多张网卡；某条链路临时抖动或丢包时自动切到备用网卡重试。'
+        ],
+        rightTitle: 'Transfer Engine 实测性能（40 GB 数据）',
+        rightCards: [
+          { k: '4×200 Gbps RoCE', v: '87 GB/s (2.4× TCP)' },
+          { k: '8×400 Gbps RoCE', v: '190 GB/s (4.6× TCP)' },
+          { k: '数据路径', v: '端到端零拷贝（Zero-Copy）' },
+          { k: '生态对接', v: 'SGLang / vLLM / LMCache' }
+        ]
+      },
+      store: {
+        leftTitle: '“盘活闲置资源”是怎么做到几乎零额外硬件成本的？',
+        leftPoints: [
+          '<strong>GPU 机器的隐形金矿：</strong>一台 8×H800/A800 推理节点通常配有 1–2 TB 的 CPU DRAM 和数块大容量 NVMe SSD，但常规推理引擎只盯着显存，主机内存和 SSD 大部分在空转。',
+          '<strong>两级写入策略：</strong>新产生的 KVCache 先<strong>同步写入 CPU DRAM</strong>，随后<strong>异步持久化到 NVMe SSD</strong>；读取时先查 DRAM，未命中再回落到 SSD。',
+          '<strong>存算生命周期解耦：</strong>推理引擎（vLLM/SGLang）重启、升级或扩缩容时，Mooncake Store 里的缓存块依然保留，不会像进程内缓存那样全部清空。'
+        ],
+        rightTitle: '对象级生命周期控制 API',
+        rightCards: [
+          { k: 'Replica Count', v: '按热度动态调整副本数' },
+          { k: 'Soft / Hard Pin', v: '保护核心系统提示词与权重' },
+          { k: 'Preferred Segment', v: '控制分片落点提升亲和性' },
+          { k: 'Eviction 水位线', v: 'DRAM 高水位时溢写 SSD' }
+        ]
+      },
+      backpressure: {
+        leftTitle: '为什么“热点副本”和“提前拒单”能拯救集群雪崩？',
+        leftPoints: [
+          '<strong>热点副本防拥塞：</strong>如果全集群 50% 请求都共用同一套工具定义（System Prompt），所有机器都向同一张网卡拉数据会打爆 RoCE 拥塞。Conductor 会监测访问热度，主动把热块多复制几份分散流量。',
+          '<strong>解决“白算 Prefill”悖论：</strong>在 PD 分离架构里，Prefill 完成到 Decode 接收存在数秒时间差。如果没有 <strong>预测性 Early Rejection</strong>，Decode 突发过载时会丢掉刚算完的请求，白白烧掉大量 GPU。',
+          '<strong>预测什么？</strong>通过短期负载趋势预测“这批正在做 Prefill 的请求同时完成时，Decode 会不会爆”，从而提前平滑流量。'
+        ],
+        rightTitle: '过载回放实测（Table 2 · 23,000 请求 2× 回放）',
+        rightCards: [
+          { k: '无提前拒单 (Baseline)', v: '4,183 个请求被拒' },
+          { k: 'Early Rejection', v: '3,771 个 (-9.9%)' },
+          { k: 'ER + 负载预测', v: '3,589 个 (-14.2%)' },
+          { k: 'Decode TBT 达标率', v: 'Mooncake ~100% vs vLLM 57%' }
+        ]
+      }
+    };
+
+    // ==================== 3. TE & EARLY REJECTION DATA ====================
+    const NET_DATA = {
+      tcp:       { label: '传统 TCP（估算基准）', bw: 38.5, time: 1.04, speedup: '1.0×', note: '受限于内核拷贝与协议栈开销（反推自 RoCE 2.4–4.6× 加速比）' },
+      roce4x200: { label: '4×200 Gbps RoCE',      bw: 87.0, time: 0.46, speedup: '2.4×', note: '4 张 200G 网卡聚合（理论 100 GB/s，实测跑满 87%）' },
+      roce8x400: { label: '8×400 Gbps RoCE',      bw: 190.0, time: 0.21, speedup: '4.6×', note: '8 张 400G 网卡聚合，40 GB KV 仅需约 210 ms 传完' }
+    };
+
+    const REJ_DATA = {
+      baseline: {
+        title: '无提前拒单（Baseline）— 4,183 个请求白算后被丢弃',
+        cls: 'bg-rose-500/10 border-rose-500/40 text-rose-100',
+        body: 'Conductor 只按快照把请求发给 Prefill，结果几秒后 Prefill 算完转交给 Decode 时，Decode 已经过载无法满足 TBT SLO，只能拒单。大量 GPU 算力完全浪费在“最终会被丢掉的 Prefill”上。'
+      },
+      early: {
+        title: '开启 Early Rejection — 3,771 个被拒（减少 9.9% 浪费）',
+        cls: 'bg-amber-500/10 border-amber-500/40 text-amber-100',
+        body: '在发起 Prefill 计算前先做一次 TTFT + TBT 可行性门控检查，把明确接不住的请求提前拦在门外，省下 412 次完整长文本 Prefill 算力。'
+      },
+      predict: {
+        title: 'Early Rejection + 短期负载预测 — 3,589 个被拒（减少 14.2% 浪费）',
+        cls: 'bg-emerald-500/10 border-emerald-500/40 text-emerald-100',
+        body: '在状态快照基础上进一步预测“当前正在 Prefill 的请求完成后的未来突发流量”，额外减少 4.3% 的无效拒单，同时让集群吞吐曲线更平稳。'
+      }
+    };
+
+    // ==================== STATE ====================
+    let currentStep = 0;
+    let playTimer = null;
+    let currentPillar = 'conductor';
+    let currentNet = 'roce4x200';
+    let currentRej = 'predict';
+
+    // ==================== CHARTS ====================
+    const teChart = new Chart(document.getElementById('teChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['传统 TCP (基准)', '4×200G RoCE', '8×400G RoCE'],
+        datasets: [{
+          label: '聚合传输带宽 (GB/s)',
+          data: [38.5, 87, 190],
+          backgroundColor: ['rgba(148, 163, 184, 0.55)', 'rgba(16, 185, 129, 0.85)', 'rgba(56, 189, 248, 0.85)'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1 } },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+          y: { title: { display: true, text: 'GB/s', color: '#94a3b8', font: { size: 11 } }, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.35)' }, beginAtZero: true }
+        }
+      }
+    });
+
+    const rejChart = new Chart(document.getElementById('rejChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: ['无提前拒单', 'Early Rejection', 'ER + 负载预测'],
+        datasets: [{
+          label: '过载被拒请求数 (越低越好)',
+          data: [4183, 3771, 3589],
+          backgroundColor: ['rgba(244, 63, 94, 0.78)', 'rgba(245, 158, 11, 0.8)', 'rgba(16, 185, 129, 0.85)'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1 } },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+          y: { title: { display: true, text: '被拒请求数', color: '#94a3b8', font: { size: 11 } }, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.35)' }, min: 3000, max: 4400 }
+        }
+      }
+    });
+
+    // ==================== RENDERERS ====================
+    function renderSteps() {
+      const grp = document.getElementById('stepBtnGroup');
+      grp.innerHTML = STEPS.map((s, idx) => `
+        <button type="button" data-step="${idx}" class="step-btn ${idx === currentStep ? 'active' : ''} rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-300 hover:border-slate-500">
+          ${s.label}
+        </button>
+      `).join('');
+      grp.querySelectorAll('button[data-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          currentStep = Number(btn.dataset.step);
+          renderSteps();
+        });
+      });
+
+      const s = STEPS[currentStep];
+      document.getElementById('stepBadge').textContent = `STEP ${currentStep + 1}/6`;
+      document.getElementById('stepTitle').textContent = s.title;
+      document.getElementById('stepBody').textContent = s.body;
+      document.getElementById('stepCode').textContent = s.code;
+
+      ['nodeClient', 'nodeConductor', 'nodePrefill', 'nodeStoreTE', 'nodeDecode'].forEach((id) => {
+        const nodeEl = document.getElementById(id);
+        nodeEl.classList.remove('node-highlight', 'node-reject');
+        if (s.nodes.includes(id)) {
+          nodeEl.classList.add(s.reject ? 'node-reject' : 'node-highlight');
+        }
+      });
+    }
+
+    function stopPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        document.getElementById('playFlowBtn').textContent = '▶ 自动播放链路';
+      }
+    }
+
+    const PILLAR_LAB = {
+      conductor: {
+        cgSub: 'Conductor 如何在两台 Prefill 节点之间做 TTFT 最小化决策',
+        svg: `
+          <svg viewBox="0 0 640 175" class="w-full h-auto min-w-[500px]">
+            <defs>
+              <marker id="ma1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+            <rect x="12" y="50" width="124" height="68" rx="10" fill="#0f172a" stroke="#64748b"/>
+            <text x="74" y="77" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">128K 新请求</text>
+            <text x="74" y="96" text-anchor="middle" fill="#94a3b8" font-size="10">PrefixHash 查表</text>
+
+            <line x1="136" y1="84" x2="180" y2="84" stroke="#34d399" stroke-width="2" marker-end="url(#ma1)"/>
+
+            <rect x="184" y="34" width="176" height="100" rx="12" fill="#0c4a6e" fill-opacity="0.45" stroke="#38bdf8"/>
+            <text x="272" y="60" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">Conductor 成本打分</text>
+            <text x="272" y="80" text-anchor="middle" fill="#e0f2fe" font-size="10">T_est = T_transfer</text>
+            <text x="272" y="96" text-anchor="middle" fill="#e0f2fe" font-size="10">+ T_queue + T_prefill</text>
+            <text x="272" y="116" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">选总耗时最小的 P!</text>
+
+            <line x1="360" y1="68" x2="424" y2="42" stroke="#34d399" stroke-width="2.5" marker-end="url(#ma1)"/>
+            <line x1="360" y1="100" x2="424" y2="124" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+            <rect x="428" y="16" width="196" height="58" rx="10" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="526" y="39" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">P1 (命中 60% · 队列空)</text>
+            <text x="526" y="57" text-anchor="middle" fill="#d1fae5" font-size="10">0.4 + 0.5 + 3.2 = 4.1 s ✓</text>
+
+            <rect x="428" y="96" width="196" height="58" rx="10" fill="#4c0519" fill-opacity="0.45" stroke="#fb7185"/>
+            <text x="526" y="119" text-anchor="middle" fill="#fecdd3" font-size="11" font-weight="700">P2 (命中 80% · 排队 6s)</text>
+            <text x="526" y="137" text-anchor="middle" fill="#fda4af" font-size="10">0.2 + 6.0 + 1.6 = 7.8 s ✖</text>
+          </svg>
+        `,
+        prompt: '如上图所示，P2 命中率更高（80% vs 60%），但 P2 前面排队 6.0 秒。Conductor 按 TTFT = T_transfer + T_queue + T_prefill 打分后，应该选哪台？快多少秒？',
+        options: ['选 P1，快 3.7 秒', '选 P2，快 1.6 秒', '选 P1，快 1.2 秒', '两者一样快'],
+        correctIdx: 0,
+        steps: [
+          '1) P1 总耗时 = 0.4 + 0.5 + 3.2 = 4.1 秒',
+          '2) P2 总耗时 = 0.2 + 6.0 + 1.6 = 7.8 秒',
+          '3) 差值 = 7.8 − 4.1 = 3.7 秒，故 Conductor 选 P1（而非盲目追高命中率）'
+        ]
+      },
+      te: {
+        cgSub: 'Transfer Engine 按 NUMA 拓扑将 40 GB 数据切片并行走多张 RDMA 网卡',
+        svg: `
+          <svg viewBox="0 0 640 175" class="w-full h-auto min-w-[500px]">
+            <defs>
+              <marker id="ma2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+            </defs>
+            <rect x="14" y="34" width="128" height="100" rx="12" fill="#0f172a" stroke="#64748b"/>
+            <text x="78" y="64" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">源机 40 GB KV</text>
+            <text x="78" y="84" text-anchor="middle" fill="#94a3b8" font-size="10">内部切片并行</text>
+            <text x="78" y="102" text-anchor="middle" fill="#38bdf8" font-size="10">NUMA 亲和选路</text>
+
+            <line x1="142" y1="54" x2="220" y2="42" stroke="#38bdf8" stroke-width="2" marker-end="url(#ma2)"/>
+            <line x1="142" y1="84" x2="220" y2="84" stroke="#38bdf8" stroke-width="2" marker-end="url(#ma2)"/>
+            <line x1="142" y1="114" x2="220" y2="126" stroke="#38bdf8" stroke-width="2" marker-end="url(#ma2)"/>
+
+            <rect x="224" y="22" width="186" height="36" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="317" y="44" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">mlx5_0 → mlx5_2 (RoCE)</text>
+            <rect x="224" y="66" width="186" height="36" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="317" y="88" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">mlx5_1 → mlx5_3 (RoCE)</text>
+            <rect x="224" y="110" width="186" height="36" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-dasharray="4 3"/>
+            <text x="317" y="132" text-anchor="middle" fill="#fcd34d" font-size="10">故障自动切备用网卡重试</text>
+
+            <line x1="410" y1="42" x2="486" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#ma2)"/>
+            <line x1="410" y1="84" x2="486" y2="84" stroke="#38bdf8" stroke-width="2" marker-end="url(#ma2)"/>
+            <line x1="410" y1="126" x2="486" y2="102" stroke="#38bdf8" stroke-width="2" marker-end="url(#ma2)"/>
+
+            <rect x="490" y="34" width="136" height="100" rx="12" fill="#0c4a6e" fill-opacity="0.5" stroke="#38bdf8"/>
+            <text x="558" y="66" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="700">目标 Decode 节点</text>
+            <text x="558" y="86" text-anchor="middle" fill="#7dd3fc" font-size="10">端到端零拷贝</text>
+            <text x="558" y="106" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">87~190 GB/s</text>
+          </svg>
+        `,
+        prompt: '某机器配了 4×200 Gbps 网卡，理论总带宽是 100 GB/s，Mooncake Transfer Engine 实测传 40 GB 数据跑到 87 GB/s。它的有效带宽利用率是多少？',
+        options: ['43%', '62%', '87%', '99%'],
+        correctIdx: 2,
+        steps: [
+          '1) 4 × 200 Gbps = 800 Gbps ÷ 8 = 100 GB/s 理论上限',
+          '2) 实测带宽 = 87 GB/s',
+          '3) 利用率 = 87 ÷ 100 = 87%（已接近多网卡 RoCE 物理极限）'
+        ]
+      },
+      store: {
+        cgSub: 'Mooncake Store 将闲置主机 DRAM 与本地 NVMe SSD 池化为两级存储',
+        svg: `
+          <svg viewBox="0 0 640 175" class="w-full h-auto min-w-[500px]">
+            <defs>
+              <marker id="ma3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+              </marker>
+            </defs>
+            <rect x="16" y="34" width="144" height="86" rx="12" fill="#0f172a" stroke="#64748b"/>
+            <text x="88" y="61" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">推理引擎写入</text>
+            <text x="88" y="81" text-anchor="middle" fill="#94a3b8" font-size="10">重启/升级引擎时</text>
+            <text x="88" y="99" text-anchor="middle" fill="#34d399" font-size="10">Store 数据不丢失</text>
+
+            <line x1="160" y1="77" x2="216" y2="77" stroke="#a78bfa" stroke-width="2" marker-end="url(#ma3)"/>
+            <text x="188" y="67" text-anchor="middle" fill="#c4b5fd" font-size="9">同步写</text>
+
+            <rect x="220" y="24" width="174" height="106" rx="12" fill="#2e1065" fill-opacity="0.5" stroke="#a78bfa"/>
+            <text x="307" y="51" text-anchor="middle" fill="#ddd6fe" font-size="12" font-weight="700">CPU DRAM 池</text>
+            <text x="307" y="71" text-anchor="middle" fill="#ede9fe" font-size="10">热数据直接命中</text>
+            <text x="307" y="88" text-anchor="middle" fill="#ede9fe" font-size="10">soft_pin / hard_pin 保护</text>
+            <text x="307" y="107" text-anchor="middle" fill="#fbbf24" font-size="10">高水位 → 触发溢写</text>
+
+            <line x1="394" y1="77" x2="450" y2="77" stroke="#a78bfa" stroke-width="2" marker-end="url(#ma3)"/>
+            <text x="422" y="67" text-anchor="middle" fill="#c4b5fd" font-size="9">异步刷盘</text>
+
+            <rect x="454" y="34" width="170" height="86" rx="12" fill="#78350f" fill-opacity="0.35" stroke="#fbbf24"/>
+            <text x="539" y="61" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">NVMe SSD 池</text>
+            <text x="539" y="81" text-anchor="middle" fill="#fef3c7" font-size="10">DRAM 未命中回落读取</text>
+            <text x="539" y="99" text-anchor="middle" fill="#fbbf24" font-size="10">海量冷历史低成本常驻</text>
+
+            <text x="320" y="156" text-anchor="middle" fill="#94a3b8" font-size="10">Mooncake Master 统一管理对象租约、副本数与驱逐策略（不耦合具体引擎格式）</text>
+          </svg>
+        `,
+        prompt: '一个 16 节点集群每台机器有 1 TB 闲置 CPU 内存（合计 16 TB）+ 8 TB 本地 SSD（合计 128 TB）。若全集群存 DeepSeek-V4.1-Flash 的 1M KV（0.89 GB/条），单靠闲置 CPU 内存就能存下多少条？',
+        options: ['约 1,800 条', '约 17,977 条', '约 143,000 条', '约 500,000 条'],
+        correctIdx: 1,
+        steps: [
+          '1) 16 TB = 16,000 GB（按十进制估算）',
+          '2) 闲置 DRAM 容量 = 16,000 ÷ 0.89 ≈ 17,977 条满载 1M 会话',
+          '3) 若加上 128 TB 本地 SSD，总容量还能再多存 ~143,820 条冷历史！'
+        ]
+      },
+      backpressure: {
+        cgSub: 'Early Rejection 在 Prefill 之前拦截注定违约的请求，防止算力白烧',
+        svg: `
+          <svg viewBox="0 0 640 175" class="w-full h-auto min-w-[500px]">
+            <defs>
+              <marker id="ma4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+              </marker>
+            </defs>
+            <rect x="14" y="48" width="116" height="68" rx="10" fill="#0f172a" stroke="#64748b"/>
+            <text x="72" y="76" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">2× 突发流量</text>
+            <text x="72" y="95" text-anchor="middle" fill="#94a3b8" font-size="10">23,000 请求回放</text>
+
+            <line x1="130" y1="82" x2="178" y2="82" stroke="#fbbf24" stroke-width="2" marker-end="url(#ma4)"/>
+
+            <rect x="182" y="34" width="184" height="96" rx="12" fill="#78350f" fill-opacity="0.4" stroke="#fbbf24"/>
+            <text x="274" y="61" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">预测性 SLO 闸门</text>
+            <text x="274" y="81" text-anchor="middle" fill="#fef3c7" font-size="10">校验 TTFT ≤ TTFT_SLO</text>
+            <text x="274" y="97" text-anchor="middle" fill="#fef3c7" font-size="10">预测完工后 TBT ≤ TBT_SLO</text>
+            <text x="274" y="114" text-anchor="middle" fill="#fbbf24" font-size="10">拦截突发“同步完工潮”</text>
+
+            <line x1="366" y1="62" x2="432" y2="42" stroke="#34d399" stroke-width="2.5" marker-end="url(#ma4)"/>
+            <line x1="366" y1="102" x2="432" y2="122" stroke="#fb7185" stroke-width="2" marker-end="url(#ma4)"/>
+
+            <rect x="436" y="16" width="188" height="54" rx="10" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="530" y="39" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">放行 → Prefill + Decode</text>
+            <text x="530" y="56" text-anchor="middle" fill="#d1fae5" font-size="10">TBT 达标率 ~100%</text>
+
+            <rect x="436" y="96" width="188" height="54" rx="10" fill="#4c0519" fill-opacity="0.5" stroke="#fb7185"/>
+            <text x="530" y="119" text-anchor="middle" fill="#fecdd3" font-size="11" font-weight="700">提前拒单 (不白算 Prefill)</text>
+            <text x="530" y="136" text-anchor="middle" fill="#fda4af" font-size="10">减少 14.2% 无效拒单</text>
+          </svg>
+        `,
+        prompt: '论文过载实验中，无提前拒单时有 4,183 个请求白算后被丢掉；启用「Early Rejection + 负载预测」后降到 3,589 个。一共少浪费了多少次长文本 Prefill 计算？',
+        options: ['412 次 (9.9%)', '594 次 (14.2%)', '850 次 (20.3%)', '1,200 次 (28.7%)'],
+        correctIdx: 1,
+        steps: [
+          '1) 减少的无效拒单数 = 4,183 − 3,589 = 594 次',
+          '2) 降低比例 = 594 ÷ 4,183 ≈ 14.2%',
+          '其中纯 Early Rejection 贡献 412 次 (9.9%)，预测机制额外贡献 182 次 (4.3%)。'
+        ]
+      }
+    };
+
+    function renderPillar() {
+      document.querySelectorAll('.pillar-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.pillar === currentPillar);
+      });
+      const p = PILLARS[currentPillar];
+      document.getElementById('pillarContent').innerHTML = `
+        <div class="lg:col-span-7 space-y-3">
+          <h3 class="text-base font-bold text-sky-300">${p.leftTitle}</h3>
+          <ul class="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+            ${p.leftPoints.map((pt) => `<li class="flex gap-2"><span class="text-emerald-400 shrink-0">▸</span><span>${pt}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="lg:col-span-5 rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+          <div class="text-xs font-semibold text-slate-400 border-b border-slate-800 pb-2">${p.rightTitle}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${p.rightCards.map((c) => `
+              <div class="rounded-xl bg-slate-900 border border-slate-800 p-3 space-y-0.5">
+                <div class="text-[11px] text-slate-400">${c.k}</div>
+                <div class="text-xs font-bold font-mono-num text-emerald-300">${c.v}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      // Render dynamic Mooncake Pillar Computation Graph & Quiz
+      const lab = PILLAR_LAB[currentPillar];
+      document.getElementById('mcCgSub').textContent = lab.cgSub;
+      document.getElementById('mcComputeGraph').innerHTML = lab.svg;
+      document.getElementById('mcQuizPrompt').textContent = lab.prompt;
+      const fb = document.getElementById('mcQuizFeedback');
+      const stepsEl = document.getElementById('mcQuizSteps');
+      fb.classList.add('hidden');
+      stepsEl.classList.add('hidden');
+      document.getElementById('mcToggleStepsBtn').textContent = '显示分步计算过程';
+      stepsEl.innerHTML = lab.steps.map((st) => `<div>${st}</div>`).join('');
+
+      const optWrap = document.getElementById('mcQuizOptions');
+      optWrap.innerHTML = lab.options.map((opt, idx) => `
+        <button type="button" data-mcqidx="${idx}" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono-num text-slate-200 hover:border-sky-400 transition text-left">
+          ${String.fromCharCode(65 + idx)}. ${opt}
+        </button>
+      `).join('');
+      optWrap.querySelectorAll('button[data-mcqidx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = Number(btn.dataset.mcqidx);
+          fb.classList.remove('hidden');
+          if (picked === lab.correctIdx) {
+            fb.className = 'rounded-xl border p-2.5 text-xs leading-relaxed bg-emerald-500/15 border-emerald-500/40 text-emerald-200';
+            fb.textContent = `✓ 答对了！答案是 ${String.fromCharCode(65 + lab.correctIdx)}. ${lab.options[lab.correctIdx]}。`;
+          } else {
+            fb.className = 'rounded-xl border p-2.5 text-xs leading-relaxed bg-rose-500/15 border-rose-500/40 text-rose-200';
+            fb.textContent = `✗ 差一点。正确答案是 ${String.fromCharCode(65 + lab.correctIdx)}. ${lab.options[lab.correctIdx]}，详见下方推导。`;
+          }
+          stepsEl.classList.remove('hidden');
+          document.getElementById('mcToggleStepsBtn').textContent = '隐藏分步计算过程';
+        });
+      });
+    }
+
+    function renderNet() {
+      document.querySelectorAll('.net-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.net === currentNet);
+      });
+      const d = NET_DATA[currentNet];
+      document.getElementById('netBwVal').textContent = `${d.bw} GB/s`;
+      document.getElementById('netTimeVal').textContent = d.time < 1 ? `${Math.round(d.time * 1000)} ms` : `${d.time.toFixed(2)} s`;
+      document.getElementById('netSpeedupVal').textContent = d.speedup;
+    }
+
+    function renderRej() {
+      document.querySelectorAll('.rej-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.rej === currentRej);
+      });
+      const r = REJ_DATA[currentRej];
+      const box = document.getElementById('rejSummaryBox');
+      box.className = `rounded-xl border p-3.5 text-xs leading-relaxed ${r.cls}`;
+      box.innerHTML = `<div class="font-bold mb-1">${r.title}</div><div>${r.body}</div>`;
+    }
+
+    // ==================== EVENTS ====================
+    document.getElementById('prevStepBtn').addEventListener('click', () => {
+      stopPlay();
+      currentStep = (currentStep - 1 + STEPS.length) % STEPS.length;
+      renderSteps();
+    });
+    document.getElementById('nextStepBtn').addEventListener('click', () => {
+      stopPlay();
+      currentStep = (currentStep + 1) % STEPS.length;
+      renderSteps();
+    });
+    document.getElementById('playFlowBtn').addEventListener('click', () => {
+      if (playTimer) {
+        stopPlay();
+      } else {
+        document.getElementById('playFlowBtn').textContent = '⏸ 暂停播放';
+        playTimer = setInterval(() => {
+          currentStep = (currentStep + 1) % STEPS.length;
+          renderSteps();
+        }, 2200);
+      }
+    });
+
+    document.querySelectorAll('.pillar-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentPillar = btn.dataset.pillar;
+        document.getElementById('mcToggleStepsBtn').addEventListener('click', () => {
+      const box = document.getElementById('mcQuizSteps');
+      const hidden = box.classList.toggle('hidden');
+      document.getElementById('mcToggleStepsBtn').textContent = hidden ? '显示分步计算过程' : '隐藏分步计算过程';
+    });
+
+    renderPillar();
+      });
+    });
+
+    document.querySelectorAll('.net-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentNet = btn.dataset.net;
+        renderNet();
+      });
+    });
+
+    document.querySelectorAll('.rej-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentRej = btn.dataset.rej;
+        renderRej();
+      });
+    });
+
+    // Init
+    renderSteps();
+    renderPillar();
+    renderNet();
+    renderRej();
+  </script>
+</body>
+</html>

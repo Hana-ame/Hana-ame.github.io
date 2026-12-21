@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>循环、深度与评测反转：2026 大模型类脑演进与 Looped Transformer 深度综览</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --bg-band: #F4F6F8;
+      --ink: #111827;
+      --ink-secondary: #374151;
+      --ink-muted: #4B5563;
+      --hairline: #E5E7EB;
+      --hairline-strong: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-dark: #1E3A8A;
+      --teal: #0F766E;
+      --amber: #B45309;
+      --slate: #64748B;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+      --font-sans: "IBM Plex Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: var(--accent-dark);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      transition: color 0.15s ease;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    /* Layout Grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 28px;
+      padding-left: var(--pad-x);
+      padding-right: var(--pad-x);
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    .col-full {
+      grid-column: 1 / -1;
+    }
+
+    .col-main {
+      grid-column: 1 / span 9;
+    }
+
+    .col-narrow {
+      grid-column: 1 / span 8;
+    }
+
+    .col-wide {
+      grid-column: 1 / span 11;
+    }
+
+    .full-bleed-band {
+      background-color: var(--bg-band);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      padding: 56px 0;
+      margin: 56px 0;
+    }
+
+    /* Header / Hero */
+    header.report-hero {
+      padding-top: 64px;
+      padding-bottom: 44px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 3.6vw, 2.85rem);
+      font-weight: 900;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin: 0 0 20px 0;
+      color: var(--ink);
+    }
+
+    .standfirst {
+      font-size: 1.125rem;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+      margin: 0 0 28px 0;
+      max-width: 78ch;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 28px;
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    /* Open Key Metrics Strip (No Cards) */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .kpi-item {
+      border-left: 2px solid var(--accent);
+      padding-left: 16px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .kpi-label {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    /* Table of Contents (Open inline nav) */
+    nav.toc {
+      padding: 28px 0 36px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .toc-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 12px 0;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 32px;
+    }
+
+    .toc-list a {
+      font-size: 0.9375rem;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 1px;
+    }
+
+    .toc-list a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Sections & Typography */
+    section.chapter {
+      padding-top: 52px;
+      padding-bottom: 16px;
+    }
+
+    section.chapter + section.chapter {
+      border-top: 1px solid var(--hairline);
+      margin-top: 36px;
+    }
+
+    h2 {
+      font-size: clamp(1.45rem, 2.2vw, 1.85rem);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      margin: 0 0 18px 0;
+      color: var(--ink);
+    }
+
+    h3 {
+      font-size: 1.1875rem;
+      font-weight: 700;
+      line-height: 1.4;
+      margin: 32px 0 12px 0;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px 0;
+      color: var(--ink-secondary);
+    }
+
+    ul, ol {
+      margin: 0 0 20px 0;
+      padding-left: 22px;
+      color: var(--ink-secondary);
+    }
+
+    li {
+      margin-bottom: 10px;
+    }
+
+    li strong {
+      color: var(--ink);
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .math-inline {
+      font-family: "IBM Plex Sans", Georgia, serif;
+      font-style: normal;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .math-block {
+      font-family: "IBM Plex Sans", Georgia, serif;
+      font-size: 1.02rem;
+      color: var(--ink);
+      padding: 14px 0 14px 20px;
+      margin: 20px 0 24px 0;
+      border-left: 3px solid var(--accent);
+      overflow-x: auto;
+    }
+
+    /* Editorial Pullquote / Key Takeaway (Open, hairline only) */
+    blockquote.takeaway {
+      margin: 28px 0;
+      padding: 4px 0 4px 20px;
+      border-left: 3px solid var(--ink);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Three-column open grid for structured comparisons (No borders/boxes) */
+    .three-col-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px;
+      margin: 24px 0 28px 0;
+      padding-top: 20px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .three-col-list h3 {
+      margin-top: 0;
+      font-size: 1.0625rem;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .two-col-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 36px;
+      margin: 24px 0;
+    }
+
+    /* Open Tables (Max 3 in entire document) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 28px 0 36px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    caption {
+      text-align: left;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    thead th {
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hairline);
+      color: var(--ink-secondary);
+      vertical-align: top;
+    }
+
+    tbody tr:hover td {
+      color: var(--ink);
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* Figures & Inline SVG Charts */
+    figure {
+      margin: 36px 0 40px 0;
+      padding: 20px 0 0 0;
+      border-top: 1px solid var(--hairline-strong);
+    }
+
+    .fig-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin: 0 0 6px 0;
+    }
+
+    .fig-subtitle {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      margin: 0 0 18px 0;
+    }
+
+    figure svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-width: 820px;
+    }
+
+    .svg-bar {
+      transition: opacity 0.18s ease;
+    }
+
+    .svg-bar:hover {
+      opacity: 0.82;
+    }
+
+    figcaption {
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      margin-top: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    /* Reversal Grid (Open typographic rows) */
+    .reversal-list {
+      margin: 24px 0 16px 0;
+      border-top: 2px solid var(--ink);
+    }
+
+    .reversal-row {
+      display: grid;
+      grid-template-columns: 220px 1fr 1fr;
+      gap: 24px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--hairline);
+      align-items: start;
+    }
+
+    .reversal-title {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 0.96rem;
+      line-height: 1.45;
+    }
+
+    .reversal-sub {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    /* References Footer */
+    footer.references {
+      margin-top: 56px;
+      padding-top: 40px;
+      padding-bottom: 72px;
+      border-top: 2px solid var(--ink);
+    }
+
+    .ref-list {
+      columns: 2;
+      column-gap: 40px;
+      padding-left: 20px;
+      font-size: 0.875rem;
+      line-height: 1.65;
+    }
+
+    .ref-list li {
+      break-inside: avoid;
+      margin-bottom: 10px;
+    }
+
+    /* Responsive adjustments scoped strictly to screen */
+    @media screen and (max-width: 960px) {
+      .col-main, .col-narrow, .col-wide {
+        grid-column: 1 / -1;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .three-col-list, .two-col-split {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .reversal-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .ref-list {
+        columns: 1;
+      }
+    }
+
+    @media screen and (max-width: 640px) {
+      .kpi-strip, .toc-list {
+        grid-template-columns: 1fr;
+      }
+      header.report-hero {
+        padding-top: 40px;
+      }
+    }
+
+    @media print {
+      @page {
+        size: letter;
+        margin: 0.65in 0.7in;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body {
+        font-size: 10pt;
+        background: #FFFFFF !important;
+        color: #111827 !important;
+      }
+      .page-grid {
+        max-width: none;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      .full-bleed-band {
+        margin: 24px 0;
+        padding: 24px 0;
+      }
+      h2, h3, figure, table, .reversal-row, blockquote {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      h2, h3 {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      nav.toc {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="report-hero">
+    <div class="page-grid">
+      <div class="col-wide">
+        <h1>循环、深度与评测反转：2026 大模型类脑演进与 Looped Transformer 深度综览</h1>
+        <p class="standfirst">从人脑计算机制出发，系统梳理截至 2026 年底 Looped Transformer 的架构演进、四篇核心论文的实证结果、与“保宽换深”独立层架构的正面交锋，以及大模型评测尺子的失效边界与六类经典“结论反转”现象。</p>
+        <div class="meta-line">
+          <span>整理范围：全对话技术专题综述</span>
+          <span>时间锚点：2026 年第四季度（截至 2026 年 12 月）</span>
+          <span>覆盖论文：16 篇核心文献与商用发布</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-grid">
+    <div class="col-full">
+      <div class="kpi-strip">
+        <div class="kpi-item">
+          <div class="kpi-value">2–4×</div>
+          <div class="kpi-label">真实商用与预训练 Looped LLM（Ouro、Inkling 2 Mini、GLM-5.4）普遍采用的循环次数</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-value">0.48×</div>
+          <div class="kpi-label">OperLoop 在 10B MoE 同算力预算下以不到一半参数反超全量非循环基线（EM +1.04pp）</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-value">-82.8%</div>
+          <div class="kpi-label">FlashLoop 在 32K 上下文下通过无训练稀疏更新与 4-bit 残差量化节省 20 GiB KV Cache</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-value">3.7×</div>
+          <div class="kpi-label">LoopTitan 显示标准 MoE 仅从 AdamW 换为 Muon 带来的 mBPB 增益，是整套循环配方的 3.7 倍</div>
+        </div>
+      </div>
+
+      <nav class="toc" aria-label="目录">
+        <p class="toc-title">专题目录</p>
+        <ul class="toc-list">
+          <li><a href="#brain-vs-llm">一、人脑与 LLM：已学到的、尚未突破的与下一代启发</a></li>
+          <li><a href="#looped-landscape">二、Looped Transformer 演进图谱与 2026 商用落地</a></li>
+          <li><a href="#four-papers">三、四篇 2026 核心论文精讲与“三段式顿悟”辨析</a></li>
+          <li><a href="#depth-vs-loop">四、架构交锋：保住 d<sub>model</sub> 换独立层 vs. 参数循环</a></li>
+          <li><a href="#eval-pass">五、“判断 Pass”方法论：六类主流尺子、边界与失效案例</a></li>
+          <li><a href="#reversals">六、当指标撒谎：六个经典的 LLM“结论反转”现象</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <main>
+    <!-- Chapter 1 -->
+    <section id="brain-vs-llm" class="chapter">
+      <div class="page-grid">
+        <div class="col-main">
+          <h2>人脑与 LLM：已学到的、尚未突破的与下一代启发</h2>
+          <p>大语言模型在功能层面已经复现了人类皮层信息处理的若干核心原则，但在能效、在线适应性与因果建模上仍与生物大脑存在结构性代差。把这种差距拆解为“已学到、未学到、还能学什么”，恰好构成了 2025–2026 年隐空间循环推理（Latent Reasoning）与测试时训练（TTT）爆发的底层动因。</p>
+        </div>
+        <div class="col-full">
+          <div class="three-col-list">
+            <div>
+              <h3>已经学到的机制</h3>
+              <ul>
+                <li><strong>预测编码（Predictive Coding）</strong>：自回归下一词元预测（Next-Token Prediction）与大脑持续预测感官输入、仅用预测误差驱动更新的机制高度同构。</li>
+                <li><strong>分布式表征与层级抽象</strong>：浅层编码词法与局部句法，中深层涌现抽象概念、世界知识与逻辑关系，对应视觉/语言皮层的层级加工。</li>
+                <li><strong>注意力与稀疏激活</strong>：Self-Attention 实现动态信息路由，MoE（混合专家）仅激活少量参数，呼应大脑皮层的稀疏脉冲激活原则。</li>
+                <li><strong>快慢思考雏形</strong>：直觉式直接输出（System 1）与长思维链/隐空间多步推演（System 2）已经初具双系统计算分工。</li>
+              </ul>
+            </div>
+            <div>
+              <h3>尚未突破的鸿沟</h3>
+              <ul>
+                <li><strong>持续在线学习与抗遗忘</strong>：人脑在交互中实时微调突触权重且不易发生灾难性遗忘；LLM 权重在推理期基本冻结，主要依赖有限的上下文窗口。</li>
+                <li><strong>情景记忆与睡眠巩固</strong>：人脑通过海马体快速索引情景，再在睡眠期回放并整合进新皮层语义网络；LLM 缺乏原生的离线权重巩固闭环。</li>
+                <li><strong>20 瓦功耗与样本效率</strong>：人脑以约 20 W 功率、极少语言与感官交互即可泛化，而大模型依赖万亿级 token 与兆瓦级算力。</li>
+                <li><strong>具身世界模型与内稳态</strong>：缺乏基于真实物理干预的主动因果发现，以及由内稳态、情感与内在动机驱动的自主目标生成。</li>
+              </ul>
+            </div>
+            <div>
+              <h3>下一代还能学什么</h3>
+              <ul>
+                <li><strong>双系统记忆与离线巩固</strong>：将快权重/外部情景记忆与慢权重语义网络解耦，并引入类似“睡眠回放”的周期性自蒸馏整合。</li>
+                <li><strong>局部学习规则与测试时训练</strong>：用快权重（Fast Weights）与 TTT 替代推理期静态前向，使模型在阅读长文档或解难题时动态更新局部状态。</li>
+                <li><strong>隐空间循环与自适应深度</strong>：借鉴皮层局部循环微环路，让简单 token 浅层直出、复杂推理在隐空间多轮迭代（即 Looped Transformer 路线）。</li>
+                <li><strong>主动推理与事件驱动计算</strong>：按信息增益主动发起探索与提问，并结合神经形态事件驱动硬件压降长尾功耗。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 2 -->
+    <section id="looped-landscape" class="chapter">
+      <div class="page-grid">
+        <div class="col-main">
+          <h2>Looped Transformer 演进图谱：从学术原型到 2026 Q4 商用落地</h2>
+          <p>与标准 Transformer 为每一层分配独立权重不同，Looped Transformer 在推理与训练中将一组共享参数反复迭代多次，把“空间堆叠深度”转化为“时间展开深度”。截至 2026 年底，这一路线已经走过从 2018 年 Universal Transformer 的早期探索、2025 年学术界大规模预训练验证，到 2026 年 11 月商用大模型落地的完整演进周期。</p>
+
+          <h3>工业界收敛的五大核心设计范式</h3>
+          <ul>
+            <li><strong>Prelude–Core–Coda 三段式结构</strong>：前端 Prelude（浅层非共享）负责词法与基础特征编码，中段 Core（共享权重）循环迭代 <span class="math-inline">R</span> 次承担核心推理，后端 Coda（非共享）负责输出对齐与解码。</li>
+            <li><strong>输入注入与门控状态更新</strong>：为防止深层循环出现梯度消失或表征漂移，主流架构在每次迭代中重新注入初始输入或采用门控/残差缩放（如 Inkling 2 Mini 采用训练期由关闭逐步打开的可学习门控，OperLoop 采用单调递减步长快权重更新）。</li>
+            <li><strong>动态深度与早停（Adaptive Halting）</strong>：避免所有 token 承受固定高算力，如 Ouro 使用熵正则化的 Q-exit 机制，Kohli et al. 提出 KL 散度与预测熵双阈值早停以抑制“过思考”。</li>
+            <li><strong>结合 MoE 补足知识容量</strong>：权重共享天然压缩参数量、削弱静态事实记忆容量，因此 2026 年前沿探索（OperLoop、LoopTitan）普遍将循环机制与 MoE 结合，用稀疏专家托住知识容量，用循环深度换取推理能力。</li>
+            <li><strong>KV Cache 工程权衡</strong>：循环 <span class="math-inline">R</span> 次若为每次迭代单独存储 KV Cache，显存将膨胀 <span class="math-inline">R</span> 倍；工程上通过跨轮共享、Top-K 稀疏复用与低比特残差量化（如 FlashLoop）破解瓶颈。</li>
+          </ul>
+
+          <h3>真实 NLP 场景全景与“为何只循环 2–4 次”</h3>
+          <p>除从零预训练（Huginn-3.5B、Saunshi et al.、Ouro-1.4B/2.6B、OperLoop、MobileLLM-LS）和半路改造现有开源权重（Relaxed Recursive Gemma、Retrofitted Llama、MoR）外，2026 年 11 月迎来标志性商用节点：<a href="https://www.turingpost.com/p/glm-5-4-inkling-2-mini-why-looped-transformers-and-why-now">Thinking Machines 发布的 Inkling 2 Mini</a>（11 月 20 日）将中间 12 层循环 3 次（等效 36 层），<a href="https://huggingface.co/spaces/dlouapre/looped-transformers">Z.ai 发布的 GLM-5.4</a>（11 月 23 日）将 28 层循环 2 次，在 30B 受控对照中以约 <span class="num">10%</span> 额外训练算力提升了数学、科学与长上下文能力并缩短了冗长思维链。</p>
+          <p>与合成任务动辄循环 16–32 次不同，真实大语言模型普遍收敛在 <span class="num">2–4</span> 次循环，原因非常现实：一是预训练吞吐与推理延迟随循环次数线性恶化（如 Huginn-3.5B 在 RTX 6000 Ada 上从 <span class="num">R=8</span> 升至 <span class="num">R=32</span>，吞吐从 <span class="num">726</span> 骤降至 <span class="num">201 tok/s</span>）；二是无压缩下的 KV Cache 显存线性翻倍；三是单轮有效深度在大型模型中已足够厚（例如 28 层循环 2 次即达 56 层），继续增加循环边际收益迅速递减，反而容易诱发过思考与梯度不稳定。</p>
+        </div>
+
+        <div class="col-full">
+          <div class="table-wrap">
+            <table>
+              <caption>表 1 · 2025–2026 代表性 Looped 与深度扩展 LLM 架构及关键实测对比</caption>
+              <thead>
+                <tr>
+                  <th>模型 / 论文</th>
+                  <th>时间与机构</th>
+                  <th>规模与循环配置</th>
+                  <th>关键实证结果</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><a href="https://arxiv.org/abs/2502.05171">Huginn-3.5B</a></td>
+                  <td>2025.02 · NeurIPS Spotlight</td>
+                  <td>3.5B，800B tokens；Prelude–Core(4L)–Coda</td>
+                  <td>测试时算力可等效扩展至 50B；HellaSwag 随 <span class="math-inline">R=8→16→32</span> 从 <span class="num">58.54%</span> 升至 <span class="num">65.21%</span>，吞吐由 <span class="num">726</span> 降至 <span class="num">201 tok/s</span></td>
+                </tr>
+                <tr>
+                  <td><a href="https://arxiv.org/abs/2502.17416">Saunshi et al.</a></td>
+                  <td>2025.02 · Google Research (ICLR)</td>
+                  <td>250B tokens；12L×2 循环 vs. 24L 独立层</td>
+                  <td>数学应用题均值 <span class="num">34.3 vs. 29.3</span>（<span class="num">+5.0pp</span>），但验证集 PPL 反而更差（<span class="num">7.90 vs. 7.40</span>）</td>
+                </tr>
+                <tr>
+                  <td><a href="https://arxiv.org/abs/2510.25741">Ouro-1.4B / 2.6B</a></td>
+                  <td>2025.10 · ByteDance</td>
+                  <td>7.7T tokens；单栈循环 <span class="num">R=4</span> + Q-exit 早停</td>
+                  <td>实现 2–3× 参数效率，比肩最高 12B 稠密模型；叠加 RLTT 后 Ouro-2.6B-Thinking 的 MATH-500 由 <span class="num">71.6%</span> 跃升至 <span class="num">86.0%</span></td>
+                </tr>
+                <tr>
+                  <td><a href="https://arxiv.org/abs/2609.37379">OperLoop</a></td>
+                  <td>2026.09 · HKUST-GZ / StepFun</td>
+                  <td>5B (300B tok) &amp; 10B (500B tok) MoE；4 流快权重更新</td>
+                  <td>同 FLOPs 下仅用 <span class="num">0.56× / 0.48×</span> 参数反超全量基线（6 任务 EM <span class="num">+1.69 / +1.04pp</span>）；Loop6 将 GSM8K 推高至 <span class="num">31.08</span></td>
+                </tr>
+                <tr>
+                  <td><a href="https://www.turingpost.com/p/glm-5-4-inkling-2-mini-why-looped-transformers-and-why-now">Inkling 2 Mini &amp; GLM-5.4</a></td>
+                  <td>2026.11 · Thinking Machines / Z.ai</td>
+                  <td>中段 12L×3（渐开学习门控）；28L×2（30B 对照）</td>
+                  <td>首批商用级循环模型；GLM-5.4 以约 <span class="num">10%</span> 额外训练算力提升数理与长上下文并压缩冗长 CoT</td>
+                </tr>
+                <tr>
+                  <td><a href="https://arxiv.org/abs/2611.34821">LoopTitan-Base</a></td>
+                  <td>2026.11 · Shanghai AI Lab</td>
+                  <td>1.3B / 3.0B MoE，482 次实验，DCLM 基准</td>
+                  <td>提出“拆专家换独立深度 + Muon”反命题：无权重循环的标准 18L 细粒度 MoE 吃掉循环配方 80%–100% 收益</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 3 -->
+    <section id="four-papers" class="chapter">
+      <div class="page-grid">
+        <div class="col-main">
+          <h2>四篇 2026 核心论文精讲与“三段式顿悟”辨析</h2>
+          <p>2026 年的学术进展沿着“机理可解释性、优化器理论重构、推理系统加速、全景工程综述”四条主线并行推进，把 Looped Transformer 从早期的经验技巧推向了系统化工程学科。</p>
+
+          <h3>1. Loop, Think, &amp; Generalize：系统泛化、深度外推与过思考早停</h3>
+          <p><a href="https://arxiv.org/abs/2604.07822">Kohli, Sun 等人（OSU, COLM 2026）</a>用 4 层核心（<span class="math-inline">d=768</span>，12 头，零初始化 <code>c_proj</code>）设计了两组极度干净的受控实验：</p>
+          <ul>
+            <li><strong>实验一（系统组合泛化）</strong>：构建包含 2,000 个实体、200 种关系、40,000 条 1-hop 事实的知识图谱，按 95% / 5% 划分为分布内 <span class="math-inline">C<sub>ID</sub></span> 与分布外 <span class="math-inline">C<sub>OOD</sub></span>，提供 273.6k 条 ID 2-hop 训练样本，在 3k ID 与约 2k OOD 样本上测试。结果普通 8 层非循环 Transformer 的 OOD 准确率为 <span class="num">0%</span>，而 Looped Transformer 展现出清晰的<strong>外显三阶段顿悟</strong>（死记硬背 → ID 泛化 → OOD 泛化），并通过 Logit Lens 与 Activation Patching 证实隐空间确实在中间循环步解析出了桥接实体。</li>
+            <li><strong>实验二（深度外推与过思考）</strong>：采用 200 实体、10 关系的置换群双射知识图谱（阻断 80-hop 后缀捷径），结合 NoPE、95% 课程学习与泊松动态采样（<span class="math-inline">R ∈ [2, 8]</span>），成功将 12-hop 训练外推至 19-hop。同时论文捕捉到显著的 <strong>Overthinking（过思考）</strong> 现象——答案的 logit margin 达到峰值后若继续循环反而衰减，因此提出双阈值早停判据：</li>
+          </ul>
+          <div class="math-block">
+            KL(<var>p<sub>t</sub></var> ∥ <var>p<sub>t−1</sub></var>) &lt; <var>ε</var><sub>KL</sub> &nbsp;&nbsp;且&nbsp;&nbsp; <var>H</var>(<var>p<sub>t</sub></var>) &lt; <var>H</var><sub>thresh</sub>
+          </div>
+
+          <h3>“三段式顿悟（Three-Stage Grokking）”是 LLM 共识吗？</h3>
+          <p><strong>不是。</strong>学术界讨论的“三段式顿悟”实际上混用了两个不同层面的现象：其一是 Nanda et al. (2023) 在模加法小模型上发现的<strong>内部机理三阶段</strong>（记忆 → 电路形成 → 权重衰减清理），其二是 Kohli et al. (2026) 在多跳合成任务上观察到的<strong>外显准确率三阶段</strong>（记忆 → ID 泛化 → OOD 泛化）。</p>
+          <p>在真实的大规模流式预训练（单 epoch 或近单 epoch、万亿级自然语言 token）中，几乎不会出现经典意义上的“长时间死记硬背之后突然崖升式顿悟”。业内真正心照不宣的共识是：<strong>表征与电路的重组是渐进发生的</strong>，之所以在下游基准上看似“突现（Emergence）”，往往是离散评测指标（如 Exact Match）把连续的对数似然改进放大成了阶跃曲线；而循环架构之所以能在多跳组合上更容易学出泛化电路，是因为权重共享自带强烈的算法归纳偏置，迫使网络学出可复用的转移算子而非逐层硬编码查找表。</p>
+
+          <h3>2. OperLoop：把循环 Transformer 重构为快权重优化器</h3>
+          <p><a href="https://arxiv.org/abs/2609.37379">Huang, Zhang, Cheng 等人（HKUST-GZ / StepFun, 2026.09）</a>将循环迭代建模为对内部快权重记忆矩阵的在线梯度优化过程，引入 4 流状态（<span class="math-inline">r=4</span>）、Delta 目标函数以及因果单调递减步长 <span class="math-inline">η<sub>l</sub> = σ(·)η<sub>l−1</sub></span>：</p>
+          <div class="math-block">
+            <strong>Y</strong><sub><var>l</var>+1</sub> = (<strong>I</strong> − <var>η<sub>l</sub></var><strong>Λ</strong><sub><var>l</var></sub>)<strong>Y</strong><sub><var>l</var></sub> + <var>η<sub>l</sub></var>(<strong>H</strong><sub><var>l</var></sub><sup>in</sup>)<sup>⊤</sup>(Blocks<sub><var>θ</var></sub>(<strong>o</strong><sub><var>l</var></sub>) − <strong>o</strong><sub><var>l</var></sub>)
+          </div>
+          <p>该框架直接指出了此前 Parcae 与 HyperLoop 中的输入映射失配缺陷——仅对齐 HyperLoop 的输入映射即可将其常识推理均值从 <span class="num">58.93</span> 提升至 <span class="num">59.47</span>。在真实大规模 MoE 预训练中，OperLoop 在匹配 FLOPs 条件下以极低参数量全面击败全量非循环基线，且在测试期将循环步数外推至 Loop6（1.67× FLOPs）时仍能大幅拉升推理成绩。</p>
+        </div>
+
+        <div class="col-wide">
+          <figure>
+            <p class="fig-title">OperLoop 以不到一半参数在 5B/10B MoE 上反超全量基线，Loop6 外推再涨 8.01 分</p>
+            <p class="fig-subtitle">6 任务平均 Exact Match 得分（%）对比：5B 基线（18L, 300B tok）与 10B 基线（32L, 500B tok）</p>
+            <svg viewBox="0 0 760 360" role="img" aria-label="OperLoop 5B 与 10B MoE 6 任务平均 EM 对比柱状图">
+              <!-- Gridlines -->
+              <g stroke="#E5E7EB" stroke-width="1">
+                <line x1="76" y1="290" x2="720" y2="290" stroke="#111827" stroke-width="1.5"/>
+                <line x1="76" y1="230" x2="720" y2="230"/>
+                <line x1="76" y1="170" x2="720" y2="170"/>
+                <line x1="76" y1="110" x2="720" y2="110"/>
+                <line x1="76" y1="50" x2="720" y2="50"/>
+              </g>
+              <!-- Y-axis ticks -->
+              <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#4B5563" text-anchor="end">
+                <text x="66" y="294">0</text>
+                <text x="66" y="234">10</text>
+                <text x="66" y="174">20</text>
+                <text x="66" y="114">30</text>
+                <text x="66" y="54">40</text>
+              </g>
+              <!-- Legend -->
+              <g font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">
+                <rect x="76" y="14" width="14" height="14" fill="#94A3B8"/>
+                <text x="98" y="26">非循环全量 MoE 基线 (1.0× 参数)</text>
+                <rect x="310" y="14" width="14" height="14" fill="#1D4ED8"/>
+                <text x="332" y="26">OperLoop 同 FLOPs (0.56× / 0.48× 参数)</text>
+                <rect x="576" y="14" width="14" height="14" fill="#0F766E"/>
+                <text x="598" y="26">OperLoop Loop6 (1.67× FLOPs)</text>
+              </g>
+
+              <!-- Group 1: 5B MoE (x center ~220) -->
+              <!-- Baseline 23.89 -> h = 143.3, y = 146.7 -->
+              <rect class="svg-bar" x="120" y="146.7" width="60" height="143.3" fill="#94A3B8">
+                <title>5B 非循环基线：23.89% EM</title>
+              </rect>
+              <text x="150" y="138" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#374151" text-anchor="middle">23.89</text>
+
+              <!-- OperLoop 5B 25.58 -> h = 153.5, y = 136.5 -->
+              <rect class="svg-bar" x="192" y="136.5" width="60" height="153.5" fill="#1D4ED8">
+                <title>OperLoop 5B (0.56× 参数)：25.58% EM (+1.69pp)</title>
+              </rect>
+              <text x="222" y="128" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1D4ED8" text-anchor="middle">25.58</text>
+
+              <!-- OperLoop Loop6 31.90 -> h = 191.4, y = 98.6 -->
+              <rect class="svg-bar" x="264" y="98.6" width="60" height="191.4" fill="#0F766E">
+                <title>OperLoop 5B Loop6 (1.67× FLOPs)：31.90% EM (+8.01pp)</title>
+              </rect>
+              <text x="294" y="90" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#0F766E" text-anchor="middle">31.90</text>
+              <text x="222" y="316" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">5B MoE（300B tokens）</text>
+              <text x="222" y="336" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563" text-anchor="middle">GSM8K 8-shot CoT：17.13 → 31.08</text>
+
+              <!-- Group 2: 10B MoE (x center ~540) -->
+              <!-- Baseline 36.42 -> h = 218.5, y = 71.5 -->
+              <rect class="svg-bar" x="464" y="71.5" width="68" height="218.5" fill="#94A3B8">
+                <title>10B 非循环基线：36.42% EM</title>
+              </rect>
+              <text x="498" y="63" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#374151" text-anchor="middle">36.42</text>
+
+              <!-- OperLoop 10B 37.46 -> h = 224.8, y = 65.2 -->
+              <rect class="svg-bar" x="546" y="65.2" width="68" height="224.8" fill="#1D4ED8">
+                <title>OperLoop 10B (0.48× 参数)：37.46% EM (+1.04pp)</title>
+              </rect>
+              <text x="580" y="57" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1D4ED8" text-anchor="middle">37.46</text>
+
+              <text x="539" y="316" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="600" fill="#111827" text-anchor="middle">10B MoE（500B tokens）</text>
+              <text x="539" y="336" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="12" fill="#4B5563" text-anchor="middle">BBH 单项：41.86 → 43.04</text>
+            </svg>
+            <figcaption>数据来源：Huang et al., <a href="https://arxiv.org/abs/2609.37379">Looped Transformers as Optimizers (OperLoop)</a>, 2026 年 9 月。同 FLOPs 条件下 OperLoop 以更少独立参数击败全量基线。</figcaption>
+          </figure>
+        </div>
+
+        <div class="col-main">
+          <h3>3. FlashLoop 与 2026 全景综述：破解循环推理的显存与批处理死结</h3>
+          <p><a href="https://arxiv.org/abs/2609.29812">FlashLoop（Yang &amp; Liu, MPI-IS, 2026.09）</a>是一套完全免训练（Training-Free）的推理加速方案，包含三项正交技术：跨循环 token 稀疏懒更新（只更新高变化率 token）、循环感知稀疏注意力（直接复用上一轮 Top-K 注意力列索引）以及 4-bit 跨循环 KV 残差量化。在 4 个 Ouro 模型与 Huginn-3.5B 上均实现精度无损，整体加速最高 <span class="num">1.64×</span>、KV Cache 压缩最高 <span class="num">6×</span>；在 <strong>32K 长上下文</strong>下节省 <span class="num">20 GiB</span>（<span class="num">-82.8%</span>）KV 显存，解码延迟下降 <span class="num">37.5%</span>。</p>
+          <p><a href="https://arxiv.org/abs/2611.35712">2026 年 11 月的 39 页综述（Le et al., Georgia Tech 等）</a>则沿“架构、训练、推理”三轴梳理了整条技术栈，并重点强调了系统层面的新突破：<strong>Continuous Depth Batching</strong> 将不同循环步数的请求混排进同一批计算，在 H100 上把 Ouro-1.4B 吞吐提升 <span class="num">1.32–1.53×</span>、Huginn-3.5B 提升 <span class="num">1.30–1.37×</span>；在隐空间思维链蒸馏方面，LLoCoT 相比 Reasoning SFT 将单题延迟从 <span class="num">15.16s</span> 降至 <span class="num">11.47s</span>，但峰值显存翻倍（<span class="num">6.3 vs. 3.3 GiB</span>）；动态路由方面，MoR-2 仅消耗 <span class="num">74.5%</span> FLOPs 即反超基线 <span class="num">+0.6pp</span>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 4 (Full-Bleed Highlight Band) -->
+    <div id="depth-vs-loop" class="full-bleed-band">
+      <div class="page-grid">
+        <div class="col-main">
+          <h2>架构交锋：保住 d<sub>model</sub> 换独立层 vs. 权重共享循环</h2>
+          <p>一个极具穿透力的架构反问是：<strong>既然循环的核心收益来自增加有效深度，那如果保住残差流宽度 <span class="math-inline">d<sub>model</sub></span> 不变，转而压缩 FFN 隐藏维、削减 MoE 专家数或减少 Attention 头数，把省下的参数用来堆更多“真正独立”的层，会不会比 Looped Transformer 更强？</strong></p>
+          <p>2026 年的五篇重磅实证研究从不同角度给出了正面回答：在纯预训练语言建模和长上下文推理中，“保宽换深 + 异构分配”往往能吃掉权重共享循环的大部分甚至全部增益，且不引入循环带来的推理串行与优化复杂性。</p>
+        </div>
+
+        <div class="col-full">
+          <div class="two-col-split">
+            <div>
+              <h3>LoopTitan 踢馆 Looped MoE（上海 AI Lab, 2026.11）</h3>
+              <p><a href="https://arxiv.org/abs/2611.34821">Tian, Wang 等人</a>执行了 482 次实验、预训练 17 个 1.3B（5–20B tok）与 3.0B（12–24B tok）MoE 模型，在严格的三预算“成本合约”（参数量、FLOPs、KV 差异均 ≤5%）下进行对照：</p>
+              <ul>
+                <li><strong>拆专家换深度</strong>：在 <span class="math-inline">d<sub>model</sub>=1056</span> 下，用 12 个独立中间层 × 44 专家对比 6 层 × 88 专家循环 2 次，独立深层在 AdamW 下保留了 <span class="num">100%</span> 增益（循环反倒差 <span class="num">+0.8 mBPB</span>），在 Muon 下保留了 <span class="num">80%</span> 增益（循环仅微弱领先 <span class="num">-1.1 mBPB</span>）。</li>
+                <li><strong>拆穿残差缩放与优化器幻觉</strong>：循环模型常用的残差缩放 <span class="math-inline">a=1/2</span> 在 AdamW 下贡献了 <span class="num">-3.6 mBPB</span>，但本质只是等效调小了学习率，换用 Muon 优化器后该优势直接消失；而<strong>仅把标准 MoE-12 从 AdamW 换为 Muon，收益（<span class="num">23.6 mBPB</span>）就是整套 AdamW 循环配方（<span class="num">6.3 mBPB</span>）的 3.7 倍</strong>。</li>
+                <li><strong>LoopTitan-Base 的真相</strong>：在增加算力时，更深的标准 MoE（18 层、42 细粒度专家对比 64 专家）在 Muon 下吃掉了 <span class="num">90.2%</span> 增益。加深后的 LoopTitan-Base 相比普通 Pre-Norm MoE <strong>几乎没有任何结构魔改</strong>——保留标准残差 <span class="math-inline">a=1</span>，仅做了“加深 + 细粒度专家形状重配 + Muon 优化器”。</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Hourglass、MobileLLM、MAPLE 与 SoftMoE 的侧翼印证</h3>
+              <ul>
+                <li><strong><a href="https://arxiv.org/abs/2602.06471">Hourglass Transformer（MediaTek, 2026）</a></strong>：保住 <span class="math-inline">d<sub>model</sub></span>，把标准“窄-宽-窄” FFN 拆成多个“宽-窄-宽”残差子 MLP，并引入 Hourglass Attention。113M 模型下 8× 窄子 MLP（<span class="math-inline">d<sub>h</sub>=384</span>）击败 1× 宽 FFN（<span class="math-inline">d<sub>h</sub>=3072</span>，Val PPL <span class="num">36.179 vs. 36.441</span>）；在 906M/3B/8B 上以少 <span class="num">8.7%</span> 训练算力打平下游准确率；8B 仅用 22 个注意力层（对比 32 层）在 YaRN 4K–64K 的 Proof-pile 与 RULER 上全线胜出，64K 下 KV 降 <span class="num">31.3%–50.0%</span>、解码提速 <span class="num">1.43×–1.93×</span>。</li>
+                <li><strong><a href="https://arxiv.org/abs/2402.14905">MobileLLM（Meta, 2024）</a></strong>：在 125M–1.5B 端侧确立“深窄 + GQA + 词表共享”基线（+2.7%/+4.3%）；再叠加相邻块级权重共享（MobileLLM-LS）仍可再涨 <span class="num">+0.7%–0.8%</span>，且 iPhone 13 延迟几乎不变（<span class="num">15.6ms → 16.0ms</span>，远优于 60 层独立权重的 <span class="num">29.0ms</span>）。</li>
+                <li><strong><a href="https://arxiv.org/abs/2608.15299">MAPLE</a> &amp; <a href="https://arxiv.org/abs/2606.17952">SoftMoE</a>（2026）</strong>：证明 MoE 专家不该均匀分配——MAPLE 给 DeepSeek-MoE-16B 仅保留 75% 异构专家反而大幅反超 100% 均匀模型（ARC-E <span class="num">65.09% → 71.40%</span>，SGLang 吞吐 <span class="num">+47.4%</span>）；SoftMoE 用可微 LapSum 动态路由以平均 3.50 专家击败固定 Top-4，并自动把更多专家挪向深层。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-wide">
+          <figure>
+            <p class="fig-title">在 LoopTitan 受控实验中，换用 Muon 优化器带来的语言建模增益是整套 AdamW 循环配方的 3.7 倍</p>
+            <p class="fig-subtitle">DCLM 验证集 mBPB 改善幅度对比（越大越好，ΔmBPB）；同时展示 FlashLoop 与 Hourglass 在长上下文下的 KV Cache 压缩比</p>
+            <svg viewBox="0 0 760 340" role="img" aria-label="LoopTitan mBPB 增益拆解与长上下文 KV Cache 压缩率对比图">
+              <!-- Left Panel: LoopTitan ΔmBPB -->
+              <text x="16" y="24" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#111827">左：LoopTitan 增益拆解（ΔmBPB，越高越优）</text>
+              <line x1="16" y1="36" x2="366" y2="36" stroke="#CBD5E1" stroke-width="1"/>
+
+              <!-- Bars horizontal -->
+              <!-- Bar 1: Standard MoE AdamW -> Muon: 23.6 -->
+              <text x="16" y="72" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#111827">标准 MoE-12：AdamW → Muon</text>
+              <rect class="svg-bar" x="16" y="80" width="283" height="26" fill="#1D4ED8">
+                <title>仅切换优化器至 Muon：23.6 mBPB 增益</title>
+              </rect>
+              <text x="307" y="98" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1D4ED8">23.6</text>
+
+              <!-- Bar 2: Full AdamW Looped Recipe: 6.3 -->
+              <text x="16" y="138" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">整套 AdamW 循环配方（形状+缩放+循环）</text>
+              <rect class="svg-bar" x="16" y="146" width="76" height="26" fill="#64748B">
+                <title>整套 AdamW 循环配方：6.3 mBPB 增益</title>
+              </rect>
+              <text x="100" y="164" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#374151">6.3</text>
+
+              <!-- Bar 3: Residual scale a=1/2 under AdamW: 3.6 -->
+              <text x="16" y="204" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">其中残差缩放 a=1/2（仅 AdamW 有效）</text>
+              <rect class="svg-bar" x="16" y="212" width="43" height="26" fill="#94A3B8">
+                <title>残差缩放 a=1/2 在 AdamW 下贡献 3.6 mBPB，在 Muon 下消失</title>
+              </rect>
+              <text x="67" y="230" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#4B5563">3.6</text>
+
+              <!-- Bar 4: Pure Revisit under Muon: 1.1 -->
+              <text x="16" y="270" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">Muon 下“纯参数循环”相对独立深层净增益</text>
+              <rect class="svg-bar" x="16" y="278" width="14" height="26" fill="#B45309">
+                <title>Muon 下纯循环相对独立深层净增益仅 1.1 mBPB</title>
+              </rect>
+              <text x="38" y="296" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#B45309">1.1</text>
+
+              <!-- Divider -->
+              <line x1="392" y1="16" x2="392" y2="316" stroke="#CBD5E1" stroke-width="1"/>
+
+              <!-- Right Panel: KV Cache Reduction % -->
+              <text x="416" y="24" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#111827">右：长上下文 KV Cache 节省比例（%）</text>
+              <line x1="416" y1="36" x2="744" y2="36" stroke="#CBD5E1" stroke-width="1"/>
+
+              <!-- FlashLoop 32K: 82.8% -->
+              <text x="416" y="72" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#111827">FlashLoop（32K，无训练稀疏+4-bit 残差）</text>
+              <rect class="svg-bar" x="416" y="80" width="248" height="26" fill="#0F766E">
+                <title>FlashLoop 32K 节省 82.8% KV Cache（20 GiB），加速 1.6×</title>
+              </rect>
+              <text x="672" y="98" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#0F766E">-82.8%</text>
+
+              <!-- Hourglass 906M 64K: 50.0% -->
+              <text x="416" y="138" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">Hourglass-906M（64K，解码提速 1.93×）</text>
+              <rect class="svg-bar" x="416" y="146" width="150" height="26" fill="#1D4ED8">
+                <title>Hourglass 906M 在 64K 下节省 50.0% KV Cache</title>
+              </rect>
+              <text x="574" y="164" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1D4ED8">-50.0%</text>
+
+              <!-- Hourglass 3B 64K: 35.3% -->
+              <text x="416" y="204" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">Hourglass-3B（64K，解码提速 1.52×）</text>
+              <rect class="svg-bar" x="416" y="212" width="106" height="26" fill="#3B82F6">
+                <title>Hourglass 3B 在 64K 下节省 35.3% KV Cache</title>
+              </rect>
+              <text x="530" y="230" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1E3A8A">-35.3%</text>
+
+              <!-- Hourglass 8B 64K: 31.3% -->
+              <text x="416" y="270" font-family="IBM Plex Sans, Noto Sans SC, sans-serif" font-size="13" fill="#374151">Hourglass-8B（64K，22 vs 32 注意力层）</text>
+              <rect class="svg-bar" x="416" y="278" width="94" height="26" fill="#60A5FA">
+                <title>Hourglass 8B 在 64K 下节省 31.3% KV Cache，解码提速 1.43×</title>
+              </rect>
+              <text x="518" y="296" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#1E3A8A">-31.3%</text>
+            </svg>
+            <figcaption>数据来源：<a href="https://arxiv.org/abs/2611.34821">LoopTitan (2026.11)</a>、<a href="https://arxiv.org/abs/2609.29812">FlashLoop (2026.09)</a> 与 <a href="https://arxiv.org/abs/2602.06471">Hourglass Transformer (2026)</a>。工程与架构优化分别从训练端与推理端重塑了深度扩展的性价比。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter 5 -->
+    <section id="eval-pass" class="chapter">
+      <div class="page-grid">
+        <div class="col-main">
+          <h2>“判断 Pass”方法论：六类主流尺子、边界与失效案例</h2>
+          <p>在对比上述论文时，一个容易被忽视的关键事实是：<strong>不同论文用来判定谁“赢了（Pass）”的尺子完全不同</strong>。例如 LoopTitan 并没有跑多跳合成推理或高难数学竞赛，它使用的是 <code>mlfoundations/dclm-baseline-1.0</code> 通用自然语言语料上的 <strong>Test BPB（Bits-Per-Byte）</strong>，配合严格的三预算成本合约（参数量、FLOPs、KV 差异 ≤5%）；而 Kohli et al. 看的是合成知识图谱 OOD 精确匹配，OperLoop 看的是 6 项下游推理与常识 EM，Hourglass 看的是 Proof-pile 长上下文 PPL 与 RULER，MobileLLM 与 MAPLE 则把端侧毫秒延迟与单卡吞吐纳入最终胜负手。</p>
+          <p>任何单一的“Pass 判定尺子”都只在特定有效边界内成立，一旦越界就会产生系统性误判。下表归纳了业界最常见的六类判定方案、适用边界与真实文献中的失效案例（eg）：</p>
+        </div>
+
+        <div class="col-full">
+          <div class="table-wrap">
+            <table>
+              <caption>表 2 · 六类大模型“判断 Pass”方案横向对比、有效边界与典型失效案例</caption>
+              <thead>
+                <tr>
+                  <th>判定方案</th>
+                  <th>核心指标与代表论文</th>
+                  <th>有效边界</th>
+                  <th>典型失效案例（eg）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. 语言建模密度</strong><br>（Loss / PPL / BPB）</td>
+                  <td>NLL、Perplexity、Test BPB；LoopTitan、Hourglass 早期筛选</td>
+                  <td>同词表、同分布下的纯预训练缩放比较，信噪比高、方差小</td>
+                  <td><strong>eg</strong>：<a href="https://arxiv.org/abs/2502.17416">Saunshi et al. (2025)</a> 中 12×2 循环模型验证 PPL 更差（<span class="num">7.90 vs. 7.40</span>），但在数学应用题上反赢 <span class="num">+5.0pp</span>（<span class="num">34.3 vs. 29.3</span>）；Loss 压得更低不代表算法推理更强</td>
+                </tr>
+                <tr>
+                  <td><strong>2. 静态下游做题</strong><br>（EM / 选项 / 基准）</td>
+                  <td>GSM8K、BBH、ARC、HellaSwag、RULER；OperLoop、Ouro、MAPLE</td>
+                  <td>无数据污染、评测分布与真实目标任务一致时有效</td>
+                  <td><strong>eg</strong>：数据污染与提示词敏感导致刷榜失真；或如 <a href="https://arxiv.org/abs/2604.07822">Kohli et al.</a> 指出，在非双射多跳图中模型靠后缀捷径拿高分，换双射置换图立刻现原形</td>
+                </tr>
+                <tr>
+                  <td><strong>3. 可验证执行</strong><br>（Pass@k / 单元测试）</td>
+                  <td>代码单测通过率、形式化证明验证、数学最终答案核验（RLTT）</td>
+                  <td>答案可机器判定且测试用例覆盖边界条件</td>
+                  <td><strong>eg</strong>：Reward Hacking（钻测试集漏洞、硬编码特例）；或如过思考现象，允许更长 CoT 反而让 Pass@1 在超过阈值后倒退</td>
+                </tr>
+                <tr>
+                  <td><strong>4. 偏好与裁判</strong><br>（LLM-as-a-Judge / Arena）</td>
+                  <td>GPT/强模型打分、Chatbot Arena 盲测 Elo</td>
+                  <td>开放式写作、风格偏好与交互体验评估</td>
+                  <td><strong>eg</strong>：长度偏置、格式精美偏置与自我偏好；更隐蔽的是奉承偏置——模型迎合用户错误观点往往在主观盲测中拿到更高胜率</td>
+                </tr>
+                <tr>
+                  <td><strong>5. 系统效率前沿</strong><br>（Pareto / 成本合约）</td>
+                  <td>同预算（FLOPs/参数/KV/延迟）下的精度-成本帕累托前沿；LoopTitan、FlashLoop、MobileLLM</td>
+                  <td>硬件拓扑、批大小与上下文长度与线上部署完全对齐时</td>
+                  <td><strong>eg</strong>：脱离实际部署的 FLOPs 幻觉——MobileLLM 60 层独立权重理论算力接近，但在 iPhone 13 上因带宽与权重加载瓶颈延迟飙至 <span class="num">29.0ms</span>（循环块共享仅 <span class="num">16.0ms</span>）；LLoCoT 延迟更低但峰值显存翻倍（<span class="num">6.3 vs. 3.3 GiB</span>）</td>
+                </tr>
+                <tr>
+                  <td><strong>6. 内部机制与动态早停</strong><br>（探针 / 置信度阈值）</td>
+                  <td>Logit Lens、Activation Patching、KL+熵双阈值、有效秩监控；Kohli et al.</td>
+                  <td>白盒诊断与推理期自适应算力分配</td>
+                  <td><strong>eg</strong>：置信度校准失效（自信地胡说导致过早停止）；或在持续后训练中把“有效秩上升”误判为表征变健康（实则正在退化）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 6 -->
+    <section id="reversals" class="chapter">
+      <div class="page-grid">
+        <div class="col-main">
+          <h2>当指标撒谎：六个经典的 LLM“结论反转”现象</h2>
+          <p>正如 LoopTitan 把评测变量从 AdamW 换成 Muon 就翻转了“循环必胜”的结论，大模型研究中存在一批高度反直觉的<strong>结论反转（Rank / Sign Inversion）</strong>：当训练阶段、数据预算、思考长度、评测提示词或领域迁移发生变化时，原本稳固的胜负关系会彻底掉头。</p>
+        </div>
+
+        <div class="col-full">
+          <div class="reversal-list">
+            <div class="reversal-row">
+              <div class="reversal-title">
+                1. Muon vs. AdamW 阶段反转
+                <span class="reversal-sub"><a href="https://arxiv.org/abs/2611.03633">CMU (2026.11)</a></span>
+              </div>
+              <div><strong>表观结论</strong>：在标准预训练（如 LoopTitan）中，Muon 在验证集 Loss/BPB 上大幅碾压 AdamW，似乎全面领先。</div>
+              <div><strong>反转机制</strong>：当预训练数据预算扩大到大规模区间后，进入<strong>下游微调阶段 AdamW 反而反超 Muon</strong>。原因在于 AdamW 学到的解在高频方向具备更大边界余量（margin），在微调扰动下抗遗忘能力更强。</div>
+            </div>
+
+            <div class="reversal-row">
+              <div class="reversal-title">
+                2. 有效秩（Effective Rank）符号反转
+                <span class="reversal-sub"><a href="https://arxiv.org/abs/2610.09647">When Rank Rises as LLMs Degrade (2026.10)</a></span>
+              </div>
+              <div><strong>表观结论</strong>：在计算机视觉与传统表示学习中，模型退化通常伴随着“维度塌缩”，因此有效秩下降代表变差、上升代表变健康。</div>
+              <div><strong>反转机制</strong>：在 LLM 持续后训练（Continual Post-Training）中符号完全相反——<strong>模型性能退化时表征被无序拉散，有效秩反而持续上升</strong>；若沿用 CV 直觉监测有效秩，会把恶化误判为改善。</div>
+            </div>
+
+            <div class="reversal-row">
+              <div class="reversal-title">
+                3. Test-Time Compute 倒 U 型反转
+                <span class="reversal-sub"><a href="https://www.university-365.com/post/the-reasoning-model-era-2026-report">Nature (2025.09) / 2026 Report</a></span>
+              </div>
+              <div><strong>表观结论</strong>：给推理模型分配更多测试时算力（更长思考链或更多循环步数），准确率应单调提升。</div>
+              <div><strong>反转机制</strong>：实证显示（如 o3-mini 等模型）在思考长度超过 <strong>1,000–3,000 tokens</strong> 后，准确率反而掉头向下，陷入过度怀疑与自我推翻——与 Kohli et al. 在隐空间循环中发现的 Overthinking 现象完全同构。</div>
+            </div>
+
+            <div class="reversal-row">
+              <div class="reversal-title">
+                4. Inverse Scaling 与 U 型反转
+                <span class="reversal-sub"><a href="https://www.alphaxiv.org/@ian-r-mckenzie">McKenzie et al.</a></span>
+              </div>
+              <div><strong>表观结论</strong>：遵循 Scaling Law，模型参数与算力越大，任务表现理应越好。</div>
+              <div><strong>反转机制</strong>：在 11 个精心设计的逆向缩放数据集上，更大模型因更强地内化了语料先验与表面模式，反而比小模型更容易落入陷阱；而在继续放大到更大规模后，部分任务又重新抬头形成 <strong>U 型曲线</strong>。</div>
+            </div>
+
+            <div class="reversal-row">
+              <div class="reversal-title">
+                5. 同 Loss 下游能力分叉
+                <span class="reversal-sub"><a href="https://medium.com/@adnanmasood/the-capability-leap-perplexity-series-part-2-2722cb69e8cb">Perplexity Series (2026.11)</a> &amp; Saunshi</span>
+              </div>
+              <div><strong>表观结论</strong>：交叉熵 Loss / 困惑度相同（或更低）的模型，在下游任务上应当具有相同（或更强）的能力。</div>
+              <div><strong>反转机制</strong>：在 PCFG 语法任务中，AdamW（Loss <span class="num">3.204</span>）准确率达 <span class="num">55.7%</span>，而几乎相同 Loss（<span class="num">3.206</span>）的对抗训练模型准确率跌至 <span class="num">50.2%</span>（分叉 <span class="num">5.5pp</span>）；Saunshi et al. 同样证明 PPL 更差的循环模型反而在数学推理上领先 <span class="num">+5.0pp</span>。</div>
+            </div>
+
+            <div class="reversal-row">
+              <div class="reversal-title">
+                6. 奉承度（Sycophancy）排名反转
+                <span class="reversal-sub"><a href="https://arxiv.org/abs/2610.06522">SycoLens (2026.11)</a></span>
+              </div>
+              <div><strong>表观结论</strong>：在单一安全或对齐基准上测出的模型“抗奉承排名”可以代表模型的真实主见与稳健性。</div>
+              <div><strong>反转机制</strong>：横跨 11 个前沿模型的评测发现，仅将提示词从“给出相反观点”改为“直接质疑反驳（bare pushback）”，各模型的奉承翻转率排名便<strong>几乎完全无关</strong>，评测模板本身就能重构榜单次序。</div>
+            </div>
+          </div>
+
+          <blockquote class="takeaway">
+            贯穿整场讨论的底层方法论结论：无论是评估“类脑循环 vs. 独立深层”，还是对比优化器与缩放规律，都没有绝对普适的单一结论。真正可靠的工程决策必须同时锁定四件事——<strong>对齐硬件与成本合约、分离预训练与后训练表现、同时观测连续似然与离散推理指标、并在目标部署长度上做敏感性扫描</strong>。
+          </blockquote>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="references">
+    <div class="page-grid">
+      <div class="col-full">
+        <h2>参考来源</h2>
+        <ol class="ref-list">
+          <li>Geiping et al. (2025.02). <a href="https://arxiv.org/abs/2502.05171">Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach (Huginn-3.5B)</a>. NeurIPS 2025 Spotlight.</li>
+          <li>Saunshi et al. (2025.02). <a href="https://arxiv.org/abs/2502.17416">Reasoning with Latent Thoughts: On the Power of Looped Transformers</a>. Google Research, ICLR 2025.</li>
+          <li>Zhu et al. (2025.10). <a href="https://arxiv.org/abs/2510.25741">Scaling Latent Reasoning via Looped Language Models (Ouro)</a>. ByteDance (<a href="https://ouro-llm.github.io/">项目主页</a>).</li>
+          <li>Turing Post (2026.11). <a href="https://www.turingpost.com/p/glm-5-4-inkling-2-mini-why-looped-transformers-and-why-now">GLM-5.4 &amp; Inkling 2 Mini: Why Looped Transformers and Why Now</a> &amp; <a href="https://huggingface.co/spaces/dlouapre/looped-transformers">Looped Transformers Tracker</a>.</li>
+          <li>Kohli, Sun et al. (2026.04/08). <a href="https://arxiv.org/abs/2604.07822">Loop, Think, &amp; Generalize</a>. OSU, COLM 2026.</li>
+          <li>Huang, Zhang, Cheng et al. (2026.09). <a href="https://arxiv.org/abs/2609.37379">Looped Transformers as Optimizers (OperLoop)</a>. HKUST-GZ / StepFun.</li>
+          <li>Yang &amp; Liu (2026.09). <a href="https://arxiv.org/abs/2609.29812">FlashLoop: Fast and Memory-Efficient Looped Transformers via Lazy Updates</a>. MPI-IS / ELLIS Tübingen (<a href="https://superone77.github.io/FlashLoop/">项目主页</a>).</li>
+          <li>Le et al. (2026.11). <a href="https://arxiv.org/abs/2611.35712">Looped Transformers: Architecture, Training, and Inference</a>. Georgia Tech 等（39 页综述）.</li>
+          <li>Tian, Wang et al. (2026.11). <a href="https://arxiv.org/abs/2611.34821">What Does Parameter Revisit Buy a Mixture-of-Experts? (LoopTitan)</a>. Shanghai AI Lab (<a href="https://github.com/datamllab/LoopTitan">GitHub</a>).</li>
+          <li>Liao et al. (2026.02/09). <a href="https://arxiv.org/abs/2602.06471">Hourglass Transformer: Revisiting the Shape Convention of Transformer Language Models</a>. MediaTek Research.</li>
+          <li>Liu et al. (2024.02). <a href="https://arxiv.org/abs/2402.14905">MobileLLM: Optimizing Sub-billion Parameter Language Models for On-Device Use Cases</a>. Meta.</li>
+          <li>MAPLE (2026.08). <a href="https://arxiv.org/abs/2608.15299">Heterogeneous Expert Allocation for Mixture-of-Experts (MAPLE)</a>.</li>
+          <li>SoftMoE (2026.06). <a href="https://arxiv.org/abs/2606.17952">Differentiable LapSum Top-k Routing (SoftMoE)</a>. ICML 2026.</li>
+          <li>CMU (2026.11). <a href="https://arxiv.org/abs/2611.03633">Muon–AdamW Fine-Tuning Reversal</a>.</li>
+          <li>Effective Rank Reversal (2026.10). <a href="https://arxiv.org/abs/2610.09647">When Rank Rises as LLMs Degrade</a>.</li>
+          <li>SycoLens (2026.11). <a href="https://arxiv.org/abs/2610.06522">Sycophancy Flip-Rate Rank Inversion Across Frontier LLMs</a>.</li>
+          <li>University 365 (2026) &amp; McKenzie et al. <a href="https://www.university-365.com/post/the-reasoning-model-era-2026-report">The Reasoning Model Era 2026 Report</a> / <a href="https://www.alphaxiv.org/@ian-r-mckenzie">Inverse Scaling</a> / <a href="https://medium.com/@adnanmasood/the-capability-leap-perplexity-series-part-2-2722cb69e8cb">The Capability Leap: Perplexity Series Part 2</a>.</li>
+        </ol>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

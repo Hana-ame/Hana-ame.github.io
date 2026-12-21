@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专题一：欧氏张量几何（[P1]）、弯曲 CAT(0) 三叉星与合法/违例构型检验</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Mathematics & Spectral Geometry · Split numeral-right hero · 4 thematic sections + sources · Noto Serif SC / Plus Jakarta Sans / IBM Plex Mono · Crisp Gallery White (#FFFFFF) + Deep Emerald Teal (#0F766E / #0B5550) · 0px radius · Emphasis numeral ω=9/4 · 3 inline geometric SVGs + 1 open table */
+    :root {
+      --paper: #FFFFFF;
+      --ink: #0F172A;
+      --ink2: #1E293B;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #0F766E;
+      --accent-text: #0B5550;
+      --accent-2: #1D4ED8;
+      --accent-2-text: #1E3A8A;
+      --font-display: 'Noto Serif SC', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Noto Sans SC', monospace;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+    body { font-family: var(--font-body); }
+    h1, h2, blockquote.pull { font-family: var(--font-display); }
+    h1 { font-size: clamp(34px, 4.1vw, 50px); }
+    .hero { padding-bottom: 34px; border-bottom: 2px solid var(--ink); }
+    .hero-metric { border-left: 1px solid var(--hair); padding-left: 24px; display: flex; flex-direction: column; justify-content: center; }
+    .big-num { font-family: var(--font-mono); font-size: clamp(44px, 5vw, 66px); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; color: var(--accent-text); white-space: nowrap; }
+    .big-num-caption { margin-top: 10px; font-size: 14px; line-height: 1.55; color: var(--mute); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 88px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    p { margin: 0 0 16px; color: var(--ink2); }
+    .measure { max-width: 68ch; }
+    .deck {
+      margin: 18px 0 0;
+      max-width: 72ch;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--mute);
+    }
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { opacity: 0.82; }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+    .eq {
+      margin: 22px 0;
+      padding: 14px 0 14px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .eq-sub {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: 1 / -1; }
+    .sec-s {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin: 24px 0;
+    }
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin: 24px 0;
+    }
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin: 24px 0;
+    }
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+    .strip-item-accent {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+    .strip-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .strip-body {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      margin: 0;
+    }
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 18px 0 22px;
+      padding: 0;
+    }
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      color: var(--ink2);
+    }
+    ol.step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 1px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .table-wrap { overflow-x: auto; margin: 24px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+    td.num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    figure { margin: 34px 0; padding: 0; }
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+    svg.viz { display: block; width: 100%; height: auto; }
+    .svg-node { transition: opacity 0.15s ease; }
+    svg.viz:hover .svg-node { opacity: 0.8; }
+    svg.viz .svg-node:hover { opacity: 1; }
+    blockquote.pull {
+      margin: 34px 0;
+      padding: 10px 0 10px 24px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(19px, 2.1vw, 24px);
+      line-height: 1.52;
+      color: var(--ink);
+      max-width: 46ch;
+    }
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--mute);
+    }
+    ol.sources li { margin-bottom: 8px; }
+    @media screen and (max-width: 860px) {
+      .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none !important;
+        border-top: 1px solid var(--hair);
+        padding-left: 0 !important;
+        padding-top: 20px;
+      }
+      .strip-4, .strip-3, .strip-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .strip-item { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero grid-12">
+      <div class="col-8">
+        <h1>欧氏张量几何（[P1]）、弯曲 CAT(0) 三叉星与合法/违例构型检验</h1>
+        <p class="deck">
+          单域欧氏张量几何将 Volker Strassen（1988）的张量渐近谱转化为完备非正曲率度量空间。本专题拆解 [P1] 的四项底层证明引擎、弯曲 CAT(0) 三叉星经并联电阻折扣导出 ω = 9/4 的双边论证链，以及四类扩展合法构型与五类典型违例构型的几何与数值检验。
+        </p>
+      </div>
+      <div class="col-4 hero-metric">
+        <div class="big-num">ω = 9/4</div>
+        <div class="big-num-caption">
+          平坦欧氏平面恒停在 <strong>P/κ ≡ 2</strong>；离开平坦平面进入零面积弯曲 CAT(0) 三叉星后，等臂点 <strong>a₁ = a₂ = a₃ = 1</strong> 给出 <strong>P/κ = 6 / (8/3) = 9/4</strong>（C 级未同行评议预印本；Lean 仅覆盖无除法形式算术电路口径）。
+        </div>
+      </div>
+    </header>
+
+    <section class="sec-s">
+      <h2>单域欧氏张量几何（[P1]）的四项底层证明引擎</h2>
+      <p class="measure">
+        2026 年 11 月 24 日发布的 <code>[P1]</code>（<i>Euclidean geometry in the asymptotic spectrum of tensors</i>，Family 379）工作在单一固定域 𝔽 上。它从 Strassen 谱点的四条公理（限制单调性、直和可加性、张量积可乘性、规范化）出发，将有限张量间的代数限制转化为可计算的几何下界。
+      </p>
+
+      <div class="eq">
+        d<sub>φ</sub>(x, y) := H(Δ<sub>{x,y},2</sub>) = log<sub>2</sub> φ(D<sub>{x,y}</sub>(2)), &nbsp;&nbsp; d<sub>φ</sub>(x, z) ≤ d<sub>φ</sub>(x, y) + d<sub>φ</sub>(y, z)
+        <span class="eq-sub">在公共模式 y 处施加本地双线性收缩 A<sub>y</sub>(e<sub>a</sub> ⊗ e<sub>b</sub>) = δ<sub>ab</sub>，即得限制关系 D<sub>{x,z}</sub>(2) ≤ D<sub>{x,y}</sub>(2) ⊗ D<sub>{y,z}</sub>(2)，取对数立得谱距离三角不等式。</span>
+      </div>
+
+      <div class="strip-2">
+        <div class="strip-item-accent">
+          <div class="strip-title">1. Tensor Power Trick、子集定标与 Zariski 维数控制</div>
+          <p class="strip-body">
+            对任意字母表规模 q<sub>1</sub>, q<sub>2</sub> ≥ 2，取 m = ⌈n log<sub>q₂</sub> q<sub>1</sub>⌉ 使 q<sub>1</sub><sup>n</sup> ≤ q<sub>2</sub><sup>m</sup> &lt; q<sub>2</sub> q<sub>1</sub><sup>n</sup>，由张量积同构取对数除以 n 并令 n → ∞，证得共享标签价格严格满足 <strong>H(Δ<sub>S,q</sub>) = δ(S) log<sub>2</sub> q</strong>。子集谱定标满足 <strong>F<sub>S</sub> = F<sub>J</sub><sup>1/e</sup></strong>。在固定维数 D 的 Zariski 闭包或边界退化族中，n 次张量幂的单项式或对称权空间数目至多为 <strong>C(n + D − 1, D − 1) = O(n<sup>D</sup>)</strong>，取 n 次方根后 (1/n) log<sub>2</sub> O(n<sup>D</sup>) → 0，一切多项式开销在渐近谱中完全消去。
+          </p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">2. 树上下界、多样性公理与代数共享优势</div>
+          <p class="strip-body">
+            对任意有限点集 S 及生成树 T = (S, E(T))，谱多样性满足 <strong>diam(S) ≤ δ(S) ≤ ∑<sub>e ∈ E(T)</sub> d<sub>φ</sub>(e)</strong>。下界由对其余模式施加全 1 泛函迹消至直径端点对证得；上界通过在树边放置独立二元共享标签并在顶点施加对角锁定收缩证得。Bryant–Tupper 多样性三角不等式 <strong>δ(A ∪ C) ≤ δ(A ∪ B) + δ(B ∪ C)</strong>（B ≠ ∅）同步成立。在单位等边三角形上，欧氏均宽多样性为 1.5，严格小于物理 Steiner 多播树长度 √3 ≈ 1.732，差额源于张量限制允许三方线性抵消。
+          </p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">3. 非主超滤、超极限与切锥（Blow-up）放大</div>
+          <p class="strip-body">
+            渐近谱 Δ(𝔽) 通常无穷维且非局部紧。<code>[P1]</code> 在 ℕ 上取定<strong>非主超滤 U</strong>，对带基点空间列与放大倍率 λ<sub>n</sub> → ∞ 定义超极限度量 <strong>d<sub>U</sub>([x<sub>n</sub>], [y<sub>n</sub>]) = lim<sub>U</sub> λ<sub>n</sub> d<sub>n</sub>(x<sub>n</sub>, y<sub>n</sub>)</strong>。由于 <strong>CAT(0)</strong> 的 Bruhat–Tits（CN）中点不等式 <strong>d(z,m)² ≤ ½ d(z,x)² + ½ d(z,y)² − ¼ d(x,y)²</strong> 是距离的闭一阶不等式，它在超极限下严格保持。在正则点执行切锥放大分裂出欧氏/Hilbert 平坦空间；在分叉奇点处则涌现零面积度量树（三叉星）。
+          </p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">4. 弯曲 CAT(0) 三叉星突破平坦平面 P/κ ≡ 2 屏障</div>
+          <p class="strip-body">
+            平坦欧氏平面上任意三角形三边长为 d<sub>12</sub>, d<sub>23</sub>, d<sub>31</sub>，周长 P = d<sub>12</sub> + d<sub>23</sub> + d<sub>31</sub>，三方共享价格恒等于半周长 κ = P/2，因此 <strong>P/κ ≡ 2</strong>，永远无法给出高于 ω ≥ 2 的下界。必须离开平坦平面，进入中心为 O、臂长为 a<sub>1</sub>, a<sub>2</sub>, a<sub>3</sub> 的零面积弯曲 CAT(0) 三叉星（d<sub>ij</sub> = a<sub>i</sub> + a<sub>j</sub>，P = 2(a<sub>1</sub> + a<sub>2</sub> + a<sub>3</sub>)）。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>弯曲 CAT(0) 三叉星如何通过并联电阻折扣导出 ω = 9/4</h2>
+      <figure>
+        <div class="fig-title">平坦欧氏三角形恒停在 P/κ = 2，而弯曲 CAT(0) 三叉星经并联电阻折扣将极值推至 ω = 9/4</div>
+        <svg class="viz" viewBox="0 0 700 380" role="img" aria-label="平坦欧氏三角形与弯曲CAT(0)三叉星的周长与共享价格比值对照图">
+          <g class="svg-node">
+            <title>平坦欧氏等边三角形：周长 P=3，半周长 κ=3/2，比值 P/κ 恒等于 2</title>
+            <text x="170" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">平坦欧氏平面（等边三角形）</text>
+            <text x="170" y="56" text-anchor="middle" font-size="13" fill="#475569">任意三角形均满足 κ = Δ(S) = P / 2</text>
+            <polygon points="170,96 76,256 264,256" fill="#F1F5F9" stroke="#64748B" stroke-width="2.5"/>
+            <circle cx="170" cy="96" r="6" fill="#0F172A"/>
+            <circle cx="76" cy="256" r="6" fill="#0F172A"/>
+            <circle cx="264" cy="256" r="6" fill="#0F172A"/>
+            <text x="170" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">A</text>
+            <text x="60" y="262" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">B</text>
+            <text x="280" y="262" text-anchor="start" font-size="14" font-weight="600" fill="#0F172A">C</text>
+            <text x="112" y="172" text-anchor="end" font-size="13" fill="#475569">d = 1</text>
+            <text x="228" y="172" text-anchor="start" font-size="13" fill="#475569">d = 1</text>
+            <text x="170" y="276" text-anchor="middle" font-size="13" fill="#475569">d = 1</text>
+            <text x="170" y="312" text-anchor="middle" font-size="14" font-family="IBM Plex Mono, monospace" fill="#334155">P = 3,  κ = 3/2</text>
+            <text x="170" y="340" text-anchor="middle" font-size="15.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="#475569">P / κ ≡ 2.00（无法突破 ω ≥ 2）</text>
+          </g>
+          <line x1="350" y1="24" x2="350" y2="356" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+          <g class="svg-node">
+            <title>弯曲 CAT(0) 等臂三叉星：a1=a2=a3=1，周长 P=6，并联电阻折扣给出 κ ≥ 8/3，极值比 P/κ = 9/4</title>
+            <text x="530" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#0B5550">弯曲 CAT(0) 三叉星（零面积度量树）</text>
+            <text x="530" y="56" text-anchor="middle" font-size="13" fill="#475569">并联电阻折扣：κ ≥ ∑aᵢ − (∑aᵢ⁻¹)⁻¹</text>
+            <line x1="530" y1="194" x2="530" y2="96" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="530" y1="194" x2="444" y2="246" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="530" y1="194" x2="616" y2="246" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="530" cy="194" r="6.5" fill="#1D4ED8"/>
+            <circle cx="530" cy="96" r="6" fill="#0F766E"/>
+            <circle cx="444" cy="246" r="6" fill="#0F766E"/>
+            <circle cx="616" cy="246" r="6" fill="#0F766E"/>
+            <text x="530" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">A</text>
+            <text x="428" y="252" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">B</text>
+            <text x="632" y="252" text-anchor="start" font-size="14" font-weight="600" fill="#0F172A">C</text>
+            <text x="546" y="198" text-anchor="start" font-size="13" font-weight="600" fill="#1E3A8A">O（负曲率分叉点）</text>
+            <text x="518" y="146" text-anchor="end" font-size="13" fill="#0B5550">a₁ = 1</text>
+            <text x="478" y="210" text-anchor="end" font-size="13" fill="#0B5550">a₂ = 1</text>
+            <text x="584" y="210" text-anchor="start" font-size="13" fill="#0B5550">a₃ = 1</text>
+            <text x="530" y="284" text-anchor="middle" font-size="13" fill="#475569">两两测地距 dᵢⱼ = aᵢ + aⱼ = 2</text>
+            <text x="530" y="312" text-anchor="middle" font-size="14" font-family="IBM Plex Mono, monospace" fill="#0B5550">P = 6,  κ ≥ 3 − 1/3 = 8/3</text>
+            <text x="530" y="340" text-anchor="middle" font-size="15.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="#0B5550">sup (P / κ) = 6 / (8/3) = 9/4 = 2.25</text>
+          </g>
+        </svg>
+        <figcaption>单位度量下的几何对比。平坦平面（左）受 Cauchy 投影公式约束恒有 P/κ = 2；弯曲三叉星（右）在等臂点经 Cauchy–Schwarz 不等式取到并联电阻折扣极值 9/4。</figcaption>
+      </figure>
+
+      <ol class="step-list">
+        <li><strong>上界侧（ω ≤ 9/4 · 共享腿分离与并联电阻折扣）：</strong>先施加共享腿分离引理——用离散傅里叶过滤与二次对角放缩退化 <code>t<sup>(p−m)²</sup></code>，将沿共享腿耦合的半直和拆分为“真直和 + 自由辅助连线”；随后结合离散凹性与 <code>a<sup>4/3</sup></code> 阶多项式乘法界，导出并联电阻折扣下界 <code>κ(a<sub>1</sub>, a<sub>2</sub>, a<sub>3</sub>) ≥ ∑a<sub>i</sub> − (∑a<sub>i</sub><sup>−1</sup>)<sup>−1</sup></code>。由 Cauchy–Schwarz 不等式 <code>(∑a<sub>i</sub>)(∑a<sub>i</sub><sup>−1</sup>) ≥ 9</code> 得 <code>κ ≥ (8/9)∑a<sub>i</sub></code>，故 <code>P/κ ≤ 9/4</code>，等号恰在 <code>a<sub>1</sub> = a<sub>2</sub> = a<sub>3</sub> = 1</code> 处取到。</li>
+        <li><strong>下界侧（ω ≥ 9/4 · 球面张量零漂移与列表互异压缩反证）：</strong>反设存在指数 <code>ω &lt; 9/4</code> 的双线性算法 → 对分解模极大理想约化至有限域 K → 反设禁止等臂三叉星取到 <code>κ = 8/3</code> → 在 CAT(0) 谱空间中迫使 ℙ¹ 上三动点构成的<strong>球面张量（spherical tensor）</strong>呈<strong>零漂移（zero drift）</strong> → 由 Strassen 对偶导出通用的<strong>张量幂压缩定理</strong> → 将其施加于编码<strong>列表互异（Element Distinctness）</strong>问题的三价比特张量网络，导出严格低于无条件切分路由体积下界的矛盾，从而证得 <code>ω ≥ 9/4</code>。</li>
+        <li><strong>形式化口径界定：</strong>Family 379 关于 <code>ω = 9/4</code> 的 Lean 4 形式化严格在<strong>无除法形式算术电路（division-free formal arithmetic circuits）</strong>模型下完成；由于无限域上的除法消除定理未一并入核，机器验证口径不自动覆盖含除法电路。</li>
+      </ol>
+    </section>
+
+    <section class="sec-s">
+      <h2>合法构型谱系与五类违例构型的几何检验</h2>
+      <p class="measure">
+        任意点位与多样性配置 <code>(S, d, δ)</code> 必须同时满足三道门槛，才可能对应到渐近谱中的合法谱点：<strong>距离三角不等式</strong>、<strong>CAT(0) 非正曲率中点不等式</strong>，以及<strong>多样性树上下界与并联电阻折扣</strong>。以下给出四类扩展合法构型与五类典型违例构型的纯矢量几何对照。
+      </p>
+
+      <div class="strip-4">
+        <div class="strip-item-accent">
+          <div class="strip-title">1D 路径 / 共线构型</div>
+          <p class="strip-body">点列排在实直线 x<sub>1</sub> &lt; ⋯ &lt; x<sub>k</sub> 上，多样性取到直径下界极值 <code>δ(S) = diam(S) = x<sub>k</sub> − x<sub>1</sub></code>，刻画公式、ABP 与一维读写头模型。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">非对称加权度量树</div>
+          <p class="strip-body">臂长 (1, 1, 2) 的三叉星（CAT(−∞)），周长 P = 8，并联电阻折扣给出 <code>κ ≥ 4 − (1+1+½)⁻¹ = 18/5 = 3.6</code>，比值 <code>P/κ = 20/9 ≈ 2.222 &lt; 9/4</code>。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">二维网格与高维欧氏集</div>
+          <p class="strip-body">L × L 整数网格周长 O(L) 而面积 L²，使边界均摊误差按 O(1/L) → 0；用于分离 Valiant 网格层次与 <code>[P2]</code> 模谱平坦空间缩放。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">双曲空间 ℍ<sup>n</sup>（CAT(−1)）</div>
+          <p class="strip-body">常负曲率流形满足 CAT(−1) ⊂ CAT(0)，测地三角形严格比欧氏比较三角形更瘦，是平坦平面（κ = 0）与度量树（κ = −∞）之间的连续过渡。</p>
+        </div>
+      </div>
+
+      <figure>
+        <div class="fig-title">曲率从 κ = 0 降至 −∞ 均满足 CAT(0) 合法嵌入，跨入正曲率球面（κ &gt; 0）即违背 CN 中点不等式</div>
+        <svg class="viz" viewBox="0 0 720 310" role="img" aria-label="四联矢量几何对比图：平坦三角形、双曲瘦三角形、非对称三叉星均合法，正曲率球面三角形违例">
+          <g class="svg-node">
+            <title>平坦欧氏三角形 κ=0（合法）：严格满足 CN 中点等式</title>
+            <text x="90" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#0B5550">平坦欧氏 κ = 0</text>
+            <text x="90" y="48" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#0F766E">合法 · CAT(0) 边界</text>
+            <polygon points="90,82 32,196 148,196" fill="#F0FDFA" stroke="#0F766E" stroke-width="2.5"/>
+            <line x1="90" y1="82" x2="90" y2="196" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="90" cy="82" r="4.5" fill="#0F172A"/>
+            <circle cx="32" cy="196" r="4.5" fill="#0F172A"/>
+            <circle cx="148" cy="196" r="4.5" fill="#0F172A"/>
+            <circle cx="90" cy="196" r="4" fill="#0F766E"/>
+            <text x="90" y="226" text-anchor="middle" font-size="12.5" fill="#334155">d(z,m)² = 欧氏中线²</text>
+            <text x="90" y="246" text-anchor="middle" font-size="12" fill="#475569">CN 不等式取等号</text>
+          </g>
+          <line x1="180" y1="20" x2="180" y2="270" stroke="#E2E8F0" stroke-width="1"/>
+          <g class="svg-node">
+            <title>双曲瘦三角形 κ&lt;0（合法）：内凹测地边，满足 CAT(-1) ⊂ CAT(0)</title>
+            <text x="270" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#0B5550">双曲平面 κ &lt; 0</text>
+            <text x="270" y="48" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#0F766E">合法 · CAT(−1)</text>
+            <path d="M 270,82 Q 256,154 212,196 Q 270,174 328,196 Q 284,154 270,82 Z" fill="#F0FDFA" stroke="#0F766E" stroke-width="2.5"/>
+            <line x1="270" y1="82" x2="270" y2="185" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="270" cy="82" r="4.5" fill="#0F172A"/>
+            <circle cx="212" cy="196" r="4.5" fill="#0F172A"/>
+            <circle cx="328" cy="196" r="4.5" fill="#0F172A"/>
+            <circle cx="270" cy="185" r="4" fill="#1D4ED8"/>
+            <text x="270" y="226" text-anchor="middle" font-size="12.5" fill="#334155">三角形严格更“瘦”</text>
+            <text x="270" y="246" text-anchor="middle" font-size="12" fill="#475569">d(z,m)² &lt; 欧氏右端</text>
+          </g>
+          <line x1="360" y1="20" x2="360" y2="270" stroke="#E2E8F0" stroke-width="1"/>
+          <g class="svg-node">
+            <title>非对称三叉星 (1,1,2)（合法）：P=8, κ≥3.6, P/κ=20/9</title>
+            <text x="450" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#0B5550">三叉星 (1,1,2)</text>
+            <text x="450" y="48" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#0F766E">合法 · CAT(−∞)</text>
+            <line x1="450" y1="146" x2="450" y2="82" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+            <line x1="450" y1="146" x2="404" y2="184" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+            <line x1="450" y1="146" x2="518" y2="198" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="450" cy="146" r="5" fill="#1D4ED8"/>
+            <circle cx="450" cy="82" r="4.5" fill="#0F172A"/>
+            <circle cx="404" cy="184" r="4.5" fill="#0F172A"/>
+            <circle cx="518" cy="198" r="4.5" fill="#0F172A"/>
+            <text x="462" y="114" font-size="12" fill="#0B5550">1</text>
+            <text x="418" y="160" font-size="12" fill="#0B5550">1</text>
+            <text x="492" y="166" font-size="12" fill="#0B5550">2</text>
+            <text x="450" y="226" text-anchor="middle" font-size="12.5" fill="#334155">P = 8, κ ≥ 3.6</text>
+            <text x="450" y="246" text-anchor="middle" font-size="12" fill="#475569">P/κ = 20/9 ≈ 2.222</text>
+          </g>
+          <line x1="540" y1="20" x2="540" y2="270" stroke="#E2E8F0" stroke-width="1"/>
+          <g class="svg-node">
+            <title>正曲率球面 𝕊²（违例）：d(z,m)² = 2.467 &gt; 1.851，违反 CN 不等式</title>
+            <text x="630" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="#991B1B">球面 𝕊²（κ &gt; 0）</text>
+            <text x="630" y="48" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#B91C1C">违例 · 破坏 CAT(0)</text>
+            <circle cx="630" cy="144" r="64" fill="#FEF2F2" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <ellipse cx="630" cy="166" rx="60" ry="16" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+            <path d="M 630,84 Q 586,120 584,174 Q 630,192 676,174 Q 674,120 630,84 Z" fill="#FEE2E2" fill-opacity="0.7" stroke="#B91C1C" stroke-width="2.5"/>
+            <line x1="630" y1="84" x2="630" y2="183" stroke="#991B1B" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <circle cx="630" cy="84" r="4.5" fill="#991B1B"/>
+            <circle cx="584" cy="174" r="4.5" fill="#991B1B"/>
+            <circle cx="676" cy="174" r="4.5" fill="#991B1B"/>
+            <circle cx="630" cy="183" r="4" fill="#991B1B"/>
+            <text x="630" y="226" text-anchor="middle" font-size="12.5" font-weight="600" fill="#991B1B">2.467 &gt; 1.851</text>
+            <text x="630" y="246" text-anchor="middle" font-size="12" fill="#991B1B">三角形过“胖”违例</text>
+          </g>
+          <text x="360" y="294" text-anchor="middle" font-size="12.5" fill="#475569">CN 中点不等式基准：d(z,m)² ≤ ½ d(z,x)² + ½ d(z,y)² − ¼ d(x,y)²</text>
+        </svg>
+        <figcaption>四类曲率构型纯矢量几何对照。球面 𝕊² 上三边均为 π/2 的等边三角形在底边中点处直接违背 CN 不等式（π²/4 &gt; 3π²/16）。</figcaption>
+      </figure>
+
+      <figure>
+        <div class="fig-title">四环图 C₄ 因测地中点不唯一而违背 CN 不等式，多样性越界则无合法谱点可实现</div>
+        <svg class="viz" viewBox="0 0 720 330" role="img" aria-label="左图为四环图 C4 / 曼哈顿平面违例，右图为多样性可行区间与违例禁区数轴">
+          <g class="svg-node">
+            <title>四环图 C4 / ℓ₁ 平面违例：x=(0,0) 与 y=(1,1) 有两个不同中点 z=(1,0) 和 m=(0,1)，CN 左侧 4 大于右侧 0</title>
+            <text x="155" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#991B1B">违例：四环图 C₄ / ℓ₁ 平面</text>
+            <text x="155" y="48" text-anchor="middle" font-size="12.5" fill="#475569">两点间存在两个不同中点（非 CAT(0)）</text>
+            <rect x="85" y="84" width="140" height="140" fill="#FEF2F2" stroke="#475569" stroke-width="2"/>
+            <line x1="225" y1="224" x2="85" y2="84" stroke="#B91C1C" stroke-width="2.5" stroke-dasharray="5 4"/>
+            <circle cx="85" cy="224" r="6" fill="#0F172A"/>
+            <circle cx="225" cy="84" r="6" fill="#0F172A"/>
+            <circle cx="225" cy="224" r="6.5" fill="#B91C1C"/>
+            <circle cx="85" cy="84" r="6.5" fill="#B91C1C"/>
+            <text x="72" y="236" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">x (0,0)</text>
+            <text x="238" y="84" text-anchor="start" font-size="13" font-weight="600" fill="#0F172A">y (1,1)</text>
+            <text x="238" y="234" text-anchor="start" font-size="13" font-weight="700" fill="#991B1B">z (1,0)</text>
+            <text x="72" y="84" text-anchor="end" font-size="13" font-weight="700" fill="#991B1B">m (0,1)</text>
+            <text x="168" y="148" font-size="12.5" font-weight="700" fill="#991B1B">d(z,m) = 2</text>
+            <text x="155" y="268" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#991B1B">CN 左侧：d(z,m)² = 4</text>
+            <text x="155" y="290" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#334155">CN 右侧：½(1+1) − ¼(4) = 0</text>
+            <text x="155" y="314" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B">4 &gt; 0 → 严重违背 CAT(0)</text>
+          </g>
+          <line x1="322" y1="20" x2="322" y2="316" stroke="#CBD5E1" stroke-width="1"/>
+          <g class="svg-node">
+            <title>多样性上下界可行区间：单位距离三点可行区间为 [1, 2]，等臂三叉星并联电阻可行区间为 [8/3, 3]</title>
+            <text x="520" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="#0F172A">多样性 δ(S) 可行域与违例禁区</text>
+            <text x="520" y="48" text-anchor="middle" font-size="12.5" fill="#475569">青色为合法谱点区间，红色为公理禁止区域</text>
+            <text x="348" y="86" font-size="13" font-weight="700" fill="#0F172A">情形 A：单位两两距离三点（diam = 1，生成树 = 2）</text>
+            <rect x="350" y="102" width="113" height="22" fill="#FEE2E2"/>
+            <rect x="463" y="102" width="114" height="22" fill="#CCFBF1"/>
+            <rect x="577" y="102" width="113" height="22" fill="#FEE2E2"/>
+            <line x1="350" y1="124" x2="690" y2="124" stroke="#0F172A" stroke-width="1.5"/>
+            <circle cx="441" cy="113" r="4.5" fill="#B91C1C"/>
+            <text x="406" y="144" text-anchor="middle" font-size="12" fill="#991B1B">违例 0.8 &lt; 1</text>
+            <line x1="463" y1="98" x2="463" y2="128" stroke="#0F766E" stroke-width="2"/>
+            <text x="463" y="144" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#0B5550">1.0</text>
+            <circle cx="520" cy="113" r="5" fill="#0F766E"/>
+            <text x="520" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="#0B5550">欧氏 1.5</text>
+            <circle cx="546" cy="113" r="4.5" fill="#1D4ED8"/>
+            <text x="546" y="144" text-anchor="middle" font-size="12" fill="#1E3A8A">Steiner √3</text>
+            <line x1="577" y1="98" x2="577" y2="128" stroke="#0F766E" stroke-width="2"/>
+            <text x="577" y="144" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#0B5550">2.0</text>
+            <circle cx="633" cy="113" r="4.5" fill="#B91C1C"/>
+            <text x="640" y="144" text-anchor="middle" font-size="12" fill="#991B1B">违例 2.5 &gt; 2</text>
+
+            <text x="348" y="206" font-size="13" font-weight="700" fill="#0F172A">情形 B：等臂三叉星 a₁=a₂=a₃=1（并联电阻界 8/3，树和 3）</text>
+            <rect x="350" y="222" width="162" height="22" fill="#FEE2E2"/>
+            <rect x="512" y="222" width="81" height="22" fill="#CCFBF1"/>
+            <rect x="593" y="222" width="97" height="22" fill="#FEE2E2"/>
+            <line x1="350" y1="244" x2="690" y2="244" stroke="#0F172A" stroke-width="1.5"/>
+            <circle cx="471" cy="233" r="4.5" fill="#B91C1C"/>
+            <text x="430" y="266" text-anchor="middle" font-size="12" fill="#991B1B">违例 κ = 2.5（过度打折）</text>
+            <line x1="512" y1="218" x2="512" y2="248" stroke="#0F766E" stroke-width="2.5"/>
+            <text x="512" y="286" text-anchor="middle" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace" fill="#0B5550">κ = 8/3 ≈ 2.67</text>
+            <line x1="593" y1="218" x2="593" y2="248" stroke="#0F766E" stroke-width="2"/>
+            <text x="593" y="266" text-anchor="middle" font-size="12" font-family="IBM Plex Mono, monospace" fill="#0B5550">3.0（树和）</text>
+            <text x="646" y="266" text-anchor="middle" font-size="12" fill="#991B1B">违例 &gt; 3</text>
+            <text x="520" y="314" text-anchor="middle" font-size="12.5" fill="#475569">所有合法谱点必落于青色闭区间内，越界即触发代数或几何矛盾</text>
+          </g>
+        </svg>
+        <figcaption>左：四环图 C₄ 与 ℓ₁/ℓ∞ 赋范平面因中点不唯一导致 CN 不等式失效。右：单位距离三点与等臂三叉星的合法多样性区间与违例禁区。</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>违例构型类别</th>
+              <th>具体数值反例</th>
+              <th>被破坏的公理 / 定理</th>
+              <th>精确违例机制</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 非度量距离配置</strong></td>
+              <td class="num">(1, 1, 3)</td>
+              <td>谱距离三角不等式</td>
+              <td><code>3 &gt; 1 + 1</code>，违背本地双线性收缩限制 <code>D<sub>{A,C}</sub>(2) ≤ D<sub>{A,B}</sub>(2) ⊗ D<sub>{B,C}</sub>(2)</code></td>
+            </tr>
+            <tr>
+              <td><strong>2. 正曲率球面 𝕊²</strong></td>
+              <td class="num">三边 π/2</td>
+              <td>CAT(0) CN 中点不等式</td>
+              <td>底边中点到北极满足 <code>d(z,m)² = π²/4 ≈ 2.467 &gt; 3π²/16 ≈ 1.851</code>，三角形过“胖”</td>
+            </tr>
+            <tr>
+              <td><strong>3. ℓ₁ / ℓ∞ 与四环 C₄</strong></td>
+              <td class="num">C₄ 边长 1</td>
+              <td>CAT(0) 测地唯一性与 CN</td>
+              <td>对角点间存在两中点 z, m，<code>d(z,m)² = 4 &gt; ½(1+1) − ¼(4) = 0</code></td>
+            </tr>
+            <tr>
+              <td><strong>4. 越界多样性赋值</strong></td>
+              <td class="num">δ = 0.8 / 2.5</td>
+              <td>树上下界 <code>diam ≤ δ ≤ ∑d(e)</code></td>
+              <td><code>0.8 &lt; 1</code> 违背局部迹消限制；<code>2.5 &gt; 2</code> 违背生成树顶点对角收缩限制</td>
+            </tr>
+            <tr>
+              <td><strong>5. 三叉星过度打折</strong></td>
+              <td class="num">κ = 2.5 &lt; 8/3</td>
+              <td>并联电阻折扣下界</td>
+              <td>等臂三叉星折扣上限为 <code>(1+1+1)⁻¹ = 1/3</code>，不存在取到 <code>κ &lt; 8/3</code> 的谱点</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>OpenAI Math Release 预印本历史记录（Family 379, 2026-11-24）：<a href="https://github.com/openai/math/blob/main/history.md" target="_blank" rel="noopener noreferrer">openai/math/history.md</a>。</li>
+        <li>独立计算复杂性综述：<a href="https://arxiv.org/html/2611.38525v3" target="_blank" rel="noopener noreferrer">Asymptotic Spectral Geometry and the Complexity of Tensors (arXiv:2611.38525v3)</a>。</li>
+        <li>公开数学界讨论：<a href="https://mathoverflow.net/questions/518206/what-is-the-main-new-idea-in-euclidean-geometry-in-the-asymptotic-spectrum-of-t" target="_blank" rel="noopener noreferrer">MathOverflow Q518206</a>。</li>
+        <li>经典先修文献：V. Strassen (1988); D. Bryant &amp; P. F. Tupper (2012, 2014, 2024); M. R. Bridson &amp; A. Haefliger, <i>Metric Spaces of Non-Positive Curvature</i> (1999)。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专题三：为什么 Lean 4 真的有效——内核可靠性、四道护栏与算术等价性证明</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Formal Logic & Type Theory · Answer-first dark slate hero · 4 sections + sources · Space Grotesk / Noto Sans SC / JetBrains Mono · Deep Terminal Slate (#0F1216) + Luminous Sky (#38BDF8 / #7DD3FC) · 0px radius · 3-Layer Trust Chain SVG + 1 open table */
+    :root {
+      --paper: #0F1216;
+      --ink: #F8FAFC;
+      --ink2: #E2E8F0;
+      --mute: #94A3B8;
+      --hair: #273142;
+      --accent: #38BDF8;
+      --accent-text: #7DD3FC;
+      --font-display: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      --font-body: 'Noto Sans SC', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+    body { font-family: var(--font-body); }
+    h1, h2 { font-family: var(--font-display); }
+    h1 { font-size: clamp(34px, 4.2vw, 52px); max-width: 24ch; }
+    .hero { padding-bottom: 32px; border-bottom: 2px solid var(--accent); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 88px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    p { margin: 0 0 16px; color: var(--ink2); }
+    .measure { max-width: 68ch; }
+    .deck {
+      margin: 18px 0 0;
+      max-width: 72ch;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--mute);
+    }
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { opacity: 0.82; }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+    .eq {
+      margin: 22px 0;
+      padding: 14px 0 14px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .eq-sub {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: 1 / -1; }
+    .sec-s {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin: 24px 0;
+    }
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin: 24px 0;
+    }
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin: 24px 0;
+    }
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+    .strip-item-accent {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+    .strip-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .strip-body {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      margin: 0;
+    }
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 18px 0 22px;
+      padding: 0;
+    }
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      color: var(--ink2);
+    }
+    ol.step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 1px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .table-wrap { overflow-x: auto; margin: 24px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+    td.num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    figure { margin: 34px 0; padding: 0; }
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+    svg.viz { display: block; width: 100%; height: auto; }
+    .svg-node { transition: opacity 0.15s ease; }
+    svg.viz:hover .svg-node { opacity: 0.8; }
+    svg.viz .svg-node:hover { opacity: 1; }
+    blockquote.pull {
+      margin: 34px 0;
+      padding: 10px 0 10px 24px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(19px, 2.1vw, 24px);
+      line-height: 1.52;
+      color: var(--ink);
+      max-width: 46ch;
+    }
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--mute);
+    }
+    ol.sources li { margin-bottom: 8px; }
+    @media screen and (max-width: 860px) {
+      .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none !important;
+        border-top: 1px solid var(--hair);
+        padding-left: 0 !important;
+        padding-top: 20px;
+      }
+      .strip-4, .strip-3, .strip-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .strip-item { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>为什么 Lean 4 真的有效：内核可靠性、四道防悖论护栏与算术等价性证明</h1>
+      <p class="deck">
+        一段长达 160 万行、甚至由 AI 生成的 Lean 4 证明之所以在数学上可信，既非依赖计算机的直觉理解，也非信任生成证明的模型，而是因为 Lean 将全部数学推导归约为归纳构造演算（CIC）的机械类型检查，并由极小独立内核与三层验证体系共同托底。
+      </p>
+    </header>
+
+    <section class="sec-s">
+      <h2>数学根基：Curry–Howard 同构与 de Bruijn 极小内核原则</h2>
+      <p class="measure">
+        Lean 4 的底层逻辑是带宇宙分层与商类型的归纳构造演算（CIC）。通过 <strong>Curry–Howard 同构</strong>，证明一个数学定理严格等价于构造一个具有对应类型的程序项，并使其通过类型检查器验证。
+      </p>
+
+      <div class="strip-3">
+        <div class="strip-item-accent">
+          <div class="strip-title">命题即类型，证明即居民项</div>
+          <p class="strip-body">命题 P 是类型（<code>P : Prop</code>），证明 h 是该类型的具体项（<code>h : P</code>）。蕴含 <code>P → Q</code> 是函数类型，全称 <code>∀</code> 是依赖函数（Π-类型），存在 <code>∃</code> 是依赖对（Σ-类型），矛盾 ⊥ 是没有构造子的空类型 <code>False</code>。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">策略与 AI 搜索器均不受信任</div>
+          <p class="strip-body">无论人类还是 AI 使用多复杂的自动化策略（<code>simp</code>、<code>ring</code>、<code>omega</code>、<code>grind</code>），策略层本身不具备信任权限。它们必须展开为完全显式的底层 <strong>Proof Term</strong>，交由仅数千行的极小内核逐条核对。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">多语言独立内核交叉重放</div>
+          <p class="strip-body">为排除单一 C++ 内核实现缺陷，高风险证明会导出环境文件，交由完全独立重写的外部内核——如官方 <code>leanchecker</code>、Lean 自举内核 <code>lean4lean</code> 与 Rust 实现的 <code>nanoda</code>——进行独立交叉重放。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>破坏内核实验：为何四道护栏缺一不可</h2>
+      <p class="measure">
+        如果把 Lean 的类型检查器当作普通编程语言，任意关闭以下四道元数学护栏中的任何一道，都可以立刻在数行代码内构造出 <code>False</code> 并导出 <code>1 = 2</code>，使整个系统的逻辑可靠性瞬间瓦解。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>内核护栏 / 基础设定</th>
+              <th>保护目标</th>
+              <th>关闭后的直接反例（如何证出 False）</th>
+              <th>相对一致性与审计方式</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 终止性 / 良基检查</strong></td>
+              <td>禁止非终止递归</td>
+              <td><code>def loop : False := loop</code> 无限自调用直接给出空类型居民项</td>
+              <td>强规范化 / 良基递归归约保障无无穷下降链</td>
+            </tr>
+            <tr>
+              <td><strong>2. 严格正性检查</strong></td>
+              <td>封堵负位置自指</td>
+              <td>允许 <code>inductive Bad | mk : (Bad → False) → Bad</code> 即重现 Russell / Curry 悖论</td>
+              <td>确保归纳类型可解释为集合论中的最小不动点</td>
+            </tr>
+            <tr>
+              <td><strong>3. 宇宙分层</strong></td>
+              <td>封堵类型包含自身</td>
+              <td>若允许 <code>Type : Type</code> 取代 <code>Type u : Type (u+1)</code>，即触发 Girard / Hurkens 悖论</td>
+              <td>每一层宇宙映射到集合论中的 Grothendieck 宇宙（不可达基数）</td>
+            </tr>
+            <tr>
+              <td><strong>4. 标准三公理边界</strong></td>
+              <td>封堵公理走私与占位符</td>
+              <td>出现 <code>sorryAx</code> 或未验证自定义 <code>axiom</code> 时，内核放行但数学真值失效</td>
+              <td>相对 ZFC + 可数多个不可达基数一致；执行 <code>#print axioms</code> 核对仅含 <code>propext</code>、<code>Classical.choice</code>、<code>Quot.sound</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>三层信任链与“算术与规范等价性”的两层证明</h2>
+      <figure>
+        <div class="fig-title">内核重放（Layer 1）只保证推导零跳步，必须叠加规范与算术等价（Layer 2）与同行评议（Layer 3）</div>
+        <svg class="viz" viewBox="0 0 720 260" role="img" aria-label="Lean 形式化三层信任链示意图：Layer 1 内核重放、Layer 2 规范与算术等价性、Layer 3 同行评议">
+          <g class="svg-node">
+            <title>Layer 1：多套独立内核重放 Proof Term 并检查标准三公理</title>
+            <rect x="16" y="40" width="206" height="156" rx="4" fill="#16202E" stroke="#38BDF8" stroke-width="2"/>
+            <text x="119" y="70" text-anchor="middle" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace" fill="#7DD3FC">Layer 1 · 内核重放</text>
+            <text x="119" y="100" text-anchor="middle" font-size="13" fill="#F8FAFC">leanchecker / lean4lean</text>
+            <text x="119" y="120" text-anchor="middle" font-size="13" fill="#F8FAFC">nanoda + #print axioms</text>
+            <line x1="36" y1="140" x2="202" y2="140" stroke="#273142" stroke-width="1"/>
+            <text x="119" y="162" text-anchor="middle" font-size="13" font-weight="600" fill="#7DD3FC">保证：形式推导零跳步</text>
+            <text x="119" y="182" text-anchor="middle" font-size="12" fill="#94A3B8">不保：定义是否被篡改</text>
+          </g>
+          <line x1="226" y1="118" x2="256" y2="118" stroke="#7DD3FC" stroke-width="2"/>
+          <polygon points="256,112 268,118 256,124" fill="#7DD3FC"/>
+
+          <g class="svg-node">
+            <title>Layer 2：comparator 对齐 Mathlib 与 formal-conjectures，加内部算术桥梁定理</title>
+            <rect x="272" y="40" width="212" height="156" rx="4" fill="#16202E" stroke="#818CF8" stroke-width="2"/>
+            <text x="378" y="70" text-anchor="middle" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace" fill="#C7D2FE">Layer 2 · 规范与算术等价</text>
+            <text x="378" y="100" text-anchor="middle" font-size="13" fill="#F8FAFC">comparator / con-leche</text>
+            <text x="378" y="120" text-anchor="middle" font-size="13" fill="#F8FAFC">Mathlib + 模型桥梁定理</text>
+            <line x1="292" y1="140" x2="464" y2="140" stroke="#273142" stroke-width="1"/>
+            <text x="378" y="162" text-anchor="middle" font-size="13" font-weight="600" fill="#C7D2FE">保证：陈述与经典数学一致</text>
+            <text x="378" y="182" text-anchor="middle" font-size="12" fill="#94A3B8">拦截：空真前提、收窄口径</text>
+          </g>
+          <line x1="488" y1="118" x2="518" y2="118" stroke="#7DD3FC" stroke-width="2"/>
+          <polygon points="518,112 530,118 518,124" fill="#7DD3FC"/>
+
+          <g class="svg-node">
+            <title>Layer 3：数学界人工同行评议，核对覆盖范围与未形式化部分</title>
+            <rect x="534" y="40" width="170" height="156" rx="4" fill="#16202E" stroke="#64748B" stroke-width="2"/>
+            <text x="619" y="70" text-anchor="middle" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace" fill="#E2E8F0">Layer 3 · 同行评议</text>
+            <text x="619" y="100" text-anchor="middle" font-size="13" fill="#F8FAFC">专家逐项审计</text>
+            <text x="619" y="120" text-anchor="middle" font-size="13" fill="#F8FAFC">覆盖度与语义边界</text>
+            <line x1="552" y1="140" x2="686" y2="140" stroke="#273142" stroke-width="1"/>
+            <text x="619" y="162" text-anchor="middle" font-size="13" font-weight="600" fill="#E2E8F0">保证：学界公认定论</text>
+            <text x="619" y="182" text-anchor="middle" font-size="12" fill="#94A3B8">截至 2026-12 仍在进行</text>
+          </g>
+          <text x="360" y="230" text-anchor="middle" font-size="13" fill="#94A3B8">典型规范漏洞：空真前提（p &gt; 2 且为偶素数）、公理走私、未入核的归约桥梁</text>
+        </svg>
+        <figcaption>三层验证分工。内核只对“给定形式陈述能否无跳步导出”负责，不负责判断该陈述是否等价于人类文献中的目标猜想。</figcaption>
+      </figure>
+
+      <div class="strip-2">
+        <div class="strip-item-accent">
+          <div class="strip-title">算术等价层面一：外部基准声明机器比对</div>
+          <p class="strip-body">
+            审计工具（<code>comparator</code>、<code>con-leche</code>、<code>con-ron</code>）将提交定理的顶层签名与独立维护的 <code>Mathlib</code> 及 Google DeepMind <code>formal-conjectures</code> 基准声明做机器级比对，杜绝篡改定义或塞入隐含前提；若证明内部改用替代算术对象，必须在 Lean 内部显式证明双向等价（<code>↔</code>）桥梁定理并一并入核。
+          </p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">算术等价层面二：无除法电路与张量秩的 Strassen 齐次化桥梁</div>
+          <p class="strip-body">
+            在 Family 379 的 <code>ω = 9/4</code> 形式化中，无除法形式算术电路与双线性张量秩的等价性由 Strassen（1973）齐次化与双线性化归约确立：秩 R 的分解直接展开为 O(R) 门无除法电路；任意规模 s、计算二次目标 AB 的无除法电路按多项式次数分层并丢弃高于 2 次的分量，再拆出每个二次乘法门的交叉项，即得秩至多 2s 的张量分解。因无限域上的“除法消除定理”未入核，机器验证口径便精确止步于无除法电路。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>Mario Carneiro, <i>The Type Theory of Lean</i> (2019), Carnegie Mellon University Master's Thesis。</li>
+        <li>Andrew Sutherland (MIT) 独立重放日志（含 14,694 模块 / 48 项核查）：<a href="https://math.mit.edu/~drew/openai-bsd/" target="_blank" rel="noopener noreferrer">math.mit.edu/~drew/openai-bsd/</a>。</li>
+        <li>V. Strassen (1973), <i>Vermeidung von Divisionen</i>（无除法算术电路与双线性复杂度归约经典来源）。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

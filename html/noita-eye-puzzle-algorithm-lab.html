@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noita 眼睛谜题 · 算法复现实验室</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-base: #090d16;
+      --bg-panel: #111827;
+      --bg-elevated: #172033;
+      --gold: #eab308;
+      --gold-soft: #facc15;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --rose: #f43f5e;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-base);
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(234, 179, 8, 0.07), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.06), transparent 40%);
+      min-height: 100vh;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(234, 179, 8, 0.08));
+      border-color: rgba(234, 179, 8, 0.55);
+      color: #fde047;
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.12);
+    }
+
+    .card-cell {
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .card-cell:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Custom slim scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    .eye-tri-group {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .eye-tri-group:hover .tri-outline {
+      stroke: #fde047;
+      stroke-width: 2;
+      opacity: 1;
+    }
+    .eye-tri-group.selected .tri-outline {
+      stroke: #38bdf8;
+      stroke-width: 2.2;
+      opacity: 1;
+    }
+
+    .toast-enter {
+      animation: fadeSlideUp 0.22s ease forwards;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 36 36" class="w-7 h-7" aria-hidden="true">
+            <path d="M4 18 C10 8, 26 8, 32 18 C26 28, 10 28, 4 18 Z" fill="#0f172a" stroke="#facc15" stroke-width="2" />
+            <circle cx="18" cy="18" r="5" fill="#facc15" />
+            <circle cx="18" cy="18" r="2" fill="#090d16" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100">Noita 眼睛谜题 · 算法复现实验室</h1>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">83 Cards · Base-5 · Park-Miller</span>
+          </div>
+          <p class="text-xs text-slate-400">完整复现 Park-Miller 初始牌堆、尾牌插入 + 切 41 交织洗牌与交错三角形眼睛编码</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0" aria-label="功能模块">
+        <button data-tab="codec" class="tab-btn active whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700/80 bg-slate-900/80 text-slate-300">
+          加解密 &amp; 眼睛阵列
+        </button>
+        <button data-tab="shuffle" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700/80 bg-slate-900/80 text-slate-300">
+          逐字洗牌演练
+        </button>
+        <button data-tab="prng" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700/80 bg-slate-900/80 text-slate-300">
+          PRNG 与 50/51 边界
+        </button>
+        <button data-tab="table" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-700/80 bg-slate-900/80 text-slate-300">
+          槽位表 &amp; 五进制图鉴
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- ==================== TAB 1: CODEC & EYE RENDERER ==================== -->
+    <section id="panel-codec" class="space-y-5">
+      <!-- Top Control Bar -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">核心参数</span>
+            <label class="inline-flex items-center gap-1.5 text-xs bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5">
+              <span class="text-slate-400">种子</span>
+              <input id="codec-seed" type="number" value="234899046" min="1" max="2147483646"
+                class="w-28 bg-transparent font-mono text-amber-300 focus:outline-none" />
+            </label>
+            <button id="btn-reset-seed" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              默认种子
+            </button>
+            <div class="inline-flex rounded-lg bg-slate-900/90 border border-slate-700/80 p-0.5 text-xs">
+              <button id="btn-mode-round" class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium">四舍五入 (真解)</button>
+              <button id="btn-mode-floor" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200">向下取整 (51偏差)</button>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs bg-slate-900/90 border border-slate-700/80 rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
+              <input id="chk-bug-82" type="checkbox" class="accent-rose-500 rounded" />
+              <span class="text-slate-300">模拟第 82 格边界 Bug</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-tab-encrypt" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">加密模式</button>
+            <button id="btn-tab-decrypt" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700">解密模式</button>
+          </div>
+        </div>
+
+        <!-- Encrypt Input Box -->
+        <div id="box-encrypt" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="plaintext-input" class="text-xs font-medium text-slate-300">输入明文（支持 a-z, A-Z, 0-9, 空格, 句号 `.`, 逗号 `,`, 问号 `?`）</label>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] text-slate-400">快速载入：</span>
+              <button data-preset="east1" class="preset-btn text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700">东一 (1.开篇)</button>
+              <button data-preset="east5" class="preset-btn text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-rose-200 border border-slate-700">东五 (9.触发第82格)</button>
+              <button data-preset="isomorph" class="preset-btn text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700">重复同构短句</button>
+            </div>
+          </div>
+          <textarea id="plaintext-input" rows="2"
+            class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-amber-400/70 focus:outline-none px-3.5 py-2.5 font-mono text-sm text-slate-100 leading-relaxed">1. what is more valuable, gold or the knowledge of how to make gold? the knowledge of how to make gold, of course.</textarea>
+        </div>
+
+        <!-- Decrypt Input Box -->
+        <div id="box-decrypt" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="cipher-input" class="text-xs font-medium text-slate-300">输入密文数字序列（0~82，用空格或逗号分隔）</label>
+            <div class="flex items-center gap-2">
+              <button id="btn-fill-from-enc" class="text-[11px] px-2.5 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40">填入当前加密结果</button>
+              <button id="btn-fill-east5-bug" class="text-[11px] px-2.5 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35">载入东五(9.)测试第82格Bug</button>
+            </div>
+          </div>
+          <textarea id="cipher-input" rows="2"
+            class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-cyan-400/70 focus:outline-none px-3.5 py-2.5 font-mono text-sm text-cyan-200 leading-relaxed">50 66 5</textarea>
+          <div class="rounded-xl bg-slate-950/80 border border-emerald-500/30 p-3">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">解密还原明文</span>
+              <span id="decrypt-slot-count" class="text-[11px] font-mono text-slate-400"></span>
+            </div>
+            <div id="decrypted-output" class="font-mono text-sm text-emerald-200 break-words leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] text-slate-400">有效字符 / 符号数</div>
+            <div id="stat-chars" class="text-base font-mono font-bold text-slate-100">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] text-slate-400">眼睛总数 (×3)</div>
+            <div id="stat-eyes" class="text-base font-mono font-bold text-amber-300">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] text-slate-400">前三个密文值</div>
+            <div id="stat-first3" class="text-base font-mono font-bold text-cyan-300">—</div>
+          </div>
+          <div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2">
+            <div class="text-[11px] text-slate-400">动用不同槽位数</div>
+            <div id="stat-slots" class="text-base font-mono font-bold text-emerald-300">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Eye Array SVG Renderer -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">交错三角形眼睛阵列（游戏内排版还原）</h2>
+            <p class="text-xs text-slate-400">每两行构成一带（满行每排 39 只眼 = 26 个三角形）；点击或悬停任意三角形查看五进制分解</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="chk-show-tri" type="checkbox" checked class="accent-amber-400" />
+              <span class="text-slate-300">显示交替三角形</span>
+            </label>
+            <button id="btn-copy-cipher" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+              复制密文数字
+            </button>
+          </div>
+        </div>
+
+        <!-- Inspector bar for hovered/selected triangle -->
+        <div id="eye-inspector" class="rounded-xl bg-slate-950/90 border border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-mono">
+          <span class="text-slate-400">悬停或点击下方任意三角形以查看逐位细节</span>
+        </div>
+
+        <div class="rounded-xl bg-[#060911] border border-slate-800/90 p-3 overflow-x-auto">
+          <svg id="eye-svg" class="block mx-auto" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+
+      <!-- Step-by-step Table -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-100">逐字符变换流水表</h2>
+          <span id="table-hint" class="text-xs text-slate-400">点击任意行可高亮定位上方对应的眼睛三角形</span>
+        </div>
+        <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-slate-900/95 text-slate-400 sticky top-0 z-10 border-b border-slate-800">
+              <tr>
+                <th class="px-3 py-2">#</th>
+                <th class="px-3 py-2">明文</th>
+                <th class="px-3 py-2">槽位 (0~82)</th>
+                <th class="px-3 py-2">翻出牌面</th>
+                <th class="px-3 py-2">三位五进制</th>
+                <th class="px-3 py-2">三角形 / 朝向</th>
+                <th class="px-3 py-2">本步尾牌 → 插入位</th>
+              </tr>
+            </thead>
+            <tbody id="codec-tbody" class="divide-y divide-slate-800/70 bg-slate-950/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: STEP-BY-STEP SHUFFLE LAB ==================== -->
+    <section id="panel-shuffle" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">动态洗牌演练：尾牌插入 + 切半交织</h2>
+            <p class="text-xs text-slate-400">
+              对应两行核心代码：<code class="text-amber-300 font-mono">deck.insert(pos, deck.pop())</code> 与 <code class="text-cyan-300 font-mono">new[0::2]=d[mid:], new[1::2]=d[:mid]</code>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-xs">
+              <button id="btn-deck-7" class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium">7 张牌教学模式</button>
+              <button id="btn-deck-83" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200">83 张牌真实模式</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 cursor-pointer">
+              <input id="chk-shuffle-bug" type="checkbox" class="accent-rose-500" />
+              <span class="text-slate-300">开启末位边界 Bug</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex flex-wrap items-center gap-2.5 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400">选择槽位 pos：</span>
+            <input id="shuffle-pos-input" type="number" min="0" max="6" value="2"
+              class="w-16 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1 font-mono text-amber-300 focus:outline-none focus:border-amber-400" />
+            <span id="shuffle-char-badge" class="text-xs font-mono text-cyan-300 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30">槽位 2</span>
+          </div>
+          <div class="flex items-center gap-1.5 ml-auto flex-wrap">
+            <button id="btn-step-sub" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              单步分解演进 →
+            </button>
+            <button id="btn-step-full" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 transition">
+              完整执行本轮
+            </button>
+            <button id="btn-demo-east1" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              演示「1. 」(74→26→28)
+            </button>
+            <button id="btn-shuffle-reset" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
+              重置牌堆
+            </button>
+          </div>
+        </div>
+
+        <!-- Phase Indicator -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div id="phase-card-0" class="rounded-xl border border-amber-400/60 bg-amber-500/10 p-3">
+            <div class="font-semibold text-amber-300">阶段 1：翻牌取数</div>
+            <div class="text-slate-300 mt-0.5">读取当前槽位 <code class="font-mono">deck[pos]</code> 作为本步输出密文</div>
+          </div>
+          <div id="phase-card-1" class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+            <div class="font-semibold text-slate-300">阶段 2：尾牌插入</div>
+            <div class="text-slate-400 mt-0.5">抽出最后一张牌插入 <code class="font-mono">pos</code>，右侧顺延一格</div>
+          </div>
+          <div id="phase-card-2" class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+            <div class="font-semibold text-slate-300">阶段 3：切半交织</div>
+            <div class="text-slate-400 mt-0.5">从中间切开，右叠落偶数位，左叠落奇数位</div>
+          </div>
+        </div>
+
+        <div id="shuffle-explain" class="rounded-xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs font-mono text-slate-200"></div>
+
+        <!-- Visual Deck Grid -->
+        <div id="shuffle-deck-view" class="grid gap-1.5"></div>
+
+        <!-- Shuffle History Log -->
+        <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-300">已输出密文记录</span>
+            <span id="shuffle-round-count" class="text-xs font-mono text-slate-400">已完成 0 轮</span>
+          </div>
+          <div id="shuffle-history" class="flex flex-wrap gap-1.5 font-mono text-xs text-slate-400">
+            <span>尚未执行洗牌，点击上方按钮开始。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PRNG & BOUNDARY 50 vs 51 ==================== -->
+    <section id="panel-prng" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">Park-Miller 初始化与「50 vs 51」取整边界验证</h2>
+            <p class="text-xs text-slate-400">
+              递推式：<code class="font-mono text-amber-300">state = (state × 16807) mod 2147483647</code>，初始种子 <code class="font-mono text-cyan-300">234899046</code>
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <button id="btn-offset-050" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">标准四舍五入 (0.50)</button>
+            <button id="btn-offset-046" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700">演示偏移 0.46 (14处差异)</button>
+          </div>
+        </div>
+
+        <!-- Offset Slider -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label for="prng-offset-slider" class="text-xs font-medium text-slate-300">
+              通式偏移量 <code class="font-mono text-amber-300">j = floor(u × i + offset)</code>
+            </label>
+            <span id="prng-offset-val" class="font-mono text-sm font-bold text-amber-300">offset = 0.500</span>
+          </div>
+          <input id="prng-offset-slider" type="range" min="0.400" max="0.600" step="0.001" value="0.500"
+            class="w-full accent-amber-400 cursor-pointer" />
+          <div class="flex justify-between text-[11px] font-mono text-slate-500">
+            <span>0.400</span>
+            <span class="text-emerald-400">↑ 0.432 ~ 0.509 末尾9张全中区间 ↑</span>
+            <span>0.600</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+            <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
+              <div class="text-slate-400">末尾 9 张真牌命中数</div>
+              <div id="prng-tail-hit" class="text-base font-mono font-bold text-emerald-400">9 / 9</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
+              <div class="text-slate-400">整副 83 张牌与标准 0.50 的差异数</div>
+              <div id="prng-full-diff" class="text-base font-mono font-bold text-cyan-300">0 处</div>
+            </div>
+            <div class="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
+              <div class="text-slate-400">第 74 格（东一首字）牌面</div>
+              <div id="prng-slot74-val" class="text-base font-mono font-bold text-amber-300">50 (目标 50)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- First 9 Draws Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-slate-900/95 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="px-3 py-2">抽签次序</th>
+                <th class="px-3 py-2">封存槽位 i</th>
+                <th class="px-3 py-2">PRNG 内部状态</th>
+                <th class="px-3 py-2">小数 u = state/M</th>
+                <th class="px-3 py-2">u × i (四舍五入)</th>
+                <th class="px-3 py-2">u × (i+1) (向下取整)</th>
+                <th class="px-3 py-2">落入牌面 / 目标</th>
+              </tr>
+            </thead>
+            <tbody id="prng-draws-tbody" class="divide-y divide-slate-800/70 bg-slate-950/50"></tbody>
+          </table>
+        </div>
+
+        <!-- Full 83 Initial Deck -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold text-slate-200">完整初始 83 张牌堆（高亮关键观测槽位）</h3>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/40 border border-amber-400"></span> 末尾9张(74~82)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-500/40 border border-cyan-400"></span> 54格(66) / 68格(5)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/40 border border-rose-400"></span> 与标准0.50不同</span>
+            </div>
+          </div>
+          <div id="prng-deck-grid" class="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SLOT TABLE & BASE-5 EYE LAB ==================== -->
+    <section id="panel-table" class="hidden space-y-5">
+      <!-- Interactive 3-Eye Base-5 Calculator -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">五进制三眼交互解码器（验证 42 盏暗灯分界线）</h2>
+            <p class="text-xs text-slate-400">点击任意一只眼睛循环切换瞳孔朝向（0 中、1 上、2 右、3 下、4 左），观察倒三角 / 正三角的读序旋转</p>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-xs">
+            <button id="btn-tri-down" class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium">倒三角 ▽ (左上→右上→下)</button>
+            <button id="btn-tri-up" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200">正三角 △ (右下→左下→上)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div class="rounded-xl bg-[#060911] border border-slate-800 p-4 flex flex-col items-center justify-center">
+            <svg id="interactive-tri-svg" viewBox="0 0 260 180" class="w-full max-w-[260px] h-auto"></svg>
+            <span class="text-[11px] text-slate-400 mt-1">点击图中三只眼睛直接切换朝向</span>
+          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-xl bg-slate-900 border border-slate-800 p-3">
+                <div class="text-[11px] text-slate-400">三位五进制 (d₂ d₁ d₀)</div>
+                <div id="tri-calc-base5" class="text-2xl font-mono font-bold text-amber-300 mt-0.5">200</div>
+              </div>
+              <div class="rounded-xl bg-slate-900 border border-slate-800 p-3">
+                <div class="text-[11px] text-slate-400">十进制数值 (0~124)</div>
+                <div id="tri-calc-dec" class="text-2xl font-mono font-bold text-cyan-300 mt-0.5">50</div>
+              </div>
+            </div>
+            <div id="tri-calc-formula" class="rounded-xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 font-mono text-xs text-slate-300"></div>
+            <div id="tri-calc-status" class="rounded-xl px-3.5 py-2.5 text-xs font-medium border"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 0~82 Character Slot Map -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-100">83 格字符槽位映射表（已破译的 40 个活跃槽位）</h2>
+            <p class="text-xs text-slate-400">注意：0~25 为倒序小写字母 <code class="font-mono text-amber-300">z → a</code>（第 21 格对应最高频字母 e），26 句号，27 逗号，28 空格，33 问号，47~72 大写 A~Z，73~82 数字 0~9</p>
+          </div>
+        </div>
+        <div id="slot-map-grid" class="grid grid-cols-5 sm:grid-cols-9 md:grid-cols-12 gap-1.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 border border-amber-400/50 text-amber-200 px-4 py-2.5 text-xs font-medium shadow-2xl"></div>
+
+  <script>
+    (() => {
+      // ==================== CORE CONSTANTS & MATH ====================
+      const M = 2147483647;
+      const A = 16807;
+      const DEFAULT_SEED = 234899046;
+      const TARGET_TAIL9 = [50, 80, 36, 76, 63, 34, 27, 77, 33]; // slots 74..82
+      const DIR_NAMES = ['中(0)', '上(1)', '右(2)', '下(3)', '左(4)'];
+      const DIR_OFFSETS = [
+        [0, 0],    // 0: center
+        [0, -3.4], // 1: up
+        [3.8, 0],  // 2: right
+        [0, 3.4],  // 3: down
+        [-3.8, 0]  // 4: left
+      ];
+
+      // Build 0..82 character table (exact verified layout)
+      const SLOT_TO_CHAR = new Array(83).fill(null);
+      const CHAR_TO_SLOT = {};
+      for (let i = 0; i < 26; i++) {
+        const ch = String.fromCharCode(122 - i); // z..a
+        SLOT_TO_CHAR[i] = ch;
+        CHAR_TO_SLOT[ch] = i;
+      }
+      SLOT_TO_CHAR[26] = '.'; CHAR_TO_SLOT['.'] = 26;
+      SLOT_TO_CHAR[27] = ','; CHAR_TO_SLOT[','] = 27;
+      SLOT_TO_CHAR[28] = ' '; CHAR_TO_SLOT[' '] = 28;
+      SLOT_TO_CHAR[33] = '?'; CHAR_TO_SLOT['?'] = 33;
+      for (let i = 0; i < 26; i++) {
+        const ch = String.fromCharCode(65 + i); // A..Z
+        SLOT_TO_CHAR[47 + i] = ch;
+        CHAR_TO_SLOT[ch] = 47 + i;
+      }
+      for (let i = 0; i < 10; i++) {
+        const ch = String(i);
+        SLOT_TO_CHAR[73 + i] = ch;
+        CHAR_TO_SLOT[ch] = 73 + i;
+      }
+
+      const PRESETS = {
+        east1: '1. what is more valuable, gold or the knowledge of how to make gold? the knowledge of how to make gold, of course.',
+        east5: '9. if our god has no ears, how can he hear? we must give our god ears so that he can hear the truth.',
+        isomorph: '2. the knowledge of how to make gold, and the knowledge of how to make life.'
+      };
+
+      function initDeck(seed, mode = 'round', customOffset = 0.5) {
+        let state = Math.max(1, Math.min(M - 1, Math.floor(Number(seed) || DEFAULT_SEED)));
+        const deck = Array.from({ length: 83 }, (_, idx) => idx);
+        const draws = [];
+        for (let i = 82; i >= 1; i--) {
+          state = (state * A) % M;
+          const u = state / M;
+          let j;
+          if (mode === 'floor') {
+            j = Math.floor(u * (i + 1));
+          } else {
+            j = Math.floor(u * i + customOffset);
+          }
+          if (j > i) j = i;
+          if (j < 0) j = 0;
+          if (i >= 74) {
+            draws.push({
+              step: 83 - i,
+              i,
+              state,
+              u,
+              roundVal: u * i,
+              roundIdx: Math.min(i, Math.floor(u * i + customOffset)),
+              floorVal: u * (i + 1),
+              floorIdx: Math.min(i, Math.floor(u * (i + 1))),
+              pickedCard: deck[j],
+              targetCard: TARGET_TAIL9[i - 74]
+            });
+          }
+          const tmp = deck[i];
+          deck[i] = deck[j];
+          deck[j] = tmp;
+        }
+        return { deck, draws };
+      }
+
+      function applyTailInsert(deck, pos, useBug82 = false) {
+        const d = deck.slice();
+        const n = d.length;
+        if (useBug82 && pos === n - 1 && n >= 2) {
+          // Original search script inclusive-reverse bug: swaps last two cards when pos == n - 1
+          const tmp = d[n - 2];
+          d[n - 2] = d[n - 1];
+          d[n - 1] = tmp;
+          return d;
+        }
+        const last = d.pop();
+        d.splice(pos, 0, last);
+        return d;
+      }
+
+      function applyInterleave(deck) {
+        const n = deck.length;
+        const mid = Math.floor(n / 2);
+        const out = new Array(n);
+        let evenIdx = 0;
+        for (let k = mid; k < n; k++) {
+          out[evenIdx] = deck[k];
+          evenIdx += 2;
+        }
+        let oddIdx = 1;
+        for (let k = 0; k < mid; k++) {
+          out[oddIdx] = deck[k];
+          oddIdx += 2;
+        }
+        return out;
+      }
+
+      function toBase5(val) {
+        const d2 = Math.floor(val / 25);
+        const d1 = Math.floor((val % 25) / 5);
+        const d0 = val % 5;
+        return [d2, d1, d0];
+      }
+
+      function encryptText(text, seed, roundMode, useBug82) {
+        const { deck: init } = initDeck(seed, roundMode);
+        let deck = init.slice();
+        const steps = [];
+        for (let idx = 0; idx < text.length; idx++) {
+          const ch = text[idx];
+          const slot = CHAR_TO_SLOT[ch];
+          if (slot === undefined) continue;
+          const card = deck[slot];
+          const tailCard = deck[deck.length - 1];
+          const b5 = toBase5(card);
+          steps.push({
+            index: steps.length,
+            char: ch,
+            slot,
+            card,
+            b5,
+            tailCard,
+            isUp: steps.length % 2 === 1
+          });
+          deck = applyInterleave(applyTailInsert(deck, slot, useBug82));
+        }
+        return steps;
+      }
+
+      function decryptNumbers(nums, seed, roundMode, useBug82) {
+        const { deck: init } = initDeck(seed, roundMode);
+        let deck = init.slice();
+        const steps = [];
+        for (let idx = 0; idx < nums.length; idx++) {
+          const card = nums[idx];
+          if (!Number.isInteger(card) || card < 0 || card > 82) continue;
+          const slot = deck.indexOf(card);
+          const ch = SLOT_TO_CHAR[slot] ?? `[#${slot}]`;
+          const tailCard = deck[deck.length - 1];
+          steps.push({
+            index: steps.length,
+            char: ch,
+            slot,
+            card,
+            b5: toBase5(card),
+            tailCard,
+            isUp: steps.length % 2 === 1
+          });
+          deck = applyInterleave(applyTailInsert(deck, slot, useBug82));
+        }
+        return steps;
+      }
+
+      // ==================== TOAST HELPER ====================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'toast-enter');
+        void el.offsetWidth;
+        el.classList.add('toast-enter');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+      }
+
+      // ==================== TAB SWITCHING ====================
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const panels = {
+        codec: document.getElementById('panel-codec'),
+        shuffle: document.getElementById('panel-shuffle'),
+        prng: document.getElementById('panel-prng'),
+        table: document.getElementById('panel-table')
+      };
+
+      function switchTab(name) {
+        tabButtons.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === name);
+        });
+        Object.entries(panels).forEach(([key, el]) => {
+          el.classList.toggle('hidden', key !== name);
+        });
+      }
+      tabButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+      // ==================== TAB 1: CODEC & EYE RENDERER ====================
+      const codecState = {
+        mode: 'encrypt', // 'encrypt' | 'decrypt'
+        roundMode: 'round', // 'round' | 'floor'
+        seed: DEFAULT_SEED,
+        useBug82: false,
+        showTri: true,
+        selectedStep: null,
+        lastSteps: []
+      };
+
+      const elSeed = document.getElementById('codec-seed');
+      const elPlain = document.getElementById('plaintext-input');
+      const elCipher = document.getElementById('cipher-input');
+      const elDecOut = document.getElementById('decrypted-output');
+      const elDecSlots = document.getElementById('decrypt-slot-count');
+      const elEyeSvg = document.getElementById('eye-svg');
+      const elInspector = document.getElementById('eye-inspector');
+      const elTbody = document.getElementById('codec-tbody');
+
+      function renderEyeElement(cx, cy, dir, r = 9.5) {
+        const [dx, dy] = DIR_OFFSETS[dir] || [0, 0];
+        return `
+          <g>
+            <path d="M ${cx - r} ${cy} Q ${cx} ${cy - r * 0.85} ${cx + r} ${cy} Q ${cx} ${cy + r * 0.85} ${cx - r} ${cy} Z"
+                  fill="#0f172a" stroke="#cbd5e1" stroke-width="1.2" />
+            <circle cx="${cx + dx * (r / 10)}" cy="${cy + dy * (r / 10)}" r="${r * 0.34}" fill="#facc15" />
+            <circle cx="${cx + dx * (r / 10)}" cy="${cy + dy * (r / 10)}" r="${r * 0.13}" fill="#090d16" />
+          </g>
+        `;
+      }
+
+      function renderEyeArray(steps) {
+        if (!steps.length) {
+          elEyeSvg.setAttribute('viewBox', '0 0 400 70');
+          elEyeSvg.setAttribute('width', '400');
+          elEyeSvg.setAttribute('height', '70');
+          elEyeSvg.innerHTML = `<text x="200" y="40" text-anchor="middle" fill="#64748b" font-size="13" font-family="Inter">输入内容后将在此渲染交错三角形眼睛阵列</text>`;
+          return;
+        }
+
+        // Group into bands of up to 26 triangles (matching Noita's 39 eyes per row, 2 rows per band)
+        const TRIS_PER_BAND = 26;
+        const dx = 28; // horizontal eye spacing
+        const rowGap = 24; // vertical distance between upper and lower row in a band
+        const bandGap = 58; // vertical distance between bands
+        const padX = 28;
+        const padY = 26;
+
+        const numBands = Math.ceil(steps.length / TRIS_PER_BAND);
+        const maxColsInBand = Math.min(steps.length, TRIS_PER_BAND);
+        // Each pair of triangles uses 3 eyes per row; last single down-triangle uses 2 top eyes + 1 bottom
+        const pairs = Math.floor(maxColsInBand / 2);
+        const rem = maxColsInBand % 2;
+        const maxEyesTop = pairs * 3 + (rem ? 2 : 0);
+        const svgW = Math.max(360, padX * 2 + Math.max(1, maxEyesTop) * dx);
+        const svgH = padY * 2 + numBands * bandGap;
+
+        elEyeSvg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+        elEyeSvg.setAttribute('width', String(svgW));
+        elEyeSvg.setAttribute('height', String(svgH));
+
+        let html = '';
+        for (let b = 0; b < numBands; b++) {
+          const bandSteps = steps.slice(b * TRIS_PER_BAND, (b + 1) * TRIS_PER_BAND);
+          const yTop = padY + b * bandGap;
+          const yBot = yTop + rowGap;
+
+          bandSteps.forEach((st, localIdx) => {
+            const pairIdx = Math.floor(localIdx / 2);
+            const isUp = localIdx % 2 === 1;
+            const baseEyeCol = pairIdx * 3;
+            const [d2, d1, d0] = st.b5;
+
+            let p1, p2, p3; // positions for d2, d1, d0 in exact reading order!
+            if (!isUp) {
+              // Downward triangle: Top-Left (d2), Top-Right (d1), Bottom-Center (d0)
+              p1 = [padX + baseEyeCol * dx, yTop];
+              p2 = [padX + (baseEyeCol + 1) * dx, yTop];
+              p3 = [padX + (baseEyeCol + 0.5) * dx, yBot];
+            } else {
+              // Upward triangle (rotated 180°): Bottom-Right (d2), Bottom-Left (d1), Top-Center (d0)
+              p1 = [padX + (baseEyeCol + 2.5) * dx, yBot];
+              p2 = [padX + (baseEyeCol + 1.5) * dx, yBot];
+              p3 = [padX + (baseEyeCol + 2) * dx, yTop];
+            }
+
+            const triColor = isUp ? '#38bdf8' : '#eab308';
+            const triStrokeOpacity = codecState.showTri ? '0.45' : '0';
+            const isSel = codecState.selectedStep === st.index;
+            const polyPoints = `${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`;
+
+            html += `<g class="eye-tri-group ${isSel ? 'selected' : ''}" data-step-idx="${st.index}">`;
+            html += `<polygon class="tri-outline" points="${polyPoints}" fill="${triColor}" fill-opacity="${codecState.showTri ? '0.07' : '0'}" stroke="${triColor}" stroke-opacity="${triStrokeOpacity}" stroke-width="1.2" stroke-linejoin="round" />`;
+            html += renderEyeElement(p1[0], p1[1], d2, 8.6);
+            html += renderEyeElement(p2[0], p2[1], d1, 8.6);
+            html += renderEyeElement(p3[0], p3[1], d0, 8.6);
+            html += `</g>`;
+          });
+        }
+        elEyeSvg.innerHTML = html;
+      }
+
+      function updateInspector(step) {
+        if (!step) {
+          elInspector.innerHTML = `<span class="text-slate-400">悬停或点击下方任意三角形以查看逐位细节</span>`;
+          return;
+        }
+        const [d2, d1, d0] = step.b5;
+        const triType = step.isUp ? '正三角 △ (右下→左下→上)' : '倒三角 ▽ (左上→右上→下)';
+        const displayChar = step.char === ' ' ? '␣ (空格)' : step.char;
+        elInspector.innerHTML = `
+          <span class="text-slate-400">位置 <b class="text-slate-100">#${step.index + 1}</b></span>
+          <span class="text-slate-400">字符 <b class="text-emerald-300">${escapeHtml(displayChar)}</b></span>
+          <span class="text-slate-400">槽位 <b class="text-cyan-300">${step.slot}</b></span>
+          <span class="text-slate-400">牌面 <b class="text-amber-300">${step.card}</b></span>
+          <span class="text-slate-400">五进制 <b class="text-amber-200">${d2}${d1}${d0}</b> (${d2}×25 + ${d1}×5 + ${d0})</span>
+          <span class="text-slate-400">${triType}: <b class="text-slate-200">${DIR_NAMES[d2]} → ${DIR_NAMES[d1]} → ${DIR_NAMES[d0]}</b></span>
+        `;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderCodec() {
+        codecState.seed = Math.max(1, Math.min(M - 1, Math.floor(Number(elSeed.value) || DEFAULT_SEED)));
+        let steps;
+        if (codecState.mode === 'encrypt') {
+          steps = encryptText(elPlain.value, codecState.seed, codecState.roundMode, codecState.useBug82);
+        } else {
+          const nums = elCipher.value
+            .split(/[\s,，;；]+/)
+            .filter(Boolean)
+            .map(Number)
+            .filter(n => Number.isInteger(n) && n >= 0 && n <= 82);
+          steps = decryptNumbers(nums, codecState.seed, codecState.roundMode, codecState.useBug82);
+          const textOut = steps.map(s => s.char).join('');
+          elDecOut.textContent = textOut || '(请输入 0~82 之间的整数序列)';
+          const uniqSlots = new Set(steps.map(s => s.slot)).size;
+          elDecSlots.textContent = `共解出 ${steps.length} 字 · 动用 ${uniqSlots} 个槽位`;
+        }
+
+        codecState.lastSteps = steps;
+        document.getElementById('stat-chars').textContent = String(steps.length);
+        document.getElementById('stat-eyes').textContent = String(steps.length * 3);
+        document.getElementById('stat-first3').textContent = steps.length
+          ? steps.slice(0, 3).map(s => s.card).join(', ')
+          : '—';
+        document.getElementById('stat-slots').textContent = String(new Set(steps.map(s => s.slot)).size);
+
+        renderEyeArray(steps);
+        if (steps.length) {
+          const sel = steps.find(s => s.index === codecState.selectedStep) || steps[0];
+          updateInspector(sel);
+        } else {
+          updateInspector(null);
+        }
+
+        // Render table (cap DOM render cleanly at 250 rows for snappy UX, all presets fit)
+        const rowsHtml = steps.slice(0, 250).map(st => {
+          const [d2, d1, d0] = st.b5;
+          const chDisp = st.char === ' ' ? '␣' : escapeHtml(st.char);
+          const warn82 = st.slot === 82 && codecState.useBug82
+            ? `<span class="text-rose-400 font-semibold">⚠ Bug触发(81↔82)</span>`
+            : `尾牌 ${st.tailCard} → 插至 #${st.slot}`;
+          return `
+            <tr class="hover:bg-slate-800/60 transition cursor-pointer" data-row-idx="${st.index}">
+              <td class="px-3 py-1.5 text-slate-500">${st.index + 1}</td>
+              <td class="px-3 py-1.5 text-emerald-300 font-bold">${chDisp}</td>
+              <td class="px-3 py-1.5 text-cyan-300">${st.slot}</td>
+              <td class="px-3 py-1.5 text-amber-300 font-bold">${st.card}</td>
+              <td class="px-3 py-1.5 text-amber-200">${d2}${d1}${d0}</td>
+              <td class="px-3 py-1.5 text-slate-300">${st.isUp ? '△' : '▽'} ${DIR_NAMES[d2]} ${DIR_NAMES[d1]} ${DIR_NAMES[d0]}</td>
+              <td class="px-3 py-1.5 text-slate-400">${warn82}</td>
+            </tr>
+          `;
+        }).join('');
+        elTbody.innerHTML = rowsHtml || `<tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">暂无数据</td></tr>`;
+      }
+
+      // Event delegation for SVG triangles
+      elEyeSvg.addEventListener('mouseover', (e) => {
+        const g = e.target.closest('.eye-tri-group');
+        if (!g) return;
+        const idx = Number(g.dataset.stepIdx);
+        const st = codecState.lastSteps[idx];
+        if (st) updateInspector(st);
+      });
+      elEyeSvg.addEventListener('click', (e) => {
+        const g = e.target.closest('.eye-tri-group');
+        if (!g) return;
+        const idx = Number(g.dataset.stepIdx);
+        codecState.selectedStep = idx;
+        renderEyeArray(codecState.lastSteps);
+        updateInspector(codecState.lastSteps[idx]);
+      });
+
+      elTbody.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr[data-row-idx]');
+        if (!tr) return;
+        const idx = Number(tr.dataset.rowIdx);
+        const st = codecState.lastSteps[idx];
+        if (!st) return;
+        codecState.selectedStep = idx;
+        renderEyeArray(codecState.lastSteps);
+        updateInspector(st);
+        document.getElementById('eye-inspector').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      // Codec controls
+      elSeed.addEventListener('input', renderCodec);
+      elPlain.addEventListener('input', renderCodec);
+      elCipher.addEventListener('input', renderCodec);
+      document.getElementById('chk-bug-82').addEventListener('change', (e) => {
+        codecState.useBug82 = e.target.checked;
+        renderCodec();
+      });
+      document.getElementById('chk-show-tri').addEventListener('change', (e) => {
+        codecState.showTri = e.target.checked;
+        renderEyeArray(codecState.lastSteps);
+      });
+      document.getElementById('btn-reset-seed').addEventListener('click', () => {
+        elSeed.value = String(DEFAULT_SEED);
+        renderCodec();
+      });
+      document.getElementById('btn-mode-round').addEventListener('click', () => {
+        codecState.roundMode = 'round';
+        document.getElementById('btn-mode-round').className = 'px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium';
+        document.getElementById('btn-mode-floor').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        renderCodec();
+      });
+      document.getElementById('btn-mode-floor').addEventListener('click', () => {
+        codecState.roundMode = 'floor';
+        document.getElementById('btn-mode-floor').className = 'px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 font-medium';
+        document.getElementById('btn-mode-round').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        renderCodec();
+      });
+      document.getElementById('btn-tab-encrypt').addEventListener('click', () => {
+        codecState.mode = 'encrypt';
+        document.getElementById('box-encrypt').classList.remove('hidden');
+        document.getElementById('box-decrypt').classList.add('hidden');
+        document.getElementById('btn-tab-encrypt').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        document.getElementById('btn-tab-decrypt').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700';
+        renderCodec();
+      });
+      document.getElementById('btn-tab-decrypt').addEventListener('click', () => {
+        codecState.mode = 'decrypt';
+        document.getElementById('box-encrypt').classList.add('hidden');
+        document.getElementById('box-decrypt').classList.remove('hidden');
+        document.getElementById('btn-tab-decrypt').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        document.getElementById('btn-tab-encrypt').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700';
+        renderCodec();
+      });
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          elPlain.value = PRESETS[btn.dataset.preset] || PRESETS.east1;
+          codecState.selectedStep = 0;
+          renderCodec();
+        });
+      });
+      document.getElementById('btn-fill-from-enc').addEventListener('click', () => {
+        const steps = encryptText(elPlain.value, codecState.seed, codecState.roundMode, false);
+        elCipher.value = steps.map(s => s.card).join(' ');
+        renderCodec();
+        showToast('已填入标准加密序列');
+      });
+      document.getElementById('btn-fill-east5-bug').addEventListener('click', () => {
+        const steps = encryptText(PRESETS.east5, DEFAULT_SEED, 'round', false);
+        elCipher.value = steps.map(s => s.card).join(' ');
+        document.getElementById('chk-bug-82').checked = true;
+        codecState.useBug82 = true;
+        renderCodec();
+        showToast('已载入东五密文并开启第82格Bug，可取消勾选对比恢复！');
+      });
+      document.getElementById('btn-copy-cipher').addEventListener('click', () => {
+        const text = codecState.lastSteps.map(s => s.card).join(' ');
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已复制密文数字序列')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('已复制密文数字序列'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      // ==================== TAB 2: SHUFFLE ANIMATION LAB ====================
+      const shuffleState = {
+        size: 7, // 7 or 83
+        deck: [0, 1, 2, 3, 4, 5, 6],
+        phase: 0, // 0: ready/pick, 1: after tail insert, 2: after interleave
+        activePos: 2,
+        lastPicked: null,
+        lastMovedTail: null,
+        history: [],
+        useBug: false
+      };
+
+      const elShufflePos = document.getElementById('shuffle-pos-input');
+      const elShuffleBadge = document.getElementById('shuffle-char-badge');
+      const elShuffleDeckView = document.getElementById('shuffle-deck-view');
+      const elShuffleExplain = document.getElementById('shuffle-explain');
+      const elShuffleHistory = document.getElementById('shuffle-history');
+
+      function resetShuffleLab(size = shuffleState.size) {
+        shuffleState.size = size;
+        shuffleState.phase = 0;
+        shuffleState.lastPicked = null;
+        shuffleState.lastMovedTail = null;
+        shuffleState.history = [];
+        if (size === 7) {
+          shuffleState.deck = [0, 1, 2, 3, 4, 5, 6];
+          shuffleState.activePos = 2;
+          elShufflePos.max = '6';
+          elShufflePos.value = '2';
+        } else {
+          shuffleState.deck = initDeck(DEFAULT_SEED, 'round').deck;
+          shuffleState.activePos = 74;
+          elShufflePos.max = '82';
+          elShufflePos.value = '74';
+        }
+        renderShuffleLab();
+      }
+
+      function updateShuffleBadge() {
+        const pos = Math.max(0, Math.min(shuffleState.size - 1, Math.floor(Number(elShufflePos.value) || 0)));
+        shuffleState.activePos = pos;
+        if (shuffleState.size === 83) {
+          const ch = SLOT_TO_CHAR[pos];
+          const label = ch === ' ' ? '空格' : (ch ?? '未使用');
+          elShuffleBadge.textContent = `槽位 ${pos} (${label})`;
+        } else {
+          elShuffleBadge.textContent = `槽位 ${pos}`;
+        }
+      }
+
+      function renderShuffleLab() {
+        updateShuffleBadge();
+        const n = shuffleState.size;
+        const pos = shuffleState.activePos;
+        const mid = Math.floor(n / 2);
+
+        // Highlight phase cards
+        [0, 1, 2].forEach(p => {
+          const card = document.getElementById(`phase-card-${p}`);
+          if (p === shuffleState.phase) {
+            card.className = 'rounded-xl border border-amber-400/60 bg-amber-500/10 p-3';
+          } else {
+            card.className = 'rounded-xl border border-slate-800 bg-slate-900/60 p-3';
+          }
+        });
+
+        // Explain text
+        if (shuffleState.phase === 0) {
+          elShuffleExplain.innerHTML = `【准备就绪】当前选中槽位 <span class="text-cyan-300">#${pos}</span>，牌面数字为 <span class="text-amber-300 font-bold">${shuffleState.deck[pos]}</span>；当前尾牌位于 <span class="text-rose-300">#${n - 1}</span>（牌面 <span class="text-rose-300 font-bold">${shuffleState.deck[n - 1]}</span>）。点击「单步分解演进」执行尾牌插入。`;
+        } else if (shuffleState.phase === 1) {
+          elShuffleExplain.innerHTML = `【已完成尾牌插入】已翻出牌面 <span class="text-amber-300 font-bold">${shuffleState.lastPicked}</span>，并将尾牌 <span class="text-rose-300 font-bold">${shuffleState.lastMovedTail}</span> 插入槽位 <span class="text-cyan-300">#${pos}</span>。下一步将从第 <span class="text-emerald-300">${mid}</span> 张处切为左叠(${mid}张)与右叠(${n - mid}张)并交织。`;
+        } else {
+          elShuffleExplain.innerHTML = `【已完成切半交织】右叠(${n - mid}张)已落入偶数位 0,2,4...，左叠(${mid}张)已落入奇数位 1,3,5...。本轮结束，可继续选择下一个槽位！`;
+        }
+
+        // Grid columns
+        elShuffleDeckView.className = n === 7
+          ? 'grid grid-cols-7 gap-2'
+          : 'grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-1.5';
+
+        elShuffleDeckView.innerHTML = shuffleState.deck.map((val, idx) => {
+          let cls = 'bg-slate-900/90 border-slate-800 text-slate-200';
+          let tag = '';
+          if (shuffleState.phase === 0) {
+            if (idx === pos) {
+              cls = 'bg-amber-500/20 border-amber-400 text-amber-200 ring-1 ring-amber-400/50';
+              tag = '选中';
+            } else if (idx === n - 1) {
+              cls = 'bg-rose-500/15 border-rose-400/70 text-rose-200';
+              tag = '尾牌';
+            }
+          } else if (shuffleState.phase === 1) {
+            if (idx === pos) {
+              cls = 'bg-rose-500/20 border-rose-400 text-rose-200';
+              tag = '已插入';
+            } else if (idx < mid) {
+              cls = 'bg-cyan-500/10 border-cyan-500/40 text-cyan-200';
+              tag = '左叠→奇';
+            } else {
+              cls = 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200';
+              tag = '右叠→偶';
+            }
+          } else {
+            if (idx % 2 === 0) {
+              cls = 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200';
+              tag = '偶';
+            } else {
+              cls = 'bg-cyan-500/10 border-cyan-500/35 text-cyan-200';
+              tag = '奇';
+            }
+          }
+          return `
+            <button data-deck-idx="${idx}" class="card-cell rounded-lg border px-2 py-2 text-center ${cls}">
+              <div class="text-[10px] font-mono opacity-65">#${idx} ${n === 7 && tag ? '· ' + tag : ''}</div>
+              <div class="text-sm sm:text-base font-mono font-bold mt-0.5">${val}</div>
+              ${n === 83 && tag ? `<div class="text-[9px] opacity-80 truncate">${tag}</div>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        // History
+        document.getElementById('shuffle-round-count').textContent = `已完成 ${shuffleState.history.length} 轮`;
+        if (!shuffleState.history.length) {
+          elShuffleHistory.innerHTML = `<span class="text-slate-500">尚未执行洗牌，点击牌堆任意槽位或上方按钮开始。</span>`;
+        } else {
+          elShuffleHistory.innerHTML = shuffleState.history.map((h, i) => `
+            <span class="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200">
+              #${i + 1}: 槽位<b class="text-cyan-300">${h.pos}</b>→牌面<b class="text-amber-300">${h.val}</b>
+            </span>
+          `).join('');
+        }
+      }
+
+      function stepSubShuffle() {
+        const pos = shuffleState.activePos;
+        if (shuffleState.phase === 0 || shuffleState.phase === 2) {
+          // Execute phase 1: pick & tail insert
+          shuffleState.lastPicked = shuffleState.deck[pos];
+          shuffleState.lastMovedTail = shuffleState.deck[shuffleState.deck.length - 1];
+          shuffleState.deck = applyTailInsert(shuffleState.deck, pos, shuffleState.useBug);
+          shuffleState.phase = 1;
+        } else if (shuffleState.phase === 1) {
+          // Execute phase 2: interleave
+          shuffleState.deck = applyInterleave(shuffleState.deck);
+          shuffleState.phase = 2;
+          shuffleState.history.push({ pos, val: shuffleState.lastPicked });
+        }
+        renderShuffleLab();
+      }
+
+      function stepFullShuffle() {
+        if (shuffleState.phase === 1) {
+          stepSubShuffle();
+        } else {
+          stepSubShuffle();
+          stepSubShuffle();
+        }
+      }
+
+      elShuffleDeckView.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-deck-idx]');
+        if (!btn) return;
+        elShufflePos.value = btn.dataset.deckIdx;
+        if (shuffleState.phase === 2) shuffleState.phase = 0;
+        renderShuffleLab();
+      });
+      elShufflePos.addEventListener('input', () => {
+        if (shuffleState.phase === 2) shuffleState.phase = 0;
+        renderShuffleLab();
+      });
+      document.getElementById('chk-shuffle-bug').addEventListener('change', (e) => {
+        shuffleState.useBug = e.target.checked;
+      });
+      document.getElementById('btn-step-sub').addEventListener('click', stepSubShuffle);
+      document.getElementById('btn-step-full').addEventListener('click', stepFullShuffle);
+      document.getElementById('btn-shuffle-reset').addEventListener('click', () => resetShuffleLab(shuffleState.size));
+      document.getElementById('btn-deck-7').addEventListener('click', () => {
+        document.getElementById('btn-deck-7').className = 'px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium';
+        document.getElementById('btn-deck-83').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        resetShuffleLab(7);
+      });
+      document.getElementById('btn-deck-83').addEventListener('click', () => {
+        document.getElementById('btn-deck-83').className = 'px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium';
+        document.getElementById('btn-deck-7').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        resetShuffleLab(83);
+      });
+      document.getElementById('btn-demo-east1').addEventListener('click', () => {
+        document.getElementById('btn-deck-83').click();
+        [74, 26, 28].forEach(p => {
+          elShufflePos.value = String(p);
+          updateShuffleBadge();
+          stepFullShuffle();
+        });
+        showToast('已演示东一开头「1. 」，依次翻出 50 → 66 → 5');
+      });
+
+      // ==================== TAB 3: PRNG & BOUNDARY 50 vs 51 ====================
+      const elOffsetSlider = document.getElementById('prng-offset-slider');
+      const elOffsetVal = document.getElementById('prng-offset-val');
+      const elPrngTbody = document.getElementById('prng-draws-tbody');
+      const elPrngDeckGrid = document.getElementById('prng-deck-grid');
+      const STANDARD_DECK_050 = initDeck(DEFAULT_SEED, 'round', 0.5).deck;
+
+      function renderPrngTab() {
+        const offset = Number(elOffsetSlider.value);
+        elOffsetVal.textContent = `offset = ${offset.toFixed(3)}`;
+        const { deck, draws } = initDeck(DEFAULT_SEED, 'round', offset);
+
+        // Count tail 9 hits & full diffs vs 0.50
+        let tailHits = 0;
+        for (let k = 0; k < 9; k++) {
+          if (deck[74 + k] === TARGET_TAIL9[k]) tailHits++;
+        }
+        let fullDiffs = 0;
+        for (let k = 0; k < 83; k++) {
+          if (deck[k] !== STANDARD_DECK_050[k]) fullDiffs++;
+        }
+
+        const elTailHit = document.getElementById('prng-tail-hit');
+        elTailHit.textContent = `${tailHits} / 9`;
+        elTailHit.className = `text-base font-mono font-bold ${tailHits === 9 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+        document.getElementById('prng-full-diff').textContent = `${fullDiffs} 处`;
+        const elS74 = document.getElementById('prng-slot74-val');
+        elS74.textContent = `${deck[74]} (目标 50)`;
+        elS74.className = `text-base font-mono font-bold ${deck[74] === 50 ? 'text-amber-300' : 'text-rose-400'}`;
+
+        // Render first 9 draws table
+        elPrngTbody.innerHTML = draws.map(d => {
+          const is9th = d.i === 74;
+          const match = d.pickedCard === d.targetCard;
+          return `
+            <tr class="${is9th ? 'bg-amber-500/10' : ''}">
+              <td class="px-3 py-2 text-slate-400">第 ${d.step} 次</td>
+              <td class="px-3 py-2 text-cyan-300 font-bold">#${d.i}</td>
+              <td class="px-3 py-2 text-slate-200">${d.state}</td>
+              <td class="px-3 py-2 text-slate-400">${d.u.toFixed(6)}</td>
+              <td class="px-3 py-2 ${is9th ? 'text-amber-300 font-bold' : 'text-slate-200'}">${d.roundVal.toFixed(3)} → ${d.roundIdx}</td>
+              <td class="px-3 py-2 ${is9th ? 'text-rose-400 font-bold' : 'text-slate-400'}">${d.floorVal.toFixed(3)} → ${d.floorIdx}</td>
+              <td class="px-3 py-2 ${match ? 'text-emerald-400' : 'text-rose-400'} font-bold">${d.pickedCard} / ${d.targetCard} ${match ? '✓' : '✗'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Render full 83 deck
+        elPrngDeckGrid.innerHTML = deck.map((val, idx) => {
+          const diff = val !== STANDARD_DECK_050[idx];
+          let cls = 'bg-slate-900/80 border-slate-800 text-slate-300';
+          if (diff) {
+            cls = 'bg-rose-500/20 border-rose-400 text-rose-200';
+          } else if (idx >= 74) {
+            cls = 'bg-amber-500/15 border-amber-400/70 text-amber-200';
+          } else if (idx === 54 || idx === 68) {
+            cls = 'bg-cyan-500/15 border-cyan-400/70 text-cyan-200';
+          }
+          return `
+            <div class="rounded-lg border px-2 py-1.5 text-center font-mono ${cls}">
+              <div class="text-[10px] opacity-60">#${idx}</div>
+              <div class="text-xs font-bold">${val}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      elOffsetSlider.addEventListener('input', renderPrngTab);
+      document.getElementById('btn-offset-050').addEventListener('click', () => {
+        elOffsetSlider.value = '0.500';
+        renderPrngTab();
+      });
+      document.getElementById('btn-offset-046').addEventListener('click', () => {
+        elOffsetSlider.value = '0.460';
+        renderPrngTab();
+      });
+
+      // ==================== TAB 4: SLOT MAP & BASE-5 INTERACTIVE TRIANGLE ====================
+      const triState = {
+        isUp: false,
+        digits: [2, 0, 0] // d2, d1, d0 -> 50
+      };
+
+      const elInterTriSvg = document.getElementById('interactive-tri-svg');
+      const elSlotMapGrid = document.getElementById('slot-map-grid');
+
+      function renderInteractiveTri() {
+        const [d2, d1, d0] = triState.digits;
+        const val = d2 * 25 + d1 * 5 + d0;
+        document.getElementById('tri-calc-base5').textContent = `${d2}${d1}${d0}`;
+        document.getElementById('tri-calc-dec').textContent = String(val);
+        document.getElementById('tri-calc-formula').textContent =
+          `${d2} × 25 + ${d1} × 5 + ${d0} × 1 = ${val}（朝向：${DIR_NAMES[d2]} → ${DIR_NAMES[d1]} → ${DIR_NAMES[d0]}）`;
+
+        const elStatus = document.getElementById('tri-calc-status');
+        if (val <= 82) {
+          elStatus.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium border bg-emerald-500/10 border-emerald-500/40 text-emerald-300';
+          elStatus.textContent = `✓ 有效密文值（位于 0~82 点亮区间内，对应牌面 ${val}）`;
+        } else {
+          elStatus.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium border bg-rose-500/10 border-rose-500/40 text-rose-300';
+          elStatus.textContent = `✗ 落入「42 盏暗灯」禁区（83~124 在全部 1036 个密文符号中从未出现）`;
+        }
+
+        // Coordinates for 3 eyes
+        const pts = triState.isUp
+          ? [[185, 132], [75, 132], [130, 48]]  // Up triangle: Bottom-Right(d2), Bottom-Left(d1), Top(d0)
+          : [[75, 52], [185, 52], [130, 136]];  // Down triangle: Top-Left(d2), Top-Right(d1), Bottom(d0)
+        const labels = ['① ×25', '② ×5', '③ ×1'];
+        const strokeCol = triState.isUp ? '#38bdf8' : '#eab308';
+
+        let svg = `
+          <polygon points="${pts.map(p => p.join(',')).join(' ')}"
+            fill="${strokeCol}" fill-opacity="0.08" stroke="${strokeCol}" stroke-width="2" stroke-linejoin="round" />
+        `;
+        pts.forEach(([cx, cy], idx) => {
+          const dir = triState.digits[idx];
+          const [dx, dy] = DIR_OFFSETS[dir];
+          svg += `
+            <g class="cursor-pointer" data-tri-eye="${idx}">
+              <circle cx="${cx}" cy="${cy}" r="28" fill="transparent" />
+              <path d="M ${cx - 22} ${cy} Q ${cx} ${cy - 18} ${cx + 22} ${cy} Q ${cx} ${cy + 18} ${cx - 22} ${cy} Z"
+                    fill="#0f172a" stroke="#e2e8f0" stroke-width="2" />
+              <circle cx="${cx + dx * 2.1}" cy="${cy + dy * 2.1}" r="7.5" fill="#facc15" />
+              <circle cx="${cx + dx * 2.1}" cy="${cy + dy * 2.1}" r="3" fill="#090d16" />
+              <text x="${cx}" y="${cy + 30}" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="JetBrains Mono">${labels[idx]}: ${dir}</text>
+            </g>
+          `;
+        });
+        elInterTriSvg.innerHTML = svg;
+      }
+
+      elInterTriSvg.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-tri-eye]');
+        if (!g) return;
+        const idx = Number(g.dataset.triEye);
+        triState.digits[idx] = (triState.digits[idx] + 1) % 5;
+        renderInteractiveTri();
+      });
+      document.getElementById('btn-tri-down').addEventListener('click', () => {
+        triState.isUp = false;
+        document.getElementById('btn-tri-down').className = 'px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 font-medium';
+        document.getElementById('btn-tri-up').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        renderInteractiveTri();
+      });
+      document.getElementById('btn-tri-up').addEventListener('click', () => {
+        triState.isUp = true;
+        document.getElementById('btn-tri-up').className = 'px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 font-medium';
+        document.getElementById('btn-tri-down').className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200';
+        renderInteractiveTri();
+      });
+
+      function renderSlotMap() {
+        elSlotMapGrid.innerHTML = SLOT_TO_CHAR.map((ch, idx) => {
+          const initVal = STANDARD_DECK_050[idx];
+          const isUsed = ch !== null;
+          let cls = 'bg-slate-950/60 border-slate-800/80 text-slate-600';
+          if (idx <= 25) cls = 'bg-amber-500/10 border-amber-500/35 text-amber-200';
+          else if (idx === 26 || idx === 27 || idx === 28 || idx === 33) cls = 'bg-emerald-500/15 border-emerald-500/45 text-emerald-200';
+          else if (idx >= 47 && idx <= 72) cls = 'bg-slate-800/80 border-slate-700 text-slate-300';
+          else if (idx >= 73) cls = 'bg-cyan-500/15 border-cyan-500/45 text-cyan-200';
+
+          const disp = ch === ' ' ? '␣' : (ch ?? '—');
+          return `
+            <button data-slot-pick="${initVal}" class="card-cell rounded-lg border px-1.5 py-1.5 text-center font-mono ${cls}" title="槽位 #${idx} | 字符: ${disp} | 初始牌面: ${initVal}">
+              <div class="text-[9px] opacity-60">#${idx}</div>
+              <div class="text-sm font-bold">${escapeHtml(disp)}</div>
+              <div class="text-[9px] opacity-70">牌${initVal}</div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      elSlotMapGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-slot-pick]');
+        if (!btn) return;
+        const val = Number(btn.dataset.slotPick);
+        triState.digits = toBase5(val);
+        renderInteractiveTri();
+        showToast(`已在上方三眼解码器中载入牌面 ${val}`);
+      });
+
+      // ==================== INIT ALL ====================
+      renderCodec();
+      resetShuffleLab(7);
+      renderPrngTab();
+      renderInteractiveTri();
+      renderSlotMap();
+    })();
+  </script>
+</body>
+</html>

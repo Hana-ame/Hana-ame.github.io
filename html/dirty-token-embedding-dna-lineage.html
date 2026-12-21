@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>脏 Token 与 Embedding：大模型的“出厂 DNA”是如何暴露血缘的</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · engineering/technical explainer · answer-first compact hero with 3-col open verdict strip · prose -> embedding vector SVG -> 2-col forensics split -> version matrix table -> scaling schematic SVG -> full-bleed boundary band -> pull quote -> sources · Space Grotesk + Noto Sans SC + JetBrains Mono · crisp white (#FFFFFF) + cobalt (#1D4ED8 / #1E3A8A) + terracotta (#C2410C / #9A3412) · 0px radius · emphasis: answer-first hero headline · signature: embedding centroid vs semantic clusters SVG · charts: 2D vector space scatter SVG & architecture scaling schematic SVG */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F1F5F9;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #C2410C;
+      --accent-2-text: #9A3412;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 68px var(--pad-x) 92px;
+      font-family: 'Noto Sans SC', 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.72;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      margin: 0;
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h1 {
+      font-size: clamp(34px, 4.2vw, 52px);
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: clamp(24px, 2.4vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.38;
+      margin-bottom: 10px;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      color: var(--accent-text);
+      font-weight: 500;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    /* Hero */
+    .hero {
+      grid-column: 1 / -1;
+      padding-bottom: 36px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .deck {
+      margin-top: 18px;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 62ch;
+    }
+
+    .verdict-strip {
+      margin-top: 32px;
+      padding-top: 22px;
+      border-top: 1px solid var(--hair);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .verdict-col {
+      padding-right: 12px;
+    }
+
+    .verdict-col:not(:first-child) {
+      border-left: 1px solid var(--hair);
+      padding-left: 20px;
+    }
+
+    .verdict-head {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .verdict-col.warn .verdict-head {
+      color: var(--accent-2-text);
+    }
+
+    .verdict-body {
+      font-size: 15px;
+      line-height: 1.58;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    /* Sections */
+    .sec-s {
+      grid-column: 1 / -1;
+      margin-top: 66px;
+    }
+
+    /* 3-step horizontal pipeline strip */
+    .pipeline {
+      margin: 26px 0 32px;
+      padding: 20px 0;
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .pipe-step {
+      position: relative;
+      padding-right: 10px;
+    }
+
+    .pipe-step:not(:first-child) {
+      border-left: 1px solid var(--hair);
+      padding-left: 20px;
+    }
+
+    .pipe-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .pipe-step p {
+      font-size: 15px;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* Equations inline/block */
+    .eq-line {
+      margin: 18px 0 24px;
+      padding: 14px 0 14px 18px;
+      border-left: 3px solid var(--accent);
+      font-size: 15.5px;
+      color: var(--ink);
+    }
+
+    .eq-line var {
+      font-style: italic;
+      font-family: 'Space Grotesk', serif;
+      font-weight: 700;
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 34px 0 12px;
+      padding: 0;
+      grid-column: 1 / -1;
+    }
+
+    .fig-title {
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+
+    svg.viz {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+      padding-top: 10px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Zero-JS SVG hover interactions */
+    .viz-group {
+      transition: opacity 0.18s ease;
+    }
+
+    svg.viz:hover .viz-group {
+      opacity: 0.42;
+    }
+
+    svg.viz:hover .viz-group:hover {
+      opacity: 1;
+    }
+
+    .viz-pt {
+      transition: r 0.15s ease, opacity 0.15s ease;
+      cursor: default;
+    }
+
+    .viz-pt:hover {
+      opacity: 1;
+    }
+
+    /* Asymmetric split for Section 2 */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 28px;
+    }
+
+    .split-left {
+      grid-column: 1 / 5;
+    }
+
+    .split-right {
+      grid-column: 5 / 13;
+    }
+
+    .dual-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+      padding-top: 22px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .dual-col:last-child {
+      border-left: 1px solid var(--hair);
+      padding-left: 24px;
+    }
+
+    ul.clean-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    ul.clean-list li {
+      position: relative;
+      padding-left: 16px;
+      margin-bottom: 10px;
+      color: var(--ink2);
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+    }
+
+    .dual-col.blackbox ul.clean-list li::before {
+      background: var(--accent-2);
+    }
+
+    .sub-note {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--hair);
+      font-size: 15.5px;
+    }
+
+    /* Open Table */
+    .table-wrap {
+      overflow: visible;
+      margin: 24px 0 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 15px;
+    }
+
+    thead th {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--mute);
+      padding: 12px 12px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 14px 12px 14px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+      line-height: 1.55;
+    }
+
+    tbody td:first-child {
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .tag-yes {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+
+    .tag-no {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-2-text);
+      white-space: nowrap;
+    }
+
+    /* Full-bleed band (max 1) */
+    .full-band {
+      grid-column: 1 / -1;
+      margin-top: 66px;
+      margin-inline: calc(-1 * var(--pad-x));
+      padding: 52px var(--pad-x);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .band-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 24px;
+    }
+
+    .band-col:not(:first-child) {
+      border-left: 1px solid var(--hair);
+      padding-left: 24px;
+    }
+
+    .band-col h3 {
+      color: var(--accent-2-text);
+      font-size: 17.5px;
+      margin-bottom: 8px;
+    }
+
+    .band-col p {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    /* Pull Quote */
+    .pull-quote {
+      grid-column: 1 / 11;
+      margin-top: 56px;
+      padding: 8px 0 8px 24px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .pull-quote blockquote {
+      margin: 0;
+      font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif;
+      font-size: clamp(22px, 2.3vw, 28px);
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    /* Sources */
+    .sources {
+      grid-column: 1 / -1;
+      margin-top: 56px;
+      padding-top: 28px;
+      border-top: 2px solid var(--ink);
+    }
+
+    .sources h2 {
+      font-size: 20px;
+      margin-bottom: 14px;
+    }
+
+    .sources ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .sources li {
+      margin-bottom: 10px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink2);
+    }
+
+    /* Responsive (screen only, so A4 print preserves multi-column) */
+    @media screen and (max-width: 860px) {
+      .verdict-strip,
+      .pipeline,
+      .dual-cols,
+      .band-cols {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .verdict-col:not(:first-child),
+      .pipe-step:not(:first-child),
+      .dual-col:last-child,
+      .band-col:not(:first-child) {
+        border-left: none;
+        border-top: 1px solid var(--hair);
+        padding-left: 0;
+        padding-top: 18px;
+      }
+
+      .split-left,
+      .split-right,
+      .pull-quote {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media screen and (max-width: 720px) {
+      .table-wrap {
+        overflow-x: auto;
+      }
+      tbody td:first-child {
+        white-space: normal;
+      }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .verdict-strip, .pipeline, .band-cols { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Hero: Answer-First -->
+    <header class="hero">
+      <h1>脏 Token 与 Embedding：大模型的“出厂 DNA”是如何暴露血缘的</h1>
+      <p class="deck">正常高频词会随着训练趋同，而从未见过世面的“脏 Token”几乎一直停留在随机初始化附近。这份指南从词表与向量矩阵的基础讲起，梳理模型溯源的原理、不同版本的演变规律，以及改变参数量时的继承边界。</p>
+
+      <div class="verdict-strip">
+        <div class="verdict-col">
+          <div class="verdict-head">核心结论</div>
+          <p class="verdict-body"><strong>可以探查模型出处。</strong>脏 Token 逃过了大规模语义趋同，它的 Embedding 向量和异常输出行为都会忠实保留原底座的“出厂指纹”。</p>
+        </div>
+        <div class="verdict-col">
+          <div class="verdict-head">最稳的溯源场景</div>
+          <p class="verdict-body">同底座微调（SFT / RLHF / LoRA）、量化版、小版本继续预训练，以及<strong>不改宽度</strong>的加层扩容与稠密转 MoE。</p>
+        </div>
+        <div class="verdict-col warn">
+          <div class="verdict-head">溯源失效边界</div>
+          <p class="verdict-body">跨宽度从头重训、刻意重初始化 Embedding 层，以及仅靠 API 输出做<strong>纯数据蒸馏</strong>的小模型。</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: From Scratch Intuition -->
+    <section class="sec-s">
+      <h2>从零拆解：什么是 Embedding，脏 Token 又是怎么来的？</h2>
+      <p class="measure">大语言模型并不直接认识汉字或英文单词，它内部只处理数字矩阵。一段文本进入模型，必须先经过<strong>分词器（Tokenizer）</strong>和<strong>词嵌入层（Embedding）</strong>两道关口：</p>
+
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-num">1</div>
+          <h3>切分与编号（Tokenizer）</h3>
+          <p>分词器在训练前先跑一遍统计语料，把高频字词或片段编成一本固定词典（例如 128,000 个词条），每个词条对应一个整数编号 <code>token_id</code>。</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">2</div>
+          <h3>查表变向量（Embedding）</h3>
+          <p>模型内部存着一张巨大的参数表 <code>E</code>，形状为 <code>vocab_size × hidden_size</code>。输入一个编号，就从表里取出对应的一行浮点数向量。</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-num">3</div>
+          <h3>反向传播更新向量</h3>
+          <p>预训练开始前，这张表里的所有向量都是<strong>随机初始化</strong>的。训练过程中，某个 Token 每出现一次，梯度就会把它的向量往对应语义方向推一步。</p>
+        </div>
+      </div>
+
+      <p class="measure"><strong>脏 Token（学术界称 Glitch Token 或 Under-trained Token）正是“分词器语料”和“模型主预训练语料”脱节的产物。</strong>比如分词器在早期网页或论坛数据里把某个生僻用户名（如 GPT 系列经典的 <code>SolidGoldMagikarp</code>）、特殊标签或残缺 UTF-8 字节收进了词表；但到了真正预训练大模型时，团队对数据做了严格清洗，把这些内容过滤掉了。</p>
+
+      <div class="eq-line">
+        关键几何差异：正常词经过数百万次梯度更新，形成语义结构；脏 Token 出现次数 ≈ 0，其向量 <var>e</var><sub>dirty</sub> 停留在随机初始化或退化至向量空间质心，往往表现出异常的 <var>L</var><sub>2</sub> 范数。
+      </div>
+
+      <figure>
+        <div class="fig-title">正常高频词经梯度更新形成语义聚类，脏 Token 几乎原地滞留在质心附近</div>
+        <svg class="viz" viewBox="0 0 700 400" role="img" aria-label="Embedding 向量空间示意图：正常词形成语义聚类，脏 Token 滞留在初始化质心附近">
+          <defs>
+            <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+            </marker>
+          </defs>
+
+          <!-- Background axes -->
+          <line x1="60" y1="350" x2="660" y2="350" stroke="#CBD5E1" stroke-width="1.5"/>
+          <line x1="60" y1="30" x2="60" y2="350" stroke="#CBD5E1" stroke-width="1.5"/>
+          <line x1="60" y1="190" x2="660" y2="190" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"/>
+          <line x1="360" y1="30" x2="360" y2="350" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="4 4"/>
+
+          <!-- Axis titles -->
+          <text x="660" y="374" text-anchor="end" font-family="JetBrains Mono, Noto Sans SC, sans-serif" font-size="13" fill="#475569">语义维度投影 X（示意）</text>
+          <text x="68" y="44" font-family="JetBrains Mono, Noto Sans SC, sans-serif" font-size="13" fill="#475569">语义维度投影 Y</text>
+
+          <!-- Group 1: Dirty Tokens at Centroid -->
+          <g class="viz-group">
+            <title>脏 Token 区域：几乎未收到有效梯度，滞留在初始化质心附近</title>
+            <circle cx="360" cy="190" r="64" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <circle class="viz-pt" cx="352" cy="184" r="6" fill="#C2410C"><title>SolidGoldMagikarp（几乎未训练）</title></circle>
+            <circle class="viz-pt" cx="372" cy="198" r="5.5" fill="#C2410C"><title>残缺 UTF-8 字节片段</title></circle>
+            <circle class="viz-pt" cx="344" cy="204" r="5" fill="#C2410C"><title>生僻 HTML/Wiki 标签</title></circle>
+            <circle class="viz-pt" cx="366" cy="175" r="5" fill="#C2410C"><title>低频异常词元</title></circle>
+            <circle class="viz-pt" cx="358" cy="194" r="4.5" fill="#9A3412"><title>向量空间质心（Centroid）</title></circle>
+            <text x="360" y="276" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#9A3412">脏 Token 滞留区（质心附近）</text>
+            <text x="360" y="295" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">梯度更新 ≈ 0，保留随机初始化指纹</text>
+          </g>
+
+          <!-- Group 2: Semantic Cluster A (Tech/Code) -->
+          <g class="viz-group">
+            <title>科技与代码语义聚类：经大量梯度推离原点，不同独立模型也会学出相似结构</title>
+            <path d="M 320 158 Q 240 120 185 95" fill="none" stroke="#1D4ED8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-blue)"/>
+            <ellipse cx="165" cy="88" rx="76" ry="38" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <circle class="viz-pt" cx="135" cy="82" r="5.5" fill="#1D4ED8"><title>Python</title></circle>
+            <circle class="viz-pt" cx="162" cy="74" r="5.5" fill="#1D4ED8"><title>Tensor</title></circle>
+            <circle class="viz-pt" cx="188" cy="94" r="5.5" fill="#1D4ED8"><title>矩阵</title></circle>
+            <circle class="viz-pt" cx="152" cy="100" r="5" fill="#1D4ED8"><title>算法</title></circle>
+            <text x="165" y="146" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">正常词聚类：代码与数学</text>
+          </g>
+
+          <!-- Group 3: Semantic Cluster B (Daily Entities) -->
+          <g class="viz-group">
+            <title>日常实体语义聚类：语义关系高度收敛，难以靠它们区分是否抄袭权重</title>
+            <path d="M 412 162 Q 495 125 542 104" fill="none" stroke="#1D4ED8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-blue)"/>
+            <ellipse cx="565" cy="96" rx="74" ry="38" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <circle class="viz-pt" cx="540" cy="88" r="5.5" fill="#1D4ED8"><title>苹果</title></circle>
+            <circle class="viz-pt" cx="568" cy="82" r="5.5" fill="#1D4ED8"><title>香蕉</title></circle>
+            <circle class="viz-pt" cx="590" cy="102" r="5.5" fill="#1D4ED8"><title>水果</title></circle>
+            <circle class="viz-pt" cx="555" cy="106" r="5" fill="#1D4ED8"><title>甜</title></circle>
+            <text x="565" y="154" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">正常词聚类：日常概念</text>
+          </g>
+
+          <!-- Group 4: Semantic Cluster C (Grammar/Function) -->
+          <g class="viz-group">
+            <title>高频语法虚词聚类：训练最充分，向量远离质心</title>
+            <path d="M 412 225 Q 485 268 532 288" fill="none" stroke="#1D4ED8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-blue)"/>
+            <ellipse cx="565" cy="296" rx="70" ry="34" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <circle class="viz-pt" cx="542" cy="290" r="5.5" fill="#1D4ED8"><title>因为</title></circle>
+            <circle class="viz-pt" cx="572" cy="286" r="5.5" fill="#1D4ED8"><title>所以</title></circle>
+            <circle class="viz-pt" cx="584" cy="306" r="5" fill="#1D4ED8"><title>但是</title></circle>
+            <text x="565" y="346" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">高频语法词聚类</text>
+          </g>
+
+          <!-- Annotation for arrows -->
+          <text x="235" y="106" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#1E3A8A">数百万次梯度推动</text>
+        </svg>
+        <figcaption>概念示意图。原理参考 EMNLP 2024 论文 <a href="https://aclanthology.org/2024.emnlp-main.649.pdf" target="_blank" rel="noopener noreferrer">Fishing for Magikarp</a> 与 LessWrong 质心异常词元分析：独立从头训练的模型在正常词上会收敛出相似的语义几何，但脏 Token 几乎停留在各自的随机初始化状态。</figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 2: White-box vs Black-box Forensics -->
+    <section class="sec-s">
+      <div class="split-grid">
+        <div class="split-left">
+          <h2>两种探查路径：白盒查向量，黑盒测崩坏</h2>
+          <p>无论你手里握着开源模型权重，还是只有一个闭源聊天接口，脏 Token 都能提供高置信度的溯源线索。</p>
+        </div>
+        <div class="split-right">
+          <div class="dual-cols">
+            <div class="dual-col">
+              <h3>白盒探查（有权重文件）</h3>
+              <p>直接读取模型权重中的输入与输出 Embedding 矩阵，是最直接的铁证手段。</p>
+              <ul class="clean-list">
+                <li><strong>自动筛出脏 Token</strong>：计算词表中每个 Token 的 <var>L</var><sub>2</sub> 范数与输出层分布指标，迅速定位欠训练词元（见 <a href="https://aclanthology.org/2024.emnlp-main.649.pdf" target="_blank" rel="noopener noreferrer">Fishing for Magikarp</a>）。</li>
+                <li><strong>跨模型比对向量指纹</strong>：比对两个模型在脏 Token 上的余弦相似度、范数排序或正交对齐（Procrustes）结果。随机初始化几乎不可能撞出相同向量，高度一致即可锁定权重继承关系。</li>
+              </ul>
+            </div>
+            <div class="dual-col blackbox">
+              <h3>黑盒探查（仅 API 接口）</h3>
+              <p>看不到权重时，用已知底座的脏 Token 直接“戳”目标接口（例如要求它原样复述该词）。</p>
+              <ul class="clean-list">
+                <li><strong>遗传的异常反应</strong>：脏 Token 会触发模型输出特定乱码、幻觉或固定替代词。研究证实这种异常反应会从 Base 模型稳定遗传给 Instruct 微调版本，借此可反推 API 背后的底座（见 <a href="https://www.lesswrong.com/posts/LAxAmooK4uDfWmbep/anomalous-tokens-reveal-the-original-identities-of-instruct" target="_blank" rel="noopener noreferrer">LessWrong 实验</a>）。</li>
+                <li><strong>主动版权水印</strong>：开发者也可以反向利用脏 Token，在微调时写入隐蔽的“输入—输出暗号”，作为抗下游微调的黑盒版权指纹（见 ACL 2025 <a href="https://aclanthology.org/2025.llmsec-1.1.pdf" target="_blank" rel="noopener noreferrer">UTF</a>）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Different Versions Matrix -->
+    <section class="sec-s">
+      <h2>不同版本的模型，Embedding 到底变不变？</h2>
+      <p class="measure">同系列模型的“不同版本”背后对应着完全不同的训练工艺。判断是否还能靠 Embedding 溯源，核心只看两件事：<strong>有没有继承旧权重</strong>，以及<strong>隐藏层宽度 <code>hidden_size</code> 有没有变</strong>。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>版本迭代类型</th>
+              <th>Embedding 形状</th>
+              <th>正常词向量变化</th>
+              <th>脏 Token 向量变化</th>
+              <th>能否靠 Embedding 溯源</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>LoRA 微调（未含词表层）</td>
+              <td>完全不变</td>
+              <td>逐字节完全一致</td>
+              <td>逐字节完全一致</td>
+              <td><span class="tag-yes">极强（直接命中）</span></td>
+            </tr>
+            <tr>
+              <td>全量 SFT / RLHF / Instruct</td>
+              <td>不变（或仅增特殊符）</td>
+              <td>轻微漂移，方向高度一致</td>
+              <td>几乎纹丝不动</td>
+              <td><span class="tag-yes">极强（核心指纹）</span></td>
+            </tr>
+            <tr>
+              <td>量化版（INT8 / INT4）</td>
+              <td>不变</td>
+              <td>数值截断，余弦相似度极高</td>
+              <td>数值截断，特征保留</td>
+              <td><span class="tag-yes">极强（反量化后比对）</span></td>
+            </tr>
+            <tr>
+              <td>小版本继续预训练（v2.0→v2.1）</td>
+              <td>不变</td>
+              <td>随新语料明显漂移</td>
+              <td>未见过的新脏词仍高度相似</td>
+              <td><span class="tag-yes">强（看未训练子集）</span></td>
+            </tr>
+            <tr>
+              <td>同代不同尺寸（7B vs. 72B）</td>
+              <td>列数（hidden_size）不同</td>
+              <td>独立初始化，完全不同</td>
+              <td>独立初始化，完全不同</td>
+              <td><span class="tag-no">不能（无权重血缘）</span></td>
+            </tr>
+            <tr>
+              <td>跨大版本重训（如 Llama 2→3）</td>
+              <td>词表与宽度常同步更换</td>
+              <td>从头随机初始化，完全不同</td>
+              <td>彻底洗牌</td>
+              <td><span class="tag-no">不能（彻底重训）</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Parameter Scaling & Retraining -->
+    <section class="sec-s">
+      <h2>改变参数量一定要从头重训吗？看改的是“宽度”还是“深度”</h2>
+      <p class="measure">常规开源家族里的 7B、14B、72B 确实大多各自从头预训练，因为按 Scaling Law 同时缩放宽度、深度和注意力头能拿到最高上限。但在工程实践中，为了省下巨额算力，团队常用三种<strong>无需从头重训</strong>的改体积路线——只需在旧权重上改造结构，再喂少量数据做增量继续预训练即可。</p>
+
+      <figure>
+        <div class="fig-title">只要不改变隐藏层宽度，加层扩容与稠密转 MoE 都会直接继承原底座的 Embedding</div>
+        <svg class="viz" viewBox="0 0 700 410" role="img" aria-label="四种改变模型参数量的路线对比：从头重训、加层扩容、稠密转MoE、结构化剪枝及其对Embedding的影响">
+          <!-- Column dividers -->
+          <line x1="175" y1="20" x2="175" y2="390" stroke="#E2E8F0" stroke-width="1"/>
+          <line x1="350" y1="20" x2="350" y2="390" stroke="#E2E8F0" stroke-width="1"/>
+          <line x1="525" y1="20" x2="525" y2="390" stroke="#E2E8F0" stroke-width="1"/>
+
+          <!-- Col 1: Train from scratch -->
+          <g class="viz-group">
+            <title>从头重训：同时改宽度和深度，Embedding 彻底重新初始化</title>
+            <text x="87" y="40" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">1. 从头重训</text>
+            <text x="87" y="60" text-anchor="middle" font-family="JetBrains Mono, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">改宽度 + 改深度</text>
+
+            <!-- Transformer stack (wider) -->
+            <rect x="22" y="88" width="130" height="24" fill="#E2E8F0" stroke="#64748B" stroke-width="1.2"/>
+            <rect x="22" y="118" width="130" height="24" fill="#E2E8F0" stroke="#64748B" stroke-width="1.2"/>
+            <rect x="22" y="148" width="130" height="24" fill="#E2E8F0" stroke="#64748B" stroke-width="1.2"/>
+            <rect x="22" y="178" width="130" height="24" fill="#E2E8F0" stroke="#64748B" stroke-width="1.2"/>
+            <text x="87" y="150" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#334155">全新随机权重</text>
+
+            <!-- New Embedding -->
+            <rect x="22" y="226" width="130" height="32" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8"/>
+            <text x="87" y="247" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#9A3412">全新 Embedding</text>
+
+            <text x="87" y="295" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#9A3412">需从头重训</text>
+            <text x="87" y="318" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">原底座指纹彻底消失</text>
+          </g>
+
+          <!-- Col 2: Depth Up-Scaling -->
+          <g class="viz-group">
+            <title>加层扩容（Depth Up-Scaling）：复制堆叠中间层，宽度不变，Embedding 直接继承</title>
+            <text x="262" y="40" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">2. 加层扩容</text>
+            <text x="262" y="60" text-anchor="middle" font-family="JetBrains Mono, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">Depth Up-Scaling</text>
+
+            <!-- Original + Duplicated layers (same width) -->
+            <rect x="212" y="80" width="100" height="20" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <rect x="212" y="105" width="100" height="20" fill="#BFDBFE" stroke="#1D4ED8" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <rect x="212" y="130" width="100" height="20" fill="#BFDBFE" stroke="#1D4ED8" stroke-width="1.2" stroke-dasharray="3 2"/>
+            <rect x="212" y="155" width="100" height="20" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <rect x="212" y="180" width="100" height="20" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <text x="262" y="144" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#1E3A8A">复制中间层</text>
+
+            <!-- Inherited Embedding -->
+            <rect x="212" y="226" width="100" height="32" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="262" y="247" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">继承原 Embedding</text>
+
+            <text x="262" y="295" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#1E3A8A">增量继续训练</text>
+            <text x="262" y="318" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">宽度不变，指纹保留</text>
+          </g>
+
+          <!-- Col 3: Sparse Upcycling (Dense -> MoE) -->
+          <g class="viz-group">
+            <title>稠密转 MoE（Sparse Upcycling）：复制 FFN 为多专家并加路由，Embedding 直接沿用</title>
+            <text x="437" y="40" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">3. 稠密转 MoE</text>
+            <text x="437" y="60" text-anchor="middle" font-family="JetBrains Mono, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">Sparse Upcycling</text>
+
+            <!-- Experts -->
+            <rect x="374" y="88" width="38" height="44" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <rect x="418" y="88" width="38" height="44" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <rect x="462" y="88" width="38" height="44" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <text x="393" y="114" text-anchor="middle" font-family="JetBrains Mono, sans-serif" font-size="12" fill="#1E3A8A">E1</text>
+            <text x="437" y="114" text-anchor="middle" font-family="JetBrains Mono, sans-serif" font-size="12" fill="#1E3A8A">E2</text>
+            <text x="481" y="114" text-anchor="middle" font-family="JetBrains Mono, sans-serif" font-size="12" fill="#1E3A8A">En</text>
+
+            <!-- Router -->
+            <rect x="387" y="150" width="100" height="24" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+            <text x="437" y="166" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#0F172A">新增 Router</text>
+            <rect x="387" y="180" width="100" height="22" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <text x="437" y="195" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12" fill="#1E3A8A">原 Attention</text>
+
+            <!-- Inherited Embedding -->
+            <rect x="387" y="226" width="100" height="32" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="437" y="247" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#1E3A8A">继承原 Embedding</text>
+
+            <text x="437" y="295" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#1E3A8A">增量继续训练</text>
+            <text x="437" y="318" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">宽度不变，指纹保留</text>
+          </g>
+
+          <!-- Col 4: Pruning -->
+          <g class="viz-group">
+            <title>结构化剪枝（Pruning）：砍层则保留 Embedding；连宽度一起剪则会裁剪 Embedding 维度</title>
+            <text x="612" y="40" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0F172A">4. 结构化剪枝</text>
+            <text x="612" y="60" text-anchor="middle" font-family="JetBrains Mono, Noto Sans SC, sans-serif" font-size="12.5" fill="#475569">Pruning（变小）</text>
+
+            <!-- Pruned layers -->
+            <rect x="562" y="88" width="100" height="22" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 3"/>
+            <line x1="566" y1="92" x2="658" y2="106" stroke="#C2410C" stroke-width="1.5"/>
+            <rect x="562" y="122" width="100" height="24" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <rect x="562" y="152" width="100" height="24" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.2"/>
+            <rect x="562" y="182" width="100" height="20" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 3"/>
+            <text x="612" y="154" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="12.5" fill="#1E3A8A">砍除冗余层/头</text>
+
+            <!-- Conditional Embedding -->
+            <rect x="562" y="226" width="100" height="32" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+            <text x="612" y="247" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" font-weight="700" fill="#0F172A">保留或按列裁剪</text>
+
+            <text x="612" y="295" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13.5" font-weight="700" fill="#0F172A">少量恢复微调</text>
+            <text x="612" y="318" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#475569">只砍层则指纹仍在</text>
+          </g>
+
+          <!-- Bottom Legend -->
+          <rect x="145" y="362" width="14" height="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+          <text x="166" y="374" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#334155">直接继承原权重（可查血缘）</text>
+          <rect x="385" y="362" width="14" height="14" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8"/>
+          <text x="406" y="374" font-family="Noto Sans SC, sans-serif" font-size="13" fill="#334155">重新初始化（原指纹擦除）</text>
+        </svg>
+        <figcaption>工程架构示意。凡是保持 <code>hidden_size</code> 不变的体积改造（如 Solar 的加层扩容、Mixtral 风格的稠密转 MoE、只减层的剪枝），都不需要从头重训，原底座的 Embedding 与脏 Token 指纹也往往一并保留。</figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 5: Full-bleed Band (Limitations) -->
+    <section class="full-band">
+      <h2>三大误判陷阱与溯源失效边界</h2>
+      <p class="measure">用脏 Token 和 Embedding 抓“套壳”很锋利，但实战中必须避开三个常见盲区，否则极易冤枉好人或漏掉真正的模仿者。</p>
+
+      <div class="band-cols">
+        <div class="band-col">
+          <h3>共用 Tokenizer 不等于抄权重</h3>
+          <p>很多独立训练的开源模型会直接复用 Llama 或 Qwen 的现成分词器。两者的<strong>脏 Token 名单</strong>可能高度重合，但只要是从头随机初始化训练，它们的 Embedding 向量数值与黑盒崩坏内容绝不会一致。</p>
+        </div>
+        <div class="band-col">
+          <h3>刻意重初始化可抹除指纹</h3>
+          <p>如果改壳方有意识地规避检测，对 Embedding 矩阵做维度置换、重新初始化，或者专门构造包含脏 Token 的语料做增量清洗训练，原本的初始化特征会被大幅稀释甚至擦除。</p>
+        </div>
+        <div class="band-col">
+          <h3>纯数据蒸馏抓不到权重 DNA</h3>
+          <p>如果对方没有拷贝你的权重，而是只用你的 API 批量生成高质量问答数据来蒸馏自己的小模型，常规合成语料里几乎不会出现脏 Token，这种“学输出不抄权重”的血缘无法靠 Embedding 查出。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pull Quote -->
+    <div class="pull-quote">
+      <blockquote>判断两个模型有没有血缘，不要只看它们对“正常世界”的理解有多像，而要看它们在“从未见过的死角”里，犯的错是不是一模一样。</blockquote>
+    </div>
+
+    <!-- Sources -->
+    <section class="sources">
+      <h2>参考资料</h2>
+      <ol>
+        <li>Land, S. &amp; Bartolo, M. (2024). <a href="https://aclanthology.org/2024.emnlp-main.649.pdf" target="_blank" rel="noopener noreferrer">Fishing for Magikarp: Automatically Detecting Under-trained Tokens in Large Language Models</a>. EMNLP 2024.</li>
+        <li>Watkins, M. et al. (2023). <a href="https://www.lesswrong.com/posts/LAxAmooK4uDfWmbep/anomalous-tokens-reveal-the-original-identities-of-instruct" target="_blank" rel="noopener noreferrer">Anomalous tokens reveal the original identities of Instruct models</a>. LessWrong.</li>
+        <li>Cai, H. et al. (2025). <a href="https://aclanthology.org/2025.llmsec-1.1.pdf" target="_blank" rel="noopener noreferrer">UTF: Under-trained Tokens as Fingerprints — A Novel Approach to LLM Identification</a>. ACL 2025 LLMSec Workshop.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

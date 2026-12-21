@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>专题二：算术张量几何（ATG）的数域跃迁、八大类问题谱系与 Hodge / 弱 BSD 联系</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Balanced · Mathematical Synthesis · Full-width headline-first hero + architecture SVG · 4 sections + sources · Noto Serif SC / Inter / JetBrains Mono · Cool Slate Mist (#EFF3F6) + Deep Cobalt (#1D4ED8 / #1E3A8A) · 0px radius · Pull quote emphasis · 1 SVG architecture diagram + 1 open table */
+    :root {
+      --paper: #EFF3F6;
+      --ink: #0F172A;
+      --ink2: #1E293B;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --font-display: 'Noto Serif SC', Georgia, serif;
+      --font-body: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+    body { font-family: var(--font-body); }
+    h1, h2, blockquote.pull { font-family: var(--font-display); }
+    h1 { font-size: clamp(36px, 4.4vw, 54px); max-width: 24ch; }
+    .hero { padding-bottom: 32px; border-bottom: 2px solid var(--ink); }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 88px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    p { margin: 0 0 16px; color: var(--ink2); }
+    .measure { max-width: 68ch; }
+    .deck {
+      margin: 18px 0 0;
+      max-width: 72ch;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--mute);
+    }
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { opacity: 0.82; }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+    .eq {
+      margin: 22px 0;
+      padding: 14px 0 14px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .eq-sub {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: 1 / -1; }
+    .sec-s {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin: 24px 0;
+    }
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin: 24px 0;
+    }
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin: 24px 0;
+    }
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+    .strip-item-accent {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+    .strip-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .strip-body {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      margin: 0;
+    }
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 18px 0 22px;
+      padding: 0;
+    }
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      color: var(--ink2);
+    }
+    ol.step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 1px;
+      min-width: 18px;
+      text-align: center;
+    }
+    .table-wrap { overflow-x: auto; margin: 24px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+    td.num {
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    figure { margin: 34px 0; padding: 0; }
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+    svg.viz { display: block; width: 100%; height: auto; }
+    .svg-node { transition: opacity 0.15s ease; }
+    svg.viz:hover .svg-node { opacity: 0.8; }
+    svg.viz .svg-node:hover { opacity: 1; }
+    blockquote.pull {
+      margin: 34px 0;
+      padding: 10px 0 10px 24px;
+      border-left: 3px solid var(--accent);
+      font-size: clamp(19px, 2.1vw, 24px);
+      line-height: 1.52;
+      color: var(--ink);
+      max-width: 46ch;
+    }
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--mute);
+    }
+    ol.sources li { margin-bottom: 8px; }
+    @media screen and (max-width: 860px) {
+      .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none !important;
+        border-top: 1px solid var(--hair);
+        padding-left: 0 !important;
+        padding-top: 20px;
+      }
+      .strip-4, .strip-3, .strip-2 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .strip-item { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>算术张量几何（ATG）的数域跃迁、八大类问题证明结构与 Hodge / 弱 BSD 联系</h1>
+      <p class="deck">
+        从单一域上的欧氏张量几何（ETG）跃迁至数域与全位点算术张量几何（ATG），需要在谱引擎上加装四项算术部件并依托两条高阶张量代数直觉。本专题完整梳理 Family 379–386 覆盖的八大类问题反证链、Hodge 猜想与弱 BSD 秩猜想的三方结构联系，以及严格的 C 级预印本认识论边界。
+      </p>
+    </header>
+
+    <section class="sec-s">
+      <h2>从单域 ETG 到数域 ATG：四项算术部件与两条代数直觉</h2>
+      <p class="measure">
+        单域 ETG 无法直接处理 Schanuel 猜想、abc 猜想或广义黎曼猜想（ERH），因为数论辅助构造必然带有泰勒截断解析误差，且必须将阿基米德位（复数绝对值）与无穷多个非阿基米德素数位（模 p 整除性）联立。2026 年 12 月 11–14 日的 <code>[P2]</code>–<code>[P4]</code> 在 ETG 之上加装了四个核心部件。
+      </p>
+
+      <figure>
+        <div class="fig-title">四项算术部件把单域几何下界升级为跨阿基米德与非阿基米德全位点的全局矛盾引擎</div>
+        <svg class="viz" viewBox="0 0 720 260" role="img" aria-label="从单域 ETG 经四项算术部件跃迁至数域 ATG 全局矛盾的架构流程图">
+          <g class="svg-node">
+            <title>单域 ETG 底座：Strassen 谱距离、CAT(0) 非正曲率、均宽 W(S) 下界</title>
+            <rect x="14" y="54" width="132" height="140" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+            <text x="80" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">ETG 底座</text>
+            <text x="80" y="112" text-anchor="middle" font-size="12.5" fill="#334155">单一固定域 𝔽</text>
+            <text x="80" y="134" text-anchor="middle" font-size="12.5" fill="#334155">CAT(0) 谱距离</text>
+            <text x="80" y="156" text-anchor="middle" font-size="12.5" fill="#334155">均宽 W(S) 下界</text>
+          </g>
+          <line x1="150" y1="124" x2="176" y2="124" stroke="#1E3A8A" stroke-width="2"/>
+          <polygon points="176,118 188,124 176,130" fill="#1E3A8A"/>
+
+          <g class="svg-node">
+            <title>部件 1 与 2：双误差刚性 (G,L) 容忍解析截断与低秩例外；Adelic 跨位比较联立无穷位与素数位</title>
+            <rect x="192" y="24" width="166" height="90" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="275" y="50" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">1. 双误差刚性 (Thm 1.1)</text>
+            <text x="275" y="74" text-anchor="middle" font-size="12" fill="#334155">Y⊗n = Z + G + L</text>
+            <text x="275" y="94" text-anchor="middle" font-size="12" fill="#475569">容忍解析截断 + 低秩例外</text>
+
+            <rect x="192" y="134" width="166" height="90" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="275" y="160" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">2. Adelic 跨位 (A.1 / H.1)</text>
+            <text x="275" y="184" text-anchor="middle" font-size="12" fill="#334155">无穷位 ↔ 全体有限素数位</text>
+            <text x="275" y="204" text-anchor="middle" font-size="12" fill="#475569">Smith 因子与 Hodge 过滤</text>
+          </g>
+          <line x1="362" y1="124" x2="388" y2="124" stroke="#1E3A8A" stroke-width="2"/>
+          <polygon points="388,118 400,124 388,130" fill="#1E3A8A"/>
+
+          <g class="svg-node">
+            <title>部件 3 与 4：模谱平坦空间控制正特征 O(1/N) 均摊余项；域迹乘子借 Minkowski 凸体定理回粘全局</title>
+            <rect x="404" y="24" width="154" height="90" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="481" y="50" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">3. 模谱平坦 (Thm 5.8)</text>
+            <text x="481" y="74" text-anchor="middle" font-size="12" fill="#334155">𝔽ₚ 网格盒 N × N 缩放</text>
+            <text x="481" y="94" text-anchor="middle" font-size="12" fill="#475569">边界余项 O(1/N) → 0</text>
+
+            <rect x="404" y="134" width="154" height="90" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="481" y="160" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1E3A8A">4. 域迹乘子 (Thm 16.4)</text>
+            <text x="481" y="184" text-anchor="middle" font-size="12" fill="#334155">Minkowski 凸体全局乘子 ξ</text>
+            <text x="481" y="204" text-anchor="middle" font-size="12" fill="#475569">门槛 ρQ ≥ H / g⁴</text>
+          </g>
+          <line x1="562" y1="124" x2="588" y2="124" stroke="#1E3A8A" stroke-width="2"/>
+          <polygon points="588,118 600,124 588,130" fill="#1E3A8A"/>
+
+          <g class="svg-node">
+            <title>全局数域矛盾：令张量幂 n→∞、网格 N→∞，反例上界与几何下界触发阈值冲突</title>
+            <rect x="604" y="54" width="102" height="140" rx="4" fill="#1E3A8A" stroke="#1E3A8A" stroke-width="2"/>
+            <text x="655" y="94" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">全局矛盾</text>
+            <text x="655" y="124" text-anchor="middle" font-size="12" fill="#DBEAFE">n → ∞</text>
+            <text x="655" y="144" text-anchor="middle" font-size="12" fill="#DBEAFE">N → ∞</text>
+            <text x="655" y="168" text-anchor="middle" font-size="12" fill="#FFFFFF">排除反例</text>
+          </g>
+        </svg>
+        <figcaption>ATG 算术升级路径。四项部件分别解决解析截断容错、跨位比较、正特征退化控制与局部到全局回粘四类经典数论瓶颈。</figcaption>
+      </figure>
+
+      <h3>高阶张量在数论中具备的两种独特代数保护</h3>
+      <div class="strip-2">
+        <div class="strip-item-accent">
+          <div class="strip-title">直觉一：本地可逆标量缩放不变性抵御域迹共轭发散</div>
+          <p class="strip-body">
+            在经典单标量域迹 <code>Tr<sub>K/ℚ</sub>(ξ x)</code> 中，只要乘子 ξ 在某一个阿基米德嵌入 σ 处的共轭模长剧烈放大，该单项就会主导上界并破坏估计。而对三阶及以上张量 <code>T ∈ V<sub>1</sub> ⊗ V<sub>2</sub> ⊗ V<sub>3</sub></code>，在一条腿上乘以非零标量 c、同时在另一条腿上乘以 c<sup>−1</sup> 属于本地可逆线性变换，在 Strassen 限制序下完全等价（<code>T ≤ T' ≤ T</code>），对谱泛函零开销，允许跨腿重新均衡各共轭嵌入的尺度。
+          </p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">直觉二：缺乏乘法逆元使乘积公式自然转为单边高度守恒</div>
+          <p class="strip-body">
+            对非零标量 <code>x ∈ K<sup>×</sup></code>，因 x 与 x<sup>−1</sup> 同时存在，对两者施加高度估计会迫使 Artin–Whaples 乘积公式收缩为严格双边等式 <code>∑<sub>v</sub> log |x|<sub>v</sub> = 0</code>。三腿张量在张量半环中不存在乘法逆元 T<sup>−1</sup>，Strassen 限制单调性只沿单向传递，因此乘积公式推广到张量后自然呈现为<strong>单边高度守恒不等式</strong>，这正是 Theorem A.1 与 Theorem 1.3 的深层结构根源。
+          </p>
+        </div>
+      </div>
+
+      <p class="measure">
+        <strong>学科定位澄清：</strong>ATG 本质上是<strong>渐近、非构造性的下界与不可能性证明工具</strong>，而非可直接生成快速矩阵乘法核函数或模型压缩算子的工程优化器。它在计算理论与系统分析中的角色类比于香农信息论极限——用于划定理论可行域下界，区分优化不足与容量上限。
+      </p>
+    </section>
+
+    <section class="sec-s">
+      <h2>Family 379–386 八大类问题的证明结构与验证状态总览</h2>
+      <p class="measure">
+        除弱 BSD 猜想的下半边需从算术相交正面构造有理点外，该系列覆盖的绝大多数公开问题均遵循统一四步反证范式：通用几何/谱下界 → 反设极端反例构造上界 → 单域直比或 Adelic 域迹回粘 → 令高次幂 n → ∞ 与网格 N → ∞ 触发阈值矛盾。下表所列前沿猜想结论均严格标注为 <strong>C 级未同行评议预印本声称</strong>。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>问题类别与系列</th>
+              <th>宣称命题（C 级预印本）</th>
+              <th>反证假设 / 构造方向</th>
+              <th>核心推导链与 Lean 核查口径</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 矩阵乘法指数</strong><br>Family 379 (ETG)</td>
+              <td>确定 <code>ω<sub>𝔽</sub> = 9/4</code></td>
+              <td>下界侧反设存在 <code>ω &lt; 9/4</code> 的双线性算法</td>
+              <td>弯曲 CAT(0) 三叉星并联电阻折扣（上界）+ 球面张量零漂移与列表互异压缩反证（下界）；Lean 仅覆无除法形式算术电路口径</td>
+            </tr>
+            <tr>
+              <td><strong>2. 电路与时空下界</strong><br>Family 379 (ETG)</td>
+              <td>分离 Valiant 路径/树/网格层次；积和式、哈密顿圈、FFT 下界</td>
+              <td>反设存在多项式规模算术电路或过低对数指数算法</td>
+              <td>将多线性系数或图灵机轨迹编码为网格/时空张量网络，以均宽 W(S) 下界对抗电路门分解上界</td>
+            </tr>
+            <tr>
+              <td><strong>3. 向日葵猜想</strong><br>Family 379 (ETG)</td>
+              <td>不含 r-向日葵的 w-一致集族紧渐近规模上界</td>
+              <td>反设存在超阈值且无 r-向日葵的集族</td>
+              <td>编码为 r-阶关联张量，无花心条件压低受控支撑分解上界，与 CAT(0) 共享标签下界矛盾</td>
+            </tr>
+            <tr>
+              <td><strong>4. Schanuel 与奇 ζ 值</strong><br>Family 382 (ATG)</td>
+              <td>Schanuel 猜想（含 p-adic 版）；奇 ζ 值代数无关与周期关系</td>
+              <td>反设超越次数小于 n 或存在非零多项式关系</td>
+              <td>指数/周期张量 + 泰勒截断解析误差 G + Theorem 1.1 / A.1 / H.1 跨位矛盾；2026-12-19 Sutherland 发布 Schanuel Lean 核查日志</td>
+            </tr>
+            <tr>
+              <td><strong>5. Mumford–Tate 与 Leopoldt</strong><br>Family 382 (ATG)</td>
+              <td>阿贝尔簇 ℓ-adic 像等于 MT 群；数域单位 p-adic 对数满秩</td>
+              <td>反设伽罗瓦像真小或单位对数线性相关</td>
+              <td>上同调杯积编码为张量，由 Theorem H.1 与 Adelic 比较联立 Hodge 权重与局部表示导出矛盾</td>
+            </tr>
+            <tr>
+              <td><strong>6. abc / Vojta / Zilber–Pink</strong><br>Family 383 (ATG)</td>
+              <td>显式有效 abc 界、有效 Vojta、强 Bombieri–Lang 与 Zilber–Pink</td>
+              <td>反设 rad(abc) 过小或存在反常密集有理点列</td>
+              <td>素数位高次幂整除制造强模退化 + 阿基米德位控范数 + N × N 格点盒与乘积公式触发矛盾</td>
+            </tr>
+            <tr>
+              <td><strong>7. Beal 与完美幂和</strong><br>Family 385 (ATG)</td>
+              <td><code>A<sup>x</sup> + B<sup>y</sup> = C<sup>z</sup></code>（<code>x,y,z ≥ 3</code>）无互素正整数解</td>
+              <td>反设存在互素正整数高次幂解</td>
+              <td>同时 Adelic 比较（Thm 1.3）+ Smith 因子不等式 + 射影直线谱高度界；2026-12-15 Sutherland 重放 Beal Lean 通过</td>
+            </tr>
+            <tr>
+              <td><strong>8. ERH 与弱 BSD</strong><br>Family 384 &amp; 386</td>
+              <td>Dedekind ζ-函数 ERH；弱 BSD 秩等式、椭圆曲线 RH、Ш 有限性、函数域完整 BSD</td>
+              <td>ERH/弱 BSD 上半边走反证；弱 BSD 下半边由算术相交正面构造有理点</td>
+              <td>ERH 用模谱平坦（Thm 5.8）+ 域迹（Thm 16.4, <code>ρQ ≥ H/g⁴</code>）；Family 386 于 2026-12-20 通过 Sutherland 48/48 项重放</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>Hodge 猜想、弱 BSD 秩猜想（Family 386）与 ATG 的三方数学联系</h2>
+      <div class="grid-12">
+        <div class="col-6">
+          <h3>Hodge 猜想：仅覆盖 CM 阿贝尔簇特例，一般情形仍开放</h3>
+          <p>
+            OpenAI Math 仓库最早涉及 Hodge 猜想的是 2026-09-30 发布的《<i>The rational Hodge conjecture for CM abelian varieties</i>》（10-29 补加 Lean 形式化），它早于 ETG 与 ATG，属于独立经典代数几何路线。同年 10 月 7 日，仓库曾因符号错误撤回 3 篇相关 Hodge 手稿。
+          </p>
+          <p>
+            <strong>一般光滑射影簇的 Hodge 猜想至今仍未解决。</strong>ATG 的实质角色体现在 12-11 的 <code>[P3]</code>（Theorem H.1）与 12-12 的 Mumford–Tate 预印本中：它把上同调杯积与 Hodge 过滤权重纳入跨位张量比较框架，且 Theorem H.1 目前不在 Lean 形式化清单内。
+          </p>
+        </div>
+        <div class="col-6">
+          <h3>弱 BSD 秩猜想（Family 386，2026-12-19）：四篇预印本与验证边界</h3>
+          <p>
+            Family 386 包含 4 篇预印本：（1）896 页主论文宣称对所有椭圆曲线 E/ℚ 成立<strong>弱 BSD 秩等式</strong> <code>rank E(ℚ) = ord<sub>s=1</sub> L(E, s)</code>，并明确注明<strong>未确定一般情形的首项 Taylor 系数</strong>；（2）985 页论文通过 Frobenius 图相交算术类比宣称证明椭圆曲线 L(E, s) 及其对称幂的黎曼猜想；（3）602 页论文宣称证明数域上所有阿贝尔簇的 Tate–Shafarevich 群 Ш(A) 有限；（4）79 页论文宣称证明正特征除子 Tate 猜想并推出函数域完整 BSD。
+          </p>
+          <p>
+            2026-12-20，MIT 的 Andrew Sutherland 独立重放了其 Lean 导出（含 Mathlib 约 14,694 模块 / 160 万行代码），<code>weakBSD</code>、<code>finite_tateShafarevich</code>、<code>EllipticRH.lean</code> 及函数域 BSD 共 48/48 项检验通过（高次对称幂 RH 与任意维 Tate 猜想未形式化）。
+          </p>
+        </div>
+      </div>
+
+      <blockquote class="pull">
+        ATG、Hodge 比较与弱 BSD 共享同一条结构主线：把阿基米德位的解析与 Hodge 连续结构，同无穷多个非阿基米德素数位的离散算术计数放进同一套跨位张量刚性框架中双向互锁。
+      </blockquote>
+    </section>
+
+    <section class="sec-s">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>OpenAI Math Release 预印本索引与历史记录（Family 379、382–386）：<a href="https://github.com/openai/math/blob/main/history.md" target="_blank" rel="noopener noreferrer">openai/math/history.md</a>。</li>
+        <li>Andrew Sutherland (MIT) 独立 Lean 核查记录：<a href="https://math.mit.edu/~drew/erh/" target="_blank" rel="noopener noreferrer">ERH</a>、<a href="https://math.mit.edu/~drew/beal/" target="_blank" rel="noopener noreferrer">Beal</a>、<a href="https://math.mit.edu/~drew/schanuel/" target="_blank" rel="noopener noreferrer">Schanuel</a> 与 <a href="https://math.mit.edu/~drew/openai-bsd/" target="_blank" rel="noopener noreferrer">Weak BSD / Family 386（48/48 通过）</a>。</li>
+        <li>Michael O. Rubinstein (University of Waterloo), <a href="https://www.math.uwaterloo.ca/~mrubinst/openai_erh/openai-rh-guide.pdf" target="_blank" rel="noopener noreferrer">OpenAI's Proof of the Extended Riemann Hypothesis: Reading Guide</a>。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

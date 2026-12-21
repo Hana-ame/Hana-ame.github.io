@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLA 深度交互式教学工坊：为什么无需显式解压 Q 和 K？</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .math-var {
+      font-family: "Times New Roman", "Georgia", serif;
+      font-style: italic;
+      font-weight: 600;
+    }
+    .matrix-box {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .matrix-glow-purple {
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25), 0 8px 20px -4px rgba(124, 58, 237, 0.25);
+    }
+    .matrix-glow-emerald {
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.25), 0 8px 20px -4px rgba(5, 150, 105, 0.25);
+    }
+    .matrix-glow-amber {
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.3), 0 10px 24px -4px rgba(217, 119, 6, 0.3);
+    }
+    .matrix-glow-rose {
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.25), 0 8px 20px -4px rgba(225, 29, 72, 0.25);
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .step-card {
+      transition: all 0.25s ease;
+    }
+    .fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          MLA
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            为什么 MLA 无需显式解压 K 和 Q？
+          </h1>
+          <p class="text-xs text-slate-500">
+            从视频核心原理到 DeepSeek-V2/V3 完整工程扩展 · 交互式图解工坊
+          </p>
+        </div>
+      </div>
+
+      <!-- Progress Badge -->
+      <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700">
+        <span>学习进度</span>
+        <div class="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 17%;"></div>
+        </div>
+        <span id="progressText" class="font-semibold text-indigo-700">1/6</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex flex-wrap gap-1.5" aria-label="学习模块导航">
+      <button type="button" data-tab="intuition" class="tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        1. 分块与 MHA 本质
+      </button>
+      <button type="button" data-tab="absorption" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        2. Q/K 矩阵吸收推演
+      </button>
+      <button type="button" data-tab="value" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        3. 扩展①：V 与 W<sub>O</sub> 吸收
+      </button>
+      <button type="button" data-tab="rope" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        4. 扩展②：RoPE 冲突与解耦
+      </button>
+      <button type="button" data-tab="calculator" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        5. 扩展③：显存计算与工程权衡
+      </button>
+      <button type="button" data-tab="quiz" class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
+        6. 随堂通关自测
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: INTUITION & MULTI-HEAD SLICING ==================== -->
+    <section id="tab-intuition" class="tab-panel fade-in space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-2">核心基础 · 对应视频 00:18 - 02:00</span>
+            <h2 class="text-xl font-bold text-slate-900">共享低秩压缩，为何依然是纯正的 MHA（而非 MQA）？</h2>
+            <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+              输入矩阵 <span class="math-var text-sky-700">X</span> 先经降维投影得到压缩潜向量 <span class="math-var text-purple-700">C<sub>Q</sub></span> 和 <span class="math-var text-emerald-700">C<sub>KV</sub></span>。虽然压缩后的矩阵本身“不分头”，但通过将升维解压矩阵 <span class="math-var">W<sup>UQ</sup></span>、<span class="math-var">W<sup>UK</sup></span> 按列纵向切块，每个头拥有完全独立的解压权重，因此每个头算出的注意力矩阵依然彼此独立！
+            </p>
+          </div>
+        </div>
+
+        <!-- Head Selector -->
+        <div class="flex flex-wrap items-center gap-2 mb-5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-xs font-semibold text-slate-600 mr-1">点击选择注意力头，观察分块矩阵乘法：</span>
+          <button type="button" data-head="1" class="head-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-sm transition">Head 1</button>
+          <button type="button" data-head="2" class="head-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">Head 2</button>
+          <button type="button" data-head="3" class="head-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">Head 3</button>
+          <button type="button" data-head="4" class="head-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">Head 4</button>
+        </div>
+
+        <!-- Interactive Architecture Pipeline -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Input X -->
+          <div class="lg:col-span-2 flex flex-col items-center p-4 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="text-xs font-semibold text-sky-700 mb-1">输入隐状态</div>
+            <div class="w-16 h-24 rounded-lg bg-sky-500 text-white flex flex-col items-center justify-center font-bold shadow-sm">
+              <span class="text-lg math-var">X</span>
+              <span class="text-[10px] opacity-90">[S × d]</span>
+            </div>
+            <div class="text-[11px] text-sky-800 mt-2 text-center">DeepSeek-V3<br/>d = 7168</div>
+          </div>
+
+          <!-- Down Projections -->
+          <div class="lg:col-span-3 space-y-3">
+            <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-purple-800">× W<sup>DQ</sup> (降维)</div>
+                <div class="text-[11px] text-purple-600">所有头共享 C<sub>Q</sub></div>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-purple-600 text-white text-center shadow-sm">
+                <div class="font-bold math-var text-sm">C<sub>Q</sub></div>
+                <div class="text-[10px] opacity-90">[S × d'<sub>c</sub>]</div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-emerald-800">× W<sup>DKV</sup> (联合降维)</div>
+                <div class="text-[11px] text-emerald-600">K、V 共享同一潜向量</div>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-center shadow-sm">
+                <div class="font-bold math-var text-sm">C<sub>KV</sub></div>
+                <div class="text-[10px] opacity-90">[S × d<sub>c</sub>]</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sliced Up-Projection Matrices -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-purple-800">W<sup>UQ</sup> 纵向切分为 4 个独立块</span>
+                <span class="text-[11px] text-slate-500">[d'<sub>c</sub> × (n<sub>h</sub>·d<sub>h</sub>)]</span>
+              </div>
+              <div id="wuqSlices" class="grid grid-cols-4 gap-1.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-emerald-800">W<sup>UK</sup> 纵向切分为 4 个独立块</span>
+                <span class="text-[11px] text-slate-500">[d<sub>c</sub> × (n<sub>h</sub>·d<sub>h</sub>)]</span>
+              </div>
+              <div id="wukSlices" class="grid grid-cols-4 gap-1.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Resulting Head Output -->
+          <div class="lg:col-span-3 p-4 rounded-xl bg-slate-900 text-white space-y-2.5">
+            <div class="text-xs font-semibold text-indigo-300" id="headResultBadge">当前聚焦：Head 1</div>
+            <div class="font-mono text-xs bg-slate-800 p-2.5 rounded-lg space-y-1">
+              <div class="text-purple-300" id="headFormulaQ">Q<sub>1</sub> = C<sub>Q</sub> · W<sup>UQ</sup><sub>1</sub></div>
+              <div class="text-emerald-300" id="headFormulaK">K<sub>1</sub> = C<sub>KV</sub> · W<sup>UK</sup><sub>1</sub></div>
+              <div class="text-amber-300 pt-1 border-t border-slate-700" id="headFormulaA">A<sub>1</sub> = Softmax(Q<sub>1</sub> K<sub>1</sub><sup>T</sup> / √d<sub>h</sub>)</div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed" id="headExplain">
+              第 1 块权重 W<sup>UQ</sup><sub>1</sub> 与 W<sup>UK</sup><sub>1</sub> 是 Head 1 专属的升维投影，与其他头完全不同，因此虽然共享 C<sub>Q</sub> 与 C<sub>KV</sub>，但还原出的 Q<sub>1</sub>、K<sub>1</sub> 和注意力图 A<sub>1</sub> 完全独立。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contrast Card: MLA vs MQA vs MHA -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <div class="text-xs font-bold text-slate-500 uppercase tracking-wide">传统 MHA</div>
+          <div class="text-base font-bold text-slate-900 mt-1">表达力最强，显存爆炸</div>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">每个头独立缓存完整的 K 和 V（2 × n<sub>h</sub> × d<sub>h</sub>）。长上下文推理时 KV Cache 成为最大显存与带宽瓶颈。</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <div class="text-xs font-bold text-slate-500 uppercase tracking-wide">MQA / GQA</div>
+          <div class="text-base font-bold text-slate-900 mt-1">强行共享头，牺牲表达力</div>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">所有头（或组内头）共用完全相同的 K、V 向量，虽然省了显存，但在同参数量下模型精度明显低于 MHA。</p>
+        </div>
+        <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200">
+          <div class="text-xs font-bold text-indigo-700 uppercase tracking-wide">MLA (DeepSeek)</div>
+          <div class="text-base font-bold text-indigo-950 mt-1">低秩共享缓存 + 独立多头映射</div>
+          <p class="text-xs text-indigo-900 mt-1.5 leading-relaxed">只缓存极小的潜向量 C<sub>KV</sub>，但每个头保留专属的 W<sup>UK</sup><sub>i</sub> 和 W<sup>UV</sup><sub>i</sub>——兼具 MQA 级显存与超越 MHA 的表达力！</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" data-goto="absorption" class="goto-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          下一步：看懂 Q/K 矩阵吸收魔法 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: Q/K MATRIX ABSORPTION ==================== -->
+    <section id="tab-absorption" class="tab-panel hidden fade-in space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 mb-2">核心推导 · 对应视频 02:01 - 03:35</span>
+            <h2 class="text-xl font-bold text-slate-900">五步推导：为什么推理时完全不需要显式解压 Q 和 K？</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnPrevStep" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">← 上一步</button>
+            <button type="button" id="btnPlaySteps" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">▶ 自动演示</button>
+            <button type="button" id="btnNextStep" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">下一步 →</button>
+          </div>
+        </div>
+
+        <!-- Step Indicators -->
+        <div class="grid grid-cols-5 gap-1.5 mb-5" id="absorbStepDots">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Dynamic Formula & Visual Stage -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="absorbStepTag" class="px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-500/30 text-indigo-200">Step 1 / 5</span>
+            <span id="absorbStepTitle" class="text-sm font-semibold text-amber-300">传统显式解压公式</span>
+          </div>
+
+          <!-- Visual Matrix Blocks Equation -->
+          <div id="absorbVisualStage" class="py-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-center">
+            <!-- Dynamically rendered matrix blocks -->
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-4">
+            <p id="absorbStepExplain" class="text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dimension Compatibility Sandbox -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="mb-4">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 mb-1.5">视频末尾彩蛋 · 交互式维度实验室</span>
+          <h3 class="text-lg font-bold text-slate-900">为什么 C<sub>Q</sub> 的维度 (d'<sub>c</sub>=1536) 可以大于 C<sub>KV</sub> 的维度 (d<sub>c</sub>=512)？</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            拖动下面的滑块任意修改维度，观察融合后的吸收矩阵 <span class="math-var font-bold text-amber-700">W<sup>abs</sup><sub>i</sub> = W<sup>UQ</sup><sub>i</sub> (W<sup>UK</sup><sub>i</sub>)<sup>T</sup></span> 如何自动充当“维度桥梁”！
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-purple-700">Q 压缩维度 d'<sub>c</sub></span>
+              <span id="valDcQ" class="font-mono text-purple-900">1536</span>
+            </div>
+            <input type="range" id="sliderDcQ" min="256" max="2048" step="128" value="1536" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">单头隐藏维度 d<sub>h</sub> (中间消去)</span>
+              <span id="valDh" class="font-mono text-slate-900">128</span>
+            </div>
+            <input type="range" id="sliderDh" min="64" max="256" step="32" value="128" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-emerald-700">KV 压缩维度 d<sub>c</sub></span>
+              <span id="valDcKV" class="font-mono text-emerald-900">512</span>
+            </div>
+            <input type="range" id="sliderDcKV" min="128" max="1024" step="64" value="512" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Live Shape Verification -->
+        <div id="dimBridgeDisplay" class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-mono">
+          <!-- Populated by JS -->
+        </div>
+        <p id="dimBridgeNote" class="text-xs text-slate-600 mt-3 leading-relaxed text-center"></p>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" data-goto="intuition" class="goto-btn px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">← 返回上一节</button>
+        <button type="button" data-goto="value" class="goto-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">下一步：扩展① V 矩阵如何吸收？ →</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EXTENSION 1 - V & W_O ABSORPTION ==================== -->
+    <section id="tab-value" class="tab-panel hidden fade-in space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 mb-2">深度扩展 ① · 视频未讲的另一半拼图</span>
+        <h2 class="text-xl font-bold text-slate-900">K 被吸收了，那 Value (V) 难道还要显式解压吗？</h2>
+        <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+          答案同样是<strong>不需要</strong>！在算出每个头的注意力权重矩阵 <span class="math-var font-bold">A<sub>i</sub></span> 后，传统做法是先解压 <span class="math-var">V<sub>i</sub> = C<sub>KV</sub> W<sup>UV</sup><sub>i</sub></span>，再乘输出投影 <span class="math-var">W<sup>O</sup><sub>i</sub></span>。利用同样的矩阵结合律，我们可以把 <span class="math-var text-emerald-700">W<sup>UV</sup><sub>i</sub></span> 直接吸收到输出矩阵 <span class="math-var text-indigo-700">W<sup>O</sup><sub>i</sub></span> 中！
+        </p>
+
+        <!-- Interactive 4-Step V Absorption -->
+        <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2" id="vStepButtons">
+          <button type="button" data-vstep="0" class="vstep-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">1. 原始输出公式</button>
+          <button type="button" data-vstep="1" class="vstep-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">2. 代入 V 解压式</button>
+          <button type="button" data-vstep="2" class="vstep-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">3. 结合律右移括号</button>
+          <button type="button" data-vstep="3" class="vstep-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">4. 吸收进 W<sup>O</sup></button>
+        </div>
+
+        <div class="mt-4 bg-slate-900 text-white rounded-2xl p-5 sm:p-6">
+          <div id="vVisualStage" class="py-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-center"></div>
+          <div id="vStepExplain" class="mt-4 bg-slate-800/80 border border-slate-700 rounded-xl p-4 text-sm text-slate-200 leading-relaxed"></div>
+        </div>
+
+        <!-- Complete Absorption Summary Table -->
+        <div class="mt-5 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-slate-700">
+                <th class="p-3 font-semibold">需要解压的组件</th>
+                <th class="p-3 font-semibold">原始升维权重</th>
+                <th class="p-3 font-semibold">吸收去向</th>
+                <th class="p-3 font-semibold">推理期最终收益</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="p-3 font-bold text-emerald-700">Key (K)</td>
+                <td class="p-3 font-mono">W<sup>UK</sup><sub>i</sub> ∈ ℝ<sup>d<sub>c</sub> × d<sub>h</sub></sup></td>
+                <td class="p-3 font-mono text-amber-700">吸收到 W<sup>UQ</sup><sub>i</sub> → W<sup>UQ</sup><sub>i</sub>(W<sup>UK</sup><sub>i</sub>)<sup>T</sup></td>
+                <td class="p-3 text-slate-600">无需把历史缓存解压成完整 K，直接拿 C<sub>KV</sub> 算点积</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-indigo-700">Value (V)</td>
+                <td class="p-3 font-mono">W<sup>UV</sup><sub>i</sub> ∈ ℝ<sup>d<sub>c</sub> × d<sub>h</sub></sup></td>
+                <td class="p-3 font-mono text-amber-700">吸收到 W<sup>O</sup><sub>i</sub> → W<sup>UV</sup><sub>i</sub>W<sup>O</sup><sub>i</sub></td>
+                <td class="p-3 text-slate-600">先算低维加权和 (A<sub>i</sub> C<sub>KV</sub>)，最后一步再映射回 d<sub>model</sub></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" data-goto="absorption" class="goto-btn px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">← 返回上一节</button>
+        <button type="button" data-goto="rope" class="goto-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">下一步：扩展② RoPE 为什么会破坏吸收？ →</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXTENSION 2 - DECOUPLED ROPE ==================== -->
+    <section id="tab-rope" class="tab-panel hidden fade-in space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 mb-2">深度扩展 ② · 真实 MLA 最关键的工程难题</span>
+        <h2 class="text-xl font-bold text-slate-900">为什么视频说“先忽略 RoPE”？加上 RoPE 会发生什么灾难？</h2>
+        <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+          视频开头特意声明“暂时忽略旋转位置编码 RoPE”。因为如果像传统 Transformer 那样直接给解压后的 Q 和 K 施加 RoPE，<strong>矩阵吸收会瞬间失效</strong>！点击下方切换对比，一秒看穿原因与 DeepSeek 的“解耦 RoPE (Decoupled RoPE)”神级解法。
+        </p>
+
+        <!-- Toggle Buttons -->
+        <div class="flex flex-wrap gap-2 mt-5 mb-4">
+          <button type="button" id="btnRopeNaive" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white shadow-sm transition">
+            ❌ 朴素直接加 RoPE（吸收失效！）
+          </button>
+          <button type="button" id="btnRopeDecoupled" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            ✅ DeepSeek 解耦 RoPE（完美复活！）
+          </button>
+        </div>
+
+        <!-- RoPE Visual Panel -->
+        <div id="ropePanel" class="rounded-2xl p-5 sm:p-6 border transition-all">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" data-goto="value" class="goto-btn px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">← 返回上一节</button>
+        <button type="button" data-goto="calculator" class="goto-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">下一步：扩展③ 显存计算器与工程权衡 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: EXTENSION 3 - CALCULATOR & PREFILL VS DECODE ==================== -->
+    <section id="tab-calculator" class="tab-panel hidden fade-in space-y-5">
+      <!-- Prefill vs Decode Engineering Trade-off -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-2">深度扩展 ③ · DeepSeek-V3 源码里的两种模式</span>
+        <h2 class="text-xl font-bold text-slate-900">现实中永远都用“矩阵吸收”吗？Prefill 与 Decode 的双模式权衡</h2>
+        <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+          在 DeepSeek-V3 官方推理代码 (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">inference/model.py</code>) 中，MLA 同时实现了 <strong>naive（显式解压）</strong> 和 <strong>absorb（矩阵吸收）</strong> 两种模式。原因在于<strong>计算量 (FLOPs)</strong> 与<strong>显存带宽 (Memory Bandwidth)</strong> 在两个阶段的瓶颈完全不同：
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div class="p-4 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-sky-900">Prefill 预填充阶段（处理长 Prompt）</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-600 text-white">常选显式解压</span>
+            </div>
+            <ul class="mt-2.5 text-xs text-sky-900 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li><strong>瓶颈是算力 (Compute-bound)</strong>：一次性并行计算成千上万个 Token。</li>
+              <li>若用吸收模式，每个头都要把 Q 映射到 d<sub>c</sub>=512 维去做 Q·C<sub>KV</sub><sup>T</sup>，点积维度从 128 暴涨到 512，导致 Attention 矩阵乘 FLOPs 翻 4 倍！</li>
+              <li>因此 Prefill 往往直接显式解压 K、V（用 FlashAttention 高速算完后立刻丢弃），只把紧凑的 C<sub>KV</sub> + k<sup>R</sup> 存入 KV Cache。</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-amber-900">Decode 解码阶段（逐 Token 生成）</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-600 text-white">必用矩阵吸收</span>
+            </div>
+            <ul class="mt-2.5 text-xs text-amber-900 space-y-1.5 list-disc list-inside leading-relaxed">
+              <li><strong>瓶颈是显存带宽 (Memory-bound)</strong>：每步只生成 1 个新 Token，却要把历史上万个 Token 的 KV Cache 从 HBM 显存搬进芯片。</li>
+              <li>矩阵吸收让你只需读取 <strong>576 维/Token</strong>（而非 MHA 的 32,768 维），访存量骤降 <strong>~57 倍</strong>！</li>
+              <li>此时多出的一点算力开销几乎被 HBM 访存延迟完全掩盖，吞吐量大幅飙升。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive KV Cache Calculator -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">KV Cache 显存交互计算器（真实 DeepSeek-V3 参数）</h3>
+            <p class="text-xs text-slate-500 mt-0.5">调节上下文长度、并发 Batch Size 与精度，对比 MHA / GQA-8 / MQA / MLA 显存占用</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="presetV3" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">DeepSeek-V3 (61层, 128头)</button>
+            <button type="button" id="presetSmall" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">中小模型 (32层, 32头)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Controls -->
+          <div class="lg:col-span-5 space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>上下文长度 (Context Length)</span>
+                <span id="calcCtxVal" class="font-mono text-indigo-700">32,768 tokens</span>
+              </div>
+              <input type="range" id="calcCtx" min="4096" max="131072" step="4096" value="32768" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>并发批次大小 (Batch Size)</span>
+                <span id="calcBatchVal" class="font-mono text-indigo-700">4</span>
+              </div>
+              <input type="range" id="calcBatch" min="1" max="32" step="1" value="4" class="w-full" />
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold mb-1.5">KV Cache 存储精度</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="precFP16" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">BF16 / FP16 (2 Bytes)</button>
+                <button type="button" id="precFP8" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700">FP8 (1 Byte)</button>
+              </div>
+            </div>
+
+            <!-- Readout Cards -->
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200">
+              <div class="bg-white p-3 rounded-lg border border-slate-200">
+                <div class="text-[11px] text-slate-500">MLA 显存占用</div>
+                <div id="readoutMlaGb" class="text-lg font-bold text-emerald-700 mt-0.5">-- GB</div>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-slate-200">
+                <div class="text-[11px] text-slate-500">相比 MHA 压缩比</div>
+                <div id="readoutRatio" class="text-lg font-bold text-indigo-700 mt-0.5">--×</div>
+              </div>
+            </div>
+            <div id="calcConfigSummary" class="text-[11px] text-slate-500 font-mono bg-white p-2.5 rounded-lg border border-slate-200"></div>
+          </div>
+
+          <!-- Chart -->
+          <div class="lg:col-span-7 bg-white p-4 rounded-xl border border-slate-200">
+            <div class="relative h-72">
+              <canvas id="kvChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-between">
+        <button type="button" data-goto="rope" class="goto-btn px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold">← 返回上一节</button>
+        <button type="button" data-goto="quiz" class="goto-btn px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">最后一步：随堂通关自测 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: MASTERY QUIZ ==================== -->
+    <section id="tab-quiz" class="tab-panel hidden fade-in space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-1.5">检验成果 · 4 道核心概念题</span>
+            <h2 class="text-xl font-bold text-slate-900">MLA 随堂通关自测</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizScoreBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">得分：0 / 4</span>
+            <button type="button" id="btnResetQuiz" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 hover:bg-slate-50 text-slate-700">重新作答</button>
+          </div>
+        </div>
+
+        <div id="quizContainer" class="space-y-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== STATE ====================
+    const state = {
+      activeTab: 'intuition',
+      visitedTabs: new Set(['intuition']),
+      selectedHead: 1,
+      absorbStep: 0,
+      playTimer: null,
+      dcQ: 1536,
+      dh: 128,
+      dcKV: 512,
+      vStep: 0,
+      ropeMode: 'naive',
+      calcPreset: 'v3',
+      ctxLen: 32768,
+      batchSize: 4,
+      bytesPerElem: 2,
+      quizAnswers: {}
+    };
+
+    const PRESETS = {
+      v3: { name: 'DeepSeek-V3', L: 61, nh: 128, dh: 128, dc: 512, dhR: 64, gqaGroups: 8 },
+      small: { name: '中小模型对照', L: 32, nh: 32, dh: 128, dc: 256, dhR: 64, gqaGroups: 8 }
+    };
+
+    let kvChartInstance = null;
+
+    // ==================== TAB NAVIGATION ====================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      state.visitedTabs.add(tabId);
+      stopAutoPlay();
+
+      tabBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      tabPanels.forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabId}`);
+      });
+
+      updateProgress();
+      if (tabId === 'calculator') {
+        renderCalculator();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateProgress() {
+      const count = state.visitedTabs.size;
+      const pct = Math.round((count / 6) * 100);
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressText').textContent = `${count}/6`;
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.goto-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+    });
+
+    // ==================== MODULE 1: HEAD SLICING ====================
+    function renderHeadSlicing() {
+      const h = state.selectedHead;
+      document.querySelectorAll('.head-btn').forEach(btn => {
+        const isSel = Number(btn.dataset.head) === h;
+        btn.className = isSel
+          ? 'head-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-sm transition'
+          : 'head-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition';
+      });
+
+      const wuqEl = document.getElementById('wuqSlices');
+      const wukEl = document.getElementById('wukSlices');
+      wuqEl.innerHTML = '';
+      wukEl.innerHTML = '';
+
+      for (let i = 1; i <= 4; i++) {
+        const active = i === h;
+        wuqEl.innerHTML += `
+          <div class="matrix-box rounded-lg p-2 text-center border ${active ? 'bg-purple-600 text-white border-purple-700 matrix-glow-purple scale-105' : 'bg-purple-50 text-purple-400 border-purple-100'}">
+            <div class="font-bold text-xs math-var">W<sup>UQ</sup><sub>${i}</sub></div>
+            <div class="text-[10px] opacity-80 mt-0.5">Head ${i}</div>
+          </div>`;
+        wukEl.innerHTML += `
+          <div class="matrix-box rounded-lg p-2 text-center border ${active ? 'bg-emerald-600 text-white border-emerald-700 matrix-glow-emerald scale-105' : 'bg-emerald-50 text-emerald-400 border-emerald-100'}">
+            <div class="font-bold text-xs math-var">W<sup>UK</sup><sub>${i}</sub></div>
+            <div class="text-[10px] opacity-80 mt-0.5">Head ${i}</div>
+          </div>`;
+      }
+
+      document.getElementById('headResultBadge').textContent = `当前聚焦：Head ${h}`;
+      document.getElementById('headFormulaQ').innerHTML = `Q<sub>${h}</sub> = C<sub>Q</sub> · W<sup>UQ</sup><sub>${h}</sub>`;
+      document.getElementById('headFormulaK').innerHTML = `K<sub>${h}</sub> = C<sub>KV</sub> · W<sup>UK</sup><sub>${h}</sub>`;
+      document.getElementById('headFormulaA').innerHTML = `A<sub>${h}</sub> = Softmax(Q<sub>${h}</sub> K<sub>${h}</sub><sup>T</sup> / √d<sub>h</sub>)`;
+      document.getElementById('headExplain').innerHTML =
+        `第 ${h} 块权重 W<sup>UQ</sup><sub>${h}</sub> 与 W<sup>UK</sup><sub>${h}</sub> 是 Head ${h} 专属的升维投影。根据分块矩阵乘法性质，C<sub>Q</sub> 乘以整个 W<sup>UQ</sup> 再按列切分，与直接乘以 W<sup>UQ</sup><sub>${h}</sub> 结果完全等价！因此每个头的 Q<sub>${h}</sub>、K<sub>${h}</sub> 彼此独立，本质仍是纯正 MHA。`;
+    }
+
+    document.querySelectorAll('.head-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedHead = Number(btn.dataset.head);
+        renderHeadSlicing();
+      });
+    });
+
+    // ==================== MODULE 2: Q/K ABSORPTION STEPPER ====================
+    const ABSORB_STEPS = [
+      {
+        title: '1. 显式解压代入',
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-sm font-mono">Q<sub>1</sub> K<sub>1</sub><sup>T</sup> =</div>
+          <div class="px-3 py-2 rounded-lg bg-purple-600/90 border border-purple-400 text-sm font-bold">( C<sub>Q</sub> · W<sup>UQ</sup><sub>1</sub> )</div>
+          <div class="text-slate-400 font-bold">×</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600/90 border border-emerald-400 text-sm font-bold">( C<sub>KV</sub> · W<sup>UK</sup><sub>1</sub> )<sup>T</sup></div>
+        `,
+        explain: '以第 1 个头为例，注意力打分需要计算 Q<sub>1</sub> K<sub>1</sub><sup>T</sup>。如果按最直观的“显式解压”思路，必须先把低维的 C<sub>Q</sub> 和 C<sub>KV</sub> 分别乘上升维矩阵 W<sup>UQ</sup><sub>1</sub> 和 W<sup>UK</sup><sub>1</sub>，还原成高维的 Q<sub>1</sub> 和 K<sub>1</sub>，再做点积。'
+      },
+      {
+        title: '2. 矩阵转置展开： (AB)ᵀ = Bᵀ Aᵀ',
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-purple-600 text-sm font-bold">C<sub>Q</sub></div>
+          <div class="text-slate-400">·</div>
+          <div class="px-3 py-2 rounded-lg bg-purple-500/80 border border-purple-300 text-sm font-bold">W<sup>UQ</sup><sub>1</sub></div>
+          <div class="text-slate-400">·</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-500/80 border border-emerald-300 text-sm font-bold matrix-glow-emerald">(W<sup>UK</sup><sub>1</sub>)<sup>T</sup></div>
+          <div class="text-slate-400">·</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600 text-sm font-bold">C<sub>KV</sub><sup>T</sup></div>
+        `,
+        explain: '利用线性代数中矩阵转置的性质 (AB)<sup>T</sup> = B<sup>T</sup>A<sup>T</sup>，将右侧括号展开并交换顺序：原本在最右边的 W<sup>UK</sup><sub>1</sub> 被翻到了中间，紧挨着 W<sup>UQ</sup><sub>1</sub>！'
+      },
+      {
+        title: '3. 矩阵乘法结合律：先算中间两个静态权重！',
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-purple-600 text-sm font-bold">C<sub>Q</sub></div>
+          <div class="text-slate-400">·</div>
+          <div class="px-4 py-2.5 rounded-xl bg-amber-500/20 border-2 border-amber-400 flex items-center gap-2 matrix-glow-amber">
+            <span class="px-2 py-1 rounded bg-purple-500 text-xs font-bold">W<sup>UQ</sup><sub>1</sub></span>
+            <span class="text-amber-300 font-bold">×</span>
+            <span class="px-2 py-1 rounded bg-emerald-500 text-xs font-bold">(W<sup>UK</sup><sub>1</sub>)<sup>T</sup></span>
+          </div>
+          <div class="text-slate-400">·</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600 text-sm font-bold">C<sub>KV</sub><sup>T</sup></div>
+        `,
+        explain: '关键一步！根据矩阵乘法结合律 (AB)C = A(BC)，我们不必先算两边的激活值乘法，而是把中间两个只跟模型参数有关的静态权重矩阵 W<sup>UQ</sup><sub>1</sub> 和 (W<sup>UK</sup><sub>1</sub>)<sup>T</sup> 括在一起优先相乘。'
+      },
+      {
+        title: '4. 权重预融合（矩阵吸收）：彻底跳过 K 的解压！',
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-purple-600 text-sm font-bold">C<sub>Q</sub></div>
+          <div class="text-slate-400">·</div>
+          <div class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm matrix-glow-amber">
+            W<sup>abs</sup><sub>1</sub> <span class="text-[11px] font-semibold block">模型加载时离线融合</span>
+          </div>
+          <div class="text-slate-400">·</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600 text-sm font-bold">C<sub>KV</sub><sup>T</sup></div>
+        `,
+        explain: '模型加载后，W<sup>abs</sup><sub>1</sub> = W<sup>UQ</sup><sub>1</sub>(W<sup>UK</sup><sub>1</sub>)<sup>T</sup> 已经是一个固定常量矩阵！推理时，直接用当前的 C<sub>Q</sub> 乘 W<sup>abs</sup><sub>1</sub>（把 W<sup>UK</sup> 吸收进了 Q 侧），再直接与 KV Cache 中原封不动的低维 C<sub>KV</sub><sup>T</sup> 做点积——整个过程完全不需要把历史 K 解压出来！'
+      },
+      {
+        title: '5. 最终等价性：无需 d\'c = dc，数学完全精确！',
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-purple-600 text-xs sm:text-sm font-mono">C<sub>Q</sub> [S×d'<sub>c</sub>]</div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm font-mono">W<sup>abs</sup><sub>1</sub> [d'<sub>c</sub>×d<sub>c</sub>]</div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600 text-xs sm:text-sm font-mono">C<sub>KV</sub><sup>T</sup> [d<sub>c</sub>×S]</div>
+          <div class="text-slate-400">=</div>
+          <div class="px-3 py-2 rounded-lg bg-indigo-500 text-white font-bold text-xs sm:text-sm font-mono">Score [S×S]</div>
+        `,
+        explain: '这并不是近似，而是严格的数学恒等变换！而且可以看到，C<sub>Q</sub> 的维度 d\'<sub>c</sub>（1536）和 C<sub>KV</sub> 的维度 d<sub>c</sub>（512）完全不需要相等，吸收矩阵 W<sup>abs</sup><sub>1</sub> 的形状恰好是 [d\'<sub>c</sub> × d<sub>c</sub>]，完美衔接两者的维度。'
+      }
+    ];
+
+    function renderAbsorbStep() {
+      const idx = state.absorbStep;
+      const step = ABSORB_STEPS[idx];
+      document.getElementById('absorbStepTag').textContent = `Step ${idx + 1} / ${ABSORB_STEPS.length}`;
+      document.getElementById('absorbStepTitle').textContent = step.title;
+      document.getElementById('absorbVisualStage').innerHTML = step.blocks;
+      document.getElementById('absorbStepExplain').innerHTML = step.explain;
+
+      const dots = document.getElementById('absorbStepDots');
+      dots.innerHTML = ABSORB_STEPS.map((s, i) => `
+        <button type="button" data-step="${i}" class="absorb-dot py-1.5 px-2 rounded-lg text-[11px] font-semibold truncate border transition ${i === idx ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+          ${i + 1}. ${s.title.split('：')[0].replace(/^\d+\.\s*/, '')}
+        </button>
+      `).join('');
+
+      dots.querySelectorAll('.absorb-dot').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          state.absorbStep = Number(btn.dataset.step);
+          renderAbsorbStep();
+        });
+      });
+    }
+
+    function stopAutoPlay() {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+        document.getElementById('btnPlaySteps').textContent = '▶ 自动演示';
+      }
+    }
+
+    document.getElementById('btnPrevStep').addEventListener('click', () => {
+      stopAutoPlay();
+      state.absorbStep = (state.absorbStep - 1 + ABSORB_STEPS.length) % ABSORB_STEPS.length;
+      renderAbsorbStep();
+    });
+
+    document.getElementById('btnNextStep').addEventListener('click', () => {
+      stopAutoPlay();
+      state.absorbStep = (state.absorbStep + 1) % ABSORB_STEPS.length;
+      renderAbsorbStep();
+    });
+
+    document.getElementById('btnPlaySteps').addEventListener('click', () => {
+      if (state.playTimer) {
+        stopAutoPlay();
+      } else {
+        document.getElementById('btnPlaySteps').textContent = '⏸ 暂停演示';
+        state.playTimer = setInterval(() => {
+          state.absorbStep = (state.absorbStep + 1) % ABSORB_STEPS.length;
+          renderAbsorbStep();
+        }, 2600);
+      }
+    });
+
+    // Dimension Bridge Sandbox
+    function renderDimSandbox() {
+      const dcQ = state.dcQ;
+      const dh = state.dh;
+      const dcKV = state.dcKV;
+      document.getElementById('valDcQ').textContent = dcQ;
+      document.getElementById('valDh').textContent = dh;
+      document.getElementById('valDcKV').textContent = dcKV;
+
+      document.getElementById('dimBridgeDisplay').innerHTML = `
+        <span class="px-2.5 py-1.5 rounded-lg bg-purple-100 text-purple-900 border border-purple-300">C<sub>Q</sub> [S × <strong>${dcQ}</strong>]</span>
+        <span class="text-slate-400">×</span>
+        <span class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 border-2 border-amber-400">
+          W<sup>UQ</sup><sub>i</sub> [<strong>${dcQ}</strong>×<span class="line-through text-rose-600">${dh}</span>] · (W<sup>UK</sup><sub>i</sub>)<sup>T</sup> [<span class="line-through text-rose-600">${dh}</span>×<strong>${dcKV}</strong>]
+          ⇒ <strong>W<sup>abs</sup><sub>i</sub> [${dcQ} × ${dcKV}]</strong>
+        </span>
+        <span class="text-slate-400">×</span>
+        <span class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300">C<sub>KV</sub><sup>T</sup> [<strong>${dcKV}</strong> × S]</span>
+        <span class="text-emerald-700 font-bold">✓ 维度完美匹配！</span>
+      `;
+
+      const relation = dcQ > dcKV ? `大于 (${dcQ} > ${dcKV})` : (dcQ < dcKV ? `小于 (${dcQ} < ${dcKV})` : `等于 (${dcQ} = ${dcKV})`);
+      document.getElementById('dimBridgeNote').innerHTML =
+        `当前 d'<sub>c</sub> ${relation} d<sub>c</sub>。单头维度 d<sub>h</sub> = ${dh} 在中间相乘时被内部消去，融合矩阵 W<sup>abs</sup><sub>i</sub> 自动形成 [${dcQ} × ${dcKV}] 的矩形桥梁，因此 DeepSeek 论文可以放心地给 C<sub>KV</sub> 设极小的 512 维（极限省显存），同时给不需要长期缓存的 C<sub>Q</sub> 设更大的 1536 维（保留更强表达力）。`;
+    }
+
+    ['sliderDcQ', 'sliderDh', 'sliderDcKV'].forEach(id => {
+      document.getElementById(id).addEventListener('input', e => {
+        if (id === 'sliderDcQ') state.dcQ = Number(e.target.value);
+        if (id === 'sliderDh') state.dh = Number(e.target.value);
+        if (id === 'sliderDcKV') state.dcKV = Number(e.target.value);
+        renderDimSandbox();
+      });
+    });
+
+    // ==================== MODULE 3: V & W_O ABSORPTION ====================
+    const V_STEPS = [
+      {
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-sm font-mono">Output<sub>i</sub> =</div>
+          <div class="px-3 py-2 rounded-lg bg-sky-600 text-sm font-bold">A<sub>i</sub> <span class="text-[10px] block opacity-80">[S×S]</span></div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600 text-sm font-bold">V<sub>i</sub> <span class="text-[10px] block opacity-80">[S×d<sub>h</sub>]</span></div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-indigo-600 text-sm font-bold">W<sup>O</sup><sub>i</sub> <span class="text-[10px] block opacity-80">[d<sub>h</sub>×d]</span></div>
+        `,
+        explain: '多头注意力拼接后再乘以总输出矩阵 W<sup>O</sup>，等价于每个头先用注意力权重 A<sub>i</sub> 对 V<sub>i</sub> 加权求和，再乘以 W<sup>O</sup> 对应的第 i 个行分块 W<sup>O</sup><sub>i</sub>，最后把所有头的结果相加。'
+      },
+      {
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-sky-600 text-sm font-bold">A<sub>i</sub></div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-emerald-600/90 border border-emerald-300 text-sm font-bold">( C<sub>KV</sub> · W<sup>UV</sup><sub>i</sub> )</div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-indigo-600 text-sm font-bold">W<sup>O</sup><sub>i</sub></div>
+        `,
+        explain: '将 Value 的解压公式 V<sub>i</sub> = C<sub>KV</sub> · W<sup>UV</sup><sub>i</sub> 代入。如果按传统顺序，你必须先把缓存里的每一行 C<sub>KV</sub> 都解压成高维 V<sub>i</sub>。'
+      },
+      {
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-sky-500/20 border-2 border-sky-400 flex items-center gap-1.5">
+            <span class="px-2 py-1 rounded bg-sky-600 text-xs font-bold">A<sub>i</sub></span>
+            <span>·</span>
+            <span class="px-2 py-1 rounded bg-emerald-600 text-xs font-bold">C<sub>KV</sub></span>
+          </div>
+          <div class="text-slate-400">×</div>
+          <div class="px-3 py-2 rounded-lg bg-amber-500/20 border-2 border-amber-400 flex items-center gap-1.5 matrix-glow-amber">
+            <span class="px-2 py-1 rounded bg-emerald-500 text-xs font-bold">W<sup>UV</sup><sub>i</sub></span>
+            <span>·</span>
+            <span class="px-2 py-1 rounded bg-indigo-500 text-xs font-bold">W<sup>O</sup><sub>i</sub></span>
+          </div>
+        `,
+        explain: '再次祭出矩阵乘法结合律！左边直接用注意力权重 A<sub>i</sub> 对紧凑的缓存潜向量 C<sub>KV</sub> 加权求和（得到低维上下文向量），右边把两个静态权重 W<sup>UV</sup><sub>i</sub> 和 W<sup>O</sup><sub>i</sub> 提前相乘！'
+      },
+      {
+        blocks: `
+          <div class="px-3 py-2 rounded-lg bg-sky-600 text-sm font-bold">(A<sub>i</sub> · C<sub>KV</sub>) <span class="text-[10px] block opacity-80">低维潜空间输出 [1×d<sub>c</sub>]</span></div>
+          <div class="text-slate-400">×</div>
+          <div class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm matrix-glow-amber">W<sup>VO</sup><sub>i</sub> <span class="text-[10px] font-semibold block">W<sup>UV</sup><sub>i</sub> 已被 W<sup>O</sup><sub>i</sub> 吸收</span></div>
+        `,
+        explain: '大功告成！无论是 K 还是 V，历史缓存里永远只存一份低维 C<sub>KV</sub>，解码时 K 的升维权重吸收到 Q 侧，V 的升维权重吸收到 W<sup>O</sup> 侧——全程零显式 KV 解压！'
+      }
+    ];
+
+    function renderVStep() {
+      const idx = state.vStep;
+      document.querySelectorAll('.vstep-btn').forEach(btn => {
+        const active = Number(btn.dataset.vstep) === idx;
+        btn.className = active
+          ? 'vstep-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white shadow-sm'
+          : 'vstep-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      document.getElementById('vVisualStage').innerHTML = V_STEPS[idx].blocks;
+      document.getElementById('vStepExplain').innerHTML = V_STEPS[idx].explain;
+    }
+
+    document.querySelectorAll('.vstep-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.vStep = Number(btn.dataset.vstep);
+        renderVStep();
+      });
+    });
+
+    // ==================== MODULE 4: ROPE CONFLICT & DECOUPLED ROPE ====================
+    function renderRope() {
+      const isNaive = state.ropeMode === 'naive';
+      document.getElementById('btnRopeNaive').className = isNaive
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      document.getElementById('btnRopeDecoupled').className = !isNaive
+        ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white shadow-sm transition'
+        : 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+
+      const panel = document.getElementById('ropePanel');
+      if (isNaive) {
+        panel.className = 'rounded-2xl p-5 sm:p-6 border-2 border-rose-200 bg-rose-50/50 space-y-4';
+        panel.innerHTML = `
+          <div class="text-sm font-bold text-rose-900">灾难现场：位置相关的旋转矩阵 R<sub>t-s</sub> 卡在了两个权重正中间！</div>
+          <div class="bg-slate-900 text-white p-4 rounded-xl flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-mono">
+            <span class="px-2.5 py-1.5 rounded bg-purple-600">C<sub>Q,t</sub></span>
+            <span>·</span>
+            <span class="px-2.5 py-1.5 rounded bg-purple-500">W<sup>UQ</sup><sub>i</sub></span>
+            <span>·</span>
+            <span class="px-3 py-1.5 rounded bg-rose-600 font-bold matrix-glow-rose">R<sub>t-s</sub> (依赖位置 t, s!)</span>
+            <span>·</span>
+            <span class="px-2.5 py-1.5 rounded bg-emerald-500">(W<sup>UK</sup><sub>i</sub>)<sup>T</sup></span>
+            <span>·</span>
+            <span class="px-2.5 py-1.5 rounded bg-emerald-600">C<sub>KV,s</sub><sup>T</sup></span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-rose-950">
+            <div class="bg-white p-3.5 rounded-xl border border-rose-200">
+              <strong class="block text-rose-700 mb-1">1. 矩阵乘法不满足交换律</strong>
+              W<sup>UQ</sup><sub>i</sub> 和 (W<sup>UK</sup><sub>i</sub>)<sup>T</sup> 被旋转矩阵 R<sub>t-s</sub> 隔开，无法越过 R<sub>t-s</sub> 提前相乘融合！
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-rose-200">
+              <strong class="block text-rose-700 mb-1">2. R<sub>t-s</sub> 随 Token 位置动态变化</strong>
+              历史缓存里每一个位置 s 对应的 R<sub>t-s</sub> 都不同，意味着你被迫对每个历史 Token 显式解压 K，矩阵吸收彻底破产。
+            </div>
+          </div>
+        `;
+      } else {
+        panel.className = 'rounded-2xl p-5 sm:p-6 border-2 border-emerald-200 bg-emerald-50/50 space-y-4';
+        panel.innerHTML = `
+          <div class="text-sm font-bold text-emerald-900">DeepSeek 神级解法：解耦 RoPE（把“内容通道”与“位置通道”拆开！）</div>
+          <div class="bg-slate-900 text-white p-4 rounded-xl space-y-3 text-xs sm:text-sm font-mono">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span class="text-slate-400">总打分 =</span>
+              <span class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-200">
+                ① 内容通道 (NoPE, d<sub>h</sub>=128)：C<sub>Q</sub> · <strong>[W<sup>UQ</sup>(W<sup>UK</sup>)<sup>T</sup>]</strong> · C<sub>KV</sub><sup>T</sup>
+              </span>
+              <span class="text-white font-bold text-lg">+</span>
+              <span class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400 text-rose-200">
+                ② 位置通道 (RoPE, d<sub>h</sub><sup>R</sup>=64)：RoPE(q<sup>R</sup><sub>i</sub>) · RoPE(k<sup>R</sup>)<sup>T</sup>
+              </span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-emerald-950">
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200">
+              <strong class="block text-emerald-700 mb-1">NoPE 分支（128 维）</strong>
+              完全不加 RoPE，因此可以 100% 使用矩阵吸收，只缓存低维 C<sub>KV</sub>（512 维）。
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200">
+              <strong class="block text-rose-700 mb-1">RoPE 分支（64 维）</strong>
+              专门新增极小的 k<sup>R</sup> 向量携带位置信息，且<strong>所有 128 个头共享这 1 份 64 维 k<sup>R</sup></strong>！
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200">
+              <strong class="block text-indigo-700 mb-1">最终 KV Cache 总账</strong>
+              每个 Token 每层仅缓存 <strong>512 + 64 = 576 维</strong>，既保留完整位置感知，又守住了 ~57× 极致压缩！
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    document.getElementById('btnRopeNaive').addEventListener('click', () => {
+      state.ropeMode = 'naive';
+      renderRope();
+    });
+    document.getElementById('btnRopeDecoupled').addEventListener('click', () => {
+      state.ropeMode = 'decoupled';
+      renderRope();
+    });
+
+    // ==================== MODULE 5: KV CACHE CALCULATOR ====================
+    function renderCalculator() {
+      const p = PRESETS[state.calcPreset];
+      const S = state.ctxLen;
+      const B = state.batchSize;
+      const bytes = state.bytesPerElem;
+
+      document.getElementById('calcCtxVal').textContent = `${S.toLocaleString()} tokens`;
+      document.getElementById('calcBatchVal').textContent = B;
+
+      document.getElementById('presetV3').className = state.calcPreset === 'v3'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      document.getElementById('presetSmall').className = state.calcPreset === 'small'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+
+      document.getElementById('precFP16').className = bytes === 2
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700';
+      document.getElementById('precFP8').className = bytes === 1
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700';
+
+      const toGB = (elemsPerTokPerLayer) => (elemsPerTokPerLayer * p.L * S * B * bytes) / (1024 ** 3);
+
+      const mhaElems = 2 * p.nh * p.dh;
+      const gqaElems = 2 * p.gqaGroups * p.dh;
+      const mqaElems = 2 * 1 * p.dh;
+      const mlaElems = p.dc + p.dhR;
+
+      const mhaGB = toGB(mhaElems);
+      const gqaGB = toGB(gqaElems);
+      const mqaGB = toGB(mqaElems);
+      const mlaGB = toGB(mlaElems);
+      const ratio = mhaElems / mlaElems;
+
+      document.getElementById('readoutMlaGb').textContent = `${mlaGB.toFixed(2)} GB`;
+      document.getElementById('readoutRatio').textContent = `${ratio.toFixed(1)}×`;
+      document.getElementById('calcConfigSummary').textContent =
+        `${p.name}: L=${p.L}, n_h=${p.nh}, d_h=${p.dh}, d_c=${p.dc}, d_h^R=${p.dhR} | 每Token每层: MHA=${mhaElems.toLocaleString()} vs MLA=${mlaElems}`;
+
+      const ctx = document.getElementById('kvChart').getContext('2d');
+      const dataValues = [
+        Number(mhaGB.toFixed(2)),
+        Number(gqaGB.toFixed(2)),
+        Number(mlaGB.toFixed(2)),
+        Number(mqaGB.toFixed(2))
+      ];
+
+      if (kvChartInstance) {
+        kvChartInstance.data.datasets[0].data = dataValues;
+        kvChartInstance.update();
+      } else {
+        kvChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['传统 MHA', 'GQA-8', 'MLA (DeepSeek)', 'MQA (单KV头)'],
+            datasets: [{
+              label: 'KV Cache 显存占用 (GB)',
+              data: dataValues,
+              backgroundColor: ['#94a3b8', '#6366f1', '#059669', '#0ea5e9'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => ` ${c.parsed.y} GB`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: { display: true, text: '显存占用 (GB)' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    document.getElementById('presetV3').addEventListener('click', () => { state.calcPreset = 'v3'; renderCalculator(); });
+    document.getElementById('presetSmall').addEventListener('click', () => { state.calcPreset = 'small'; renderCalculator(); });
+    document.getElementById('precFP16').addEventListener('click', () => { state.bytesPerElem = 2; renderCalculator(); });
+    document.getElementById('precFP8').addEventListener('click', () => { state.bytesPerElem = 1; renderCalculator(); });
+    document.getElementById('calcCtx').addEventListener('input', e => { state.ctxLen = Number(e.target.value); renderCalculator(); });
+    document.getElementById('calcBatch').addEventListener('input', e => { state.batchSize = Number(e.target.value); renderCalculator(); });
+
+    // ==================== MODULE 6: QUIZ ====================
+    const QUIZ_DATA = [
+      {
+        q: '1. MLA 中所有注意力头共享同一个压缩矩阵 C_KV，为什么它本质上仍是 MHA 而不是 MQA？',
+        options: [
+          '因为每个头都有自己独立的升维解压矩阵 W_UK_i 和 W_UV_i，还原后的 K_i 和 V_i 各不相同',
+          '因为 C_KV 的维度比所有头加起来还要大',
+          '因为 MLA 在训练时不用多头，只在推理时切分多头'
+        ],
+        correct: 0,
+        explain: '虽然 C_KV 共享，但升维矩阵 W_UK 按列纵向切块后，每个头都乘以专属的权重子块，因此每个头依然生成完全独立的注意力矩阵。'
+      },
+      {
+        q: '2. 为什么 C_Q 的压缩维度（如 1536）和 C_KV 的压缩维度（如 512）不需要相等？',
+        options: [
+          '因为推理时会把 C_Q 直接截断成 512 维',
+          '因为吸收矩阵 W_UQ_i · (W_UK_i)^T 形状恰好为 [1536 × 512]，在中间消去了 d_h 并衔接了两者维度',
+          '因为注意力计算只需要 C_KV，不需要 C_Q'
+        ],
+        correct: 1,
+        explain: '矩阵乘法 [S×1536] × [1536×128] × [128×512] × [512×S] 中，128 在中间融合时消去，形成 [1536×512] 的吸收矩阵，维度严格合法。'
+      },
+      {
+        q: '3. 如果直接对解压后的 Q 和 K 施加标准 RoPE，会发生什么问题？',
+        options: [
+          'RoPE 会导致显存占用变小，但精度提高',
+          '位置相关的旋转矩阵 R_{t-s} 夹在 W_UQ 和 (W_UK)^T 之间，由于不满足交换律且依赖位置，导致无法提前融合吸收',
+          '会导致 Softmax 无法归一化'
+        ],
+        correct: 1,
+        explain: '这正是 DeepSeek 提出“解耦 RoPE (Decoupled RoPE)”的原因：把无位置的 NoPE 通道（吸收）和带位置的共享 RoPE 通道（64维）拆开相加。'
+      },
+      {
+        q: '4. 在解码推理中，为了避免显式解压 Value (V)，V 的升维矩阵 W_UV_i 被吸收到了哪里？',
+        options: [
+          '吸收到了输入 Embedding 层',
+          '吸收到了 Softmax 函数内部',
+          '吸收到了注意力输出投影矩阵 W_O_i 中（先算 A_i · C_KV，再乘 W_UV_i · W_O_i）'
+        ],
+        correct: 2,
+        explain: '根据结合律 A_i (C_KV W_UV_i) W_O_i = (A_i C_KV)(W_UV_i W_O_i)，W_UV_i 与 W_O_i 离线融合，从而连 V 也无需显式解压！'
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      let score = 0;
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => {
+        const picked = state.quizAnswers[qIdx];
+        const answered = picked !== undefined;
+        if (answered && picked === item.correct) score++;
+
+        const optsHtml = item.options.map((opt, oIdx) => {
+          let cls = 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800';
+          if (answered) {
+            if (oIdx === item.correct) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold';
+            else if (oIdx === picked) cls = 'border-rose-400 bg-rose-50 text-rose-900';
+            else cls = 'border-slate-200 bg-slate-50 text-slate-400';
+          }
+          return `
+            <button type="button" data-q="${qIdx}" data-o="${oIdx}" class="quiz-opt w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition ${cls}">
+              ${String.fromCharCode(65 + oIdx)}. ${opt}
+            </button>`;
+        }).join('');
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+            <div class="text-sm font-bold text-slate-900">${item.q}</div>
+            <div class="space-y-2">${optsHtml}</div>
+            ${answered ? `<div class="text-xs p-3 rounded-lg ${picked === item.correct ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'}">
+              <strong>${picked === item.correct ? '✓ 回答正确！' : '✗ 再想一下：'}</strong> ${item.explain}
+            </div>` : ''}
+          </div>`;
+      }).join('');
+
+      document.getElementById('quizScoreBadge').textContent = `得分：${score} / ${QUIZ_DATA.length}`;
+
+      container.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qIdx = Number(btn.dataset.q);
+          const oIdx = Number(btn.dataset.o);
+          state.quizAnswers[qIdx] = oIdx;
+          renderQuiz();
+        });
+      });
+    }
+
+    document.getElementById('btnResetQuiz').addEventListener('click', () => {
+      state.quizAnswers = {};
+      renderQuiz();
+    });
+
+    // ==================== INIT ====================
+    renderHeadSlicing();
+    renderAbsorbStep();
+    renderDimSandbox();
+    renderVStep();
+    renderRope();
+    renderQuiz();
+  </script>
+</body>
+</html>

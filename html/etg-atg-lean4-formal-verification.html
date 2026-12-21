@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>算术张量几何（ETG/ATG）与 Lean 4 形式化验证深度全解</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Technical & Mathematical Synthesis · Answer-first compact hero · 6 thematic sections + sources · Plus Jakarta Sans / Noto Serif SC / JetBrains Mono · Crisp Gallery White (#FFFFFF) + Deep Teal (#0F766E) & Cobalt (#1D4ED8) · 0px radius · Hero numeral emphasis · Tripod vs Flat Plane geometric SVG + 3-Layer Trust Chain SVG */
+    :root {
+      --paper: #FFFFFF;
+      --ink: #0F172A;
+      --ink2: #1E293B;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #0F766E;
+      --accent-text: #0B5550;
+      --accent-2: #1D4ED8;
+      --accent-2-text: #1E3A8A;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 68px var(--pad-x) 92px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0;
+      font-family: 'Noto Serif SC', 'Plus Jakarta Sans', Georgia, serif;
+      font-size: clamp(36px, 4.4vw, 54px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h2 {
+      margin: 0 0 18px;
+      font-family: 'Noto Serif SC', 'Plus Jakarta Sans', Georgia, serif;
+      font-size: clamp(24px, 2.6vw, 31px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+    h3 {
+      margin: 26px 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.38;
+      color: var(--ink);
+    }
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+    }
+    .measure { max-width: 68ch; }
+    .deck {
+      margin: 18px 0 0;
+      max-width: 72ch;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--mute);
+    }
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    a:hover { color: var(--accent-2-text); }
+
+    code, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+
+    /* Math blocks (open canvas, hairline-anchored, 0 boxes) */
+    .eq {
+      margin: 22px 0;
+      padding: 14px 0 14px 20px;
+      border-left: 3px solid var(--accent);
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+    .eq-sub {
+      display: block;
+      margin-top: 6px;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans SC', sans-serif;
+      font-size: 13.5px;
+      color: var(--mute);
+    }
+
+    /* Grid & Sections */
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: 1 / -1; }
+
+    .sec-s {
+      margin-top: 66px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    /* Answer-first Hero Split */
+    .hero {
+      padding-bottom: 36px;
+      border-bottom: 2px solid var(--ink);
+    }
+    .hero-metric {
+      border-left: 1px solid var(--hair);
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .big-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(44px, 5vw, 68px);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--accent-text);
+      white-space: nowrap;
+    }
+    .big-num-caption {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    /* Open Multi-Column Strips (hairlines only, 0 cards) */
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin: 26px 0;
+    }
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px;
+      margin: 26px 0;
+    }
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin: 26px 0;
+    }
+    .strip-item {
+      border-top: 1px solid var(--hair);
+      padding-top: 14px;
+    }
+    .strip-item-accent {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+    .strip-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .strip-body {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+      margin: 0;
+    }
+
+    /* Clean Numbered & Bulleted Lists */
+    ol.step-list {
+      list-style: none;
+      counter-reset: step;
+      margin: 18px 0 22px;
+      padding: 0;
+    }
+    ol.step-list li {
+      counter-increment: step;
+      position: relative;
+      padding-left: 36px;
+      margin-bottom: 14px;
+      color: var(--ink2);
+    }
+    ol.step-list li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 1px;
+      min-width: 18px;
+      text-align: center;
+    }
+    ul.clean-list {
+      margin: 14px 0 20px;
+      padding-left: 20px;
+      color: var(--ink2);
+    }
+    ul.clean-list li { margin-bottom: 10px; }
+
+    /* Open Tables (max 3, no zebra stripes) */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 24px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: left;
+    }
+    thead th {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+    tbody td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+    td.num {
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 34px 0;
+      padding: 0;
+    }
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    figcaption {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+    svg.viz {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .svg-node { transition: opacity 0.15s ease; }
+    svg.viz:hover .svg-node { opacity: 0.78; }
+    svg.viz .svg-node:hover { opacity: 1; }
+
+    /* Pull Quote */
+    blockquote.pull {
+      margin: 36px 0;
+      padding: 10px 0 10px 26px;
+      border-left: 3px solid var(--accent-2);
+      font-family: 'Noto Serif SC', Georgia, serif;
+      font-size: clamp(20px, 2.2vw, 25px);
+      line-height: 1.5;
+      color: var(--ink);
+      max-width: 44ch;
+    }
+
+    /* Single Full-Bleed Closing Synthesis Band */
+    .full-band {
+      margin-top: 66px;
+      margin-inline: calc(-1 * var(--pad-x));
+      padding: 48px var(--pad-x);
+      background: #0F172A;
+      color: #F8FAFC;
+    }
+    .full-band h2 {
+      color: #FFFFFF;
+      margin-bottom: 16px;
+    }
+    .full-band p {
+      color: #E2E8F0;
+      max-width: 70ch;
+    }
+    .full-band .band-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 26px;
+    }
+    .full-band .band-col {
+      border-top: 1px solid #334155;
+      padding-top: 14px;
+    }
+    .full-band .band-col-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #5EEAD4;
+      margin-bottom: 8px;
+    }
+    .full-band .band-col p {
+      font-size: 14px;
+      line-height: 1.62;
+      color: #CBD5E1;
+      margin: 0;
+    }
+
+    /* Sources */
+    ol.sources {
+      margin: 16px 0 0;
+      padding-left: 22px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--mute);
+    }
+    ol.sources li { margin-bottom: 8px; }
+
+    /* Responsive (screen only, preserves print layout) */
+    @media screen and (max-width: 860px) {
+      .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: 1 / -1; }
+      .hero-metric {
+        border-left: none;
+        border-top: 1px solid var(--hair);
+        padding-left: 0;
+        padding-top: 20px;
+      }
+      .strip-4, .strip-3, .strip-2, .full-band .band-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .strip-item, .band-col { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- ==================== HERO ==================== -->
+    <header class="hero grid-12">
+      <div class="col-8">
+        <h1>从欧氏与算术张量几何到 Lean 4 可靠性：全议题深度技术汇编</h1>
+        <p class="deck">
+          本汇编系统复盘截至 2026 年 12 月 21 日讨论的全部六大议题：单域欧氏张量几何（[P1]）的底层证明技术与弯曲 CAT(0) 三叉星 ω = 9/4 推导、向数域算术张量几何（ATG）跃迁的四项算术部件与两条代数直觉、Family 379–386 八大类问题的反证链、Hodge 与弱 BSD 秩猜想的三方联系、Lean 4 为什么真正有效及算术等价性证明，以及形式化验证在软件与硬件工程中的落地边界。
+        </p>
+      </div>
+      <div class="col-4 hero-metric">
+        <div class="big-num">ω = 9/4</div>
+        <div class="big-num-caption">
+          平坦欧氏平面恒停在 <strong>P/κ ≡ 2</strong>；离开平坦平面进入弯曲 CAT(0) 三叉星并引入并联电阻折扣后，等臂比值达到 <strong>6 / (8/3) = 9/4</strong>。所有前沿猜想均按 C 级未同行评议预印本与三层验证口径严格区隔。
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SECTION 1: [P1] ETG DEEP MACHINERY & 9/4 ==================== -->
+    <section class="sec-s">
+      <h2>欧氏张量几何（[P1]）的底层证明引擎与弯曲 CAT(0) 三叉星如何导出 ω = 9/4</h2>
+      <p class="measure">
+        2026 年 11 月 24 日发布的 <code>[P1]</code>（<i>Euclidean geometry in the asymptotic spectrum of tensors</i>，Family 379）是整个算术张量几何系列的单域底座。它工作在单一固定域 𝔽 上，将 Volker Strassen（1988）的张量渐近谱 Δ(𝔽) 转化为完备非正曲率度量空间，并通过四项环环相扣的底层技术把有限张量的代数限制翻译为可计算的几何下界。
+      </p>
+
+      <div class="eq">
+        d<sub>φ</sub>(x, y) := H(Δ<sub>{x,y},2</sub>) = log<sub>2</sub> φ(D<sub>{x,y}</sub>(2)), &nbsp;&nbsp; d<sub>φ</sub>(x, z) ≤ d<sub>φ</sub>(x, y) + d<sub>φ</sub>(y, z)
+        <span class="eq-sub">由 Strassen 谱点四公理（限制单调性、直和可加性、张量积可乘性、规范化）出发：在公共模式 y 处施加本地双线性收缩 A<sub>y</sub>(e<sub>a</sub> ⊗ e<sub>b</sub>) = δ<sub>ab</sub>，即证限制关系 D<sub>{x,z}</sub>(2) ≤ D<sub>{x,y}</sub>(2) ⊗ D<sub>{y,z}</sub>(2)，取对数立得谱距离三角不等式。</span>
+      </div>
+
+      <h3>[P1] 的四项核心底层证明技术</h3>
+      <div class="strip-2">
+        <div class="strip-item-accent">
+          <div class="strip-title">1. Tensor Power Trick、子集定标与 Zariski 闭包维数控制</div>
+          <p class="strip-body">
+            对任意字母表规模 q<sub>1</sub>, q<sub>2</sub> ≥ 2，取 m = ⌈n log<sub>q₂</sub> q<sub>1</sub>⌉ 使 q<sub>1</sub><sup>n</sup> ≤ q<sub>2</sub><sup>m</sup> &lt; q<sub>2</sub> q<sub>1</sub><sup>n</sup>，由张量积同构 Δ<sub>S,q₁</sub><sup>⊗n</sup> ≤ Δ<sub>S,q₂</sub><sup>⊗m</sup> 取对数除以 n 并令 n → ∞，证得共享标签价格严格满足 <strong>H(Δ<sub>S,q</sub>) = δ(S) log<sub>2</sub> q</strong>。子集谱定标通过 e-重对称覆盖回拉环境谱泛函，满足 <strong>F<sub>S</sub> = F<sub>J</sub><sup>1/e</sup></strong>。在边界退化（border restriction）或固定维数 D 的 Zariski 闭包族中，n 次张量幂的单项式或对称权空间数目至多为组合界 <strong>C(n + D − 1, D − 1) = O(n<sup>D</sup>)</strong>；在取 n 次方根（对数除以 n）后，(1/n) log<sub>2</sub> O(n<sup>D</sup>) → 0，一切多项式开销在渐近谱中完全消去。
+          </p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">2. 树上下界、多样性公理与代数共享优势</div>
+          <p class="strip-body">
+            对任意有限点集 S 及其上任意生成树 T = (S, E(T))，谱多样性满足双边树界 <strong>diam(S) ≤ δ(S) ≤ ∑<sub>e ∈ E(T)</sub> d<sub>φ</sub>(e)</strong>。下界通过对其余模式施加全 1 线性泛函把 Δ<sub>S,q</sub> 限制到直径端点对证得；上界通过在每条树边放独立二元共享标签、并在每个度为 r<sub>v</sub> 的顶点施加对角锁定收缩 A<sub>v</sub>(e<sub>a₁</sub> ⊗ ⋯ ⊗ e<sub>aᵣ</sub>) = <strong>1</strong><sub>a₁=⋯=aᵣ</sub> e<sub>a₁</sub> 证得 Δ<sub>S,q</sub> ≤ ⊗<sub>e∈T</sub> Δ<sub>e,q</sub>。同理可证 Bryant–Tupper 多样性三角不等式 <strong>δ(A ∪ C) ≤ δ(A ∪ B) + δ(B ∪ C)</strong>（B ≠ ∅）。在单位等边三角形上，欧氏均宽多样性为半周长 1.5，严格小于物理 Steiner 多播树长度 √3 ≈ 1.732，差额源于张量限制允许三方线性抵消。
+          </p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">3. 非主超滤、谱空间超极限与切锥（Blow-up）放大</div>
+          <p class="strip-body">
+            渐近谱 Δ(𝔽) 通常是无穷维且非局部紧的，传统 Arzelà–Ascoli 与 Gromov 预紧性定理失效。<code>[P1]</code> 在自然数集 ℕ 上取定<strong>非主超滤 U</strong>，对带基点空间列与放大倍率 λ<sub>n</sub> → ∞ 定义超极限度量 <strong>d<sub>U</sub>([x<sub>n</sub>], [y<sub>n</sub>]) = lim<sub>U</sub> λ<sub>n</sub> d<sub>n</sub>(x<sub>n</sub>, y<sub>n</sub>)</strong>。由于 <strong>CAT(0)</strong> 空间的 Bruhat–Tits（CN）中点不等式 <strong>d(z,m)² ≤ ½ d(z,x)² + ½ d(z,y)² − ¼ d(x,y)²</strong> 是距离的闭一阶不等式，它在超极限下严格保持。在正则点执行切锥放大时局部曲率趋零，分裂出欧氏/Hilbert 平坦空间（使 δ(S) = W(S)）；在分叉奇点处则涌现零面积度量树（三叉星）。
+          </p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">4. 弯曲 CAT(0) 三叉星突破平坦平面 P/κ ≡ 2 屏障</div>
+          <p class="strip-body">
+            平坦欧氏平面上任意三角形三边长为 d<sub>12</sub>, d<sub>23</sub>, d<sub>31</sub>，周长 P = d<sub>12</sub> + d<sub>23</sub> + d<sub>31</sub>，而三方共享价格（半周长）恒为 κ = P/2，故 <strong>P/κ ≡ 2</strong>，永远无法给出高于 ω ≥ 2 的下界。要触及 9/4，必须进入中心为 O、臂长为 a<sub>1</sub>, a<sub>2</sub>, a<sub>3</sub> 的零面积弯曲 CAT(0) 三叉星（两两距离 d<sub>ij</sub> = a<sub>i</sub> + a<sub>j</sub>，周长 P = 2(a<sub>1</sub> + a<sub>2</sub> + a<sub>3</sub>)）。
+          </p>
+        </div>
+      </div>
+
+      <figure>
+        <div class="fig-title">平坦欧氏三角形恒锁定在 P/κ = 2，而弯曲 CAT(0) 三叉星经并联电阻折扣将极值推至 ω = 9/4</div>
+        <svg class="viz" viewBox="0 0 700 380" role="img" aria-label="平坦欧氏三角形与弯曲CAT(0)三叉星的周长与共享价格比值对照图">
+          <!-- Left panel: Flat Euclidean Triangle -->
+          <g class="svg-node">
+            <title>平坦欧氏等边三角形：周长 P=3，半周长 κ=3/2，比值 P/κ 恒等于 2</title>
+            <text x="170" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">平坦欧氏平面（等边三角形）</text>
+            <text x="170" y="56" text-anchor="middle" font-size="13" fill="#475569">任意三角形均满足 κ = Δ(S) = P / 2</text>
+
+            <polygon points="170,96 76,256 264,256" fill="#F1F5F9" stroke="#64748B" stroke-width="2.5"/>
+            <circle cx="170" cy="96" r="6" fill="#0F172A"/>
+            <circle cx="76" cy="256" r="6" fill="#0F172A"/>
+            <circle cx="264" cy="256" r="6" fill="#0F172A"/>
+
+            <text x="170" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">A</text>
+            <text x="60" y="262" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">B</text>
+            <text x="280" y="262" text-anchor="start" font-size="14" font-weight="600" fill="#0F172A">C</text>
+            <text x="112" y="172" text-anchor="end" font-size="13" fill="#475569">d = 1</text>
+            <text x="228" y="172" text-anchor="start" font-size="13" fill="#475569">d = 1</text>
+            <text x="170" y="276" text-anchor="middle" font-size="13" fill="#475569">d = 1</text>
+
+            <text x="170" y="312" text-anchor="middle" font-size="14" font-family="JetBrains Mono, monospace" fill="#334155">P = 3,  κ = 3/2</text>
+            <text x="170" y="340" text-anchor="middle" font-size="16" font-weight="700" font-family="JetBrains Mono, monospace" fill="#475569">P / κ ≡ 2.00（无法突破 ω ≥ 2）</text>
+          </g>
+
+          <!-- Center Divider -->
+          <line x1="350" y1="24" x2="350" y2="356" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+
+          <!-- Right panel: Curved CAT(0) Tripod -->
+          <g class="svg-node">
+            <title>弯曲 CAT(0) 等臂三叉星：a1=a2=a3=1，周长 P=6，并联电阻折扣给出 κ ≥ 8/3，极值比 P/κ = 9/4</title>
+            <text x="530" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#0B5550">弯曲 CAT(0) 三叉星（零面积度量树）</text>
+            <text x="530" y="56" text-anchor="middle" font-size="13" fill="#475569">并联电阻折扣：κ ≥ ∑aᵢ − (∑aᵢ⁻¹)⁻¹</text>
+
+            <!-- Three arms meeting at center O(530, 194) -->
+            <line x1="530" y1="194" x2="530" y2="96" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="530" y1="194" x2="444" y2="246" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="530" y1="194" x2="616" y2="246" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/>
+
+            <circle cx="530" cy="194" r="6.5" fill="#1D4ED8"/>
+            <circle cx="530" cy="96" r="6" fill="#0F766E"/>
+            <circle cx="444" cy="246" r="6" fill="#0F766E"/>
+            <circle cx="616" cy="246" r="6" fill="#0F766E"/>
+
+            <text x="530" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">A</text>
+            <text x="428" y="252" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">B</text>
+            <text x="632" y="252" text-anchor="start" font-size="14" font-weight="600" fill="#0F172A">C</text>
+            <text x="546" y="198" text-anchor="start" font-size="13" font-weight="600" fill="#1E3A8A">O（负曲率分叉点）</text>
+
+            <text x="518" y="146" text-anchor="end" font-size="13" fill="#0B5550">a₁ = 1</text>
+            <text x="478" y="210" text-anchor="end" font-size="13" fill="#0B5550">a₂ = 1</text>
+            <text x="584" y="210" text-anchor="start" font-size="13" fill="#0B5550">a₃ = 1</text>
+
+            <text x="530" y="284" text-anchor="middle" font-size="13" fill="#475569">两两测地距 dᵢⱼ = aᵢ + aⱼ = 2</text>
+            <text x="530" y="312" text-anchor="middle" font-size="14" font-family="JetBrains Mono, monospace" fill="#0B5550">P = 6,  κ ≥ 3 − 1/3 = 8/3</text>
+            <text x="530" y="340" text-anchor="middle" font-size="16" font-weight="700" font-family="JetBrains Mono, monospace" fill="#0B5550">sup (P / κ) = 6 / (8/3) = 9/4 = 2.25</text>
+          </g>
+        </svg>
+        <figcaption>单位度量下的几何对比。平坦平面（左）受 Cauchy 投影公式约束恒有 P/κ = 2；弯曲三叉星（右）在等臂点 a₁ = a₂ = a₃ = 1 处经 Cauchy–Schwarz 不等式达到并联电阻折扣极值 9/4（属 C 级预印本机制）。</figcaption>
+      </figure>
+
+      <h3>ω = 9/4 双边证明链拆解（上界构造与下界反证）</h3>
+      <ol class="step-list">
+        <li><strong>上界侧（ω ≤ 9/4 · 共享腿分离与并联电阻折扣）：</strong>先施加<strong>共享腿分离引理</strong>——用离散傅里叶过滤与二次对角放缩退化 <code>t<sup>(p−m)²</sup></code>，把沿共享腿耦合的半直和拆分为“真直和 + 自由辅助连线”；随后结合离散凹性与 <code>a<sup>4/3</sup></code> 阶多项式乘法界，导出并联电阻折扣下界 <code>κ(a<sub>1</sub>, a<sub>2</sub>, a<sub>3</sub>) ≥ a<sub>1</sub> + a<sub>2</sub> + a<sub>3</sub> − (a<sub>1</sub><sup>−1</sup> + a<sub>2</sub><sup>−1</sup> + a<sub>3</sub><sup>−1</sup>)<sup>−1</sup></code>。由 Cauchy–Schwarz 不等式 <code>(∑a<sub>i</sub>)(∑a<sub>i</sub><sup>−1</sup>) ≥ 9</code>，得 <code>κ ≥ (8/9)∑a<sub>i</sub></code>，故 <code>P/κ ≤ 9/4</code>，等号恰在等臂点 <code>a<sub>1</sub> = a<sub>2</sub> = a<sub>3</sub> = 1</code> 处取到（<code>P = 6, κ ≥ 8/3</code>）。</li>
+        <li><strong>下界侧（ω ≥ 9/4 · 球面张量零漂移与列表互异压缩反证）：</strong>反设存在指数 <code>ω &lt; 9/4</code> 的算法 → 对分解模极大理想约化至有限域 K → 反设禁止等臂三叉星取到 <code>κ = 8/3</code> → 在 CAT(0) 谱空间中迫使射影直线 ℙ¹ 上三动点构成的<strong>球面张量（spherical tensor）</strong>呈<strong>零漂移（zero drift）</strong> → 由 Strassen 对偶导出通用的<strong>张量幂压缩定理</strong> → 将该压缩定理施加于编码<strong>列表互异（Element Distinctness）</strong>问题的三价比特张量网络，导出严格低于无条件切分路由体积下界的矛盾，从而证得 <code>ω ≥ 9/4</code>。</li>
+        <li><strong>Lean 4 形式化口径界定：</strong>Family 379 关于 <code>ω = 9/4</code> 的 Lean 4 形式化是在<strong>无除法形式算术电路（division-free formal arithmetic circuits）</strong>模型下完成的；一般 ATG 张量界（<code>[P2]</code>）与 Hodge 过滤比较（<code>[P3]</code> Theorem H.1）均不在当前 Lean 形式化清单内。</li>
+      </ol>
+    </section>
+
+    <!-- ==================== SECTION 2: ETG TO ATG ==================== -->
+    <section class="sec-s">
+      <h2>从单域 ETG 跃迁到数域 ATG：四项算术部件、两条代数直觉与学科定位</h2>
+      <p class="measure">
+        单靠 <code>[P1]</code> 的单域欧氏张量几何无法处理 Schanuel 猜想、abc 猜想或广义黎曼猜想（ERH）：数论辅助构造必然带有泰勒截断解析误差，且必须把阿基米德位（复数绝对值）与无穷多个非阿基米德素数位（模 p 整除性）联立。2026 年 12 月 11–14 日的 <code>[P2]</code>–<code>[P4]</code> 在 ETG 引擎上加装了四个算术部件，完成了向算术张量几何（ATG）的跃迁。
+      </p>
+
+      <div class="strip-4">
+        <div class="strip-item-accent">
+          <div class="strip-title">双误差刚性（Theorem 1.1）</div>
+          <p class="strip-body">允许张量同时存在小范数解析截断误差 G 与低秩代数例外 L（<code>Y<sup>⊗n</sup> = Z + G + L</code>），只要两者低于几何阈值，主项下界 W(S) log<sub>2</sub> d 保持稳定，克服普通谱点对扰动敏感的弱点。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">Adelic 跨位比较（Thm A.1 / 1.3）</div>
+          <p class="strip-body">把经典单整数乘积公式升级为数域张量在无穷位与全部有限素数位上的同步比较（含 Smith 因子不等式与 Hodge 过滤比较 Theorem H.1），跨位间隙受对数代数高度 H 控制。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">模谱平坦空间（Theorem 5.8）</div>
+          <p class="strip-body">在正特征（有限域 𝔽<sub>p</sub>）下重建谱平坦空间与 N × N 二维格点盒缩放结构，利用边界-面积比使均摊余项按 O(1/N) 渐近趋零，稳定控制正密度素数位上的模 p 退化。</p>
+        </div>
+        <div class="strip-item-accent">
+          <div class="strip-title">域迹乘子（Theorem 16.4）</div>
+          <p class="strip-body">借助 Minkowski 凸体定理构造全局非零数域乘子 ξ；一旦局部素数位的有效逼近阶满足门槛 <code>ρQ ≥ H / g<sup>4</sup></code>，局部反常即回粘为全局数域上的上下界矛盾。</p>
+        </div>
+      </div>
+
+      <h3>为何张量在数论中具备单标量所缺乏的两种代数保护</h3>
+      <div class="strip-2">
+        <div class="strip-item">
+          <div class="strip-title">直觉一：本地可逆标量缩放不变性抵御域迹共轭发散</div>
+          <p class="strip-body">
+            在经典单标量域迹 <code>Tr<sub>K/ℚ</sub>(ξ x)</code> 中，只要乘子 ξ 在某一个阿基米德嵌入 σ 处的共轭模长剧烈放大，该单项就会主导上界并摧毁估计。而对三阶及以上张量 <code>T ∈ V<sub>1</sub> ⊗ V<sub>2</sub> ⊗ V<sub>3</sub></code>，在一条腿上乘以非零标量 c、同时在另一条腿上乘以 c<sup>−1</sup> 属于本地可逆线性变换，在 Strassen 限制序下完全等价（<code>T ≤ T' ≤ T</code>），对谱泛函零开销。这种本地规范自由度允许跨腿重新均衡各共轭嵌入的尺度，天然抵御个别共轭模长发散。
+          </p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">直觉二：缺乏乘法逆元使乘积公式自然转为单边高度守恒</div>
+          <p class="strip-body">
+            对任意非零标量 <code>x ∈ K<sup>×</sup></code>，因为 x 与 x<sup>−1</sup> 同时存在，对两者分别施加高度估计会强制 Artin–Whaples 乘积公式收缩为严格双边等式 <code>∑<sub>v</sub> log |x|<sub>v</sub> = 0</code>。但三腿张量在张量半环中不存在乘法逆元 T<sup>−1</sup>，Strassen 限制单调性只沿单向传递；因此跨所有位的乘积公式推广到张量后，自然呈现为<strong>单边高度守恒不等式</strong>，这正是 Theorem A.1 与 Theorem 1.3 的深层结构根源。
+          </p>
+        </div>
+      </div>
+
+      <p class="measure">
+        <strong>学科定位澄清：</strong>ATG 本质上是<strong>渐近、非构造性的下界与不可能性证明工具</strong>，而非可直接生成快速矩阵核函数或模型压缩算子的工程优化器。它在工程与系统架构中的角色类似于信息论中的香农极限——用于刻画理论可行域下界、区分优化不足与容量上限，而显式上界与实际加速仍须依靠构造性算法设计。
+      </p>
+    </section>
+
+    <!-- ==================== SECTION 3: 8-CLASS PROOF CATALOG ==================== -->
+    <section class="sec-s">
+      <h2>ATG 全问题证明结构总览：八大类问题的反证假设、推导链与验证状态</h2>
+      <p class="measure">
+        除弱 BSD 猜想的下半边需要从算术相交正面构造有理点外，Family 379–386 覆盖的绝大多数公开问题都服从同一条四步反证逻辑：<strong>① 通用几何/谱下界</strong>（<code>W(S) log<sub>2</sub> d − err(G,L)</code>）→ <strong>② 反设极端反例构造上界</strong> → <strong>③ 单域直比或 Adelic 域迹回粘</strong> → <strong>④ 令高次幂 n → ∞、网格 N → ∞ 触发阈值矛盾</strong>。下表按三组汇集全部 8 类问题（全部前沿猜想最终结论均属 C 级未同行评议预印本声称）。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>问题类别与系列</th>
+              <th>宣称证明的命题（C 级）</th>
+              <th>反证假设（或构造方向）</th>
+              <th>核心推导链与 Lean 核查状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 矩阵乘法指数</strong><br>Family 379 (ETG)</td>
+              <td>确定矩阵乘法指数 <code>ω<sub>𝔽</sub> = 9/4</code></td>
+              <td>下界侧反设存在 <code>ω &lt; 9/4</code> 的双线性算法</td>
+              <td>弯曲 CAT(0) 三叉星 + 共享腿分离与并联电阻折扣（<code>ω ≤ 9/4</code>）+ 球面张量零漂移与列表互异压缩反证（<code>ω ≥ 9/4</code>）；Lean 仅覆无除法形式算术电路口径</td>
+            </tr>
+            <tr>
+              <td><strong>2. 电路与时空下界</strong><br>Family 379 (ETG)</td>
+              <td>分离 Valiant 路径/树/网格层次；积和式、哈密顿圈、FFT 与纸带乘法下界</td>
+              <td>反设存在多项式规模算术电路或过低对数指数算法</td>
+              <td>将多线性系数或图灵机轨迹编码为网格/时空张量网络，以归一化均宽 W(S) 下界对抗电路门直和/张量积上界</td>
+            </tr>
+            <tr>
+              <td><strong>3. 向日葵猜想</strong><br>Family 379 (ETG)</td>
+              <td>不含 r-向日葵的 w-一致集族紧渐近规模上界</td>
+              <td>反设存在超阈值且无 r-向日葵的集族</td>
+              <td>将成员-集合关系编码为 r-阶关联张量，无花心条件压低受控支撑分解上界，与 CAT(0) 共享标签下界矛盾</td>
+            </tr>
+            <tr>
+              <td><strong>4. Schanuel 与奇 ζ 值</strong><br>Family 382 (ATG)</td>
+              <td>Schanuel 猜想（含 p-adic 版）；奇 ζ 值代数无关与单值群控制周期关系</td>
+              <td>反设超越次数严格小于 n，或存在非零多项式关系</td>
+              <td>指数/周期张量 + 泰勒截断解析误差 G + Theorem 1.1 / A.1 / H.1 跨位矛盾；2026-12-19 Sutherland 发布 Schanuel Lean 核查日志</td>
+            </tr>
+            <tr>
+              <td><strong>5. Mumford–Tate 与 Leopoldt</strong><br>Family 382 (ATG)</td>
+              <td>阿贝尔簇 ℓ-adic 像等于 MT 群；数域单位 p-adic 对数满秩</td>
+              <td>反设伽罗瓦像严格真小，或单位 p-adic 对数线性相关</td>
+              <td>上同调杯积编码为张量，由 Theorem H.1 与 Adelic 比较将阿基米德 Hodge 权重与非阿基米德局部表示联立导出矛盾</td>
+            </tr>
+            <tr>
+              <td><strong>6. abc / Vojta / Zilber–Pink</strong><br>Family 383 (ATG)</td>
+              <td>显式有效 abc 界、有效 Vojta、强 Bombieri–Lang 与有效 Zilber–Pink</td>
+              <td>反设存在 rad(abc) 过小三元组或反常密集有理点序列</td>
+              <td>素数位高次幂整除制造强模退化 + 阿基米德位控范数 + N × N 格点盒与乘积公式触发矛盾</td>
+            </tr>
+            <tr>
+              <td><strong>7. Beal 与完美幂和</strong><br>Family 385 (ATG)</td>
+              <td><code>A<sup>x</sup> + B<sup>y</sup> = C<sup>z</sup></code>（<code>x,y,z ≥ 3</code>）无互素正整数解</td>
+              <td>反设存在互素正整数高次幂解</td>
+              <td>同时 Adelic 比较（Theorem 1.3）+ Smith 因子不等式 + 射影直线谱高度界；2026-12-15 Sutherland 重放 Beal Lean 核查通过</td>
+            </tr>
+            <tr>
+              <td><strong>8. ERH 与弱 BSD</strong><br>Family 384 &amp; 386</td>
+              <td>Dedekind ζ-函数 ERH；弱 BSD 秩等式、椭圆曲线 RH、阿贝尔簇 Ш 有限性、函数域完整 BSD</td>
+              <td>ERH/椭圆曲线 RH/弱 BSD 上半边走反证；弱 BSD 下半边由算术相交<strong>正面构造</strong> m 个独立有理点</td>
+              <td>ERH 用模谱平坦空间（Thm 5.8）+ 域迹（Thm 16.4, <code>ρQ ≥ H/g<sup>4</sup></code>）；Family 386 结合 Frobenius 图相交算术类比，2026-12-20 Sutherland 48/48 重放通过</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: HODGE, BSD & ATG ==================== -->
+    <section class="sec-s">
+      <h2>Hodge 猜想、弱 BSD 秩猜想（Family 386）与 ATG 的三方数学联系</h2>
+      <div class="grid-12">
+        <div class="col-6">
+          <h3>Hodge 猜想：仅覆盖 CM 阿贝尔簇特例，一般情形仍开放</h3>
+          <p>
+            在 OpenAI Math 仓库中，最早涉及 Hodge 猜想的是 2026-09-30 发布的《<i>The rational Hodge conjecture for CM abelian varieties</i>》（10-29 补加 Lean 形式化），它发布于 ETG（11-24）与 ATG（12-11）之前，属于前期独立的经典代数几何路线。同年 10 月 7 日，仓库曾因符号错误撤回 3 篇相关 Hodge 手稿（涉及分裂阿贝尔八维簇、K3 曲面 Kuga–Satake 对应与 K3 曲面乘积）。
+          </p>
+          <p>
+            <strong>一般光滑射影簇的 Hodge 猜想至今仍未解决。</strong>ATG 在该方向上的实质角色体现在 12-11 的 <code>[P3]</code>（<i>Adelic comparison for tensors and Hodge filtrations</i>，Theorem H.1）及 12-12 的 Mumford–Tate 预印本：它把上同调杯积与 Hodge 过滤权重放进跨位张量比较框架，为分析周期代数关系与 Mumford–Tate 群提供统一工具，但并不等价于解决一般 Hodge 猜想，且 Theorem H.1 目前不在 Lean 形式化清单内。
+          </p>
+        </div>
+        <div class="col-6">
+          <h3>弱 BSD 秩猜想（Family 386，2026-12-19）：双向拆解与验证边界</h3>
+          <p>
+            2026-12-19 发布的 Family 386 包含 4 篇预印本：（1）896 页主论文宣称对所有椭圆曲线 E/ℚ 成立<strong>弱 BSD 秩等式</strong> <code>rank E(ℚ) = ord<sub>s=1</sub> L(E, s)</code>，并明确注明<strong>未确定一般情形的首项 Taylor 系数</strong>（完整精细 BSD 公式仅在 Selmer 余秩 0/1 与全局函数域确立）；（2）985 页论文通过 Frobenius 图相交理论的算术类比宣称证明椭圆曲线 L(E, s) 及其对称幂的黎曼猜想（Re(s) = 1）；（3）602 页论文宣称证明数域上所有阿贝尔簇的 Tate–Shafarevich 群 Ш(A) 有限；（4）79 页论文宣称证明正特征除子 Tate 猜想并推出函数域完整 BSD。
+          </p>
+          <p>
+            主论文绕开 Gross–Zagier 与 Kolyvagin 仅限解析秩 ≤ 1 的障碍，将秩等式拆成两半：上半边（<code>rank ≤ ord</code>）证明 m 个独立有理点迫使前 m 个 Taylor 系数消失；下半边（<code>ord ≤ rank</code>）先靠椭圆曲线 RH 钉住解析侧，再从算术相交中正面构造 m 个独立有理点。2026-12-20，MIT 的 Andrew Sutherland 独立重放了其 Lean 导出（含 Mathlib 约 14,694 模块 / 160 万行代码），<code>weakBSD</code>、<code>finite_tateShafarevich</code>、提取出的 <code>EllipticRH.lean</code> 及函数域 BSD 共 48/48 项检验通过（高次对称幂 RH 与任意维 Tate 猜想未形式化）。
+          </p>
+        </div>
+      </div>
+
+      <blockquote class="pull">
+        ATG、Hodge 比较与弱 BSD 并非孤立技巧，它们共享同一条底层结构线：把“阿基米德位的解析/Hodge 连续结构”与“无穷多个非阿基米德素数位的离散算术计数”放进同一套跨位张量刚性框架中双向互锁。
+      </blockquote>
+    </section>
+
+    <!-- ==================== SECTION 5: WHY LEAN WORKS & ARITHMETIC EQUIVALENCE ==================== -->
+    <section class="sec-s">
+      <h2>为什么 Lean 4 真的有效，以及“算术与规范等价性”如何证明</h2>
+      <p class="measure">
+        验证一段长达 160 万行、甚至由 AI 生成的 Lean 4 证明之所以在数学上可信，既不是因为计算机“理解直觉”，也不是因为信任生成证明的 AI，而是因为 Lean 把数学证明归约为<strong>依赖类型论（归纳构造演算 CIC）的机械类型检查</strong>，并由四道严格的元数学防线托底。
+      </p>
+
+      <div class="strip-4">
+        <div class="strip-item">
+          <div class="strip-title">1. Curry–Howard 同构</div>
+          <p class="strip-body">命题即类型（Prop），证明即居民项（h : P）；蕴含 P → Q 是函数类型，全称 ∀ 是依赖函数（Π-类型），存在 ∃ 是依赖对（Σ-类型），矛盾 ⊥ 是空类型 False。推导无跳步严格等价于类型检查通过。</p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">2. 三道防悖论护栏</div>
+          <p class="strip-body">关闭任意一道都会立刻证出 False 与 1 = 2：<strong>终止性检查</strong>封堵无限递归 <code>def loop : False := loop</code>；<strong>严格正性</strong>封堵 <code>(Bad → False) → Bad</code> 的 Russell/Curry 悖论；<strong>宇宙分层</strong> <code>Type u : Type (u+1)</code> 封堵 <code>Type : Type</code> 的 Girard/Hurkens 悖论。</p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">3. de Bruijn 极小内核</div>
+          <p class="strip-body">AI 搜索器与高层策略（<code>simp</code>/<code>ring</code>/<code>omega</code>）全部不受信任，它们必须输出底层 Proof Term 交由极小内核逐条校验，并由不同语言重写的独立内核（<code>leanchecker</code>、<code>lean4lean</code>、<code>nanoda</code>）交叉重放。</p>
+        </div>
+        <div class="strip-item">
+          <div class="strip-title">4. 标准三公理与相对一致</div>
+          <p class="strip-body">在“ZFC + 可数多个不可达基数一致”前提下，CIC 加上 <code>propext</code>、<code>Classical.choice</code>、<code>Quot.sound</code> 存在集合论模型（False 解释为空集 ∅）。若 <code>#print axioms</code> 出现 <code>sorryAx</code> 或自定义 axiom，可靠性即刻失效。</p>
+        </div>
+      </div>
+
+      <figure>
+        <div class="fig-title">三层信任链决定了 Lean 形式化能证明什么，以及“内核通过”为何不自动等于猜想解决</div>
+        <svg class="viz" viewBox="0 0 720 260" role="img" aria-label="Lean 形式化三层信任链示意图：Layer 1 内核重放、Layer 2 规范与算术等价性、Layer 3 同行评议">
+          <!-- Layer 1 -->
+          <g class="svg-node">
+            <title>Layer 1：多套独立内核重放 Proof Term 并检查标准三公理，保证推导零跳步</title>
+            <rect x="16" y="42" width="206" height="156" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+            <text x="119" y="72" text-anchor="middle" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace" fill="#0B5550">Layer 1 · 内核重放</text>
+            <text x="119" y="102" text-anchor="middle" font-size="13" fill="#0F172A">leanchecker / lean4lean</text>
+            <text x="119" y="122" text-anchor="middle" font-size="13" fill="#0F172A">nanoda + #print axioms</text>
+            <line x1="36" y1="142" x2="202" y2="142" stroke="#99F6E4" stroke-width="1"/>
+            <text x="119" y="164" text-anchor="middle" font-size="13" font-weight="600" fill="#0B5550">保证：形式推导 100% 无跳步</text>
+            <text x="119" y="184" text-anchor="middle" font-size="12" fill="#475569">不保：定义是否被篡改</text>
+          </g>
+
+          <!-- Arrow 1->2 -->
+          <line x1="226" y1="120" x2="256" y2="120" stroke="#0F172A" stroke-width="2"/>
+          <polygon points="256,114 268,120 256,126" fill="#0F172A"/>
+
+          <!-- Layer 2 -->
+          <g class="svg-node">
+            <title>Layer 2：comparator 对齐 Mathlib 与 formal-conjectures，加内部算术桥梁定理</title>
+            <rect x="272" y="42" width="212" height="156" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2"/>
+            <text x="378" y="72" text-anchor="middle" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace" fill="#1E3A8A">Layer 2 · 规范与算术等价</text>
+            <text x="378" y="102" text-anchor="middle" font-size="13" fill="#0F172A">comparator / con-leche</text>
+            <text x="378" y="122" text-anchor="middle" font-size="13" fill="#0F172A">Mathlib + 模型桥梁定理</text>
+            <line x1="292" y1="142" x2="464" y2="142" stroke="#BFDBFE" stroke-width="1"/>
+            <text x="378" y="164" text-anchor="middle" font-size="13" font-weight="600" fill="#1E3A8A">保证：陈述与经典数学一致</text>
+            <text x="378" y="184" text-anchor="middle" font-size="12" fill="#475569">拦截：空真定义、收窄口径</text>
+          </g>
+
+          <!-- Arrow 2->3 -->
+          <line x1="488" y1="120" x2="518" y2="120" stroke="#0F172A" stroke-width="2"/>
+          <polygon points="518,114 530,120 518,126" fill="#0F172A"/>
+
+          <!-- Layer 3 -->
+          <g class="svg-node">
+            <title>Layer 3：数学界人工同行评议，核对覆盖范围与未形式化部分</title>
+            <rect x="534" y="42" width="170" height="156" rx="4" fill="#F8FAFC" stroke="#475569" stroke-width="2"/>
+            <text x="619" y="72" text-anchor="middle" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace" fill="#0F172A">Layer 3 · 同行评议</text>
+            <text x="619" y="102" text-anchor="middle" font-size="13" fill="#0F172A">专家逐项审计</text>
+            <text x="619" y="122" text-anchor="middle" font-size="13" fill="#0F172A">覆盖度与语义边界</text>
+            <line x1="552" y1="142" x2="686" y2="142" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="619" y="164" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">保证：学界公认定论</text>
+            <text x="619" y="184" text-anchor="middle" font-size="12" fill="#475569">当前 2026-12 仍在进行</text>
+          </g>
+
+          <!-- Bottom annotation -->
+          <text x="360" y="232" text-anchor="middle" font-size="13" fill="#475569">典型漏洞示例：空真前提（p &gt; 2 且为偶素数）、公理走私（自定义 axiom）、仅覆无除法电路口径</text>
+        </svg>
+        <figcaption>三层验证分工。Layer 1 负责机械可靠性，Layer 2 负责“你证的东西就是学界说的那个东西”，Layer 3 负责完整学术认证。</figcaption>
+      </figure>
+
+      <h3>算术等价性的两层证明（规范比对与 Strassen 齐次化桥梁）</h3>
+      <p class="measure">
+        <strong>层面一（形式声明对齐）：</strong>外部审计通过 <code>comparator</code>、<code>con-leche</code>、<code>con-ron</code> 将提交证明的顶层类型与独立维护的 <code>Mathlib</code> 及 Google DeepMind <code>formal-conjectures</code> 基准声明做机器级比对，杜绝篡改定义或塞入隐含前提；若证明内部改用了替代算术对象，必须在 Lean 内部显式证明双向等价（<code>↔</code>）桥梁定理并一并送入内核校验。
+      </p>
+      <p class="measure">
+        <strong>层面二（无除法形式算术电路与张量秩的算术等价）：</strong>在 Family 379 的 <code>ω = 9/4</code> 形式化中，无除法电路与双线性张量秩的等价性来自 Strassen（1973）齐次化与双线性化归约：（1）秩 R 的双线性分解直接展开为 O(R) 门的无除法电路；（2）任意规模 s、计算纯二次目标 AB 的无除法电路，按多项式次数分层并丢弃高于 2 次的分量（最终必然抵消，至多放大常数倍门数），再拆出每个二次乘法门的 A-线性与 B-线性交叉项，即得秩至多 2s 的张量分解。由于无限域上的“除法消除定理”未在 Lean 内一并形式化，机器验证的严格口径便精确停留在无除法电路模型。
+      </p>
+    </section>
+
+    <!-- ==================== SECTION 6: SOFTWARE & HARDWARE EXTENSION ==================== -->
+    <section class="sec-s">
+      <h2>形式化验证向普通软件代码与硬件设计的延伸边界</h2>
+      <p class="measure">
+        Lean 背后的 Curry–Howard 同构、极小内核重放与等价性证明并非纯数学专利，而是现代程序形式化验证与芯片验证的同一套底座。三类领域的核心差异不在于逻辑引擎本身，而在于<strong>规范是否稳定清晰（Layer 2 难度）</strong>以及<strong>是否存在不可建模的物理或外部副作用</strong>。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>应用领域</th>
+              <th>规范清晰度（Layer 2）</th>
+              <th>典型落地工具与真实案例</th>
+              <th>主要瓶颈与不可穿透的边界</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>纯数学定理</strong><br>（ATG / BSD / ERH）</td>
+              <td>极高（定义经数十年至数百年公认，可对齐 Mathlib）</td>
+              <td>Lean 4、Coq（Rocq）、Isabelle/HOL；多内核重放（<code>lean4lean</code>、<code>nanoda</code>）与 <code>comparator</code></td>
+              <td>形式化人力/算力成本高；Layer 1 通过不自动覆写未形式化的桥梁定理或论文剩余主张</td>
+            </tr>
+            <tr>
+              <td><strong>普通软件工程</strong><br>（系统与业务代码）</td>
+              <td>分化极大（底层协议/编译器清晰；业务需求模糊且频变）</td>
+              <td>轻量级：Rust 借用检查器、TS/Haskell 静态类型；全强度：<strong>CompCert</strong>（C 编译器语义等价）、<strong>seL4</strong>（微内核）、<strong>HACL*</strong>（密码库）</td>
+              <td>常驻服务与终止性护栏冲突（需余归纳分离状态转移）；全证明代码比常达 1:5–1:20；外部网络与 I/O 副作用难完全建模</td>
+            </tr>
+            <tr>
+              <td><strong>硬件芯片设计</strong><br>（RTL / CPU / FPU）</td>
+              <td>很高（ISA 指令集与 IEEE 754 浮点标准精确且稳定；有限状态机无动态堆内存）</td>
+              <td>工业标配：Synopsys Formality / Cadence Conformal（LEC/SEC 等价性检查）；定理证明：Intel <strong>HOL Light</strong>、AMD <strong>ACL2</strong>、MIT <strong>Kami</strong>、Lean 4 <code>bv_decide</code>（SAT + LRAT 内核重放）</td>
+              <td>逻辑模型等价不覆盖晶体管工艺偏差、电磁串扰、建立/保持物理时序，以及 <strong>Spectre / Meltdown</strong> 等未写入规范的微架构缓存侧信道</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== SINGLE FULL-BLEED CLOSING BAND ==================== -->
+    <section class="full-band">
+      <h2>贯通全篇的统一判断准则</h2>
+      <p>
+        无论面对前沿数学预印本（ETG / ATG）、百万行 AI 生成的 Lean 4 证明，还是编译器与芯片的等价性检查，真正可靠的评估方法不是盲信标题或单一工具的“通过”信号，而是始终追问三条边界。
+      </p>
+      <div class="band-grid">
+        <div class="band-col">
+          <div class="band-col-title">边界一：几何与误差前提</div>
+          <p>看清下界引擎依赖的是平坦平面还是弯曲 CAT(0) 空间、允许精确限制还是双误差 (G, L) 扰动，以及反证阈值（如 ρQ ≥ H/g⁴）是否无损落地。</p>
+        </div>
+        <div class="band-col">
+          <div class="band-col-title">边界二：形式化实际口径</div>
+          <p>严格区分 Layer 1（内核重放无跳步）与 Layer 2（规范等价与桥梁定理），凡未放进内核校验的归约（如除法消除、首项 Taylor 系数）均不计入机器验证范围。</p>
+        </div>
+        <div class="band-col">
+          <div class="band-col-title">边界三：模型与现实落差</div>
+          <p>软件的业务意图、I/O 副作用与硬件的物理时序、微架构侧信道都位于形式模型之外；形式化验证只对“被显式写进规范的那一层”提供数学级保障。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SOURCES ==================== -->
+    <section class="sec-s">
+      <h2>Sources</h2>
+      <ol class="sources">
+        <li>OpenAI Math Release 预印本索引与历史记录（含 Family 379、382–386）：<a href="https://github.com/openai/math/blob/main/history.md" target="_blank" rel="noopener noreferrer">openai/math/history.md</a>。</li>
+        <li>Andrew Sutherland (MIT) 独立 Lean 核查记录：<a href="https://math.mit.edu/~drew/erh/" target="_blank" rel="noopener noreferrer">ERH</a>、<a href="https://math.mit.edu/~drew/beal/" target="_blank" rel="noopener noreferrer">Beal</a>、<a href="https://math.mit.edu/~drew/schanuel/" target="_blank" rel="noopener noreferrer">Schanuel</a> 与 <a href="https://math.mit.edu/~drew/openai-bsd/" target="_blank" rel="noopener noreferrer">Weak BSD / Family 386（2026-12-20，48/48 通过）</a>。</li>
+        <li>Michael O. Rubinstein (University of Waterloo), <a href="https://www.math.uwaterloo.ca/~mrubinst/openai_erh/openai-rh-guide.pdf" target="_blank" rel="noopener noreferrer">OpenAI's Proof of the Extended Riemann Hypothesis: Reading Guide</a>。</li>
+        <li>独立计算复杂性综述（综合 ω = 9/4 与欧氏/CAT(0) 谱实现）：<a href="https://arxiv.org/html/2611.38525v3" target="_blank" rel="noopener noreferrer">Asymptotic Spectral Geometry and the Complexity of Tensors (arXiv:2611.38525v3)</a>。</li>
+        <li>数学界公开专题讨论：<a href="https://mathoverflow.net/questions/518206/what-is-the-main-new-idea-in-euclidean-geometry-in-the-asymptotic-spectrum-of-t" target="_blank" rel="noopener noreferrer">MathOverflow Q518206</a>。</li>
+        <li>标准先修与元理论文献：V. Strassen (1973, 1988)；D. Bryant &amp; P. F. Tupper (2012, 2014, 2024)；M. R. Bridson &amp; A. Haefliger, <i>Metric Spaces of Non-Positive Curvature</i> (1999)；M. Carneiro, <i>The Type Theory of Lean</i> (2019)。</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

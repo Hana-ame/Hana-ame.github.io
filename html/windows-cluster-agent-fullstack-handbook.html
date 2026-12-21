@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>后端架构、大厂面试经验迁移与 Windows 集群 Agent 全栈手册</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · unified 5-part backend architecture, big-tech interview experience-transfer & Windows cluster Agent compendium · answer-first hero + pure-HTML anchor TOC · Part I (experience transfer calibrated for open-source fork + leveling/age) → Part II (NATS vs PG+Redis+Kafka) → Part III (PG+Redis+Kafka 4 consistency patterns with 4 sequence SVGs) → Part IV (S3 gateway internals & 50TB zero-downtime migration with 3 SVGs) → Dark Band (anti-bluff redlines) → Part V (production Windows clustered Agent + CoW/read-only app disk/KSM implementation) · Space Grotesk + Noto Sans SC + IBM Plex Mono · crisp white #FFFFFF with cobalt #1D4ED8, rust #B91C1C, emerald #047857 · 0px radius · 10 inline SVGs + 3 open tables */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #0F172A;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #B91C1C;
+      --accent-2-text: #991B1B;
+      --emerald-text: #065F46;
+      --pad-x: clamp(24px, 8.5vw, 108px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans SC", "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 64px var(--pad-x) 96px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .full { grid-column: 1 / -1; }
+    .measure { max-width: 70ch; }
+
+    h1 {
+      margin: 0 0 18px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(32px, 3.8vw, 48px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .deck {
+      margin: 0 0 26px;
+      font-size: 17.5px;
+      line-height: 1.64;
+      color: var(--ink2);
+      max-width: 70ch;
+      text-wrap: pretty;
+    }
+
+    .part-head {
+      grid-column: 1 / -1;
+      margin-top: 84px;
+      padding-top: 24px;
+      border-top: 3px solid var(--ink);
+    }
+
+    .part-head h2 {
+      font-size: clamp(26px, 2.7vw, 34px);
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 14px;
+      font-size: 15.5px;
+      color: var(--ink2);
+    }
+
+    p:last-child { margin-bottom: 0; }
+    strong { color: var(--ink); font-weight: 600; }
+
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13.5px;
+      color: var(--accent-text);
+    }
+
+    pre {
+      margin: 14px 0 18px;
+      padding: 16px 18px;
+      background: #F8FAFC;
+      border-left: 3px solid var(--accent);
+      overflow-x: auto;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    /* Hero & Pure-HTML Anchor TOC */
+    .hero {
+      grid-column: 1 / -1;
+      padding-bottom: 32px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .toc {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--ink);
+      padding-top: 6px;
+      border-top: 2px solid transparent;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .toc a:hover {
+      border-top-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .toc .toc-idx {
+      display: block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-text);
+      margin-bottom: 4px;
+    }
+
+    .toc .toc-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.38;
+    }
+
+    .sec-s {
+      grid-column: 1 / -1;
+      margin-top: 56px;
+    }
+
+    /* Figures & SVGs */
+    figure {
+      margin: 24px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      margin: 0 0 14px;
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 19.5px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--mute);
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .svg-tier, .svg-node, .svg-row, .svg-step, .svg-bar {
+      transition: opacity 0.15s ease;
+    }
+
+    /* Open Tables (strictly 3 total) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.58;
+    }
+
+    thead th {
+      text-align: left;
+      font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 12px 14px 12px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 13px 14px 13px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    tbody td:first-child {
+      font-weight: 700;
+      color: var(--ink);
+      width: 20%;
+    }
+
+    .tbl-level tbody td:first-child {
+      width: 12%;
+      white-space: nowrap;
+    }
+
+    .num {
+      white-space: nowrap;
+      font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .bad-txt { color: var(--accent-2-text); }
+    .good-txt { color: var(--accent-text); font-weight: 500; }
+
+    /* Multi-column Open Strips (0 cards) */
+    .strip-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 24px;
+    }
+
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 26px;
+      margin-top: 26px;
+    }
+
+    .strip-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 22px;
+      margin-top: 24px;
+    }
+
+    .strip-col {
+      padding-top: 16px;
+      border-top: 2px solid var(--accent);
+    }
+
+    .strip-col.ink { border-top-color: var(--ink); }
+    .strip-col.warn { border-top-color: var(--accent-2); }
+    .strip-col.hair { border-top: 1px solid var(--hair); }
+
+    .step-num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    /* Asymmetric Split & Counter Lists */
+    .split {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 24px;
+    }
+
+    .split-left { grid-column: 1 / 5; }
+    .split-right { grid-column: 5 / 13; }
+
+    .qa-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      counter-reset: qa;
+    }
+
+    .qa-list li {
+      position: relative;
+      padding: 18px 0 18px 44px;
+      border-top: 1px solid var(--hair);
+      counter-increment: qa;
+    }
+
+    .qa-list li:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .qa-list li::before {
+      content: "Q" counter(qa);
+      position: absolute;
+      left: 0;
+      top: 18px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .qa-list li:first-child::before { top: 2px; }
+
+    .num-list {
+      list-style: none;
+      margin: 18px 0 0;
+      padding: 0;
+      counter-reset: item;
+    }
+
+    .num-list li {
+      position: relative;
+      padding: 14px 0 14px 40px;
+      border-top: 1px solid var(--hair);
+      counter-increment: item;
+    }
+
+    .num-list li::before {
+      content: "0" counter(item);
+      position: absolute;
+      left: 0;
+      top: 14px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    /* Single Full-Bleed Dark Band (AAA contrast >= 7:1 on #0F172A) */
+    .band-dark {
+      grid-column: 1 / -1;
+      margin-inline: calc(-1 * var(--pad-x));
+      padding: 56px var(--pad-x);
+      background: var(--band);
+      color: #F8FAFC;
+      margin-top: 68px;
+    }
+
+    .band-dark h2, .band-dark h3, .band-dark strong { color: #FFFFFF; }
+    .band-dark p { color: #CBD5E1; }
+    .band-dark code { color: #93C5FD; }
+
+    .redline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 36px;
+      row-gap: 26px;
+      margin-top: 26px;
+    }
+
+    .redline-item {
+      padding-top: 16px;
+      border-top: 1px solid #334155;
+    }
+
+    .redline-item h3 { color: #FCA5A5; }
+    .redline-item.green h3 { color: #93C5FD; }
+
+    /* Pull Quote */
+    blockquote {
+      margin: 56px 0 0;
+      padding: 20px 0 20px 24px;
+      border-left: 4px solid var(--accent);
+      grid-column: 1 / 11;
+    }
+
+    blockquote p {
+      font-family: "Space Grotesk", "Noto Sans SC", sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.48;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    @media screen and (max-width: 920px) {
+      .toc, .strip-4, .strip-3, .strip-2, .redline-grid {
+        grid-template-columns: 1fr;
+      }
+      .split-left, .split-right, blockquote {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .toc, .strip-2, .strip-3, .strip-4, .redline-grid { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Hero + Pure-HTML TOC -->
+    <header class="hero">
+      <h1>后端架构、大厂面试经验迁移与 Windows 集群 Agent 全栈实战手册</h1>
+      <p class="deck">本手册整合了五个完整专题：从 Chatto 开源二开与 S3 网关实战出发，覆盖大厂面试经验迁移手法与职级年限账本、NATS 与 PG+Redis+Kafka 架构对照、四大双写一致性模式与故障推演、S3 底层原理及 50 TB 零停机迁移，以及生产级 Windows 集群云电脑 Agent 与只读共享落地方案。</p>
+      <nav class="toc" aria-label="章节导航">
+        <a href="#part-1"><span class="toc-idx">PART 01</span><span class="toc-name">面试经验迁移、高压追问与职级年限</span></a>
+        <a href="#part-2"><span class="toc-idx">PART 02</span><span class="toc-name">NATS vs PG+Redis+Kafka 架构映射</span></a>
+        <a href="#part-3"><span class="toc-idx">PART 03</span><span class="toc-name">双写一致性四大模式与故障推演</span></a>
+        <a href="#part-4"><span class="toc-idx">PART 04</span><span class="toc-name">S3 网关底层原理与 50 TB 演进</span></a>
+        <a href="#part-5"><span class="toc-idx">PART 05</span><span class="toc-name">Windows 集群 Agent 与只读共享方案</span></a>
+      </nav>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- PART 1: BIG-TECH INTERVIEW EXPERIENCE TRANSFER & LEVELING -->
+    <!-- ========================================================= -->
+    <div id="part-1" class="part-head">
+      <h2>Part 01 · 大厂面试经验迁移手法、高压追问与职级年限账本</h2>
+      <p class="measure">针对“Chatto 为 Fork 开源项目做二次开发 + 自建 S3 协议网关/迁移落地”的真实履历校准：<strong>绝不把开源二开吹成从零自研，也绝不编造假 QPS</strong>，而是把亲手改过的功能和排障闭环抽象为通用工程原语，并主动推演万倍规模方案。</p>
+    </div>
+
+    <section class="sec-s">
+      <h2>三层“经验迁移翻译器”与务实简历改写</h2>
+      <p class="measure">大厂并不轻视开源二开——能快速读懂陌生事件溯源项目的底层边界、安全加上所需功能并完成生产迁移，本身就是扎实的实战能力。关键在于写清<strong>“基于开源项目二次开发”</strong>，同时把篇幅集中在你真正动手改造的协议、内存安全和迁移闭环上。</p>
+      <figure>
+        <div class="fig-title">把“个人自托管操作”翻译成“大厂高级后端语言”的三层经验迁移路径</div>
+        <svg viewBox="0 0 720 360" width="100%" role="img" aria-label="小项目经验到大厂高阶面试表达的三层迁移漏斗图">
+          <defs>
+            <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+            </marker>
+          </defs>
+
+          <!-- Layer 1: Raw Actions -->
+          <g class="svg-tier">
+            <title>第一层：你实际做过的真实工程动作（不要直接原话照念）</title>
+            <rect x="12" y="18" width="204" height="320" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+            <text x="114" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">第一层：原始事实</text>
+            <line x1="26" y1="56" x2="202" y2="56" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="26" y="84" font-size="13" fill="#334155">· 用 NATS 跑 Chatto 聊天</text>
+            <text x="26" y="114" font-size="13" fill="#334155">· 改快照存本地不放 S3</text>
+            <text x="26" y="144" font-size="13" fill="#334155">· 写 S3 网关加 SigV4 校验</text>
+            <text x="26" y="174" font-size="13" fill="#334155">· 魔数只收图并转 WebP</text>
+            <text x="26" y="204" font-size="13" fill="#334155">· 拷副本离线解码 7.9 万事件</text>
+            <text x="26" y="234" font-size="13" fill="#334155">· 68/68 全量校验 + 保留回滚</text>
+            <text x="26" y="294" font-size="12.5" font-weight="600" fill="#991B1B">直接讲 = 个人小打小闹</text>
+            <text x="26" y="316" font-size="12" fill="#475569">（暴露 69 文件 / 单机短板）</text>
+          </g>
+
+          <line x1="216" y1="178" x2="254" y2="178" stroke="#1D4ED8" stroke-width="2" marker-end="url(#ar-blue)"/>
+
+          <!-- Layer 2: Universal Distributed Primitives -->
+          <g class="svg-tier">
+            <title>第二层：剥离具体工具名，提炼成大厂通用的分布式系统能力（简历核心）</title>
+            <rect x="258" y="18" width="204" height="320" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="360" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">第二层：抽象原语（简历）</text>
+            <line x1="272" y1="56" x2="448" y2="56" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="272" y="84" font-size="13" font-weight="600" fill="#0F172A">· 事件溯源 + CQRS 读写分离</text>
+            <text x="272" y="114" font-size="13" font-weight="600" fill="#0F172A">· 异构存储分层与 MTTR 优化</text>
+            <text x="272" y="144" font-size="13" font-weight="600" fill="#0F172A">· 兼容 AWS SDK 协议网关</text>
+            <text x="272" y="174" font-size="13" font-weight="600" fill="#0F172A">· O(1) 内存流式安全校验</text>
+            <text x="272" y="204" font-size="13" font-weight="600" fill="#0F172A">· 只读离线对账与零入侵审计</text>
+            <text x="272" y="234" font-size="13" font-weight="600" fill="#0F172A">· 变更前备份与确定性回滚</text>
+            <text x="272" y="294" font-size="12.5" font-weight="700" fill="#1E3A8A">过简历筛选 = 中高级标准</text>
+            <text x="272" y="316" font-size="12" fill="#334155">（命中架构/稳定性关键词）</text>
+          </g>
+
+          <line x1="462" y1="178" x2="500" y2="178" stroke="#1D4ED8" stroke-width="2" marker-end="url(#ar-blue)"/>
+
+          <!-- Layer 3: Large-Scale Migration & Tradeoffs -->
+          <g class="svg-tier">
+            <title>第三层：面试追问时，主动对标 PG+Redis+Kafka 与 50TB 演进方案</title>
+            <rect x="504" y="18" width="204" height="320" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+            <text x="606" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">第三层：规模推演（面试）</text>
+            <line x1="518" y1="56" x2="694" y2="56" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="518" y="84" font-size="13" fill="#0F172A">· 对标 Kafka/PG 讲选型权衡</text>
+            <text x="518" y="114" font-size="13" fill="#0F172A">· 说清 Outbox/CDC 解决双写</text>
+            <text x="518" y="144" font-size="13" fill="#0F172A">· SQLite → 分布式有序 KV</text>
+            <text x="518" y="174" font-size="13" fill="#0F172A">· 同步转码 → Kafka 异步集群</text>
+            <text x="518" y="204" font-size="13" fill="#0F172A">· 停机搬运 → 四阶段双写迁</text>
+            <text x="518" y="234" font-size="13" fill="#0F172A">· 主动点出外部图床 SLA 妥协</text>
+            <text x="518" y="294" font-size="12.5" font-weight="700" fill="#0F172A">定级加分 = P6+/Senior 视野</text>
+            <text x="518" y="316" font-size="12" fill="#334155">（展现架构边界感与诚实度）</text>
+          </g>
+        </svg>
+        <figcaption>迁移原则：简历只写第二层（真实做过 + 专业抽象），面试追问时自然展开第三层（大规模演进 + 主流技术栈映射）。</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>实际做过的事</th>
+              <th>踩雷写法（要么太玩具，要么易穿帮）</th>
+              <th>务实高分写法（诚实二开 + 专业抽象）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Fork Chatto 并新增/定制功能</td>
+              <td class="bad-txt">“从零设计了高并发 NATS 聊天架构”或“Fork 了个聊天室随便加了几个小功能。”</td>
+              <td class="good-txt">基于开源即时通讯项目 Chatto（Go + NATS JetStream 事件溯源架构）做二次开发与自托管运维，梳理事件回放、快照恢复与存储边界，完成附件 AVIF 转码等定制功能并稳定运行。</td>
+            </tr>
+            <tr>
+              <td>解耦快照存储与外部图片 S3</td>
+              <td class="bad-txt">“我的 S3 只让存图片，所以我删了个 if 让快照存本地。”</td>
+              <td class="good-txt">重构二开分支的存储路由边界，将状态快照与富媒体资产解耦（快照落本地 JetStream Object Store + S2 压缩/TTL，图片走 S3），消除外部存储策略冲突并降低跨网延迟。</td>
+            </tr>
+            <tr>
+              <td>在 azure-go 里补全 S3 兼容网关</td>
+              <td class="bad-txt">“给自己的图床加了几个路由，让 Chatto 能传图上去。”</td>
+              <td class="good-txt">自研兼容 AWS SDK v2 的轻量 S3 协议网关，完整实现 SigV4 Header/Presign 验签、Path-style 桶/对象路由、<code>ListObjectsV2</code> 分页与标准 XML 错误语义，零侵入对接上游业务。</td>
+            </tr>
+            <tr>
+              <td>魔数校验 + 流式防 OOM + 转 WebP</td>
+              <td class="bad-txt">“只允许传图片，顺便用 ffmpeg 转成了 WebP 省空间。”</td>
+              <td class="good-txt">在上传链路实现 O(1) 内存流式校验（<code>io.MultiReader</code> 嗅探前 64B 魔数 + 解析 ISO BMFF/AVIF 容器 + 显式透传 <code>Content-Length</code>），阻断非图片上传并通过 MD5 去重与 WebP 转码压缩占用。</td>
+            </tr>
+            <tr>
+              <td>离线解码 7.9 万事件 + 双轨回滚</td>
+              <td class="bad-txt">“怕老图丢了，拷出来跑脚本看了一下，迁移完留着老配置。”</td>
+              <td class="good-txt">制定零生产侵入的离线对账方案：拉取 JetStream 副本解码 7.9 万条 Protobuf 事件与冷热存储双向校验；针对冷层 403 实现基于 SHA256 的直取兜底，全量核验后保留双轨回滚实现零丢失上线。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>面试开场 3 分钟四段式控场</h2>
+      <div class="strip-4">
+        <div class="strip-col">
+          <div class="step-num">01 · 30 秒</div>
+          <h3>诚实交代背景与约束</h3>
+          <p>直接说明这是基于开源 Go + NATS 项目的二次开发与自建 S3 网关迁移实战，点出硬约束：小内存机器、必须兼容 AWS SDK v2、强安全闸门且不能丢存量数据。</p>
+        </div>
+        <div class="strip-col">
+          <div class="step-num">02 · 60 秒</div>
+          <h3>聚焦亲手改动的边界</h3>
+          <p>不抢开源原作者的功劳，重点讲你动手的两个核心决策：① 读透快照与媒体边界后把两者解耦；② 在网关层统一收敛 SigV4 鉴权、魔数防注入与转码。</p>
+        </div>
+        <div class="strip-col">
+          <div class="step-num">03 · 60 秒</div>
+          <h3>抛出两个最熟的硬核坑</h3>
+          <p>流式 <code>MultiReader</code> 防止 25 MB 并发上传 OOM 兼修复 <code>Content-Length</code> 丢失；离线解码 7.9 万条 Protobuf 事件对账与冷层 403 的 SHA256 兜底。</p>
+        </div>
+        <div class="strip-col">
+          <div class="step-num">04 · 30 秒</div>
+          <h3>主动升维到万倍规模</h3>
+          <p>补一句：“中小规模下这套很顺手，但如果放大到 50 TB、高并发场景，SQLite 元数据、同步转码和停机搬运都会爆，需要演进成分布式 KV + 异步转码 + 四阶段双写迁移。”</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <div class="split">
+        <div class="split-left">
+          <h2>大厂面试必考的 5 个高压追问</h2>
+          <p>面试官一定会把你的 NATS / 小网关经验往他们公司正在用的 <code>PG + Redis + Kafka</code> 大规模架构上拉。掌握下面 5 套逻辑即可稳住深挖。</p>
+        </div>
+        <div class="split-right">
+          <ol class="qa-list">
+            <li>
+              <h3>“我们用 PG + Redis + Kafka，你只做过 NATS 二开，能迁移过来吗？”</h3>
+              <p><strong>先映射共性，再承认差异</strong>：JetStream Stream + Sequence 对应 Kafka Topic + Offset；Durable Consumer + ReplayGuard 对应 Kafka 手动 Commit + 幂等去重；KV Revision OCC 对应 PG 乐观锁；Projection + Hydration 对应 CQRS 与 Cache-Aside。真正要补的是无状态服务下用 Outbox/CDC 解决多组件最终一致，以及 PG 索引与在线 DDL。</p>
+            </li>
+            <li>
+              <h3>“不用 NATS，用 PG + Redis + Kafka 重写怎么保双写一致？”</h3>
+              <p><strong>按场景分层</strong>：核心数据以 PG 为第一站，绝不先写 Redis 再回滚；缓存用 Cache-Aside（先写 PG 再 <code>DEL</code> Redis + 随机 TTL + <code>singleflight</code>）；消息落库与推流用<strong>事务 Outbox</strong>或 <strong>PG WAL CDC（Debezium）</strong> 进 Kafka 扇出；只有万人弹幕写洪峰才把 Kafka 放第一站攒批削峰。</p>
+            </li>
+            <li>
+              <h3>“69 个文件放大一万倍到 50 TB、不能停机怎么迁？”</h3>
+              <p><strong>四阶段双写迁移法</strong>：① 双写止血（旧为主新异步补偿，删除双删并记墓碑，记 <code>T0</code>）；② 按前缀分片 + 令牌桶限流追平 <code>T0</code> 前存量（跳过已存在与墓碑）；③ 全量 ETag/Size 对账后按 1% → 10% → 100% 灰度切读，404 Fallback 旧桶；④ Fallback 为 0 稳跑一周停写旧桶，冷备两周下线。</p>
+            </li>
+            <li>
+              <h3>“为什么不能把旧 EVT 删掉只留快照省空间？”</h3>
+              <p><strong>三个硬约束</strong>：① 时间线快照只存序号索引不存正文，查历史需回 <code>EVT</code> 按需 Hydrate；② 认证/Webhook 等安全投影不打快照；③ 快照绑定 Schema 指纹，升级失效时靠 <code>EVT</code> 重建。真要省空间只能做精准删除或离线 Compaction。</p>
+            </li>
+            <li>
+              <h3>“网关里 SigV4、魔数和流式上传怎么兼顾安全与不 OOM？”</h3>
+              <p><strong>三个工程细节</strong>：① SigV4 用 <code>EscapedPath()</code> 防二次编码、透传 <code>Host</code>、直接复用 <code>x-amz-content-sha256</code>；② 读前 64 字节解析 ISO BMFF <code>ftyp</code> 的 Major/Compatible Brands 精准放行 AVIF 拦截 MP4；③ 用 <code>io.MultiReader</code> 拼回流并<strong>显式透传 <code>r.ContentLength</code></strong>，防下游 SDK 偷偷全量缓冲进内存。</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>大厂职级、年限学历门槛与“35 岁清退”的真实账本</h2>
+      <p class="measure"><strong>P7 是互联网大厂从“写代码执行”迈向“拿结果/扛架构”的分水岭</strong>。结合“Chatto 为开源二开 + S3 网关/迁移实战”的真实盘子，起步对标 <strong>P5+ ~ P6（中级后端）</strong>最务实，补齐大规模架构实战后再冲 P7。</p>
+
+      <div class="table-wrap">
+        <table class="tbl-level">
+          <thead>
+            <tr>
+              <th>阿里职级</th>
+              <th>各大厂横向对照</th>
+              <th>常见年限</th>
+              <th>典型职责与面试考核重心</th>
+              <th>校准后的当前定位</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>P5<br><span class="num">初级开发</span></td>
+              <td>腾讯 T6–T7 · 字节 1-1 · 美团 L5 · 华为 13–14 · 外企 L3</td>
+              <td class="num">0–2 年</td>
+              <td>按明确需求完成模块开发、修 Bug，考核算法基础与语言熟练度。</td>
+              <td>协议深度与排障闭环已高于普通 P5。</td>
+            </tr>
+            <tr>
+              <td>P6<br><span class="num">资深开发</span></td>
+              <td>腾讯 T8–T9 · 字节 1-2 ~ 2-1 · 美团 L6–L7 · 华为 15–16 · 外企 L4</td>
+              <td class="num">2–5 年</td>
+              <td>一线主力骨干，独立负责子系统设计、开源二开落地、排障与稳定交付。</td>
+              <td class="good-txt"><strong>务实主攻区间（P5+ ~ P6）</strong>：靠真实二开、S3 网关细节与主流三件套映射稳拿中级 Offer。</td>
+            </tr>
+            <tr>
+              <td>P7<br><span class="num">技术专家</span></td>
+              <td>腾讯 T10（原 3-1）· 字节 2-2（核心岗近 3-1 下沿）· 美团 L8 · 华为 17–18 · 外企 L5/E5</td>
+              <td class="num">5–8 年<br>（近年 6–8 年常见）</td>
+              <td>带 3–8 人小团队或独当一面负责核心业务线/基础中间件架构演进，对结果负责。</td>
+              <td><strong>下一跳目标</strong>：需补齐生产级高并发主导实绩与跨团队复杂系统落地。</td>
+            </tr>
+            <tr>
+              <td>P8<br><span class="num">高级专家</span></td>
+              <td>腾讯 T11–T12 · 字节 3-1 ~ 3-2 · 美团 L9 · 华为 19 · 外企 L6 (Staff)</td>
+              <td class="num">8–12 年+</td>
+              <td>大架构师或中层管理者，负责跨部门技术规划、成本治理与多团队协同。</td>
+              <td>长期上限参考（需大规模业务与组织历练）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="strip-3">
+        <div class="strip-col ink">
+          <h3>学历与年限的真实潜规则</h3>
+          <p><strong>年限：</strong>社招 P7 普遍落在 <strong>5–8 年</strong>（近年晋升放缓，6–8 年最常见）。</p>
+          <p><strong>学历：</strong>一线大厂社招 P6/P7 普遍卡<strong>全日制本科</strong>，985/211 初筛占优；硕士在社招阶段加分不如校招大，核心看主导复杂系统的实绩。普通本科/大专破局靠大厂背书、硬核开源或底层/高并发实战。</p>
+        </div>
+        <div class="strip-col warn">
+          <h3>“35 岁清退”不是卡年龄，是算性价比</h3>
+          <p><strong>32–35 岁停在 P6（最危险区间）：</strong>社招换同级大厂极难过初筛；内部只做常规 CRUD 性价比不如 26 岁 P6，裁员时最容易被优化。</p>
+          <p><strong>35 岁到 P7（非铁饭碗）：</strong>抗风险明显提升，但 <strong>38–40 岁</strong>若未升 P8 且不在核心盈利/高壁垒岗，降本增效时可能因“裁 1 个 P7 省 2 个 P6 预算”而上名单。</p>
+        </div>
+        <div class="strip-col">
+          <h3>抗年龄的 3 条务实出路</h3>
+          <p>① <strong>往 P8+ 走：</strong>掌握架构决策权或管理权，从写代码变成定方向与分活。</p>
+          <p>② <strong>钻高壁垒底层：</strong>切入存储/数据库内核、AI Infra、中间件、安全、音视频、虚拟化/云电脑底座等越老越吃香的方向。</p>
+          <p>③ <strong>换低年龄焦虑赛道：</strong>外企研发中心、国央企/金融科技部，或靠独立产品与海外远程工作建立个人现金流。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>AI 时代（2026+）的职级重构与抗年龄升级路线</h2>
+      <p class="measure">放到 AI 编程与 Agent 普及的当下，旧的职级和年龄账本没有消失，而是发生了剧烈的<strong>分化与加速</strong>：纯执行岗位被迅速压缩，但懂系统边界、能审计 AI 隐患并对线上结果兜底的工程师杠杆被放大了 5–10 倍。</p>
+
+      <div class="strip-3">
+        <div class="strip-col warn">
+          <h3>职级塌腰：常规 CRUD 风险提前</h3>
+          <p>1 个善用 AI 的资深开发可顶过去 2–3 个纯执行人力，<strong>常规 CRUD 岗的危险线从 35 岁提前到了 30 岁左右</strong>。靠背 API、手速快建立的护城河基本归零，社招中低职级 HC 持续收缩。</p>
+        </div>
+        <div class="strip-col ink">
+          <h3>P7 重写：传话管理危险，兜底专家吃香</h3>
+          <p>团队变扁平后，脱离一线的“上传下达型小管理 P7”成了降本首选。真正值钱的新 P7 / Senior 是<strong>能 1 人 + AI 扛整条链路，且具备代码审计与线上兜底能力</strong>的人——一眼揪出 AI 生成代码里的 OOM、双写脏数据、复制槽爆盘与隔离漏洞。</p>
+        </div>
+        <div class="strip-col">
+          <h3>35+ 的双面性：雇主绑定被打破</h3>
+          <p>如果你只是“等 PRD → 写代码”的螺丝钉，被替代速度翻倍；但如果你具备端到端全栈交付与运维能力，AI 杠杆让 1–2 人就能跑通垂直 SaaS、开源商业化或出海远程，<strong>大厂不再是唯一的高薪出口</strong>。</p>
+        </div>
+      </div>
+
+      <ol class="num-list">
+        <li><strong>别和 AI 卷“写业务代码”，去卷“给 AI 搭底座和擦屁股”</strong>：AI 擅长无状态业务代码，但在真实物理资源调度（如 Part 05 的 Windows 集群 Agent 底座/安全沙箱）、AI Infra、存储协议、高并发一致性排障与成本治理上高度依赖人类兜底——做“卖铲子”的人。</li>
+        <li><strong>大厂内看“离钱和 AI 的距离”，别死磕边缘业务头衔</strong>：宁可去核心盈利线、基础架构组或 AI Agent 基础设施组做实干的 P6+，也别在夕阳业务当名义上的小管理。</li>
+        <li><strong>把“端到端解决真问题”沉淀成个人资产</strong>：服务器运维、开源二开、协议网关、离线对账与集群调度这类全链路能力，进可拿精锐团队/大厂核心组 Offer，退可借 AI 杠杆独立做产品，把年龄焦虑转化为随时换轨道的底气。</li>
+      </ol>
+    </section>
+
+    <section class="sec-s">
+      <h2>AI 时代实战案例：面试官最爱考的 3 个“揪出 AI 代码暗坑”场景</h2>
+      <p class="measure">现在大厂面试常直接给你一段 AI 生成的“看起来能跑”的代码或方案，看你能不能在 30 秒内指出上线后会炸的点。下面 3 个典型案例可以直接当模板背下来：</p>
+      <div class="strip-3">
+        <div class="strip-col warn">
+          <div class="step-num">案例 01 · 内存炸弹</div>
+          <h3>AI 写的文件上传校验接口</h3>
+          <p><strong>AI 常见写法：</strong>为了校验魔数和算 MD5，顺手写了 <code>data, _ := io.ReadAll(r.Body)</code>。</p>
+          <p><strong>线上爆炸点：</strong>单文件 25 MB，并发 100 个用户同时上传，进程瞬间吃掉 2.5 GB+（算上 GC 翻倍直接 5 GB）触发容器 OOMKilled。</p>
+          <p><strong>老手审校修法：</strong>只读前 64 字节判魔数，再用 <code>io.MultiReader</code> + <code>LimitReader</code> + <code>TeeReader(md5)</code> 流式直推，并显式透传 <code>r.ContentLength</code>。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">案例 02 · 资金/状态错乱</div>
+          <h3>AI 写的“防重复支付”与缓存更新</h3>
+          <p><strong>AI 常见写法：</strong>先 <code>UPDATE orders</code>，紧接着直接 <code>redis.Set(key, newVal)</code>，也没加分布式锁或版本判断。</p>
+          <p><strong>线上爆炸点：</strong>请求 A（旧状态）和请求 B（新状态）并发执行，A 写库快但写 Redis 慢，最终 Redis 里永久覆盖成旧状态；或者回调重试导致余额扣两次。</p>
+          <p><strong>老手审校修法：</strong>缓存一律改“写库后 <code>DEL</code> + 随机 TTL”；状态流转加 <code>WHERE status = 'PENDING'</code> 条件更新（CAS）+ 幂等键唯一索引。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">案例 03 · 35+ 职场的真实分化</div>
+          <h3>两位 34 岁后端的完全不同结局</h3>
+          <p><strong>A（纯执行型 P6）：</strong>8 年经验全在做后台管理 CRUD，平时靠 AI 写页面更快了，但架构设计、慢 SQL 治理和线上应急全依赖小组长；部门裁员缩编 30% 时首批上名单，社招投 50 份简历几乎无面试。</p>
+          <p><strong>B（高杠杆兜底型）：</strong>同样 34 岁，平时用 AI 把开发提速 3 倍，把省出的时间投入到搭建公司内部 Windows Agent 沙箱集群、梳理跨库对账和成本压降（月省 4 万云账单），不仅稳拿核心岗高薪，业余还借 AI 跑通了一个海外付费工具。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 2: NATS JETSTREAM VS PG + REDIS + KAFKA              -->
+    <!-- ========================================================= -->
+    <div id="part-2" class="part-head">
+      <h2>Part 02 · NATS JetStream 与传统 PG + Redis + Kafka 架构对照</h2>
+      <p class="measure">NATS 事件溯源并不是“比传统三件套更先进”，而是把运维复杂度和分布式双写成本，转移到了应用层的内存投影与生命周期治理上。理解两者的等价映射，是跨栈面试的核心。</p>
+    </div>
+
+    <section class="sec-s">
+      <h2>同一条消息在两套架构里的流转与复杂度守恒</h2>
+      <figure>
+        <div class="fig-title">NATS 将持久化与实时推送合二为一，传统架构靠多组件分工换取无状态应用层</div>
+        <svg viewBox="0 0 720 430" width="100%" role="img" aria-label="NATS事件溯源与传统PG+Redis+Kafka数据流对比图">
+          <defs>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+            </marker>
+            <marker id="arrow-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+            </marker>
+            <marker id="arrow-mute" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+          </defs>
+
+          <!-- Track A Header -->
+          <text x="8" y="24" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#0B5D56">A · NATS JetStream 事件溯源架构（有状态读投影）</text>
+          <line x1="8" y1="34" x2="712" y2="34" stroke="#CBD5E1" stroke-width="1"/>
+
+          <!-- Track A Nodes -->
+          <g class="flow-node">
+            <title>客户端写入与长连接</title>
+            <rect x="8" y="54" width="104" height="58" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+            <text x="60" y="79" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">客户端</text>
+            <text x="60" y="99" text-anchor="middle" font-size="12.5" fill="#475569">HTTP / WS</text>
+          </g>
+
+          <line x1="112" y1="83" x2="152" y2="83" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+
+          <g class="flow-node">
+            <title>Go 应用进程：同时承载 API 与内存投影</title>
+            <rect x="156" y="48" width="146" height="72" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+            <text x="229" y="72" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">应用服务进程</text>
+            <text x="229" y="91" text-anchor="middle" font-size="12.5" fill="#0B5D56">内存投影（索引）</text>
+            <text x="229" y="109" text-anchor="middle" font-size="12.5" fill="#475569">按需 Hydrate 正文</text>
+          </g>
+
+          <line x1="302" y1="74" x2="352" y2="74" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+          <text x="327" y="66" text-anchor="middle" font-size="12" fill="#475569">追加写</text>
+
+          <line x1="352" y1="98" x2="302" y2="98" stroke="#475569" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-mute)"/>
+          <text x="327" y="114" text-anchor="middle" font-size="12" fill="#475569">重放 / 推送</text>
+
+          <g class="flow-node">
+            <title>JetStream EVT 事件流：唯一真相源</title>
+            <rect x="356" y="48" width="166" height="72" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.8"/>
+            <text x="439" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="#0B5D56">JetStream EVT 流</text>
+            <text x="439" y="91" text-anchor="middle" font-size="12.5" fill="#111827">唯一真相源（永久留存）</text>
+            <text x="439" y="109" text-anchor="middle" font-size="12.5" fill="#475569">含正文 + 控制面事件</text>
+          </g>
+
+          <line x1="522" y1="84" x2="562" y2="84" stroke="#0F766E" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+
+          <g class="flow-node">
+            <title>NATS 辅助能力：快照、KV 与 Core Pub/Sub</title>
+            <rect x="566" y="48" width="146" height="72" rx="4" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+            <text x="639" y="72" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">NATS 配套层</text>
+            <text x="639" y="91" text-anchor="middle" font-size="12.5" fill="#475569">快照 Object Store</text>
+            <text x="639" y="109" text-anchor="middle" font-size="12.5" fill="#475569">KV 指针 · Core 广播</text>
+          </g>
+
+          <!-- Track A note -->
+          <text x="8" y="150" font-size="13" fill="#475569">重启恢复流程：加载加密投影快照 → 从 Cutoff 位点增量重放 EVT → 恢复内存索引（大文件/图片可独立走 S3）</text>
+
+          <!-- Divider -->
+          <line x1="8" y1="184" x2="712" y2="184" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 4"/>
+
+          <!-- Track B Header -->
+          <text x="8" y="216" font-family="Space Grotesk, Noto Sans SC, sans-serif" font-size="15" font-weight="700" fill="#1E3A8A">B · 传统 PG + Redis + Kafka 分层架构（无状态应用层）</text>
+          <line x1="8" y1="226" x2="712" y2="226" stroke="#CBD5E1" stroke-width="1"/>
+
+          <!-- Track B Nodes -->
+          <g class="flow-node">
+            <title>客户端写入与长连接</title>
+            <rect x="8" y="280" width="104" height="58" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="60" y="305" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">客户端</text>
+            <text x="60" y="325" text-anchor="middle" font-size="12.5" fill="#475569">HTTP / WS</text>
+          </g>
+
+          <line x1="112" y1="309" x2="152" y2="309" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow-cobalt)"/>
+
+          <g class="flow-node">
+            <title>无状态 API 集群：重启秒起，可任意扩缩容</title>
+            <rect x="156" y="274" width="146" height="70" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="229" y="299" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">无状态 API 集群</text>
+            <text x="229" y="319" text-anchor="middle" font-size="12.5" fill="#1E3A8A">不存业务状态</text>
+            <text x="229" y="336" text-anchor="middle" font-size="12.5" fill="#475569">重启秒起 · 水平扩展</text>
+          </g>
+
+          <!-- Branch arrows from API to PG / Redis / Kafka -->
+          <path d="M 302 292 L 336 292 L 336 268 L 368 268" fill="none" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow-cobalt)"/>
+          <line x1="302" y1="312" x2="368" y2="312" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow-cobalt)"/>
+          <path d="M 302 330 L 336 330 L 336 364 L 368 364" fill="none" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrow-cobalt)"/>
+
+          <!-- PG Box -->
+          <g class="flow-node">
+            <title>PostgreSQL：权威状态存储与复杂查询</title>
+            <rect x="372" y="242" width="174" height="48" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+            <text x="459" y="263" text-anchor="middle" font-size="14" font-weight="700" fill="#1E3A8A">PostgreSQL</text>
+            <text x="459" y="281" text-anchor="middle" font-size="12.5" fill="#111827">权威表状态 · SQL · 分区清理</text>
+          </g>
+
+          <!-- Redis Box -->
+          <g class="flow-node">
+            <title>Redis：热数据缓存、在线状态与轻广播</title>
+            <rect x="372" y="296" width="174" height="44" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="459" y="316" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">Redis</text>
+            <text x="459" y="333" text-anchor="middle" font-size="12.5" fill="#475569">热缓存 · 会话 · 在线状态</text>
+          </g>
+
+          <!-- Kafka Box -->
+          <g class="flow-node">
+            <title>Kafka：异步削峰与下游解耦（用完可过期）</title>
+            <rect x="372" y="346" width="174" height="44" rx="4" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+            <text x="459" y="366" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">Kafka</text>
+            <text x="459" y="383" text-anchor="middle" font-size="12.5" fill="#475569">削峰解耦 · 7天自动过期</text>
+          </g>
+
+          <!-- Downstream Worker -->
+          <line x1="546" y1="368" x2="578" y2="368" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow-mute)"/>
+          <g class="flow-node">
+            <title>异步消费者：搜索、通知、数仓同步</title>
+            <rect x="582" y="346" width="130" height="44" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+            <text x="647" y="366" text-anchor="middle" font-size="13.5" font-weight="600" fill="#111827">下游消费者</text>
+            <text x="647" y="383" text-anchor="middle" font-size="12" fill="#475569">搜索 · 推送 · 数仓</text>
+          </g>
+
+          <!-- Consistency warning annotation -->
+          <line x1="546" y1="266" x2="578" y2="266" stroke="#475569" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="578" y1="266" x2="578" y2="318" stroke="#475569" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="578" y1="318" x2="546" y2="318" stroke="#475569" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <text x="588" y="288" font-size="12.5" font-weight="600" fill="#1E3A8A">需处理多写一致</text>
+          <text x="588" y="306" font-size="12" fill="#475569">Outbox / CDC /</text>
+          <text x="588" y="322" font-size="12" fill="#475569">缓存失效策略</text>
+
+          <text x="8" y="418" font-size="13" fill="#475569">重启恢复流程：API 进程直接拉起连库即可服务，无需回放事件；Kafka 仅保留短期中转窗口</text>
+        </svg>
+        <figcaption>架构示意：对比 Chatto 式 NATS 事件溯源底座与主流三件套分层架构的核心读写与恢复路径。</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-title">NATS 极度压缩初期部署与一致性成本，但把状态恢复与数据清理的难度留给了应用层</div>
+        <svg viewBox="0 0 720 390" width="100%" role="img" aria-label="两套架构在五个工程阶段相对复杂度对比图">
+          <!-- Legend -->
+          <rect x="210" y="10" width="14" height="14" rx="2" fill="#0F766E"/>
+          <text x="232" y="22" font-size="13.5" font-weight="600" fill="#111827">NATS 事件溯源全栈</text>
+          <rect x="400" y="10" width="14" height="14" rx="2" fill="#1D4ED8"/>
+          <text x="422" y="22" font-size="13.5" font-weight="600" fill="#111827">PG + Redis + Kafka</text>
+
+          <!-- Vertical Gridlines (x=210 is 0, x=630 is 100; 1 unit = 4.2px) -->
+          <line x1="210" y1="44" x2="210" y2="338" stroke="#111827" stroke-width="1.2"/>
+          <line x1="315" y1="44" x2="315" y2="338" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="420" y1="44" x2="420" y2="338" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="525" y1="44" x2="525" y2="338" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="630" y1="44" x2="630" y2="338" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"/>
+
+          <!-- X Axis Ticks -->
+          <text x="210" y="358" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">低</text>
+          <text x="420" y="358" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">中</text>
+          <text x="630" y="358" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">高</text>
+          <text x="420" y="380" text-anchor="middle" font-size="12.5" fill="#475569">工程与心智复杂度相对评估（定性对照）</text>
+
+          <!-- Row 1: 初期部署与运维 -->
+          <g class="chart-group">
+            <title>初期部署与运维：NATS 极简（单二进制可内嵌），传统三件套需维护多套有状态集群</title>
+            <text x="196" y="79" text-anchor="end" font-size="14" font-weight="600" fill="#111827">初期部署与运维</text>
+            <rect x="210" y="54" width="84" height="18" rx="2" fill="#0F766E"/>
+            <text x="302" y="68" font-size="13" fill="#0B5D56">极低（单进程）</text>
+            <rect x="210" y="76" width="357" height="18" rx="2" fill="#1D4ED8"/>
+            <text x="575" y="90" font-size="13" fill="#1E3A8A">高（多集群）</text>
+          </g>
+
+          <!-- Row 2: 写库与推送一致性 -->
+          <g class="chart-group">
+            <title>写库与推送一致性：NATS 同源无双写问题，传统架构需 Outbox/CDC 与缓存失效治理</title>
+            <text x="196" y="137" text-anchor="end" font-size="14" font-weight="600" fill="#111827">写库与推送一致性</text>
+            <rect x="210" y="112" width="105" height="18" rx="2" fill="#0F766E"/>
+            <text x="323" y="126" font-size="13" fill="#0B5D56">低（同源）</text>
+            <rect x="210" y="134" width="336" height="18" rx="2" fill="#1D4ED8"/>
+            <text x="554" y="148" font-size="13" fill="#1E3A8A">高（防双写裂脑）</text>
+          </g>
+
+          <!-- Row 3: 重启与状态恢复 -->
+          <g class="chart-group">
+            <title>重启与状态恢复：NATS 需快照、契约版本与增量回放；传统架构无状态进程秒起</title>
+            <text x="196" y="195" text-anchor="end" font-size="14" font-weight="600" fill="#111827">重启与状态恢复</text>
+            <rect x="210" y="170" width="336" height="18" rx="2" fill="#0F766E"/>
+            <text x="554" y="184" font-size="13" fill="#0B5D56">高（快照+重放）</text>
+            <rect x="210" y="192" width="84" height="18" rx="2" fill="#1D4ED8"/>
+            <text x="302" y="206" font-size="13" fill="#1E3A8A">极低（无状态）</text>
+          </g>
+
+          <!-- Row 4: 历史数据清理与瘦身 -->
+          <g class="chart-group">
+            <title>历史数据清理与瘦身：NATS 需防误删控制面事件或离线 Compaction；PG 可分区直删</title>
+            <text x="196" y="253" text-anchor="end" font-size="14" font-weight="600" fill="#111827">历史数据清理瘦身</text>
+            <rect x="210" y="228" width="357" height="18" rx="2" fill="#0F766E"/>
+            <text x="575" y="242" font-size="13" fill="#0B5D56">高（防破坏重放）</text>
+            <rect x="210" y="250" width="126" height="18" rx="2" fill="#1D4ED8"/>
+            <text x="344" y="264" font-size="13" fill="#1E3A8A">低（分区直删）</text>
+          </g>
+
+          <!-- Row 5: 复杂查询与临时报表 -->
+          <g class="chart-group">
+            <title>复杂查询与临时报表：NATS 无 SQL 需预建投影；PG 原生 SQL 即可支持</title>
+            <text x="196" y="311" text-anchor="end" font-size="14" font-weight="600" fill="#111827">复杂查询与临时报表</text>
+            <rect x="210" y="286" width="378" height="18" rx="2" fill="#0F766E"/>
+            <text x="596" y="300" font-size="13" fill="#0B5D56">高（无 SQL）</text>
+            <rect x="210" y="308" width="105" height="18" rx="2" fill="#1D4ED8"/>
+            <text x="323" y="322" font-size="13" fill="#1E3A8A">低（原生 SQL）</text>
+          </g>
+        </svg>
+        <figcaption>定性复杂度对比：基于典型 IM / 实时协作后端在长期运营周期中的工程投入分布。</figcaption>
+      </figure>
+
+      <div class="strip-3">
+        <div class="strip-col ink">
+          <h3>5 组核心概念直接映射</h3>
+          <p>① <code>JetStream Stream + Seq</code> → <strong>Kafka Topic + Offset</strong></p>
+          <p>② <code>Durable Consumer + ReplayGuard</code> → <strong>Kafka 消费组手动 Commit + 幂等表</strong></p>
+          <p>③ <code>NATS KV Revision OCC</code> → <strong>PG 乐观锁（version）</strong></p>
+          <p>④ <code>Projection + Hydration</code> → <strong>CQRS + Redis Cache-Aside</strong></p>
+          <p>⑤ <code>Snapshot + Delta Replay</code> → <strong>PG 物化视图 / 定时归档</strong></p>
+        </div>
+        <div class="strip-col warn">
+          <h3>迁往传统架构必改的 5 个思维惯性</h3>
+          <p>① 别把热数据常驻在业务进程内存里，应用层要做成<strong>无状态可随时重启</strong>。</p>
+          <p>② 别指望一条 Stream 解决所有查询，学会用 <strong>PG 复合索引 + 覆盖索引</strong>。</p>
+          <p>③ 别假设“写库顺便发 MQ 一定成功”，必须上 <strong>Outbox 或 CDC</strong>。</p>
+          <p>④ 别把历史全量当唯一真相源，习惯 <strong>Schema 演进与在线 DDL</strong>。</p>
+          <p>⑤ 别忽视慢 SQL、连接池打满和 Redis 大 Key/热 Key 治理。</p>
+        </div>
+        <div class="strip-col">
+          <h3>为什么小项目用 NATS 爽，大厂还是选三件套？</h3>
+          <p><strong>NATS 胜在极简</strong>：单二进制、几百 MB 内存就能跑通持久化 + 推送 + KV，没有多组件双写难题。</p>
+          <p><strong>三件套胜在解耦与生态</strong>：多团队并行开发、复杂报表 Ad-hoc SQL、合规精准删数据、PB 级大数据接入和独立扩缩容，都是 PG + Redis + Kafka 的绝对主场。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 3: PG + REDIS + KAFKA 4 CONSISTENCY PATTERNS         -->
+    <!-- ========================================================= -->
+    <div id="part-3" class="part-head">
+      <h2>Part 03 · PG + Redis + Kafka 多写一致性四大模式与故障推演</h2>
+      <p class="measure"><strong>铁律：绝对不要“先写 Redis，再写 PG，失败回滚 Redis”。</strong>因为并发请求会在回滚前读到未落库的脏数据，且回滚本身也可能因网络抖动或进程崩溃失败，留下永久脏缓存。正式工程只用以下四种成熟模式。</p>
+    </div>
+
+    <section class="sec-s">
+      <h2>模式一 · Cache-Aside（旁路缓存）与 模式二 · 事务 Outbox</h2>
+      <p class="measure"><strong>Cache-Aside</strong> 坚持“先写 PG，再 <code>DEL</code> Redis（而不是 <code>SET</code> 更新缓存）”，配合随机 TTL 兜底与 <code>singleflight</code> 防缓存击穿；<strong>事务 Outbox</strong> 把业务写库和发消息放进同一个 PG 本地事务，再由后台 Relay 扫表投递 Kafka，把分布式事务降维成单机 ACID + 消费端幂等。</p>
+      <figure>
+        <div class="fig-title">并发写时“更新缓存”会造成永久脏数据，而“先写 PG 再删缓存 + TTL”能把风险压到极小窗口</div>
+        <svg viewBox="0 0 720 430" width="100%" role="img" aria-label="Cache-Aside 并发写更新缓存故障与删缓存正常时序对比图">
+          <defs>
+            <marker id="m-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#3730A3"/>
+            </marker>
+            <marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+            </marker>
+            <marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+          </defs>
+
+          <!-- Left Half: Anti-pattern (Update Cache Race) -->
+          <text x="12" y="24" font-size="15" font-weight="700" fill="#991B1B">反例：先写 PG 再 SET 更新缓存（并发乱序脏写）</text>
+          <line x1="12" y1="34" x2="346" y2="34" stroke="#CBD5E1" stroke-width="1"/>
+
+          <!-- Lifelines Left -->
+          <rect x="16" y="46" width="66" height="30" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="49" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">请求 A</text>
+          <line x1="49" y1="76" x2="49" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="104" y="46" width="66" height="30" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="137" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">请求 B</text>
+          <line x1="137" y1="76" x2="137" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="192" y="46" width="62" height="30" rx="3" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.4"/>
+          <text x="223" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#312E81">PG</text>
+          <line x1="223" y1="76" x2="223" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="276" y="46" width="66" height="30" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.4"/>
+          <text x="309" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#991B1B">Redis</text>
+          <line x1="309" y1="76" x2="309" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <!-- Left Sequence Steps -->
+          <g class="svg-step">
+            <title>t1: 请求 A 把 PG 更新为 v1</title>
+            <line x1="49" y1="112" x2="219" y2="112" stroke="#3730A3" stroke-width="1.6" marker-end="url(#m-indigo)"/>
+            <text x="134" y="105" text-anchor="middle" font-size="12.5" fill="#0F172A">1. UPDATE val=v1</text>
+          </g>
+          <g class="svg-step">
+            <title>t2: 请求 B 把 PG 更新为 v2（此时 PG 最新值已是 v2）</title>
+            <line x1="137" y1="160" x2="219" y2="160" stroke="#3730A3" stroke-width="1.6" marker-end="url(#m-indigo)"/>
+            <text x="178" y="153" text-anchor="middle" font-size="12.5" fill="#0F172A">2. val=v2</text>
+          </g>
+          <g class="svg-step">
+            <title>t3: 请求 B 网络更快，先把 Redis 设为 v2</title>
+            <line x1="137" y1="212" x2="305" y2="212" stroke="#3730A3" stroke-width="1.6" marker-end="url(#m-indigo)"/>
+            <text x="225" y="205" text-anchor="middle" font-size="12.5" fill="#0F172A">3. SET val=v2</text>
+          </g>
+          <g class="svg-step">
+            <title>t4: 请求 A 因 GC/抖动延迟到达，把旧值 v1 覆盖进 Redis</title>
+            <line x1="49" y1="274" x2="305" y2="274" stroke="#B91C1C" stroke-width="2" marker-end="url(#m-red)"/>
+            <text x="176" y="266" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">4. 延迟到达：SET val=v1</text>
+          </g>
+
+          <rect x="16" y="310" width="326" height="54" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.3"/>
+          <text x="26" y="331" font-size="12.5" font-weight="700" fill="#991B1B">最终结果：PG = v2，Redis = v1（永久脏读）</text>
+          <text x="26" y="351" font-size="12" fill="#334155">直到下一次写入或 TTL 过期前，所有读请求都拿到旧值</text>
+
+          <!-- Center Divider -->
+          <line x1="362" y1="14" x2="362" y2="410" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="6 4"/>
+
+          <!-- Right Half: Recommended Cache-Aside (Write PG then DEL Redis) -->
+          <text x="380" y="24" font-size="15" font-weight="700" fill="#312E81">正解：先写 PG 再 DEL 删缓存 + 下次读回源</text>
+          <line x1="380" y1="34" x2="708" y2="34" stroke="#CBD5E1" stroke-width="1"/>
+
+          <!-- Lifelines Right -->
+          <rect x="384" y="46" width="66" height="30" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="417" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">写请求</text>
+          <line x1="417" y1="76" x2="417" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="472" y="46" width="66" height="30" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="505" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">读请求</text>
+          <line x1="505" y1="76" x2="505" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="560" y="46" width="62" height="30" rx="3" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.4"/>
+          <text x="591" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#312E81">PG</text>
+          <line x1="591" y1="76" x2="591" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="642" y="46" width="66" height="30" rx="3" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.4"/>
+          <text x="675" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#312E81">Redis</text>
+          <line x1="675" y1="76" x2="675" y2="372" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <!-- Right Sequence Steps -->
+          <g class="svg-step">
+            <title>Step 1: 先提交 PG 事务</title>
+            <line x1="417" y1="112" x2="587" y2="112" stroke="#3730A3" stroke-width="1.6" marker-end="url(#m-indigo)"/>
+            <text x="502" y="105" text-anchor="middle" font-size="12.5" fill="#0F172A">1. UPDATE val=v2</text>
+          </g>
+          <g class="svg-step">
+            <title>Step 2: PG 提交成功后删除 Redis 对应 Key</title>
+            <line x1="417" y1="160" x2="671" y2="160" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+            <text x="544" y="153" text-anchor="middle" font-size="12.5" font-weight="600" fill="#312E81">2. DEL key（不传值）</text>
+          </g>
+          <g class="svg-step">
+            <title>Step 3: 读请求未命中 Redis</title>
+            <line x1="505" y1="212" x2="671" y2="212" stroke="#475569" stroke-width="1.4" marker-end="url(#m-slate)"/>
+            <text x="588" y="205" text-anchor="middle" font-size="12.5" fill="#475569">3. GET key → Miss</text>
+          </g>
+          <g class="svg-step">
+            <title>Step 4: 读请求回源 PG 拿到最新值 v2</title>
+            <line x1="505" y1="252" x2="587" y2="252" stroke="#3730A3" stroke-width="1.5" marker-end="url(#m-indigo)"/>
+            <text x="546" y="245" text-anchor="middle" font-size="12.5" fill="#0F172A">4. SELECT → v2</text>
+          </g>
+          <g class="svg-step">
+            <title>Step 5: 写回 Redis 并附带随机抖动 TTL</title>
+            <line x1="505" y1="292" x2="671" y2="292" stroke="#3730A3" stroke-width="1.5" marker-end="url(#m-indigo)"/>
+            <text x="588" y="285" text-anchor="middle" font-size="12.5" fill="#0F172A">5. SETEX v2 (TTL)</text>
+          </g>
+
+          <rect x="384" y="310" width="324" height="54" rx="3" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.3"/>
+          <text x="394" y="331" font-size="12.5" font-weight="700" fill="#312E81">最终结果：PG = v2，Redis = v2（强收敛）</text>
+          <text x="394" y="351" font-size="12" fill="#334155">无论并发写如何乱序，最后一步 DEL 都能清空旧缓存</text>
+
+          <text x="12" y="405" font-size="12.5" fill="#475569">提示：若第 2 步 DEL 失败，依靠短 TTL 兜底，或通过异步重试队列 / CDC 重做一次 DEL。</text>
+        </svg>
+        <figcaption>时序对比：并发更新同一条记录时，SET 更新缓存会因网络乱序导致脏写；DEL 删缓存配合 TTL 则可稳定收敛。</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-title">Outbox 把跨系统双写转化为 PG 单机事务，再由后台 Relay 通过“至少一次投递 + 幂等消费”完成可靠送达</div>
+        <svg viewBox="0 0 720 440" width="100%" role="img" aria-label="事务 Outbox 正常流程与崩溃后重发幂等时序图">
+          <!-- Lifelines -->
+          <rect x="14" y="16" width="94" height="32" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+          <text x="61" y="37" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0F172A">API 服务</text>
+          <line x1="61" y1="48" x2="61" y2="416" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="158" y="16" width="126" height="32" rx="3" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.6"/>
+          <text x="221" y="37" text-anchor="middle" font-size="13.5" font-weight="700" fill="#312E81">PostgreSQL</text>
+          <line x1="221" y1="48" x2="221" y2="416" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="334" y="16" width="104" height="32" rx="3" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.4"/>
+          <text x="386" y="37" text-anchor="middle" font-size="13.5" font-weight="600" fill="#312E81">Outbox Relay</text>
+          <line x1="386" y1="48" x2="386" y2="416" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="484" y="16" width="84" height="32" rx="3" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.4"/>
+          <text x="526" y="37" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0F172A">Kafka</text>
+          <line x1="526" y1="48" x2="526" y2="416" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <rect x="606" y="16" width="102" height="32" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+          <text x="657" y="37" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0F172A">推送消费者</text>
+          <line x1="657" y1="48" x2="657" y2="416" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <!-- ACID Transaction Bracket -->
+          <rect x="134" y="64" width="174" height="82" rx="4" fill="#EEF2FF" fill-opacity="0.7" stroke="#3730A3" stroke-width="1.4" stroke-dasharray="5 3"/>
+          <text x="142" y="81" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#312E81">BEGIN TX</text>
+          <text x="142" y="102" font-size="12.5" fill="#0F172A">INSERT messages</text>
+          <text x="142" y="120" font-size="12.5" fill="#0F172A">INSERT outbox (id=e9)</text>
+          <text x="142" y="138" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#312E81">COMMIT</text>
+
+          <g class="svg-step">
+            <title>1. API 在同一事务内写入业务表和 Outbox 表</title>
+            <line x1="61" y1="98" x2="130" y2="98" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+            <text x="95" y="90" text-anchor="middle" font-size="12.5" font-weight="600" fill="#312E81">1. 写入</text>
+          </g>
+
+          <!-- Step 2: Relay polls -->
+          <g class="svg-step">
+            <title>2. Relay 定时拉取未发送的 Outbox 记录（FOR UPDATE SKIP LOCKED）</title>
+            <line x1="386" y1="176" x2="225" y2="176" stroke="#3730A3" stroke-width="1.5" marker-end="url(#m-indigo)"/>
+            <text x="305" y="169" text-anchor="middle" font-size="12.5" fill="#0F172A">2. 拉取 pending (e9)</text>
+          </g>
+
+          <!-- Step 3: Relay publishes to Kafka -->
+          <g class="svg-step">
+            <title>3. Relay 将事件 e9 投递给 Kafka 并收到 ACK</title>
+            <line x1="386" y1="214" x2="522" y2="214" stroke="#3730A3" stroke-width="1.6" marker-end="url(#m-indigo)"/>
+            <text x="454" y="207" text-anchor="middle" font-size="12.5" fill="#0F172A">3. Produce (e9)</text>
+          </g>
+
+          <!-- Fault Zone -->
+          <rect x="330" y="232" width="112" height="44" rx="3" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.6"/>
+          <text x="386" y="250" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">故障点：崩溃</text>
+          <text x="386" y="267" text-anchor="middle" font-size="12" fill="#991B1B">未标记 sent</text>
+
+          <!-- Step 4: Consumer gets 1st copy -->
+          <g class="svg-step">
+            <title>4. 消费者第一次收到 e9，正常推送并记录已处理</title>
+            <line x1="526" y1="252" x2="653" y2="252" stroke="#475569" stroke-width="1.5" marker-end="url(#m-slate)"/>
+            <text x="590" y="244" text-anchor="middle" font-size="12.5" fill="#0F172A">4. 消费 e9</text>
+          </g>
+
+          <!-- Step 5: Relay restarts and re-sends -->
+          <g class="svg-step">
+            <title>5. Relay 重启后再次扫到未标记的 e9，触发重复投递</title>
+            <line x1="386" y1="312" x2="225" y2="312" stroke="#B91C1C" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#m-red)"/>
+            <text x="305" y="304" text-anchor="middle" font-size="12.5" font-weight="600" fill="#991B1B">5. 重启再扫到 e9</text>
+          </g>
+          <g class="svg-step">
+            <title>6. 重复投递 e9 到 Kafka</title>
+            <line x1="386" y1="346" x2="522" y2="346" stroke="#B91C1C" stroke-width="1.6" marker-end="url(#m-red)"/>
+            <text x="454" y="339" text-anchor="middle" font-size="12.5" font-weight="600" fill="#991B1B">6. 重复发 e9</text>
+          </g>
+          <g class="svg-step">
+            <title>7. 消费者按 event_id=e9 查重，直接丢弃重复消息，保证最终精确一次效果</title>
+            <line x1="526" y1="378" x2="653" y2="378" stroke="#3730A3" stroke-width="1.6" marker-end="url(#m-indigo)"/>
+            <text x="590" y="370" text-anchor="middle" font-size="12.5" font-weight="700" fill="#312E81">7. 幂等去重</text>
+          </g>
+
+          <text x="14" y="428" font-size="12.5" fill="#475569">关键设计：Outbox 提供“至少一次投递（At-least-once）”，必须在消费端配合唯一 event_id 幂等校验。</text>
+        </svg>
+        <figcaption>时序与故障推演：即使 Relay 在发完 Kafka 后崩溃，重启重发也只会触发下游的幂等去重，绝不会丢失消息。</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec-s">
+      <h2>模式三 · WAL CDC（Debezium）与 模式四 · Kafka 前置削峰</h2>
+      <p class="measure">当下游订阅方众多时，<strong>WAL CDC</strong> 直接订阅 PG 预写日志推送到 Kafka，业务代码彻底零入侵，但必须严控逻辑复制槽堆积撑爆磁盘；只有在秒杀/万人弹幕等写洪峰远超 PG 承载极限时，才用 <strong>Kafka 前置削峰</strong>，把随机写变成顺序写 + 批量落库。</p>
+      <figure>
+        <div class="fig-title">CDC 让业务代码只管写 PG，彻底消灭应用层双写，但必须严防“复制槽卡死撑爆 WAL 磁盘”</div>
+        <svg viewBox="0 0 720 400" width="100%" role="img" aria-label="PostgreSQL WAL CDC Debezium 计算流图与复制槽故障示意">
+          <!-- Main Computation Graph -->
+          <g class="svg-step">
+            <title>业务服务：无双写逻辑，仅执行标准 PG SQL 事务</title>
+            <rect x="10" y="130" width="96" height="68" rx="4" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.5"/>
+            <text x="58" y="159" text-anchor="middle" font-size="14" font-weight="600" fill="#0F172A">API 服务</text>
+            <text x="58" y="180" text-anchor="middle" font-size="12" fill="#475569">只写 PG</text>
+          </g>
+
+          <line x1="106" y1="164" x2="144" y2="164" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+
+          <!-- PG + WAL Container -->
+          <g class="svg-step">
+            <title>PostgreSQL 主库：事务提交同步写入 WAL 日志并保留在逻辑复制槽</title>
+            <rect x="148" y="96" width="150" height="136" rx="4" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.8"/>
+            <text x="223" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">PostgreSQL</text>
+            <rect x="162" y="136" width="122" height="34" rx="3" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.2"/>
+            <text x="223" y="158" text-anchor="middle" font-size="12.5" fill="#0F172A">业务表 (B-Tree)</text>
+            <rect x="162" y="180" width="122" height="38" rx="3" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.4"/>
+            <text x="223" y="197" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991B1B">WAL + 复制槽</text>
+            <text x="223" y="212" text-anchor="middle" font-size="11.5" fill="#475569">Logical Slot</text>
+          </g>
+
+          <line x1="298" y1="198" x2="342" y2="198" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+          <text x="320" y="188" text-anchor="middle" font-size="12" fill="#312E81">流式拉取</text>
+
+          <!-- Debezium -->
+          <g class="svg-step">
+            <title>Debezium：将 PG WAL 解析为结构化变更事件 JSON/Avro</title>
+            <rect x="346" y="160" width="112" height="74" rx="4" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.6"/>
+            <text x="402" y="190" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">Debezium</text>
+            <text x="402" y="211" text-anchor="middle" font-size="12" fill="#475569">解析 WAL 变更</text>
+          </g>
+
+          <line x1="458" y1="197" x2="494" y2="197" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+
+          <!-- Kafka -->
+          <g class="svg-step">
+            <title>Kafka 变更事件流：多下游独立按需消费</title>
+            <rect x="498" y="160" width="76" height="74" rx="4" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.6"/>
+            <text x="536" y="193" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">Kafka</text>
+            <text x="536" y="212" text-anchor="middle" font-size="12" fill="#475569">CDC 流</text>
+          </g>
+
+          <!-- Fan-out to 3 consumers -->
+          <path d="M 574 178 L 594 178 L 594 114 L 610 114" fill="none" stroke="#3730A3" stroke-width="1.5" marker-end="url(#m-indigo)"/>
+          <line x1="574" y1="197" x2="610" y2="197" stroke="#3730A3" stroke-width="1.5" marker-end="url(#m-indigo)"/>
+          <path d="M 574 216 L 594 216 L 594 280 L 610 280" fill="none" stroke="#3730A3" stroke-width="1.5" marker-end="url(#m-indigo)"/>
+
+          <g class="svg-step">
+            <title>缓存清理消费者：收到变更直接 DEL Redis 对应 Key</title>
+            <rect x="614" y="88" width="98" height="50" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+            <text x="663" y="110" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">删 Redis</text>
+            <text x="663" y="128" text-anchor="middle" font-size="12" fill="#475569">缓存失效</text>
+          </g>
+          <g class="svg-step">
+            <title>实时网关消费者：推送 WebSocket 消息给在线客户端</title>
+            <rect x="614" y="172" width="98" height="50" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+            <text x="663" y="194" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">WS 推送</text>
+            <text x="663" y="212" text-anchor="middle" font-size="12" fill="#475569">在线广播</text>
+          </g>
+          <g class="svg-step">
+            <title>搜索与数仓消费者：异步同步至 Elasticsearch 或 ClickHouse</title>
+            <rect x="614" y="256" width="98" height="50" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+            <text x="663" y="278" text-anchor="middle" font-size="13" font-weight="600" fill="#0F172A">搜索/数仓</text>
+            <text x="663" y="296" text-anchor="middle" font-size="12" fill="#475569">ES / OLAP</text>
+          </g>
+
+          <!-- Failure Annotation Box at bottom -->
+          <line x1="223" y1="232" x2="223" y2="306" stroke="#B91C1C" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#m-red)"/>
+          <rect x="10" y="310" width="564" height="72" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+          <text x="24" y="333" font-size="13.5" font-weight="700" fill="#991B1B">高危故障 eg：Debezium 挂掉数小时，PG 逻辑复制槽一直保留未消费的 WAL</text>
+          <text x="24" y="354" font-size="12.5" fill="#334155">PG 无法回收旧 WAL 文件，导致主库磁盘 100% 写满宕机！</text>
+          <text x="24" y="372" font-size="12.5" font-weight="600" fill="#0F172A">必配护栏：在 PG 配置 max_slot_wal_keep_size 上限 + 监控 pg_replication_slots 堆积字节数。</text>
+        </svg>
+        <figcaption>计算流图：CDC 将关系型数据库底层的 WAL 日志暴露为事件流，下游消费模型与 NATS/Kafka 事件驱动完全一致。</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-title">Kafka 前置用“顺序写盘 + 批量落库”保护 PG，但代价是客户端失去“写后立即可读”并需治理毒丸消息</div>
+        <svg viewBox="0 0 720 390" width="100%" role="img" aria-label="Kafka 前置削峰批量落库与死信队列故障流图">
+          <!-- Burst Traffic -->
+          <g class="svg-step">
+            <title>瞬时高并发写入洪峰（例如 50k QPS）</title>
+            <rect x="10" y="102" width="102" height="72" rx="4" fill="#FFFFFF" stroke="#B91C1C" stroke-width="1.6"/>
+            <text x="61" y="131" text-anchor="middle" font-size="14" font-weight="700" fill="#991B1B">写洪峰</text>
+            <text x="61" y="153" text-anchor="middle" font-size="12.5" fill="#475569">50k QPS</text>
+          </g>
+
+          <line x1="112" y1="138" x2="152" y2="138" stroke="#3730A3" stroke-width="2" marker-end="url(#m-indigo)"/>
+
+          <!-- Kafka Partition Log -->
+          <g class="svg-step">
+            <title>Kafka 多副本分区日志：acks=all 落盘即返回受理成功</title>
+            <rect x="156" y="88" width="154" height="100" rx="4" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.8"/>
+            <text x="233" y="115" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">Kafka Topic</text>
+            <text x="233" y="137" text-anchor="middle" font-size="12.5" fill="#0F172A">按 room_id 分区</text>
+            <text x="233" y="157" text-anchor="middle" font-size="12" fill="#475569">acks=all · 3 副本</text>
+            <text x="233" y="175" text-anchor="middle" font-size="12" font-weight="600" fill="#312E81">写入即返回 202</text>
+          </g>
+
+          <line x1="310" y1="138" x2="366" y2="138" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+          <text x="338" y="128" text-anchor="middle" font-size="12" fill="#475569">匀速拉取</text>
+
+          <!-- Batch Consumer -->
+          <g class="svg-step">
+            <title>消费者按固定条数或时间窗口攒批写入 PG，降低数据库 IOPS</title>
+            <rect x="370" y="96" width="136" height="84" rx="4" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.6"/>
+            <text x="438" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">攒批写 Worker</text>
+            <text x="438" y="146" text-anchor="middle" font-size="12.5" fill="#312E81">每 200 条 / 50ms</text>
+            <text x="438" y="165" text-anchor="middle" font-size="12" fill="#475569">ON CONFLICT 去重</text>
+          </g>
+
+          <line x1="506" y1="138" x2="564" y2="138" stroke="#3730A3" stroke-width="1.8" marker-end="url(#m-indigo)"/>
+          <text x="535" y="128" text-anchor="middle" font-size="12" fill="#312E81">平稳 5k</text>
+
+          <!-- PG -->
+          <g class="svg-step">
+            <title>PostgreSQL 主库：承受平稳的批量插入负载</title>
+            <rect x="568" y="102" width="140" height="72" rx="4" fill="#EEF2FF" stroke="#3730A3" stroke-width="1.6"/>
+            <text x="638" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#312E81">PostgreSQL</text>
+            <text x="638" y="153" text-anchor="middle" font-size="12.5" fill="#475569">Batch INSERT</text>
+          </g>
+
+          <!-- DLQ Failure Branch -->
+          <line x1="438" y1="180" x2="438" y2="254" stroke="#B91C1C" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#m-red)"/>
+          <text x="498" y="222" text-anchor="middle" font-size="12" font-weight="600" fill="#991B1B">重试 N 次仍失败</text>
+
+          <g class="svg-step">
+            <title>死信队列（DLQ）：隔离格式错误或违反约束的毒丸消息，防止卡死整个分区</title>
+            <rect x="366" y="258" width="144" height="58" rx="4" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+            <text x="438" y="282" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991B1B">死信队列 (DLQ)</text>
+            <text x="438" y="302" text-anchor="middle" font-size="12" fill="#334155">隔离毒丸 · 告警人工修</text>
+          </g>
+
+          <!-- Lag / RYW Warning -->
+          <rect x="10" y="258" width="328" height="86" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+          <text x="22" y="280" font-size="13" font-weight="700" fill="#0F172A">体验与故障代价（eg）：</text>
+          <text x="22" y="301" font-size="12.5" fill="#334155">1. 写后立刻刷页查 PG 可能查不到（最终一致延迟）</text>
+          <text x="22" y="320" font-size="12.5" fill="#334155">2. 若 PG 故障，Kafka Consumer Lag 堆积需限流降级</text>
+          <text x="22" y="338" font-size="12.5" fill="#334155">3. 批量写失败必须拆单重试，绝不能整批丢弃</text>
+        </svg>
+        <figcaption>削峰流图：同一房间按 room_id 哈希进同一分区可保证局部有序，死信队列避免单条异常消息堵死整个分区。</figcaption>
+      </figure>
+
+      <div class="strip-4">
+        <div class="strip-col ink">
+          <div class="step-num">兜底 01</div>
+          <h3>全局幂等键</h3>
+          <p>任何跨组件投递都是“至少一次（At-Least-Once）”，下游必须用 <code>event_id</code> 唯一索引或 Redis <code>SETNX</code> 去重。</p>
+        </div>
+        <div class="strip-col ink">
+          <div class="step-num">兜底 02</div>
+          <h3>死信队列（DLQ）</h3>
+          <p>遇到格式损坏或永久异常的毒丸消息，重试 N 次后转入 DLQ 并告警，绝不能卡死整个 Partition。</p>
+        </div>
+        <div class="strip-col ink">
+          <div class="step-num">兜底 03</div>
+          <h3>旁路对账巡检</h3>
+          <p>定时抽样比对 PG 与下游/缓存的 Count 与关键字段，发现漂移自动触发补偿修复。</p>
+        </div>
+        <div class="strip-col ink">
+          <div class="step-num">兜底 04</div>
+          <h3>复制槽与 Lag 监控</h3>
+          <p>CDC 必配 <code>max_slot_wal_keep_size</code> 硬上限，Kafka 必盯消费组 Lag，防止雪崩拖垮主库。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>三个真实线上故障推演（带时间线，面试直接讲）</h2>
+      <div class="strip-3">
+        <div class="strip-col ink">
+          <div class="step-num">故障例 01 · Cache-Aside</div>
+          <h3>聊天室群名被改后，全员看到旧名字</h3>
+          <p><strong>时间线：</strong><code>t1</code> 管理员 A 把群名改为“架构组”，写完 PG 准备 <code>SET</code> Redis 时发生 GC 停顿 200ms；<code>t2</code> 管理员 B 改为“基础架构组”，写完 PG 并立刻 <code>SET</code> Redis 成功；<code>t3</code> 管理员 A 苏醒，把旧值“架构组”覆盖进 Redis。</p>
+          <p><strong>结果与解法：</strong>数据库和缓存永久分裂。改成“写 PG 后 <code>DEL</code> Redis + 5 分钟随机 TTL”，彻底消除并发覆写脏值。</p>
+        </div>
+        <div class="strip-col ink">
+          <div class="step-num">故障例 02 · 无 Outbox 丢消息</div>
+          <h3>用户付款成功，但权益始终没到账</h3>
+          <p><strong>时间线：</strong>订单服务在 <code>t1</code> 执行 <code>COMMIT</code> 写 PG 订单表成功；<code>t2</code> 准备调 <code>kafka.Send(OrderPaid)</code> 前，宿主机正好触发滚动发布或 OOM 杀进程，这条消息永久人间蒸发。</p>
+          <p><strong>结果与解法：</strong>财务账平了但下游没发货，客服被打爆。引入 <strong>PG 事务 Outbox</strong>，把“改订单状态”和“插 <code>outbox_events</code>”绑在同一事务里，进程重启后 Relay 继续扫表补发。</p>
+        </div>
+        <div class="strip-col ink">
+          <div class="step-num">故障例 03 · CDC 爆盘事故</div>
+          <h3>周五晚上游挂了，周日主库磁盘 100% 只读</h3>
+          <p><strong>时间线：</strong>Debezium 消费组因某个字段类型变更持续报错停止推进位点，但 PG 逻辑复制槽还在死死锁住旧 WAL 文件不让回收；48 小时内 500 GB 磁盘被 WAL 彻底撑爆，主库拒绝所有写入。</p>
+          <p><strong>结果与解法：</strong>上线 CDC 必配 PG 参数 <code>max_slot_wal_keep_size = '50GB'</code>（宁可断开复制槽触发告警重做全量，也绝不拖死线上主库）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 4: S3 GATEWAY INTERNALS & 10000X ZERO-DOWNTIME SCALE -->
+    <!-- ========================================================= -->
+    <div id="part-4" class="part-head">
+      <h2>Part 04 · S3 网关底层原理补课与万倍规模（50 TB）零停机演进</h2>
+      <p class="measure">把自己在 <code>azure-go</code> 网关里踩过的三个底层细节（SigV4 验签、ISO BMFF 魔数、<code>io.MultiReader</code> 流式防 OOM）讲透，再补齐体量放大一万倍时的架构拆解与零停机迁移方案。</p>
+    </div>
+
+    <section class="sec-s">
+      <h2>三大底层细节：SigV4 验签、ISO BMFF 魔数与 O(1) 流式管道</h2>
+      <div class="strip-3">
+        <div class="strip-col ink">
+          <h3>细节一 · AWS SigV4 验签</h3>
+          <p>服务端按规范拼接 <code>Method + EscapedPath + 排序 Query + 规范 Headers + PayloadHash</code>，逐层做 4 次 HMAC-SHA256 派生签名密钥（<code>Date → Region → Service → aws4_request</code>）。最常见 403 坑：Nginx 没透传原始 <code>Host</code>、用 <code>URL.Path</code> 导致二次编码、或去重算流式 Body 哈希而非直接取 <code>x-amz-content-sha256</code>。</p>
+        </div>
+        <div class="strip-col ink">
+          <h3>细节二 · ISO BMFF 与 AVIF</h3>
+          <p>AVIF 与 MP4 同属 ISO BMFF 容器，偏移 <code>4..7</code> 字节都是 <code>ftyp</code>。不能只看前 8 字节，必须读前 64 字节解析 <code>Major Brand</code>（<code>8..11</code>）和 <code>Compatible Brands</code>（<code>16..boxSize</code>），精准放行 <code>avif</code>/<code>avis</code> 并拦截 <code>isom</code>/<code>mp42</code>。</p>
+        </div>
+        <div class="strip-col ink">
+          <h3>细节三 · MultiReader 丢长度</h3>
+          <p><code>io.MultiReader(bytes.NewReader(head), r.Body)</code> 会隐藏底层 <code>r.ContentLength</code>，导致下游 HTTP 客户端退化成 <code>chunked</code>（被 S3 拒绝）或偷偷把整个 25 MB Body 读回内存引发 OOM。<strong>核心修法：显式透传 <code>req.ContentLength = r.ContentLength</code></strong>。</p>
+        </div>
+      </div>
+      <figure>
+        <div class="fig-title">ISO BMFF 前 32 字节布局：AVIF 与 MP4 在 4..7 字节完全相同，必须同时检查 Major Brand 与 Compatible Brands</div>
+        <svg viewBox="0 0 720 330" width="100%" role="img" aria-label="ISO BMFF 文件头字节布局与 AVIF 识别规则图">
+          <!-- Byte offset header -->
+          <text x="12" y="24" font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#475569">字节偏移 (Byte Offset)</text>
+
+          <!-- Box 0..3 -->
+          <g class="svg-box">
+            <title>Bytes 0..3: Box 总长度（大端 32 位整数），例如 0x00000020 表示 ftyp box 共 32 字节</title>
+            <text x="64" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">0 .. 3</text>
+            <rect x="12" y="58" width="104" height="66" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+            <text x="64" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Box Size</text>
+            <text x="64" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">00 00 00 20</text>
+          </g>
+
+          <!-- Box 4..7 -->
+          <g class="svg-box">
+            <title>Bytes 4..7: Box 类型固定为 ASCII 字符串 "ftyp" (66 74 79 70)，AVIF/HEIC/MP4 都有它</title>
+            <text x="180" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#92400E">4 .. 7</text>
+            <rect x="124" y="58" width="112" height="66" rx="3" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+            <text x="180" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">"ftyp"</text>
+            <text x="180" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#0F172A">66 74 79 70</text>
+          </g>
+
+          <!-- Box 8..11 -->
+          <g class="svg-box">
+            <title>Bytes 8..11: Major Brand（主品牌）。AVIF 通常是 avif/avis，但也可能是 mif1；MP4 是 isom/mp42</title>
+            <text x="312" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#065F46">8 .. 11</text>
+            <rect x="244" y="58" width="136" height="66" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+            <text x="312" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">Major Brand</text>
+            <text x="312" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#0F172A">avif / mif1</text>
+          </g>
+
+          <!-- Box 12..15 -->
+          <g class="svg-box">
+            <title>Bytes 12..15: Minor Version（次版本号，4 字节，判定格式时跳过）</title>
+            <text x="440" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">12 .. 15</text>
+            <rect x="388" y="58" width="104" height="66" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+            <text x="440" y="84" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0F172A">Minor Ver</text>
+            <text x="440" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#475569">00 00 00 00</text>
+          </g>
+
+          <!-- Box 16..31 -->
+          <g class="svg-box">
+            <title>Bytes 16..BoxSize: Compatible Brands 列表，每 4 字节一个品牌标签，扫描是否含 avif 或 avis</title>
+            <text x="604" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#065F46">16 .. 31 (每 4B 一组)</text>
+            <rect x="500" y="58" width="208" height="66" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+            <text x="604" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">Compatible Brands</text>
+            <text x="604" y="106" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#0F172A">mif1 | avif | miaf | MA1B</text>
+          </g>
+
+          <!-- Decision Rules below -->
+          <line x1="12" y1="154" x2="708" y2="154" stroke="#CBD5E1" stroke-width="1"/>
+          <text x="12" y="182" font-size="14.5" font-weight="700" fill="#0F172A">三类常见 ISO BMFF 文件的真实字节对比（为什么必须扫完 16..64 字节）：</text>
+
+          <rect x="12" y="198" width="220" height="106" rx="3" fill="#ECFDF5" stroke="#047857" stroke-width="1.4"/>
+          <text x="24" y="222" font-size="13.5" font-weight="700" fill="#065F46">合法 AVIF（放行）</text>
+          <text x="24" y="244" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">4..7:  ftyp</text>
+          <text x="24" y="264" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">8..11: avif 或 mif1</text>
+          <text x="24" y="284" font-family="IBM Plex Mono, monospace" font-size="12" fill="#065F46">16..N: 含 avif / avis</text>
+
+          <rect x="250" y="198" width="220" height="106" rx="3" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>
+          <text x="262" y="222" font-size="13.5" font-weight="700" fill="#92400E">MP4 视频（415 拒绝）</text>
+          <text x="262" y="244" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">4..7:  ftyp</text>
+          <text x="262" y="264" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">8..11: isom / mp42</text>
+          <text x="262" y="284" font-family="IBM Plex Mono, monospace" font-size="12" fill="#92400E">16..N: isom | iso2 | avc1</text>
+
+          <rect x="488" y="198" width="220" height="106" rx="3" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+          <text x="500" y="222" font-size="13.5" font-weight="700" fill="#0F172A">HEIC 图片（按需策略）</text>
+          <text x="500" y="244" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">4..7:  ftyp</text>
+          <text x="500" y="264" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">8..11: heic / mif1</text>
+          <text x="500" y="284" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">16..N: mif1 | heic | heix</text>
+        </svg>
+        <figcaption>字节解析示意：读取前 64 字节即可覆盖绝大多数 ftyp box；判定时校验 boxSize 边界并按 4 字节步进扫描 Compatible Brands。</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-title">只缓冲前 64 字节判魔数，再用 MultiReader + LimitReader + TeeReader 拼成 O(1) 内存的流式管道</div>
+        <svg viewBox="0 0 720 350" width="100%" role="img" aria-label="Go 流式上传处理管道与 Content-Length 透传计算图">
+          <defs>
+            <marker id="arr-em" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+            </marker>
+            <marker id="arr-am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+            </marker>
+          </defs>
+
+          <!-- Input HTTP Body -->
+          <g class="svg-box">
+            <title>HTTP 请求体：携带 r.ContentLength，按流读取</title>
+            <rect x="10" y="96" width="112" height="72" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+            <text x="66" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">r.Body</text>
+            <text x="66" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">25 MiB 流</text>
+          </g>
+
+          <!-- Split first 64B -->
+          <path d="M 122 114 L 154 114 L 154 64 L 182 64" fill="none" stroke="#047857" stroke-width="1.6" marker-end="url(#arr-em)"/>
+          <path d="M 122 150 L 182 150" fill="none" stroke="#047857" stroke-width="1.6" marker-end="url(#arr-em)"/>
+
+          <g class="svg-box">
+            <title>仅读取前 64 字节到内存，完成魔数校验，非法直接 415 拒绝</title>
+            <rect x="186" y="36" width="132" height="56" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+            <text x="252" y="59" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065F46">head (64 B)</text>
+            <text x="252" y="79" text-anchor="middle" font-size="12" fill="#0F172A">魔数校验 / 415 拦截</text>
+          </g>
+
+          <g class="svg-box">
+            <title>未读的剩余 TCP 流，零拷贝等待拼接</title>
+            <rect x="186" y="122" width="132" height="56" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+            <text x="252" y="145" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0F172A">剩余 r.Body</text>
+            <text x="252" y="165" text-anchor="middle" font-size="12" fill="#475569">仍在网卡/内核缓冲</text>
+          </g>
+
+          <!-- Merge into MultiReader -->
+          <path d="M 318 64 L 346 64 L 346 114 L 368 114" fill="none" stroke="#047857" stroke-width="1.6" marker-end="url(#arr-em)"/>
+          <path d="M 318 150 L 346 150 L 346 134 L 368 134" fill="none" stroke="#047857" stroke-width="1.6" marker-end="url(#arr-em)"/>
+
+          <g class="svg-box">
+            <title>用 io.MultiReader 逻辑拼回完整流，套 LimitReader 防超限，套 TeeReader 顺便算 MD5</title>
+            <rect x="372" y="74" width="156" height="104" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+            <text x="450" y="99" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#065F46">io.MultiReader</text>
+            <text x="450" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">+ LimitReader(25M+1)</text>
+            <text x="450" y="144" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0F172A">+ TeeReader(md5)</text>
+            <text x="450" y="165" text-anchor="middle" font-size="12" fill="#065F46">全程内存 ≈ 64 B</text>
+          </g>
+
+          <line x1="528" y1="126" x2="574" y2="126" stroke="#047857" stroke-width="1.8" marker-end="url(#arr-em)"/>
+
+          <!-- Downstream Storage -->
+          <g class="svg-box">
+            <title>下游对象存储：必须显式传入 size = r.ContentLength，不能让下游自己猜长度</title>
+            <rect x="578" y="84" width="132" height="84" rx="4" fill="#FFFFFF" stroke="#047857" stroke-width="1.6"/>
+            <text x="644" y="112" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">R2 / S3 Put</text>
+            <text x="644" y="133" text-anchor="middle" font-size="12" fill="#065F46">显式传 size:</text>
+            <text x="644" y="152" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#065F46">r.ContentLength</text>
+          </g>
+
+          <!-- Warning callout for Content-Length bypass -->
+          <path d="M 66 168 L 66 244 L 644 244 L 644 172" fill="none" stroke="#B45309" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-am)"/>
+          <rect x="136" y="218" width="440" height="98" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>
+          <text x="150" y="242" font-size="13.5" font-weight="700" fill="#92400E">为什么会丢 Content-Length？（面试官最爱问的坑）</text>
+          <text x="150" y="264" font-size="12.5" fill="#0F172A">Go 的 http.NewRequest / S3 SDK 只认识 *bytes.Reader、*strings.Reader 等具体类型</text>
+          <text x="150" y="284" font-size="12.5" fill="#0F172A">才能自动填 ContentLength。io.MultiReader 隐藏了底层类型，导致长度变成 -1（未知）：</text>
+          <text x="150" y="303" font-size="12.5" font-weight="600" fill="#92400E">后果：要么触发 chunked 被上游拒收，要么 SDK 偷偷 ReadAll 回内存导致 OOM！</text>
+        </svg>
+        <figcaption>解决方式：显式透传 <code>r.ContentLength</code> 给下游 Put 接口，并用 <code>LimitReader(maxBytes+1)</code> 防恶意客户端谎报更小的长度。</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec-s">
+      <h2>放大一万倍（50 TB）时的四大瓶颈与四阶段零停机迁移</h2>
+      <div class="strip-4">
+        <div class="strip-col warn">
+          <div class="step-num">瓶颈 01</div>
+          <h3>SQLite 写锁打爆</h3>
+          <p>单机单写锁扛不住高并发，需拆分为 <strong>TiKV / FoundationDB / 分库分表 PG</strong> 存对象元数据与前缀索引。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">瓶颈 02</div>
+          <h3>同步转码拖垮网关</h3>
+          <p>25 MB 原图同步转 WebP 会吃爆 CPU 与连接数，必须拆成<strong>原图先落盘 + Kafka 异步转码 Worker 集群</strong>。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">瓶颈 03</div>
+          <h3>单次 PUT 与大文件</h3>
+          <p>大文件必须支持 <strong>Multipart 分片上传</strong> 与客户端直传预签名 URL，避免流量全经过网关转发。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">瓶颈 04</div>
+          <h3>外部图床不可控 SLA</h3>
+          <p>生产环境绝不能依赖第三方免费图床，必须落自控多副本对象存储（R2 / Ceph RGW / MinIO 集群）+ CDN。</p>
+        </div>
+      </div>
+      <figure>
+        <div class="fig-title">零停机迁移的核心顺序：先双写止血（记 T0）→ 离线追平历史 → 校验并灰度切读 → 最后停旧下线</div>
+        <svg viewBox="0 0 720 380" width="100%" role="img" aria-label="50TB 对象存储零停机四阶段双写迁移演进图">
+          <!-- Timeline Top Bar -->
+          <line x1="20" y1="36" x2="700" y2="36" stroke="#CBD5E1" stroke-width="2"/>
+
+          <!-- Phase 1 -->
+          <g class="svg-box">
+            <title>阶段 1：开启双写，同时记录切流时间锚点 T0，确保此后增量不漏</title>
+            <circle cx="96" cy="36" r="10" fill="#047857"/>
+            <text x="96" y="20" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#065F46">PHASE 1</text>
+            <rect x="16" y="60" width="160" height="236" rx="4" fill="#FFFFFF" stroke="#047857" stroke-width="1.6"/>
+            <text x="96" y="86" text-anchor="middle" font-size="14.5" font-weight="700" fill="#065F46">双写启动（记 T0）</text>
+            <line x1="28" y1="98" x2="164" y2="98" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="28" y="122" font-size="12.5" font-weight="600" fill="#0F172A">读流量：100% 旧桶</text>
+            <text x="28" y="144" font-size="12.5" font-weight="600" fill="#065F46">写流量：旧桶 + 新桶</text>
+            <text x="28" y="174" font-size="12" fill="#334155">· 以旧桶成功为主</text>
+            <text x="28" y="194" font-size="12" fill="#334155">· 新桶失败记补偿队列</text>
+            <text x="28" y="214" font-size="12" fill="#334155">· 删除也必须双删！</text>
+            <text x="28" y="246" font-size="12" font-weight="600" fill="#92400E">目标：锁住增量边界</text>
+            <text x="28" y="266" font-size="12" fill="#475569">随时可无痛回滚</text>
+          </g>
+
+          <!-- Phase 2 -->
+          <g class="svg-box">
+            <title>阶段 2：分布式 Worker 按 Key 分片并发回填 T0 之前的存量数据</title>
+            <circle cx="272" cy="36" r="10" fill="#047857"/>
+            <text x="272" y="20" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#065F46">PHASE 2</text>
+            <rect x="192" y="60" width="160" height="236" rx="4" fill="#ECFDF5" stroke="#047857" stroke-width="1.6"/>
+            <text x="272" y="86" text-anchor="middle" font-size="14.5" font-weight="700" fill="#065F46">存量分片追平</text>
+            <line x1="204" y1="98" x2="340" y2="98" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="204" y="122" font-size="12.5" font-weight="600" fill="#0F172A">读流量：100% 旧桶</text>
+            <text x="204" y="144" font-size="12.5" font-weight="600" fill="#065F46">后台：Worker 并发搬</text>
+            <text x="204" y="174" font-size="12" fill="#334155">· 按前缀拆 256 分片</text>
+            <text x="204" y="194" font-size="12" fill="#334155">· 令牌桶限流保源站</text>
+            <text x="204" y="214" font-size="12" font-weight="600" fill="#92400E">· 若新桶已有则跳过</text>
+            <text x="204" y="234" font-size="12" fill="#334155">（防旧数据覆盖新写）</text>
+            <text x="204" y="266" font-size="12" fill="#475569">支持断点续传重跑</text>
+          </g>
+
+          <!-- Phase 3 -->
+          <g class="svg-box">
+            <title>阶段 3：对账核验一致后，按 1%→10%→100% 灰度切读，保留 Fallback 兜底</title>
+            <circle cx="448" cy="36" r="10" fill="#047857"/>
+            <text x="448" y="20" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#065F46">PHASE 3</text>
+            <rect x="368" y="60" width="160" height="236" rx="4" fill="#FFFFFF" stroke="#047857" stroke-width="1.6"/>
+            <text x="448" y="86" text-anchor="middle" font-size="14.5" font-weight="700" fill="#065F46">对账 + 灰度切读</text>
+            <line x1="380" y1="98" x2="516" y2="98" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="380" y="122" font-size="12.5" font-weight="600" fill="#065F46">读：1% → 10% → 100%</text>
+            <text x="380" y="144" font-size="12.5" font-weight="600" fill="#0F172A">写：切为新桶为主</text>
+            <text x="380" y="174" font-size="12" fill="#334155">· 全量比对 Size/ETag</text>
+            <text x="380" y="194" font-size="12" fill="#334155">· 新桶 404 自动回源旧</text>
+            <text x="380" y="214" font-size="12" fill="#334155">  并打监控告警指标</text>
+            <text x="380" y="246" font-size="12" font-weight="600" fill="#065F46">验收标准：Fallback=0</text>
+            <text x="380" y="266" font-size="12" fill="#475569">且错误率无抖动</text>
+          </g>
+
+          <!-- Phase 4 -->
+          <g class="svg-box">
+            <title>阶段 4：停写旧桶，观察 14 天后安全下线旧存储</title>
+            <circle cx="624" cy="36" r="10" fill="#0F172A"/>
+            <text x="624" y="20" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="600" fill="#0F172A">PHASE 4</text>
+            <rect x="544" y="60" width="160" height="236" rx="4" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6"/>
+            <text x="624" y="86" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0F172A">停旧桶 + 下线</text>
+            <line x1="556" y1="98" x2="692" y2="98" stroke="#CBD5E1" stroke-width="1"/>
+            <text x="556" y="122" font-size="12.5" font-weight="600" fill="#065F46">读：100% 新桶</text>
+            <text x="556" y="144" font-size="12.5" font-weight="600" fill="#065F46">写：100% 新桶</text>
+            <text x="556" y="174" font-size="12" fill="#334155">· 关闭对旧桶的双写</text>
+            <text x="556" y="194" font-size="12" fill="#334155">· 旧桶保持只读冷备</text>
+            <text x="556" y="214" font-size="12" fill="#334155">  14 ~ 30 天观察期</text>
+            <text x="556" y="246" font-size="12" font-weight="600" fill="#0F172A">最终：释放旧资源</text>
+            <text x="556" y="266" font-size="12" fill="#475569">全程零停机完成</text>
+          </g>
+
+          <!-- Bottom warning bar -->
+          <rect x="16" y="314" width="688" height="52" rx="4" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3"/>
+          <text x="30" y="336" font-size="13" font-weight="700" fill="#92400E">最容易漏掉的边界条件（面试杀手锏）：</text>
+          <text x="30" y="355" font-size="12.5" fill="#0F172A">1. 迁移期间如果用户“删除”了旧文件，存量 Worker 绝不能把已删文件重新搬回新桶（需记录删除墓碑表）；2. 同 Key 覆盖写必须比较版本时间戳。</text>
+        </svg>
+        <figcaption>四阶段迁移法：这套范式通用于对象存储迁移、数据库换库（如 MySQL 迁 PG）以及跨云搬迁。</figcaption>
+      </figure>
+    </section>
+
+    <section class="sec-s">
+      <h2>两个高频实战排障案例：SigV4 403 与 50 TB 迁移“已删文件复活”</h2>
+      <div class="strip-2">
+        <div class="strip-col ink">
+          <div class="step-num">实战例 01 · SigV4 403 经典现场</div>
+          <h3>为什么本地跑通，上了 Nginx 反代就全报 403？</h3>
+          <p><strong>现象：</strong>客户端用 AWS SDK v2 往 <code>https://upload.moonchan.xyz/chatto/a b.png</code> 传图，直连 Go 端口成功，过 Nginx 后全部 <code>SignatureDoesNotMatch</code>。</p>
+          <p><strong>两个隐蔽根因：</strong>① Nginx 默认把上游 <code>Host</code> 改成了 <code>127.23.12.17:8080</code>，而客户端签名时用的是 <code>upload.moonchan.xyz</code>，导致 Canonical Headers 不一致；② 服务端误用了 <code>r.URL.Path</code>（已把 <code>%20</code> 解码回空格）再做一次编码，与 SDK 原始路径 <code>/chatto/a%20b.png</code> 哈希对不上。</p>
+          <p><strong>修法：</strong>Nginx 显式加 <code>proxy_set_header Host $http_host;</code>，Go 网关验签严格取 <code>r.URL.EscapedPath()</code>。</p>
+        </div>
+        <div class="strip-col ink">
+          <div class="step-num">实战例 02 · 50 TB 迁移“墓碑防复活”</div>
+          <h3>用户明明删了敏感图，迁移完怎么又回来了？</h3>
+          <p><strong>时间线：</strong><code>10:00</code> 开启双写并记下 <code>T0</code>；<code>10:05</code> 用户删除了历史旧图 <code>attachments/secret.webp</code>，网关把旧桶和新桶都删了；<code>10:20</code> 存量追平 Worker 扫到 <code>T0</code> 前导出的旧清单里还有 <code>secret.webp</code>（或旧桶延迟一致还没删干净），顺手又把它拷贝回了新桶！</p>
+          <p><strong>修法：</strong>双写阶段的 <code>DELETE</code> 必须往一张全局 <strong>删除墓碑表（Tombstone，带 <code>deleted_at</code>）</strong> 写一条记录；存量追平 Worker 搬运每个 Key 前先查墓碑，命中直接跳过，彻底杜绝“已删数据复活”。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Bleed Dark Band: Anti-Bluff Redlines -->
+    <section class="band-dark">
+      <div class="full">
+        <h2>防穿帮红线：大厂面试最容易翻车的 4 个雷区</h2>
+        <p class="measure">包装的本质是<strong>拔高表达维度，而不是造假</strong>。大厂面试官对虚假规模和冒领开源功劳极其敏感，守住下面四条底线反而能赢得极高信任度。</p>
+        <div class="redline-grid">
+          <div class="redline-item">
+            <h3>红线 1：绝不把开源二开包装成“从零自研”</h3>
+            <p>大方说明 Chatto 是 Fork 开源项目做二次开发，重点讲你真改过的存储路由解耦、AVIF 转码和自己搭建的 S3 网关迁移。被追问到没动过的模块直接说“这块沿用了上游实现，我重点改造的是存储和网关层”。</p>
+          </div>
+          <div class="redline-item">
+            <h3>红线 2：千万不要硬编高 QPS / 海量数据</h3>
+            <p>坦然说明这是中小规模生产/自托管环境，所以把精力重点放在了协议标准性、内存边界控制、离线对账和可回滚演进上，随后自然切入 50 TB 万倍演进方案。</p>
+          </div>
+          <div class="redline-item">
+            <h3>红线 3：不吹捧单一技术栈，客观看待妥协</h3>
+            <p>承认 NATS 在复杂报表与大数据生态上的短板，也主动复盘“个人环境为了零成本落外部图床踩到上游 404 的教训”，把妥协转化为架构边界感。</p>
+          </div>
+          <div class="redline-item green">
+            <h3>必做动作：简历每一行都要能脱稿讲 3 分钟</h3>
+            <p>把 <code>SigV4 规范排序</code>、<code>AVIF ftyp 解析</code>、<code>MultiReader 透传 ContentLength</code>、<code>Outbox 事务 SQL</code> 亲手默写或调试一遍，能讲清“不这么写为什么会挂”，这份经验就 100% 属于你。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PART 5: PRODUCTION WINDOWS CLUSTERED AGENT ENVIRONMENT    -->
+    <!-- ========================================================= -->
+    <div id="part-5" class="part-head">
+      <h2>Part 05 · 生产级 Windows 集群云电脑 Agent 环境与只读共享方案</h2>
+      <p class="measure"><strong>为什么不用 Docker 跑 Windows 做集群底座？</strong>Linux 上用 Docker 跑 Windows（如 <code>dockur/windows</code>）本质只是用容器包了一层 QEMU/KVM 虚拟机——既没有容器的轻量高密度（仍需 4–8 GB 内存 + 40 GB 盘），又丢掉了正经虚拟化平台的快照、CoW 克隆和网络隔离能力。正式集群必须用 <strong>“正经虚拟化底座 + CoW 温池 + 机内双通道 Daemon + 用完即焚”</strong>。</p>
+    </div>
+
+    <section class="sec-s">
+      <h2>五层生产架构与上线必踩的 4 个硬核坑</h2>
+      <ol class="num-list">
+        <li><strong>调度与温池层（Pool Manager）</strong>：入口先做任务分流（70%–80% 纯网页/命令行/文档任务走 Linux 轻量沙箱，仅强依赖 Windows 客户端的进 Win 池）；常驻维护一批已开机、自动登录桌面、Daemon 就绪的 <code>Idle</code> VM，请求进来 <strong>&lt; 1 秒</strong>原子分配并颁发 <code>lease_id</code>。</li>
+        <li><strong>虚拟化编排层（Hypervisor）</strong>：中小规模（10–50 并发）用 <strong>Proxmox VE + API 调度</strong>；中大型云原生集群（50–500+ 并发）用 <strong>裸金属 K8s + KubeVirt</strong> 统一调度 KVM 虚拟机。</li>
+        <li><strong>黄金镜像与 CoW 克隆层（Storage）</strong>：用 Packer + PowerShell 自动化构建精简 Windows 黄金镜像，底层通过 <strong>ZFS / Ceph RBD / QCOW2</strong> 毫秒级写时复制克隆；进阶可用<strong>内存快照休眠恢复（SaveState）</strong>把冷启动压到 <strong>3–8 秒</strong>。</li>
+        <li><strong>机内观察与控制层（In-Guest Daemon）</strong>：绝不只靠外部 VNC 盲操。机内常驻 Daemon 通过 <code>virtio-vsock</code> 或独立管理网建长连接（业务网断了依然可控）；画面用 <strong>DXGI Desktop Duplication</strong> 按需抓帧，叠加 <strong>UI Automation（UIA）树</strong>拿精确控件坐标，输入用 <code>SendInput</code> 或虚拟 HID 驱动。</li>
+        <li><strong>零信任隔离与即焚层（Isolation）</strong>：管理网卡与业务网卡彻底分离（禁扫宿主机内网与云 Metadata IP）；任务结束或超时直接销毁差分盘/回滚快照，不留任何 Cookie 与残留进程。</li>
+      </ol>
+
+      <div class="strip-4">
+        <div class="strip-col warn">
+          <div class="step-num">避坑 01</div>
+          <h3>无显示器黑屏/锁屏</h3>
+          <p>RDP 断开会导致抓图全黑，必须在黄金镜像预装虚拟显示器驱动（Parsec VDD / IDD）+ <code>Autologon</code> + 禁用锁屏。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">避坑 02</div>
+          <h3>渲染吃爆宿主机 CPU</h3>
+          <p>轻办公关浏览器硬件加速 + 锁 <code>1280×720</code> 按需抓帧；重图形/视频场景物理机插卡做 vGPU / SR-IOV 切分。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">避坑 03</div>
+          <h3>蓝屏与僵尸 VM</h3>
+          <p>Daemon 心跳 + 任务超时双 Watchdog，失联直接由 Hypervisor 强制 <code>destroy</code> 并从温池补新机，不做机内自愈。</p>
+        </div>
+        <div class="strip-col warn">
+          <div class="step-num">避坑 04</div>
+          <h3>反风控与授权合规</h3>
+          <p>KVM XML 隐藏虚拟化特征（<code>&lt;kvm&gt;&lt;hidden state='on'/&gt;&lt;/kvm&gt;</code>、定制 SMBIOS/MAC）；对外商用提前核清微软 VDA/SPLA 授权。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>只读共享系统软件落地方案（磁盘 CoW + 动态软件盘 + KSM 内存去重）</h2>
+      <p class="measure">生产级共享首选<strong>“每台 Agent 独立 VM + 底层只读共享”</strong>（兼顾强隔离与 95% 磁盘节省）；仅在内部可信 RPA、只跑 Chrome/Office 且预算极紧时，才考虑 Windows Server RDS 多会话共享同一内核。</p>
+
+      <div class="strip-2">
+        <div class="strip-col ink">
+          <h3>1. CoW 共享只读底座盘（1 份镜像供 100 台用）</h3>
+          <p>黄金镜像封板设只读，严禁直接启动。每次拉起新 VM 只创建增量写盘：</p>
+          <pre># ZFS 方案（Proxmox / 自建推荐，毫秒级 0 拷贝）
+zfs snapshot tank/win11-base@v1
+zfs clone tank/win11-base@v1 tank/vm-agent-001
+
+# 纯 KVM / QCOW2 方案（底座 chmod 444 只读）
+qemu-img create -f qcow2 -b /images/win11-base.qcow2 \
+  -F qcow2 /var/lib/libvirt/vm-001.qcow2</pre>
+          <p>KubeVirt 集群则把黄金镜像导入 Ceph RBD（<code>rbd snap protect</code>），通过 <code>DataVolume</code> 克隆挂卷。</p>
+        </div>
+
+        <div class="strip-col ink">
+          <h3>2. 动态热挂载只读软件盘（按需拼装业务软件）</h3>
+          <p>把 ERP / Office / CAD 拆成独立只读盘，温池分配 VM 时零重启热插拔：</p>
+          <pre># KVM 热挂只读 VirtIO 块设备（多台 VM 共享同一只读镜像）
+virsh attach-disk vm-agent-001 /images/apps/app-erp.img vdb \
+  --driver qemu --subdriver raw --targetbus virtio --readonly
+
+# 机内 Daemon 秒级注册 MSIX 应用（或 reg import + mklink /J）
+Add-AppxPackage -Path "D:\Apps\ERP\AppxManifest.xml" `
+  -Register -DisableDevelopmentMode</pre>
+          <p>传统非 MSIX 软件把可写缓存/日志目录用 <code>mklink /J</code> 重定向到可写 <code>C:\Users\Agent\AppData</code>。</p>
+        </div>
+      </div>
+
+      <div class="strip-2">
+        <div class="strip-col">
+          <h3>3. 宿主机 KSM 内存页合并（省 20%–40% 内存）</h3>
+          <p>Linux 内核自动合并多台同版本 Windows 的相同系统 DLL 与软件代码页：</p>
+          <pre>echo 1 &gt; /sys/kernel/mm/ksm/run
+echo 2000 &gt; /sys/kernel/mm/ksm/pages_to_scan
+echo 20 &gt; /sys/kernel/mm/ksm/sleep_millisecs
+echo 0 &gt; /sys/kernel/mm/ksm/merge_across_nodes  # 禁跨 NUMA 合并</pre>
+          <p>配合 <code>virtio-balloon</code> 动态回收空闲页，盯住 <code>pages_sharing</code> 收益与 <code>ksmd</code> CPU 占比（强对抗多租户按租户隔离或关闭跨租户 KSM）。</p>
+        </div>
+
+        <div class="strip-col">
+          <h3>4. 端到端温池闭环</h3>
+          <p>① 后台常驻 <code>N</code> 台未挂业务软件的 <code>Idle</code> 温池 VM；</p>
+          <p>② 任务到达按 <code>app_profile</code> 锁定 1 台 VM 颁发租约；</p>
+          <p>③ 热挂对应只读软件盘 → <code>vsock</code> 通知 Daemon 1–3 秒注册上线；</p>
+          <p>④ Agent 执行任务（双网卡隔离）；</p>
+          <p>⑤ 任务结束卸载软件盘 → <code>destroy</code> 差分盘/ZFS 回滚 → 异步补位温池。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>两个真实体量的 Windows 集群 Agent 落地配置实例</h2>
+      <div class="strip-2">
+        <div class="strip-col">
+          <div class="step-num">落地例 A · 中小团队 40 并发财务/ERP RPA</div>
+          <h3>2 台物理机跑 40 个独立 Windows Agent，单机不到 600 元/月</h3>
+          <p><strong>硬件与底座：</strong>2 台二手/托管大内存物理机（每台 64 核 / 256 GB 内存 / 2×2 TB NVMe 组 ZFS Mirror），装 <strong>Proxmox VE</strong>。</p>
+          <p><strong>共享与密度：</strong>1 份 35 GB 精简 Win11 LTSC 黄金底座盘 + 1 份 4 GB 只读财务 ERP 软件盘（<code>vdb readonly</code>）。每台 VM 分配 2 vCPU / 4 GB 内存；开启宿主机 <strong>KSM</strong> 后实测每台 VM 物理内存仅占 ~2.4 GB，单台宿主机稳跑 20–25 个并发 Agent，40 台总磁盘占用不到 <strong>60 GB</strong>（传统独立拷贝需要 1.6 TB）。</p>
+          <p><strong>执行流：</strong>温池常驻 10 台 <code>Idle</code> VM，任务进来 0.5 秒拿到租约，热挂只读 ERP 盘 + <code>vsock</code> 下发指令，跑完回滚 ZFS 快照（耗时 &lt; 1 秒）。</p>
+        </div>
+        <div class="strip-col">
+          <div class="step-num">落地例 B · 对外多租户 200 并发 AI Computer-Use SaaS</div>
+          <h3>任务分流省掉 75% 成本 + 双网卡防 Prompt Injection 扫内网</h3>
+          <p><strong>分流架构：</strong>用户发来的 1000 个 Agent 任务中，网关先识别意图——750 个查网页/写表格/跑 Python 的任务直接进 <strong>Linux Firecracker / 容器 + Playwright 池</strong>（单机跑 80 个，成本极低）；只有 250 个需要操作微信、WPS、专用客户端的任务才路由进 <strong>K8s + KubeVirt Windows 温池</strong>。</p>
+          <p><strong>安全防线：</strong>某租户的 Agent 访问了带恶意 Prompt Injection 的网页，被诱导打开 PowerShell 试图扫描 <code>10.0.0.0/8</code> 内网和 <code>169.254.169.254</code> 云 Metadata。因业务网卡绑定了严格出向白名单防火墙且管理通道走独立 <code>virtio-vsock</code>，内网扫描直接全部丢包；5 分钟任务超时后，KubeVirt 自动销毁该 <code>VMI</code> 与 Ceph 差分盘，零横向渗透风险。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Summary Matrix (Table #3) & Pull Quote -->
+    <section class="sec-s">
+      <h2>全栈关键架构选型速查表</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>决策场景</th>
+              <th>中小规模 / 起步推荐</th>
+              <th>大规模 / 生产标准</th>
+              <th>核心底线与避坑点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>缓存与数据库一致</td>
+              <td>Cache-Aside（先写 PG 再 <code>DEL</code> Redis）</td>
+              <td>Cache-Aside + 随机 TTL + <code>singleflight</code></td>
+              <td>绝不先写 Redis 再回滚；防并发写更新缓存导致永久脏数据。</td>
+            </tr>
+            <tr>
+              <td>数据库与 MQ 一致</td>
+              <td>PG 事务 Outbox + Relay 扫表</td>
+              <td>PG WAL CDC（Debezium）进 Kafka</td>
+              <td>下游必做幂等去重；CDC 必配 <code>max_slot_wal_keep_size</code> 防爆盘。</td>
+            </tr>
+            <tr>
+              <td>对象存储在线迁移</td>
+              <td>离线核验 + 双轨回滚切换</td>
+              <td>四阶段双写迁移（记 <code>T0</code> + 墓碑 + 灰度切读）</td>
+              <td>删除操作必须双删并记墓碑，防老数据把新删除复活。</td>
+            </tr>
+            <tr>
+              <td>Windows Agent 集群</td>
+              <td>Proxmox VE + ZFS CoW + 温池</td>
+              <td>裸金属 K8s + KubeVirt + Ceph RBD + KSM</td>
+              <td>Docker-QEMU 仅限 Demo；生产必配虚拟显示器驱动 + 机内 Daemon + 双网卡隔离。</td>
+            </tr>
+            <tr>
+              <td>系统软件共享模式</td>
+              <td>独立 VM + CoW 只读底座 + 动态软件盘</td>
+              <td>MSIX App Attach / 只读 VHDX 热挂载 + KSM</td>
+              <td>仅内部可信且支持多开的软件才用 Windows Server RDS 多会话。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <blockquote>
+        <p>工程能力的分水岭从来不是“过去跑过多少台机器”，而是你面对真实约束时，能不能看透底层原语、守住一致性与隔离边界，并用诚实清晰的演进思路把系统从 1 台推演到 1000 台。</p>
+      </blockquote>
+    </section>
+  </main>
+</body>
+</html>
