@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>专题图解：撑起 1M 上下文 Eco 架构的 6 大核心技术到底是什么？</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #090e1a;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      backdrop-filter: blur(8px);
+    }
+    .tech-btn {
+      transition: all 0.16s ease;
+    }
+    .tech-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: #34d399;
+      color: #ecfdf5;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.25);
+    }
+    .mode-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="glass-card rounded-2xl p-6 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-1.5 max-w-4xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            零门槛专题图解 · 对应「缺件故障诊断台」6 大模块
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            撑起 1M 上下文低价推理的 6 大核心技术，到底都是啥？
+          </h1>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            把一套看似玄乎的分布式推理系统拆成 6 个具体零件。点击下方任意一个技术按钮，用<strong>一句大白话类比 + 有无对比 + 名词拆解 + 公开实测图</strong>彻底搞懂它在系统里干什么活。
+          </p>
+        </div>
+
+        <!-- View Mode Toggle -->
+        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800 self-start lg:self-end shrink-0">
+          <button type="button" data-view="detail" class="mode-btn active px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-slate-300 transition">
+            逐项精讲
+          </button>
+          <button type="button" data-view="overview" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-transparent text-slate-300 hover:text-white transition">
+            6 项总览对照表
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Tech Button Group (Matching Screenshot 1-6) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1" id="techBtnGroup">
+        <button type="button" data-tech="kv_compress" class="tech-btn active text-left rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">1. KV 极致压缩 (CSA2/MLA/FP4)</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">减肥</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">890 B/tok · 稀疏索引</div>
+        </button>
+        <button type="button" data-tech="tiered_cache" class="tech-btn text-left rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">2. 三级分层缓存 (HBM→DRAM→SSD)</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">仓管</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">热数据留 HBM/DRAM</div>
+        </button>
+        <button type="button" data-tech="zero_copy" class="tech-btn text-left rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">3. 零拷贝高速传输 (RDMA/NIXL/GDS)</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300">高铁</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">绕过 CPU/FUSE 拷贝</div>
+        </button>
+        <button type="button" data-tech="prefix_router" class="tech-btn text-left rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">4. Prefix-Aware 亲和路由</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">导航</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">Conductor / llm-d 粘性路由</div>
+        </button>
+        <button type="button" data-tech="pd_disagg" class="tech-btn text-left rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">5. PD 分离 + 条件式路由</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300">分工</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">长 Prefill 不阻塞 Decode</div>
+        </button>
+        <button type="button" data-tech="eco_batch" class="tech-btn text-left rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">6. 大 Batch 攒批 + 低优抢占 Swap</span>
+            <span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">发车</span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">用 60s 延迟换 80% 算力利用率</div>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== DETAIL VIEW ==================== -->
+    <main id="detailView" class="space-y-6">
+
+      <!-- Analogy Banner -->
+      <section class="rounded-2xl p-5 border border-emerald-500/35 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span id="detailBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono-num font-bold bg-emerald-500/20 text-emerald-300">1 / 6</span>
+            <h2 id="detailTitle" class="text-lg font-bold text-white">--</h2>
+          </div>
+          <p id="detailAnalogy" class="text-sm text-emerald-100 leading-relaxed">--</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button type="button" id="prevTechBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-200 border border-slate-700 hover:border-slate-500 transition">← 上一项</button>
+          <button type="button" id="nextTechBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-slate-200 border border-slate-700 hover:border-slate-500 transition">下一项 →</button>
+        </div>
+      </section>
+
+      <!-- Before vs After -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 border-rose-500/30 space-y-2.5">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300">
+            <span>✖ 没有它时会发生什么（痛点）</span>
+          </div>
+          <p id="detailWithout" class="text-sm text-slate-300 leading-relaxed">--</p>
+        </div>
+        <div class="glass-card rounded-2xl p-5 border-emerald-500/30 space-y-2.5">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+            <span>✓ 有了它之后（解决了什么）</span>
+          </div>
+          <p id="detailWith" class="text-sm text-slate-300 leading-relaxed">--</p>
+        </div>
+      </section>
+
+      <!-- Term Breakdown + Dynamic Chart -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="space-y-1">
+            <h3 class="text-base font-bold text-white">核心名词逐个翻译（你在截图里看到的缩写都是啥）</h3>
+            <p class="text-xs text-slate-400">每个缩写用最直白的工程语言解释其作用。</p>
+          </div>
+          <div id="termCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-3 flex flex-col justify-between">
+          <div>
+            <h3 id="chartTitle" class="text-base font-bold text-white">--</h3>
+            <p id="chartSubtitle" class="text-xs text-slate-400 mt-0.5">--</p>
+          </div>
+          <div class="relative h-64">
+            <canvas id="detailChart"></canvas>
+          </div>
+          <p id="chartSource" class="text-[11px] text-slate-500 font-mono-num">--</p>
+        </div>
+      </section>
+
+      <!-- Dynamic Computation Graph + Interactive Calculation Problem -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Computation Graph -->
+        <div class="xl:col-span-7 glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">计算图（随当前选中 Trick 动态切换）</h3>
+              <p id="cgSubtitle" class="text-xs text-slate-400 mt-0.5">--</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">COMPUTE GRAPH</span>
+          </div>
+          <div id="computeGraphContainer" class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 overflow-x-auto"></div>
+        </div>
+
+        <!-- Interactive Calculation Problem -->
+        <div class="xl:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">动态计算题（边看边算）</h3>
+              <p class="text-xs text-slate-400 mt-0.5">切换顶部 6 个 Trick，题目与分步公式自动同步</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-num font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">自测 + 解析</span>
+          </div>
+
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-sm text-slate-200 leading-relaxed" id="quizPrompt">--</div>
+
+          <div class="grid grid-cols-2 gap-2" id="quizOptions"></div>
+
+          <div id="quizFeedback" class="hidden rounded-xl border p-3 text-xs leading-relaxed"></div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" id="toggleStepsBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 transition">
+              显示分步计算过程
+            </button>
+          </div>
+
+          <div id="quizStepsBox" class="hidden rounded-xl bg-slate-950 border border-slate-800 p-3.5 space-y-1.5 font-mono-num text-xs text-emerald-300 leading-relaxed"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== OVERVIEW TABLE VIEW ==================== -->
+    <section id="overviewView" class="hidden glass-card rounded-2xl p-5 sm:p-6 space-y-4 overflow-x-auto">
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-white">6 大核心技术一张表总览：各自负责哪个环节？</h2>
+        <p class="text-xs text-slate-400">把整套系统想象成一家超级快递/外卖中央厨房，就能一眼记住所有组件的关系。</p>
+      </div>
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2.5 pr-3 font-medium">技术模块</th>
+            <th class="py-2.5 px-3 font-medium">厨房 / 生活类比</th>
+            <th class="py-2.5 px-3 font-medium">解决的核心瓶颈</th>
+            <th class="py-2.5 pl-3 font-medium">少了它的直接后果</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/70">
+          <tr>
+            <td class="py-3 pr-3 font-semibold text-emerald-300">1. KV 极致压缩</td>
+            <td class="py-3 px-3 text-slate-200">把大棉被抽成真空压缩袋</td>
+            <td class="py-3 px-3 text-slate-300">1M 上下文 KV 太大（84–320 GB）</td>
+            <td class="py-3 pl-3 text-rose-300">读盘比 GPU 重算还慢，SSD 方案废掉</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-3 font-semibold text-sky-300">2. 三级分层缓存</td>
+            <td class="py-3 px-3 text-slate-200">灶台调料(HBM) + 冰箱(DRAM) + 仓库(SSD)</td>
+            <td class="py-3 px-3 text-slate-300">显存容量太小、SSD 带宽太低</td>
+            <td class="py-3 pl-3 text-rose-300">每步直扫 SSD 撞 I/O 墙，吞吐暴跌</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-3 font-semibold text-violet-300">3. 零拷贝高速传输</td>
+            <td class="py-3 px-3 text-slate-200">修跨城专用传送带，不走市区堵车</td>
+            <td class="py-3 px-3 text-slate-300">跨机/跨盘搬运被 CPU 和 TCP 拖慢</td>
+            <td class="py-3 pl-3 text-rose-300">带宽跌 2.4–4.6×，CPU 打满 GPU 等数据</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-3 font-semibold text-amber-300">4. Prefix-Aware 路由</td>
+            <td class="py-3 px-3 text-slate-200">回头客优先派给还留着菜谱的厨师</td>
+            <td class="py-3 px-3 text-slate-300">多轮对话打散后缓存命不中</td>
+            <td class="py-3 pl-3 text-rose-300">90%+ 重复前缀变全重算，成本暴涨</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-3 font-semibold text-cyan-300">5. PD 分离 + 条件路由</td>
+            <td class="py-3 px-3 text-slate-200">备菜组（Prefill）和炒菜组（Decode）分开</td>
+            <td class="py-3 px-3 text-slate-300">长备菜把正在出菜的窗口堵死</td>
+            <td class="py-3 pl-3 text-rose-300">一个 1M 请求让同机百名用户一起卡死</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-3 font-semibold text-rose-300">6. 大 Batch 攒批 + 抢占</td>
+            <td class="py-3 px-3 text-slate-200">拼单发大巴，而不是每单派一辆跑车</td>
+            <td class="py-3 px-3 text-slate-300">MoE 小批量时反复读权重、算力空转</td>
+            <td class="py-3 pl-3 text-rose-300">硬件成本高于售价，Eco 低价必然亏损</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Bottom Always-Visible Synergy Strip -->
+    <section class="glass-card rounded-2xl p-5 space-y-2.5">
+      <div class="text-xs font-bold uppercase tracking-wider text-sky-300">一句话串起全部 6 项技术的协同关系</div>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        先靠 <strong>① 压缩</strong> 把 1M 记忆压成 0.89 GB 方便搬运；再用 <strong>② 分层缓存</strong> 把正在算的热数据留在 HBM、闲置历史扔去便宜的 DRAM/SSD；跨节点和读盘走 <strong>③ 零拷贝通道</strong> 不占 CPU；调度器靠 <strong>④ 亲和路由</strong> 确保老会话命中缓存，并用 <strong>⑤ PD 分离</strong> 不让长 Prefill 卡死出字；最后用 <strong>⑥ 大 Batch 攒批</strong> 吃满 MoE 算力，把省下来的成本变成 Eco 低价档位的利润。
+      </p>
+    </section>
+
+  </div>
+
+  <script>
+    const ORDER = ['kv_compress', 'tiered_cache', 'zero_copy', 'prefix_router', 'pd_disagg', 'eco_batch'];
+
+    const DATA = {
+      kv_compress: {
+        idx: '1 / 6',
+        title: 'KV 极致压缩 (CSA2 / MLA / FP4 + 稀疏索引)',
+        analogy: '大白话类比：原来你记住一本 100 万字的书，要复印 320 GB 的笔记；现在靠极致浓缩和目录索引，只需要一张 0.89 GB 的“精华卡片”——又省显存又省磁盘，翻书速度还快几十倍。',
+        without: '传统 70B GQA (FP16) 在 1M 上下文下单条请求的 KV 高达 ~320 GB，哪怕是 DeepSeek V3.2 的 MLA 也有 ~83.9 GiB。读一次盘要 3–11 秒，比 GPU 重算还要慢，放到 SSD 上完全不划算。',
+        with: 'DeepSeek-V4.1-Flash 通过纯 CSA2、跨层共享全局 KV 和 FP4 量化，把每 token 全局 KV 压到 ~890 字节，1M 上下文总计仅 ~0.89 GB；再配合层级稀疏索引，每生成一个新词只挑最相关的少量块去读。',
+        terms: [
+          { tag: 'MLA', name: '多头潜在注意力', desc: 'DeepSeek-V2 引入：不给每个注意力头单独存 K/V，而是只存一个极小的低维压缩向量，算的时候再还原。' },
+          { tag: 'CSA2', name: '压缩稀疏注意力 v2', desc: 'V4.1-Flash 用的纯 CSA2 架构：跨层共享全局 KV 和索引 K，避免每层重复存一份，持久化到 SSD 再减到 V4-Flash 的 1/8。' },
+          { tag: 'FP4', name: '4-bit 浮点量化', desc: '把原本 16-bit（2 字节）的数值压成 4-bit（0.5 字节），体积直接砍到 1/4，大幅减少内存和带宽占用。' },
+          { tag: 'Sparse Indexer', name: '层级稀疏索引', desc: '类似书本目录。生成下一个词时不用扫描全部 1M 历史，只按目录抓出最相关的 Top-K 个块，算力和访存近乎恒定。' }
+        ],
+        chartTitle: '1M 上下文单请求 KV 体积对比 (GB, 越低越好)',
+        chartSubtitle: '从传统 FP16 GQA 到 DeepSeek-V4.1-Flash，缩小了 360 倍',
+        chartSource: '来源：arXiv:2609.19969 / vLLM DeepSeek-V4 测算 / GQA-8 FP16 公式',
+        chartType: 'bar',
+        chartLabels: ['传统 70B GQA', 'V3.2 (MLA+DSA)', 'V4-Flash', 'V4.1-Flash'],
+        chartValues: [320, 83.9, 3.56, 0.89],
+        chartUnit: 'GB',
+        chartColors: ['rgba(244,63,94,0.78)', 'rgba(245,158,11,0.78)', 'rgba(56,189,248,0.8)', 'rgba(16,185,129,0.88)']
+      },
+      tiered_cache: {
+        idx: '2 / 6',
+        title: '三级分层缓存 (HBM → CPU DRAM → NVMe SSD)',
+        analogy: '大白话类比：就像做菜时的“灶台（HBM）→ 冰箱（CPU 内存）→ 地下仓库（SSD）”。正在炒的菜放手边灶台最快，刚切好的配菜放冰箱随手拿，几天前备好的料放仓库能存几千份又便宜。',
+        without: '如果只有 HBM，显存很快爆满，老用户的对话历史立刻被踢掉重算；反过来，如果激进地把所有数据扔 SSD、每生成一个词都直接扫盘，SSD 带宽墙会把总吞吐卡死在几百 tok/s，还把硬盘迅速写废。',
+        with: 'HBM 只放“当前正在生成”的活跃 KV；主机 CPU DRAM 作为高速中转和热数据过滤池；容量巨大且便宜的 NVMe SSD 存放“暂时挂起”或“多轮历史前缀”的冷数据，实现容量与速度的最佳平衡。',
+        terms: [
+          { tag: 'HBM', name: 'GPU 高带宽显存', desc: '离计算核心最近、速度极快（单机 20–30 TB/s），但容量小（单机通常 768GB–1.1TB）且非常昂贵。' },
+          { tag: 'CPU DRAM', name: '主机内存池', desc: '容量是显存的数倍，成本低很多；Mooncake/SGLang HiCache 用它拦截热访问，防止频繁去碰慢速 SSD。' },
+          { tag: 'NVMe SSD', name: '企业级全闪固态盘', desc: '便宜且容量大（单盘可达 30TB），用来持久化多天级的前缀缓存（如 DeepSeek 3FS 保留 2.7–7.7 天）。' },
+          { tag: 'Eviction', name: '水位线驱逐与溢写', desc: '当 HBM 或 DRAM 快满时，后台异步把最久没用的块“溢写”到下一层，不阻塞正在进行的推理。' }
+        ],
+        chartTitle: '三级存储的典型数量级特征（示意对比）',
+        chartSubtitle: '越往下越便宜、容量越大；越往上带宽越高、延迟越低',
+        chartSource: '说明：基于 8 卡推理节点常见规格的数量级对比（对数感受）',
+        chartType: 'bar',
+        chartLabels: ['GPU HBM', 'CPU DRAM', 'NVMe SSD (RAID)'],
+        chartValues: [27000, 800, 28],
+        chartUnit: 'GB/s (读带宽)',
+        chartColors: ['rgba(16,185,129,0.88)', 'rgba(56,189,248,0.82)', 'rgba(245,158,11,0.82)']
+      },
+      zero_copy: {
+        idx: '3 / 6',
+        title: '零拷贝高速传输 (RDMA / NIXL / GDS)',
+        analogy: '大白话类比：普通传输就像寄快递要“打包→拉到小区驿站→搬上货车→卸到分拣站→再送到对方家里”（CPU 反复搬砖）。零拷贝就是在两台显卡和硬盘之间直接架一条“封闭式传送带”，数据直达，不劳烦 CPU。',
+        without: '退化为普通 TCP 网络或 Linux FUSE 文件系统后，每搬运 1GB 数据都要反复经过操作系统内核态和 CPU 内存拷贝。结果带宽暴跌 2.4–4.6 倍，CPU 软中断打满，昂贵的 GPU 只能在旁边干等数据。',
+        with: '跨机用 RDMA（RoCE/InfiniBand）+ NVIDIA NIXL，本地读 SSD 用 GDS（GPUDirect Storage）或 3FS 的 USRBIO，全部绕过 CPU 搬运与多余拷贝，把多张网卡和多块盘的带宽真正打满。',
+        terms: [
+          { tag: 'RDMA', name: '远程直接内存访问', desc: '允许 A 机器的网卡直接读写 B 机器的内存/显存，不经过操作系统内核和 CPU，延迟极低、吞吐极高。' },
+          { tag: 'NIXL', name: 'NVIDIA 推理传输库', desc: 'NVIDIA Dynamo 用的统一 KV 传输层，自动挑最优通路（NVLink / InfiniBand / UCX）做非阻塞 GPU 直传。' },
+          { tag: 'GDS', name: 'GPUDirect Storage', desc: '让 NVMe SSD 通过 PCIe 直接把数据 DMA 进 GPU 显存，绕过主机 CPU 内存中转。' },
+          { tag: 'USRBIO', name: '用户态环形 I/O', desc: 'DeepSeek 3FS 提供的专用接口，彻底绕过慢速的 FUSE 挂载层，榨干数千块 SSD 的并发读带宽。' }
+        ],
+        chartTitle: '40 GB KVCache 跨机传输带宽实测 (GB/s)',
+        chartSubtitle: 'Mooncake Transfer Engine 多网卡 RoCE vs 传统 TCP',
+        chartSource: '来源：github.com/kvcache-ai/Mooncake 公开测试数据',
+        chartType: 'bar',
+        chartLabels: ['传统 TCP (反推基准)', '4×200G RoCE', '8×400G RoCE'],
+        chartValues: [38.5, 87, 190],
+        chartUnit: 'GB/s',
+        chartColors: ['rgba(148,163,184,0.6)', 'rgba(16,185,129,0.85)', 'rgba(56,189,248,0.88)']
+      },
+      prefix_router: {
+        idx: '4 / 6',
+        title: 'Prefix-Aware 亲和路由 (Conductor / llm-d)',
+        analogy: '大白话类比：你去理发店，第 2 次来当然希望还是上次那位记得你发型的 Tony 老师接待（缓存命中），而不是每次都重新沟通一遍；但如果那位老师前面排了 20 个人，前台就该把你分给同样熟手或空闲的老师。',
+        without: '普通负载均衡只看“哪台机器请求少”，会把你的第 2、3、4 轮对话随机打散到不同节点。在 Coding Agent 里，每次 100K 上下文中 90%+ 都是重复历史，一旦打散就全变 Cache Miss，算力和成本瞬间爆炸。',
+        with: '路由层实时订阅各节点的缓存变更事件（KV-Events），知道每个前缀块落在哪台机器。新请求进来时，同时权衡“命中省下的算力”和“目标节点的排队时间”，实现粘性命中与负载均衡的统一。',
+        terms: [
+          { tag: 'PrefixHash', name: '链式前缀哈希', desc: '按固定块大小切分 Token，每块哈希连同前序所有块一起计算，用来快速比对两段请求是否前缀完全相同。' },
+          { tag: 'Conductor', name: 'Mooncake 全局调度器', desc: '像大脑一样掌握全局缓存分布与节点负载，算出 TTFT 最小的 Prefill 节点，并兼顾下游 Decode 的 TBT 约束。' },
+          { tag: 'llm-d Router', name: '云原生缓存感知路由', desc: '通过 KV-Events 接收 vLLM/SGLang 推送的缓存变动，维护全局索引，把请求精准路由到命中率最高的副本。' },
+          { tag: 'Cache Hit', name: '前缀缓存命中率', desc: 'Requesty 网关在 V4.1-Flash 真实流量上测得均值高达 92.2%，命中输入的价格比未命中便宜 50 倍。' }
+        ],
+        chartTitle: 'Coding Agent 场景：缓存命中 vs 未命中成本差距',
+        chartSubtitle: 'DeepSeek-V4.1-Flash 官方 Peak 输入单价 ($/1M tokens)',
+        chartSource: '来源：api-docs.deepseek.com/quick_start/pricing/',
+        chartType: 'bar',
+        chartLabels: ['未命中 (Cache Miss)', '命中缓存 (Cache Hit)'],
+        chartValues: [0.30, 0.006],
+        chartUnit: '$/1M tokens',
+        chartColors: ['rgba(244,63,94,0.8)', 'rgba(16,185,129,0.88)']
+      },
+      pd_disagg: {
+        idx: '5 / 6',
+        title: 'PD 分离 + 条件式路由',
+        analogy: '大白话类比：把餐厅后厨拆成“备菜洗切间（Prefill）”和“爆炒出餐口（Decode）”。哪怕突然来了个包办 100 桌婚宴的大单（1M 长上下文），备菜组慢慢切，完全不影响出餐口继续均匀平稳地给普通客人上菜。',
+        without: '传统 PD 混部架构中，Prefill（计算密集）和 Decode（访存密集）抢同一批 GPU。只要进来一个未命中的超长文本请求，它就能霸占显卡几秒到几十秒，导致同机正在打字的数百名用户一起卡顿掉帧。',
+        with: '将集群拆成独立的 Prefill 池与 Decode 池：Prefill 算完长输入后通过高速网络把 KV 交给 Decode 池继续逐字生成。再配上“条件式路由”——短请求直接在本地顺带算，长未命中才扔给远程 Prefill 节点。',
+        terms: [
+          { tag: 'Prefill (P)', name: '预填充阶段', desc: '一次性并行读完你输入的全部 Prompt 并生成初始 KV Cache，属于算力密集型（Compute-bound）任务。' },
+          { tag: 'Decode (D)', name: '逐字解码阶段', desc: '每次吐出 1 个新 token，必须读取权重和历史 KV，属于显存带宽密集型（Memory-bound）任务。' },
+          { tag: 'TBT SLO', name: '字间延迟达标率', desc: '决定你看到文字吐出是不是“丝滑流畅”的核心指标；PD 混部时极易被长 Prefill 打断而剧烈抖动。' },
+          { tag: 'Conditional PD', name: '条件式分离路由', desc: 'NVIDIA Dynamo 策略：只有未命中长度超过阈值、且远程 Prefill 队列不拥挤时，才把请求发往远程节点。' }
+        ],
+        chartTitle: '真实负载下 TBT 流畅度达标率 (%)',
+        chartSubtitle: 'PD 分离（Mooncake）vs PD 混部（vLLM 基线）',
+        chartSource: '来源：Mooncake 论文 arXiv:2407.00079 图 11 实测',
+        chartType: 'bar',
+        chartLabels: ['vLLM 混部 (20M)', 'Mooncake PD 分离 (10P+10D)'],
+        chartValues: [57, 99.5],
+        chartUnit: '%',
+        chartColors: ['rgba(244,63,94,0.78)', 'rgba(16,185,129,0.88)']
+      },
+      eco_batch: {
+        idx: '6 / 6',
+        title: '大 Batch 攒批 + 低优抢占 Swap',
+        analogy: '大白话类比：跑一趟长途大巴（读一次 552B 模型权重）油费是固定的。车上只坐 1 个人，票价贵上天还亏本；但如果让大家多等 60 秒凑满 384 个人再发车，每人摊到的车费能骤降十几倍，打 1–3 折卖依然大赚。',
+        without: 'DeepSeek-V4.1-Flash 总参数高达 552B，每次生成新词都要把巨量权重从显存搬进计算单元。如果为了追求秒回只开小 Batch（如 B=16），GPU 90% 时间都在搬权重空转，每百万输出硬件成本远超 Eco 售价。',
+        with: 'Eco 档位明确主打“吞吐量优先”，允许让请求排队攒够数百人的超级 Batch，并关闭费算力的 MTP；高价实时请求来了，调度器还会把 Eco 请求踢出显存（KV 暂存到 DRAM/SSD），等空闲再换回来续算。',
+        terms: [
+          { tag: 'Memory-bound', name: '显存带宽瓶颈', desc: '小 Batch 时算得飞快、搬权重太慢，导致 Tensor Core 大量闲置，算力利用率低得可怜。' },
+          { tag: 'Batch Size', name: '攒批规模 (B)', desc: '读一次权重同时服务 B 个请求。B 从 16 拉到 384，单 token 分摊的权重搬运开销直接暴跌。' },
+          { tag: 'Preemption Swap', name: '低优先级抢占挂起', desc: '高优请求插队时，把 Eco 请求的 KV（V4.1 仅几百 MB）临时换出到 SSD/DRAM，空出显存保高价客户 SLO。' },
+          { tag: 'Off-Peak / Eco', name: '潮汐填谷套利', desc: '利用夜间或高峰外的闲置算力消化 Eco 队列，边际成本接近电费，这就是能卖到 0.27x 甚至 1 折的底层原因。' }
+        ],
+        chartTitle: '官方与 Eco 档位 Output 单价对比 ($/1M tokens)',
+        chartSubtitle: '只有通过大 Batch 攒批与填谷，低价 Eco 档位才能维持盈利',
+        chartSource: '来源：DeepSeek API 文档 / OpenCode Eco (0.27x) / OpenGateway (90% Off)',
+        chartType: 'bar',
+        chartLabels: ['官方 Peak', '官方 Off-Peak', 'OpenCode Eco (0.27x)', 'Promo (90% Off)'],
+        chartValues: [1.20, 0.60, 0.324, 0.12],
+        chartUnit: '$/1M Output',
+        chartColors: ['rgba(56,189,248,0.8)', 'rgba(14,165,233,0.75)', 'rgba(16,185,129,0.88)', 'rgba(245,158,11,0.85)']
+      }
+    };
+
+    // Dynamic Computation Graph (SVG) & Worked Calculation Quiz per Trick
+    const LAB = {
+      kv_compress: {
+        cgSub: '从原始 Token 序列到 0.89 GB 精华 KV 与 Top-K 稀疏读取',
+        svg: `
+          <svg viewBox="0 0 640 185" class="w-full h-auto min-w-[520px]">
+            <defs>
+              <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+            </defs>
+            <rect x="8" y="34" width="122" height="72" rx="12" fill="#0f172a" stroke="#475569"/>
+            <text x="69" y="60" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">1M 输入 Tokens</text>
+            <text x="69" y="80" text-anchor="middle" fill="#94a3b8" font-size="10">1,048,576 tokens</text>
+            <text x="69" y="96" text-anchor="middle" fill="#f87171" font-size="10">GQA原版: 320 GB</text>
+
+            <line x1="130" y1="70" x2="174" y2="70" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+            <text x="152" y="61" text-anchor="middle" fill="#7dd3fc" font-size="9">降维+共享</text>
+
+            <rect x="178" y="20" width="144" height="100" rx="12" fill="#064e3b" fill-opacity="0.4" stroke="#34d399"/>
+            <text x="250" y="47" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">CSA2 + FP4 压缩</text>
+            <text x="250" y="68" text-anchor="middle" fill="#d1fae5" font-size="10">跨层共享全局 KV</text>
+            <text x="250" y="85" text-anchor="middle" fill="#d1fae5" font-size="10">单 tok 压至 ~890 B</text>
+            <text x="250" y="104" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">总计仅 ~0.89 GB</text>
+
+            <line x1="322" y1="70" x2="366" y2="70" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+            <text x="344" y="61" text-anchor="middle" fill="#7dd3fc" font-size="9">建目录</text>
+
+            <rect x="370" y="34" width="122" height="72" rx="12" fill="#1e1b4b" fill-opacity="0.6" stroke="#818cf8"/>
+            <text x="431" y="59" text-anchor="middle" fill="#c7d2fe" font-size="12" font-weight="700">稀疏索引器</text>
+            <text x="431" y="79" text-anchor="middle" fill="#a5b4fc" font-size="10">只挑相关 Top-K 块</text>
+            <text x="431" y="95" text-anchor="middle" fill="#818cf8" font-size="10">无需扫全量 1M</text>
+
+            <line x1="492" y1="70" x2="528" y2="70" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+
+            <rect x="532" y="34" width="100" height="72" rx="12" fill="#0f172a" stroke="#38bdf8"/>
+            <text x="582" y="60" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">Attention</text>
+            <text x="582" y="79" text-anchor="middle" fill="#7dd3fc" font-size="10">单步极小读</text>
+            <text x="582" y="95" text-anchor="middle" fill="#34d399" font-size="10">省 360× 空间</text>
+
+            <text x="320" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">核心公式：总 KV 体积 = Context 长度 × 单 Token 压缩后字节数（890 B）</text>
+          </svg>
+        `,
+        prompt: '某台服务器挂了一块 4 TB（按 4,000 GB 算）的 NVMe SSD。如果用来存 DeepSeek-V4.1-Flash 的 1M 上下文 KV（每条约 0.89 GB），大约能同时存下多少个满载 1M 会话？',
+        options: ['约 450 个', '约 1,200 个', '约 4,494 个', '约 12,000 个'],
+        correctIdx: 2,
+        steps: [
+          '1) 单条 1M KV 体积 ≈ 890 B × 1,048,576 ≈ 0.89 GB',
+          '2) 4 TB SSD 可用容量 = 4,000 GB',
+          '3) 会话数量 = 4,000 ÷ 0.89 ≈ 4,494 个',
+          '对比：若换成传统 70B GQA (320 GB/条)，只能塞 12 个！'
+        ]
+      },
+      tiered_cache: {
+        cgSub: '按访问热度在 HBM（热）→ CPU DRAM（温）→ NVMe SSD（冷）间分层调度',
+        svg: `
+          <svg viewBox="0 0 640 190" class="w-full h-auto min-w-[520px]">
+            <defs>
+              <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+            <rect x="20" y="28" width="160" height="86" rx="12" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="100" y="54" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">L1: GPU HBM</text>
+            <text x="100" y="74" text-anchor="middle" fill="#d1fae5" font-size="10">带宽 ~27,000 GB/s</text>
+            <text x="100" y="90" text-anchor="middle" fill="#d1fae5" font-size="10">容量小 (~1.1 TB/机)</text>
+            <text x="100" y="105" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">仅放活跃 Decode</text>
+
+            <line x1="180" y1="60" x2="236" y2="60" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+            <text x="208" y="51" text-anchor="middle" fill="#6ee7b7" font-size="9">溢写</text>
+            <line x1="236" y1="84" x2="180" y2="84" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+            <text x="208" y="99" text-anchor="middle" fill="#6ee7b7" font-size="9">热命中回填</text>
+
+            <rect x="240" y="28" width="160" height="86" rx="12" fill="#0c4a6e" fill-opacity="0.5" stroke="#38bdf8"/>
+            <text x="320" y="54" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">L2: CPU DRAM</text>
+            <text x="320" y="74" text-anchor="middle" fill="#e0f2fe" font-size="10">带宽 ~800 GB/s</text>
+            <text x="320" y="90" text-anchor="middle" fill="#e0f2fe" font-size="10">容量中 (1–2 TB/机)</text>
+            <text x="320" y="105" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">拦截温/热前缀</text>
+
+            <line x1="400" y1="60" x2="456" y2="60" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+            <text x="428" y="51" text-anchor="middle" fill="#6ee7b7" font-size="9">异步刷盘</text>
+            <line x1="456" y1="84" x2="400" y2="84" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+            <text x="428" y="99" text-anchor="middle" fill="#6ee7b7" font-size="9">冷读 Swap</text>
+
+            <rect x="460" y="28" width="160" height="86" rx="12" fill="#78350f" fill-opacity="0.35" stroke="#fbbf24"/>
+            <text x="540" y="54" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="700">L3: NVMe SSD</text>
+            <text x="540" y="74" text-anchor="middle" fill="#fef3c7" font-size="10">带宽 ~28 GB/s</text>
+            <text x="540" y="90" text-anchor="middle" fill="#fef3c7" font-size="10">容量极大 (数十 TB+)</text>
+            <text x="540" y="105" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">存历史/挂起会话</text>
+
+            <text x="320" y="152" text-anchor="middle" fill="#f87171" font-size="11">禁忌：跳过 L1/L2 每步 Decode 直接扫 L3，吞吐立即被 28 GB/s 锁死！</text>
+            <text x="320" y="170" text-anchor="middle" fill="#94a3b8" font-size="10">理想态：HBM 留正在生成的 Batch，SSD 扛多天级冷历史前缀</text>
+          </svg>
+        `,
+        prompt: '8×H200 节点总显存 1,128 GB，V4.1 Flash FP8 权重占 552 GB（再留 40 GB 给激活/框架）。剩下的显存大约能同时驻留多少个“1M 上下文满载”的活跃请求（每条 0.89 GB）？',
+        options: ['约 60 个', '约 240 个', '约 602 个', '约 2,000 个'],
+        correctIdx: 2,
+        steps: [
+          '1) 可用于 KV 的显存 = 1,128 − 552 − 40 = 536 GB',
+          '2) 活跃 1M 会话数 = 536 ÷ 0.89 ≈ 602 个',
+          '3) 超出 602 个的闲置/挂起会话，才安全溢写到 DRAM/SSD',
+          '结论：只要 Batch ≤ 602，活跃 Decode 根本不用去碰 SSD！'
+        ]
+      },
+      zero_copy: {
+        cgSub: '传统 TCP/FUSE（反复经 CPU 拷贝）vs RDMA/NIXL/GDS（直通显存/内存）',
+        svg: `
+          <svg viewBox="0 0 640 190" class="w-full h-auto min-w-[520px]">
+            <defs>
+              <marker id="arr3r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+              </marker>
+              <marker id="arr3g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+            <!-- Bad path -->
+            <text x="16" y="26" fill="#fda4af" font-size="11" font-weight="700">✖ 传统路径 (TCP / FUSE)：慢 2.4–4.6×，CPU 打满</text>
+            <rect x="16" y="36" width="96" height="44" rx="8" fill="#1e293b" stroke="#64748b"/>
+            <text x="64" y="62" text-anchor="middle" fill="#e2e8f0" font-size="11">SSD / 源机</text>
+            <line x1="112" y1="58" x2="162" y2="58" stroke="#fb7185" stroke-width="2" marker-end="url(#arr3r)"/>
+            <rect x="166" y="36" width="120" height="44" rx="8" fill="#4c0519" fill-opacity="0.6" stroke="#fb7185"/>
+            <text x="226" y="62" text-anchor="middle" fill="#fecdd3" font-size="11">内核缓冲 + CPU</text>
+            <line x1="286" y1="58" x2="336" y2="58" stroke="#fb7185" stroke-width="2" marker-end="url(#arr3r)"/>
+            <rect x="340" y="36" width="120" height="44" rx="8" fill="#4c0519" fill-opacity="0.6" stroke="#fb7185"/>
+            <text x="400" y="62" text-anchor="middle" fill="#fecdd3" font-size="11">用户态多次拷贝</text>
+            <line x1="460" y1="58" x2="510" y2="58" stroke="#fb7185" stroke-width="2" marker-end="url(#arr3r)"/>
+            <rect x="514" y="36" width="108" height="44" rx="8" fill="#1e293b" stroke="#64748b"/>
+            <text x="568" y="62" text-anchor="middle" fill="#e2e8f0" font-size="11">目标 GPU</text>
+
+            <!-- Good path -->
+            <text x="16" y="116" fill="#6ee7b7" font-size="11" font-weight="700">✓ 零拷贝路径 (RDMA / NIXL / GDS / USRBIO)：直达不劳烦 CPU</text>
+            <rect x="16" y="128" width="110" height="48" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="71" y="156" text-anchor="middle" fill="#d1fae5" font-size="11" font-weight="700">SSD / 源 GPU</text>
+            <line x1="126" y1="152" x2="508" y2="152" stroke="#34d399" stroke-width="3.5" marker-end="url(#arr3g)"/>
+            <rect x="205" y="135" width="225" height="32" rx="16" fill="#0f172a" stroke="#34d399"/>
+            <text x="317" y="155" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">多网卡 RoCE / PCIe DMA 零拷贝直传</text>
+            <rect x="514" y="128" width="108" height="48" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="568" y="156" text-anchor="middle" fill="#d1fae5" font-size="11" font-weight="700">目标 GPU HBM</text>
+          </svg>
+        `,
+        prompt: '传输 Llama3-70B 128K 上下文约 40 GB 的 KVCache，从传统 TCP（约 38.5 GB/s）升级到 Mooncake 8×400G RoCE（实测 190 GB/s），传输耗时大约降到多少？',
+        options: ['约 2.1 秒', '约 1.04 秒', '约 0.46 秒', '约 0.21 秒'],
+        correctIdx: 3,
+        steps: [
+          '1) 传统 TCP 耗时 = 40 ÷ 38.5 ≈ 1.04 秒',
+          '2) 8×400G RoCE 耗时 = 40 ÷ 190 ≈ 0.21 秒 (210 ms)',
+          '3) 加速比 ≈ 1.04 ÷ 0.21 ≈ 4.9×（官方标注 4.6× TCP）'
+        ]
+      },
+      prefix_router: {
+        cgSub: '路由层根据全局 KV 哈希表，把多轮对话精准导回命中的节点',
+        svg: `
+          <svg viewBox="0 0 640 185" class="w-full h-auto min-w-[520px]">
+            <defs>
+              <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+              </marker>
+            </defs>
+            <rect x="12" y="54" width="128" height="68" rx="12" fill="#0f172a" stroke="#64748b"/>
+            <text x="76" y="83" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Agent 第 5 轮</text>
+            <text x="76" y="101" text-anchor="middle" fill="#94a3b8" font-size="10">100K 输入 (92K 旧)</text>
+
+            <line x1="140" y1="88" x2="188" y2="88" stroke="#fbbf24" stroke-width="2" marker-end="url(#arr4)"/>
+
+            <rect x="192" y="42" width="166" height="92" rx="12" fill="#78350f" fill-opacity="0.35" stroke="#fbbf24"/>
+            <text x="275" y="69" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">Conductor / llm-d</text>
+            <text x="275" y="89" text-anchor="middle" fill="#fef3c7" font-size="10">查 PrefixHash 命中分布</text>
+            <text x="275" y="106" text-anchor="middle" fill="#fef3c7" font-size="10">比较 TTFT = T传 + T排 + T算</text>
+            <text x="275" y="123" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">选 Node A (命中 92%!)</text>
+
+            <line x1="358" y1="70" x2="438" y2="46" stroke="#34d399" stroke-width="2.5" marker-end="url(#arr4)"/>
+            <line x1="358" y1="106" x2="438" y2="128" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+            <rect x="442" y="16" width="184" height="58" rx="10" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="534" y="40" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">Node A（有缓存）✓</text>
+            <text x="534" y="59" text-anchor="middle" fill="#d1fae5" font-size="10">只算新增 8K，省 92% 算力</text>
+
+            <rect x="442" y="100" width="184" height="58" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="534" y="124" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="700">Node B（无缓存）</text>
+            <text x="534" y="143" text-anchor="middle" fill="#64748b" font-size="10">若打错：全重算 100K</text>
+          </svg>
+        `,
+        prompt: '1M 输入 tokens，官方 Peak 未命中价 $0.30/1M，命中价 $0.006/1M。若 Coding Agent 缓存命中率达到 90%（900K 命中 + 100K 未命中），这一轮 1M 输入费用是多少？',
+        options: ['$0.300', '$0.150', '$0.0354', '$0.006'],
+        correctIdx: 2,
+        steps: [
+          '1) 未命中 100K = 0.1 × $0.30 = $0.0300',
+          '2) 命中 900K = 0.9 × $0.006 = $0.0054',
+          '3) 合计 = $0.0300 + $0.0054 = $0.0354（比全重算便宜 8.5×）'
+        ]
+      },
+      pd_disagg: {
+        cgSub: '把算力密集的 Prefill 和访存密集的 Decode 拆到不同节点池',
+        svg: `
+          <svg viewBox="0 0 640 185" class="w-full h-auto min-w-[520px]">
+            <defs>
+              <marker id="arr5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+              </marker>
+            </defs>
+            <rect x="12" y="54" width="124" height="68" rx="12" fill="#0f172a" stroke="#64748b"/>
+            <text x="74" y="81" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">条件式路由器</text>
+            <text x="74" y="100" text-anchor="middle" fill="#94a3b8" font-size="10">长未命中才走远程P</text>
+
+            <line x1="136" y1="74" x2="188" y2="54" stroke="#22d3ee" stroke-width="2" marker-end="url(#arr5)"/>
+            <line x1="136" y1="104" x2="418" y2="128" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr5)"/>
+            <text x="275" y="132" text-anchor="middle" fill="#94a3b8" font-size="9">短请求直接本地算</text>
+
+            <rect x="192" y="20" width="166" height="72" rx="12" fill="#164e63" fill-opacity="0.5" stroke="#22d3ee"/>
+            <text x="275" y="47" text-anchor="middle" fill="#67e8f9" font-size="12" font-weight="700">Prefill 池 (算力密集)</text>
+            <text x="275" y="66" text-anchor="middle" fill="#cffafe" font-size="10">CPP 分块流水线并行</text>
+            <text x="275" y="81" text-anchor="middle" fill="#a5f3fc" font-size="10">专门消化 100K–1M 输入</text>
+
+            <line x1="358" y1="56" x2="418" y2="76" stroke="#22d3ee" stroke-width="2.5" marker-end="url(#arr5)"/>
+            <text x="392" y="54" text-anchor="middle" fill="#67e8f9" font-size="9">RDMA KV</text>
+
+            <rect x="422" y="42" width="204" height="98" rx="12" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="524" y="69" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">Decode 池 (访存密集)</text>
+            <text x="524" y="89" text-anchor="middle" fill="#d1fae5" font-size="10">专心逐字吐 Token</text>
+            <text x="524" y="106" text-anchor="middle" fill="#d1fae5" font-size="10">不受长 Prefill 抢占打断</text>
+            <text x="524" y="125" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">TBT 达标率 ~100%</text>
+          </svg>
+        `,
+        prompt: '在一个包含 100 个并发请求的真实对话流里，论文实测 vLLM 混部的 TBT 达标率是 57%，而 Mooncake PD 分离接近 100%。大约多出了多少个“不再卡顿掉帧”的流畅请求？',
+        options: ['约 15 个', '约 28 个', '约 43 个', '约 75 个'],
+        correctIdx: 2,
+        steps: [
+          '1) vLLM 混部达标 = 57 个，卡顿违规 = 43 个',
+          '2) Mooncake PD 分离达标 ≈ 100 个',
+          '3) 差值 = 100 − 57 = 43 个请求恢复丝滑体验'
+        ]
+      },
+      eco_batch: {
+        cgSub: '用 60 秒排队攒出超大 Batch，把读取 552B 权重的开销摊薄给数百个请求',
+        svg: `
+          <svg viewBox="0 0 640 185" class="w-full h-auto min-w-[520px]">
+            <defs>
+              <marker id="arr6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+            <rect x="12" y="34" width="142" height="84" rx="12" fill="#78350f" fill-opacity="0.35" stroke="#fbbf24"/>
+            <text x="83" y="61" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">Eco 等待队列</text>
+            <text x="83" y="81" text-anchor="middle" fill="#fef3c7" font-size="10">攒满 384 个请求再发车</text>
+            <text x="83" y="99" text-anchor="middle" fill="#fbbf24" font-size="10">你等的那 45–60s</text>
+
+            <line x1="154" y1="76" x2="206" y2="76" stroke="#34d399" stroke-width="2" marker-end="url(#arr6)"/>
+
+            <rect x="210" y="24" width="194" height="104" rx="12" fill="#064e3b" fill-opacity="0.45" stroke="#34d399"/>
+            <text x="307" y="51" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">读 1 次 552B 权重</text>
+            <text x="307" y="72" text-anchor="middle" fill="#d1fae5" font-size="10">同时算出 384 个新 Token!</text>
+            <text x="307" y="90" text-anchor="middle" fill="#d1fae5" font-size="10">GEMV → 计算密集 GEMM</text>
+            <text x="307" y="109" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">吞吐暴涨，成本骤降</text>
+
+            <line x1="404" y1="76" x2="454" y2="76" stroke="#34d399" stroke-width="2" marker-end="url(#arr6)"/>
+
+            <rect x="458" y="34" width="168" height="84" rx="12" fill="#0f172a" stroke="#38bdf8"/>
+            <text x="542" y="61" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">低价套利闭环</text>
+            <text x="542" y="81" text-anchor="middle" fill="#e0f2fe" font-size="10">卖 $0.324/1M (0.27x)</text>
+            <text x="542" y="99" text-anchor="middle" fill="#34d399" font-size="10">成本压到 ~$0.19/1M 盈利</text>
+
+            <text x="320" y="160" text-anchor="middle" fill="#94a3b8" font-size="11">本质公式：每 1M Output 成本 = (节点 $/hr ÷ 3600 ÷ 总吞吐 tok/s) × 1,000,000</text>
+          </svg>
+        `,
+        prompt: '一台 8 卡节点租金 $12/hr（约 $0.00333/秒）。如果攒批后总输出吞吐达到 20,000 tok/s，每产出 1M 个 Output tokens 的纯硬件成本大约是多少？',
+        options: ['$1.200', '$0.600', '$0.167', '$0.030'],
+        correctIdx: 2,
+        steps: [
+          '1) 每秒节点成本 = $12 ÷ 3,600 = $0.003333 / 秒',
+          '2) 产出 1M tokens 需要时间 = 1,000,000 ÷ 20,000 = 50 秒',
+          '3) 纯硬件成本 = 50 × $0.003333 ≈ $0.167 / 1M Output',
+          '这就是为什么卖 $0.324/1M (Eco 0.27x) 还能赚近一半毛利！'
+        ]
+      }
+    };
+
+    let currentTech = 'kv_compress';
+
+    const detailChart = new Chart(document.getElementById('detailChart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [{ label: '', data: [], backgroundColor: [], borderRadius: 6 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1 }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+          y: { title: { display: true, text: '', color: '#94a3b8', font: { size: 11 } }, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.35)' }, beginAtZero: true }
+        }
+      }
+    });
+
+    function renderTech() {
+      const d = DATA[currentTech];
+      document.querySelectorAll('.tech-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tech === currentTech);
+      });
+
+      document.getElementById('detailBadge').textContent = d.idx;
+      document.getElementById('detailTitle').textContent = d.title;
+      document.getElementById('detailAnalogy').textContent = d.analogy;
+      document.getElementById('detailWithout').textContent = d.without;
+      document.getElementById('detailWith').textContent = d.with;
+
+      document.getElementById('termCards').innerHTML = d.terms.map((t) => `
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-num font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">${t.tag}</span>
+            <span class="text-xs font-bold text-white">${t.name}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${t.desc}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('chartTitle').textContent = d.chartTitle;
+      document.getElementById('chartSubtitle').textContent = d.chartSubtitle;
+      document.getElementById('chartSource').textContent = d.chartSource;
+
+      detailChart.data.labels = d.chartLabels;
+      detailChart.data.datasets[0].data = d.chartValues;
+      detailChart.data.datasets[0].backgroundColor = d.chartColors;
+      detailChart.data.datasets[0].label = d.chartUnit;
+      detailChart.options.scales.y.title.text = d.chartUnit;
+      detailChart.update('none');
+
+      // Render dynamic Computation Graph & Quiz
+      const lab = LAB[currentTech];
+      document.getElementById('cgSubtitle').textContent = lab.cgSub;
+      document.getElementById('computeGraphContainer').innerHTML = lab.svg;
+      document.getElementById('quizPrompt').textContent = lab.prompt;
+      const optWrap = document.getElementById('quizOptions');
+      const fb = document.getElementById('quizFeedback');
+      const stepsBox = document.getElementById('quizStepsBox');
+      fb.classList.add('hidden');
+      stepsBox.classList.add('hidden');
+      document.getElementById('toggleStepsBtn').textContent = '显示分步计算过程';
+      stepsBox.innerHTML = lab.steps.map((st) => `<div>${st}</div>`).join('');
+
+      optWrap.innerHTML = lab.options.map((opt, idx) => `
+        <button type="button" data-qidx="${idx}" class="quiz-opt-btn rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-mono-num text-slate-200 hover:border-sky-400 transition text-left">
+          ${String.fromCharCode(65 + idx)}. ${opt}
+        </button>
+      `).join('');
+      optWrap.querySelectorAll('button[data-qidx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = Number(btn.dataset.qidx);
+          const ok = picked === lab.correctIdx;
+          fb.classList.remove('hidden');
+          if (ok) {
+            fb.className = 'rounded-xl border p-3 text-xs leading-relaxed bg-emerald-500/15 border-emerald-500/40 text-emerald-200';
+            fb.textContent = `✓ 答对了！正确答案就是 ${String.fromCharCode(65 + lab.correctIdx)}. ${lab.options[lab.correctIdx]}。点击下方可查看完整推导。`;
+          } else {
+            fb.className = 'rounded-xl border p-3 text-xs leading-relaxed bg-rose-500/15 border-rose-500/40 text-rose-200';
+            fb.textContent = `✗ 差一点。正确答案是 ${String.fromCharCode(65 + lab.correctIdx)}. ${lab.options[lab.correctIdx]}，点下方按钮看分步算法。`;
+          }
+          stepsBox.classList.remove('hidden');
+          document.getElementById('toggleStepsBtn').textContent = '隐藏分步计算过程';
+        });
+      });
+    }
+
+    function setView(mode) {
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === mode);
+      });
+      document.getElementById('detailView').classList.toggle('hidden', mode === 'overview');
+      document.getElementById('overviewView').classList.toggle('hidden', mode === 'detail');
+    }
+
+    document.querySelectorAll('.tech-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTech = btn.dataset.tech;
+        setView('detail');
+        document.getElementById('toggleStepsBtn').addEventListener('click', () => {
+      const box = document.getElementById('quizStepsBox');
+      const hidden = box.classList.toggle('hidden');
+      document.getElementById('toggleStepsBtn').textContent = hidden ? '显示分步计算过程' : '隐藏分步计算过程';
+    });
+
+    renderTech();
+      });
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+
+    document.getElementById('prevTechBtn').addEventListener('click', () => {
+      const i = ORDER.indexOf(currentTech);
+      currentTech = ORDER[(i - 1 + ORDER.length) % ORDER.length];
+      renderTech();
+    });
+
+    document.getElementById('nextTechBtn').addEventListener('click', () => {
+      const i = ORDER.indexOf(currentTech);
+      currentTech = ORDER[(i + 1) % ORDER.length];
+      renderTech();
+    });
+
+    renderTech();
+  </script>
+</body>
+</html>
