@@ -346,6 +346,99 @@
   td { color: #eae7f1; }
   .table-note { margin-top: 10px; font-size: 12px; color: var(--dim); }
 
+  .pm-chain {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .pm-node {
+    flex: 1 1 220px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.032);
+  }
+  .pm-node b {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1;
+    color: var(--amber);
+    flex: 0 0 auto;
+  }
+  .pm-node.v2 b { color: #fb7185; }
+  .pm-node.v3 b { color: var(--green); }
+  .pm-node span { color: #d4cfe0; font-size: 12.5px; line-height: 1.45; }
+  .pm-arrow {
+    align-self: center;
+    color: var(--dim);
+    font-size: 18px;
+    flex: 0 0 auto;
+  }
+  .pm-grid { display: grid; gap: 14px; }
+  .pm-card {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 20px;
+    padding: 22px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--amber);
+    background: var(--card);
+  }
+  .pm-card.v2 { border-left-color: #fb7185; }
+  .pm-card.v3 { border-left-color: var(--green); }
+  .pm-version .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: #18110a;
+    background: var(--amber);
+    font-weight: 700;
+  }
+  .pm-card.v2 .pm-version .badge { background: #fb7185; color: #26070c; }
+  .pm-card.v3 .pm-version .badge { background: var(--green); color: #08210f; }
+  .pm-version h3 {
+    margin: 12px 0 7px;
+    font-family: var(--serif);
+    font-size: 21px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .pm-version p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .pm-col h4 {
+    margin: 0 0 9px;
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    color: var(--pink-soft);
+    font-weight: 700;
+  }
+  .pm-col h4.fix-title { color: var(--green); }
+  .pm-col ul {
+    margin: 0;
+    padding-left: 18px;
+    color: #d9d4e4;
+    font-size: 13px;
+    line-height: 1.72;
+  }
+  .pm-col li + li { margin-top: 6px; }
+  .pm-fix {
+    border: 1px solid rgba(134, 239, 172, 0.16);
+    background: rgba(134, 239, 172, 0.045);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .pm-card.v2 .pm-fix { border-color: rgba(167, 139, 250, 0.22); background: rgba(167, 139, 250, 0.055); }
+  .pm-card.v2 .pm-fix h4 { color: var(--violet); }
+
   .config-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -683,6 +776,8 @@
     .verdict { grid-template-columns: 1fr; }
     .eval-grid { grid-template-columns: 1fr; }
     .config-grid { grid-template-columns: 1fr; }
+    .pm-card { grid-template-columns: 1fr; gap: 14px; }
+    .pm-arrow { display: none; }
   }
   @media (max-width: 640px) {
     .wrap { padding: 0 16px; }
@@ -711,6 +806,7 @@
     <a class="brand" href="#top"><span class="brand-mark"></span>TSUKIYO / V3</a>
     <nav class="nav" aria-label="报告目录">
       <a href="#verdict">结论</a>
+      <a href="#postmortem">翻车史</a>
       <a href="#config">配置</a>
       <a href="#gallery">成果</a>
       <a href="#eval">评测</a>
@@ -818,10 +914,102 @@
     </div>
   </section>
 
-  <!-- ===== 02 Config ===== -->
+  <!-- ===== 02 Postmortem ===== -->
+  <section id="postmortem" aria-labelledby="h-postmortem">
+    <div class="section-head">
+      <span class="section-no">02 / POSTMORTEM</span>
+      <h2 id="h-postmortem">V1 → V2 → V3：翻车实况与修复方案</h2>
+    </div>
+    <p class="section-desc">同一个 Tsukiyo LoRA 目标，三次迭代分别暴露了工程编排、训练参数与验证口径的问题。以下按版本列出翻车现场的证据，以及下一版实际落地或明确的修复动作。</p>
+
+    <div class="pm-chain" aria-label="版本翻车与修复链路">
+      <div class="pm-node"><b>V1</b><span>435 图全量长跑 · 8h23m<br>工程编排连环翻车</span></div>
+      <span class="pm-arrow">→</span>
+      <div class="pm-node v2"><b>V2</b><span>27 图小数据 · 100 步 / 293s<br>“rc=0 假成功”，严重欠拟合</span></div>
+      <span class="pm-arrow">→</span>
+      <div class="pm-node v3"><b>V3</b><span>1,620 步 / 5,120s<br>门禁通过，修复验证完成</span></div>
+    </div>
+
+    <div class="pm-grid">
+      <article class="pm-card">
+        <div class="pm-version">
+          <span class="badge">V1</span>
+          <h3>435 图全量长跑</h3>
+          <p>2026-12-28 · <code>main</code> 主线<br>rank32 / rank64 · 8h23m20s</p>
+        </div>
+        <div class="pm-col">
+          <h4>翻车实况</h4>
+          <ul>
+            <li>全链 <code>14:13:31 → 22:36:51</code>，总跨度 <strong>8 小时 23 分 20 秒</strong>；每 rank 10 epoch × 435 图、逐 epoch 采样与多权重评测。</li>
+            <li>脚本事故：<code>generate_anima_samples.sh:54</code> 语法错误 rc=2，初始失败段有效损失约 <strong>25 分钟</strong>；前 4 个 epoch 还在重算 435 图 VAE latent，多花 <strong>18–20 分钟</strong>，磁盘缓存到 e5 才生效。</li>
+            <li>编排冲突：<code>eval_5seed</code> 与主流程并发 51m13s，拖慢主链约 <strong>15–20 分钟</strong>；<code>RANKS=32 64 128</code> 与 watchdog <code>target_ranks=32 64</code> 双源冲突，rank128 启动 59 秒即被 rc=143 终止，并触发 <strong>10m09s</strong> 全量复检；拼图 O(N²) 重算再浪费约 7.5–8 分钟。</li>
+            <li>评测口径不齐：rank32 有 5-seed，rank64 没有；loss 在 0.090–0.094 平台波动且无 validation loss，每 rank 372 格只能看出“跑完了”，不能据此选出最佳 epoch。</li>
+          </ul>
+        </div>
+        <div class="pm-fix">
+          <h4 class="fix-title">修复方案 → V2</h4>
+          <ul>
+            <li>独立隔离目录 + <strong>单进程全显存常驻训练 / 评测</strong>，低秩热切 LoRA；消除跨进程重载，预计省约 23–24 分钟/rank。</li>
+            <li>全卡 <code>flock</code> 互斥、配置单一来源、部署前 <code>bash -n</code> 预检、开跑即开磁盘缓存、拼图改增量生成。</li>
+            <li>评测策略（方案项）：稀疏预筛 + 候选 checkpoint 精评，避免每 epoch 全量多权重采样。</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="pm-card v2">
+        <div class="pm-version">
+          <span class="badge">V2</span>
+          <h3>27 图小数据“假成功”</h3>
+          <p><code>v2-clean-pipeline</code><br>rank64 / alpha32 · 07:17:57 → 07:22:50</p>
+        </div>
+        <div class="pm-col">
+          <h4>翻车实况</h4>
+          <ul>
+            <li>04 训练 rc=0，但实际只跑了 <strong>293 秒（约 4 分 53 秒）/ 100 优化步</strong>；<code>num_repeats=1</code>，每 epoch 仅 19 个 batch。</li>
+            <li>27 张图被切进 13 个分辨率 bucket，其中 <strong>8 个是单图 bucket</strong>，<code>batch_size=2</code> 大半退化为单图批。</li>
+            <li><code>lr=2e-5</code> + rank64/alpha32（scale=0.5）叠加：280 层 LoRA 权重 RMS 从 0.00806819 到 0.00807460，全程仅涨 <strong>+0.079%</strong>；loss 在 0.088–0.107 横盘。</li>
+            <li>训练集以白底粉彩为主，p01 评测词是暗夜哥特，域偏移放大了“几乎没学会”的观感；代码与合并链路检查确认不是加载 bug。</li>
+          </ul>
+        </div>
+        <div class="pm-fix">
+          <h4 class="fix-title">修复方案 → V3</h4>
+          <ul>
+            <li><code>num_repeats=12</code> → 324 样本/epoch；20 epoch、Global BS 4 → <strong>1,620 优化步</strong>；只保留 ep10 / ep20 两份 LoRA，不留 state。</li>
+            <li><code>lr=6e-5 constant</code>、<code>rank32 / alpha32</code>（scale=1.0）、AdamW8bit、bf16、seed42；评测补同 prompt 的 w=0 净底模对照。</li>
+            <li>Watchdog 增加硬门禁：训练总时长 &lt; 1200s 或优化步数 &lt; 1500 步立即终止后续并关机（对应 V2 的 293s / 100 步事故）。</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="pm-card v3">
+        <div class="pm-version">
+          <span class="badge">V3</span>
+          <h3>修复验证通过</h3>
+          <p><code>v3-clean-pipeline</code> · 2026-12-29<br>rank32 / alpha32 · 09:41:10 → 11:45:12</p>
+        </div>
+        <div class="pm-col">
+          <h4>本次实况</h4>
+          <ul>
+            <li>04 训练 11:06:30 完成，rc=0，<strong>1,620 步 / 5,120 秒</strong>；两份 LoRA、84 + 16 + 120 张评测图齐全。</li>
+            <li>预检全部 PASS，零软链；Watchdog 时长 / 步数门禁通过；最终校验 <code>ok=True</code>，<code>autodl-fs</code> 图片为 0。</li>
+            <li>仍未引入 validation loss，最终 loss 未单独记录；画风质量应结合展示拼图做视觉盲评，而非只看训练 loss。</li>
+          </ul>
+        </div>
+        <div class="pm-fix">
+          <h4 class="fix-title">修复落地与后续</h4>
+          <ul>
+            <li>本版落地：27 图纯 Pixiv 数据口径、两 checkpoint 策略、watchdog 硬门禁、跳过 01 仅使用 02_pixiv 既有 npz。</li>
+            <li>后续建议：固定留出集 validation + 视觉盲评选档；若再提速，先做 batch 推理单 epoch 基准并记录 <code>nvidia-smi</code> 遥测。</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== 03 Config ===== -->
   <section id="config" aria-labelledby="h-config">
     <div class="section-head">
-      <span class="section-no">02 / CONFIGURATION</span>
+      <span class="section-no">03 / CONFIGURATION</span>
       <h2 id="h-config">训练配置</h2>
     </div>
     <p class="section-desc">本次实例实际执行的配置来自 <code>configs/train.env</code> 与 V3 数据清单；训练只使用 02_pixiv 补图，跳过主数据集与 LUKS 解包。</p>
@@ -867,7 +1055,7 @@
   <!-- ===== 03 Gallery ===== -->
   <section id="gallery" aria-labelledby="h-gallery">
     <div class="section-head">
-      <span class="section-no">03 / SHOWCASE</span>
+      <span class="section-no">04 / SHOWCASE</span>
       <h2 id="h-gallery">成果展示</h2>
     </div>
     <p class="section-desc">展示图片均从本地归档拼图原图上传至 <code>upload.moonchan.xyz</code>，由页面直接引用；点击任意图片可放大查看。</p>
@@ -937,7 +1125,7 @@
   <!-- ===== 04 Evaluation ===== -->
   <section id="eval" aria-labelledby="h-eval">
     <div class="section-head">
-      <span class="section-no">04 / EVALUATION</span>
+      <span class="section-no">05 / EVALUATION</span>
       <h2 id="h-eval">评测矩阵</h2>
     </div>
     <p class="section-desc">本次实例按旧链路顺序完成 05fast、05 常驻评测、06 拼图与 07 5-seed；所有评测产出于 <code>/root/autodl-tmp/tsukiyo_v3/outputs/rank_32</code>，并在生成过程中增量拉回本地。</p>
@@ -1002,7 +1190,7 @@
   <!-- ===== 05 Timeline ===== -->
   <section id="timeline" aria-labelledby="h-timeline">
     <div class="section-head">
-      <span class="section-no">05 / TIMELINE</span>
+      <span class="section-no">06 / TIMELINE</span>
       <h2 id="h-timeline">运行时间线</h2>
     </div>
     <p class="section-desc">从 04 训练启动到自动关机共约 <strong>2 小时 04 分 02 秒</strong>；其中 04 训练占全链约 68.8%。</p>
@@ -1056,7 +1244,7 @@
   <!-- ===== 06 Artifacts ===== -->
   <section id="artifacts" aria-labelledby="h-artifacts">
     <div class="section-head">
-      <span class="section-no">06 / ARTIFACTS</span>
+      <span class="section-no">07 / ARTIFACTS</span>
       <h2 id="h-artifacts">产物与校验</h2>
     </div>
     <p class="section-desc">产物已完整归档到本地 <code>E:\knowledge-base\archives\tsukiyo_v3-2026-12-29\current_rank32\</code>，远程 <code>/root/autodl-tmp</code> 保留不删。</p>
@@ -1109,7 +1297,7 @@
   <!-- ===== 07 Watchdog ===== -->
   <section id="watchdog" aria-labelledby="h-watchdog">
     <div class="section-head">
-      <span class="section-no">07 / WATCHDOG</span>
+      <span class="section-no">08 / WATCHDOG</span>
       <h2 id="h-watchdog">Watchdog 门禁</h2>
     </div>
     <p class="section-desc">针对 V2“训练总时间过低”的复盘，V3 将时长与步数纳入强制排查名单；命中异常会终止 05/06/08 后续步骤并直接关机。</p>
