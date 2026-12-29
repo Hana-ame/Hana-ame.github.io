@@ -616,6 +616,66 @@
   }
   .note-box strong { color: var(--amber); flex: 0 0 auto; }
 
+  .badge-sev {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-right: 4px;
+    font-family: var(--sans);
+    font-size: 10.5px;
+    line-height: 1.55;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-sev.severe {
+    color: #ffd7de;
+    background: rgba(251, 113, 133, 0.15);
+    border: 1px solid rgba(251, 113, 133, 0.48);
+  }
+  .badge-sev.mild {
+    color: #ffe8b3;
+    background: rgba(252, 211, 77, 0.1);
+    border: 1px solid rgba(252, 211, 77, 0.36);
+  }
+  .badge-sev.good {
+    color: #baf7cb;
+    background: rgba(134, 239, 172, 0.09);
+    border: 1px solid rgba(134, 239, 172, 0.28);
+  }
+  .matrix-table { min-width: 1040px; }
+  .matrix-table td { font-size: 12.8px; line-height: 1.65; }
+  .matrix-table td:first-child {
+    white-space: nowrap;
+    color: var(--pink-soft);
+    font-weight: 600;
+  }
+  .matrix-table .tag-line { display: block; margin-top: 4px; }
+  .cost-highlight {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .cost-box {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.032);
+    padding: 16px 18px;
+  }
+  .cost-box .label { color: var(--muted); font-size: 12px; }
+  .cost-box .value {
+    margin-top: 7px;
+    font-family: var(--serif);
+    font-size: 26px;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .cost-box .sub { margin-top: 6px; color: var(--dim); font-size: 12px; }
+  .cost-box.best { border-color: rgba(134, 239, 172, 0.25); background: rgba(134, 239, 172, 0.045); }
+  .cost-box.best .value { color: var(--green); }
+
   .split-bar {
     display: flex;
     height: 12px;
@@ -778,6 +838,7 @@
     .config-grid { grid-template-columns: 1fr; }
     .pm-card { grid-template-columns: 1fr; gap: 14px; }
     .pm-arrow { display: none; }
+    .cost-highlight { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
     .wrap { padding: 0 16px; }
@@ -807,13 +868,15 @@
     <nav class="nav" aria-label="报告目录">
       <a href="#verdict">结论</a>
       <a href="#postmortem">翻车史</a>
+      <a href="#config-matrix">三版配置</a>
+      <a href="#workflow">流程优化</a>
       <a href="#tuning">调参</a>
       <a href="#config">参数</a>
       <a href="#effect">效果</a>
+      <a href="#gpu">显卡</a>
+      <a href="#pricing">性价比</a>
       <a href="#gallery">成果</a>
       <a href="#eval">评测</a>
-      <a href="#timeline">时间线</a>
-      <a href="#artifacts">校验</a>
     </nav>
   </div>
 </header>
@@ -1008,10 +1071,192 @@
     </div>
   </section>
 
-  <!-- ===== 03 Tuning ===== -->
+  <!-- ===== 03 Config Matrix ===== -->
+  <section id="config-matrix" aria-labelledby="h-matrix">
+    <div class="section-head">
+      <span class="section-no">03 / CONFIG MATRIX</span>
+      <h2 id="h-matrix">三版训练配置对照</h2>
+    </div>
+    <p class="section-desc">V1 / V2 / V3 的全部关键训练配置如下，并按影响程度标注 <strong>严重不可取</strong> 与 <strong>不可取</strong>。V3 的“可取 / 已修正”是相对前两版而言；V3 自身仍缺 validation loss（见末两行）。</p>
+
+    <div class="chips" style="margin:0 0 14px">
+      <span class="chip"><span class="badge-sev severe">严重不可取</span>直接导致训练失效、严重事故或明确浪费</span>
+      <span class="chip"><span class="badge-sev mild">不可取</span>成本或口径显著不合理，应被替换</span>
+      <span class="chip"><span class="badge-sev good">可取 / 已修正</span>V3 保留或修正后的配置</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr><th>配置项</th><th>V1（435 图全量 · main）</th><th>V2（27 图 · v2-clean-pipeline）</th><th>V3（27 图 · v3-clean-pipeline）</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>数据口径</td>
+            <td>435 张 <code>01_dataset</code>，含 02 补图<br><span class="tag-line"><span class="badge-sev mild">不可取</span>全量数据做多 rank 训练与全量评测，口径过宽、成本高</span></td>
+            <td>27 张 <code>02_pixiv_supplement</code>（仅 02）<br><span class="tag-line"><span class="badge-sev good">可取</span>数据范围按 02-only 收敛</span></td>
+            <td>27 张 <code>02_pixiv_supplement</code><br><span class="tag-line"><span class="badge-sev good">可取</span>与 V2 同口径，跳过 01 / LUKS 解包</span></td>
+          </tr>
+          <tr>
+            <td>Repeats / Batch</td>
+            <td><code>num_repeats=1</code>；<code>batch_size=1</code>；435 steps / epoch<br><span class="tag-line"><span class="badge-sev mild">不可取</span>单图 batch 慢，每 epoch 435 图逐张吃满算力</span></td>
+            <td><code>num_repeats=1</code>；Global BS 4（batch 2 × grad-accum 2）<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>27 图 / epoch；13 bucket 中 8 个单图 bucket</span></td>
+            <td><code>num_repeats=12</code> → 324 样本 / epoch；Global BS 4（batch 2 × grad-accum 2）<br><span class="tag-line"><span class="badge-sev good">可取</span>单图 bucket 被 repeats 填满</span></td>
+          </tr>
+          <tr>
+            <td>Epoch / 优化步</td>
+            <td>10 epoch × rank32 / rank64 串行，另尝试 rank128；每 rank 4,350 步<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>三 rank 串行扫 + rank128 与 watchdog 双源冲突</span></td>
+            <td>10 epoch → 仅 <strong>100 优化步</strong><br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>训练 293 秒，rc=0 假成功</span></td>
+            <td>20 epoch → <strong>1,620 优化步</strong>；只保存 ep10 / ep20<br><span class="tag-line"><span class="badge-sev good">可取</span>810 / 1,620 步各留一份 LoRA</span></td>
+          </tr>
+          <tr>
+            <td>学习率 / 调度</td>
+            <td>2e-5 constant，warmup 0<br><span class="tag-line"><span class="badge-sev mild">不可取</span>偏保守；V1 loss 平台 0.090–0.094，缺 validation</span></td>
+            <td>2e-5 constant，rank64 / alpha32（scale=0.5）<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>更新强度过小，LoRA RMS 全程仅 +0.079%</span></td>
+            <td>6e-5 constant，rank32 / alpha32（scale=1.0）<br><span class="tag-line"><span class="badge-sev good">可取</span>单次验证出现清晰风格变化；未做 LR sweep</span></td>
+          </tr>
+          <tr>
+            <td>LoRA 结构 / 保存</td>
+            <td>rank 32 / 64 / 128 三档扫，alpha=rank；<code>save_every_n_epochs=1</code>、<code>save_state=1</code><br><span class="tag-line"><span class="badge-sev mild">不可取</span>每 epoch 留档 + 三 rank，存储与同步负担大</span></td>
+            <td>rank64 / alpha32（scale=0.5）；每 epoch 留档<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>27 图配 rank64 容量过大，且 scale 再砍半</span></td>
+            <td>rank32 / alpha32（scale=1.0）；仅 ep10 / ep20 两份，不保存 state<br><span class="tag-line"><span class="badge-sev good">可取</span>小数据降容量 + 两检查点</span></td>
+          </tr>
+          <tr>
+            <td>优化器 / 精度 / seed</td>
+            <td>AdamW8bit · bf16 · seed 42 · gradient checkpointing · attention torch<br><span class="tag-line"><span class="badge-sev good">可取</span>Anima 必需 bf16；fp16 会 NaN</span></td>
+            <td>AdamW8bit · bf16 · seed 42（同 V1）<br><span class="tag-line"><span class="badge-sev good">可取</span>基础训练精度与优化器没有问题</span></td>
+            <td>AdamW8bit · bf16 · seed 42 · 同 V1/V2<br><span class="tag-line"><span class="badge-sev good">可取</span>实测显存 ~8.6GB，无 OOM / 重启</span></td>
+          </tr>
+          <tr>
+            <td>评测权重</td>
+            <td>配置为 <code>0.2 0.4 0.6 0.8 1.0 1.2</code> 六档；后期实际收敛 0.8/1.0/1.2，但已先产出 0.2/0.4/0.6 各 12 张（36 张）<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>低权重段没有测试必要，浪费出图与审图</span></td>
+            <td>设计 0.8 / 1.0 / 1.2（训练失败，未完整执行）<br><span class="tag-line"><span class="badge-sev good">可取</span>不再测 0.2–0.6</span></td>
+            <td>0.8 / 1.0 / 1.2；<strong>0.2–0.6 不测</strong><br><span class="tag-line"><span class="badge-sev good">可取</span>默认从 0.8 起步，只保留三档</span></td>
+          </tr>
+          <tr>
+            <td>评测规模</td>
+            <td>每 rank 372 格（12 baseline + 10×3×12）；两 rank 744 + 5-seed 120 = <strong>864 PNG</strong><br><span class="tag-line"><span class="badge-sev mild">不可取</span>逐 epoch 全量采样，评测耗时超过训练</span></td>
+            <td>README 设计 496 / rank + 5-seed 160<br><span class="tag-line"><span class="badge-sev mild">不可取</span>设计仍偏重；因训练失败未执行</span></td>
+            <td>05fast 16 + 05 常驻 84 + 07 5-seed 120 = <strong>220 PNG</strong><br><span class="tag-line"><span class="badge-sev good">可取</span>只评 ep10 / ep20，减量 −74.5%</span></td>
+          </tr>
+          <tr>
+            <td>Watchdog / 验收</td>
+            <td>无训练时长 / 步数门禁；<code>RANKS=32 64 128</code> 与 watchdog <code>target_ranks=32 64</code> 双源冲突<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>rank128 被误拉起、59 秒后被杀、触发 10m09s 复检</span></td>
+            <td>只看 rc=0；无训练时长 / 步数硬门禁<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>293 秒 / 100 步被当作“完成”</span></td>
+            <td><code>WATCHDOG_MIN_TRAIN_SECONDS=1200</code>、<code>WATCHDOG_MIN_OPT_STEPS=1500</code>；异常终止后续并关机<br><span class="tag-line"><span class="badge-sev good">可取</span>实际 5,120s / 1,620 步通过</span></td>
+          </tr>
+          <tr>
+            <td>Validation / Loss</td>
+            <td>无 validation loss；loss 0.090–0.094 plateau<br><span class="tag-line"><span class="badge-sev mild">不可取</span>无法用 loss 选最佳 epoch</span></td>
+            <td>无 validation loss；loss 0.088–0.107 横盘<br><span class="tag-line"><span class="badge-sev mild">不可取</span>只能靠视觉发现失败</span></td>
+            <td>无 validation loss；最终 loss 未单独记录；step 34 0.0956 → step 1441 0.0788<br><span class="tag-line"><span class="badge-sev mild">不可取（待补）</span>画风结论依赖展示拼图</span></td>
+          </tr>
+          <tr>
+            <td>实际结果 / 时长</td>
+            <td>8h23m20s；435 图 × 2 rank × 10 epoch 跑完，但工程噪声大<br><span class="tag-line"><span class="badge-sev mild">不可取</span>成本高，而且 rank 间评测口径不齐</span></td>
+            <td>293s / 100 步；严重欠拟合，无有效风格 LoRA<br><span class="tag-line"><span class="badge-sev severe">严重不可取</span>“rc=0 假成功”</span></td>
+            <td>5,120s 训练 / 2h04m02s 全链；2 份 LoRA；<code>ok=True</code>；已自动关机<br><span class="tag-line"><span class="badge-sev good">可取</span>门禁与最终校验全部通过</span></td>
+          </tr>
+          <tr>
+            <td>硬件 / 单价</td>
+            <td>vGPU-32GB（RTX 4080 SUPER 32G 魔改）· ¥1.66/h · 8h23m ≈ ¥13.9<br><span class="tag-line"><span class="badge-sev mild">不可取（对本次）</span>32G 够用但长跑总价高</span></td>
+            <td>AutoDL 实例（复盘日志未单列型号）· 293s ≈ ¥0.17<br><span class="tag-line"><span class="badge-sev mild">不可取</span>失败运行，无有效产出</span></td>
+            <td>RTX 4090 24GB · 实例价 2.08 元/h · 2h04m ≈ ¥4.30<br><span class="tag-line"><span class="badge-sev good">最终选择</span>实测 8.6GB / 24GB，余量充足</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-note">“严重不可取”与“不可取”是复盘判断，不是平台规定；V1 / V2 的单价按当时实例价格估算，最终以账单为准。</div>
+  </section>
+
+  <!-- ===== 04 Workflow ===== -->
+  <section id="workflow" aria-labelledby="h-workflow">
+    <div class="section-head">
+      <span class="section-no">04 / WORKFLOW</span>
+      <h2 id="h-workflow">流程优化与取得的优化时间</h2>
+    </div>
+    <p class="section-desc">V1 的 8h23m 里既有核心计算，也有大量可避免的工程开销；V2/V3 把重复启动、重复缓存、并发抢卡、全量拼图和过量采样逐项消掉。以下数字来自 V1 日志复盘与 V3 实际运行；标注“估算”的不是同条件 A/B benchmark。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>优化项</th><th>V1 / 旧流程现场</th><th>V2 / V3 的做法</th><th>可量化收益</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>单进程常驻显存</td>
+            <td>训练 / 评测每个 epoch 重启进程，重复加载 DiT / VAE / TE / LoRA</td>
+            <td>单进程全显存常驻训练 + 评测，LoRA 低秩热切</td>
+            <td>V1 复盘归因约 <strong>23–24 分钟 / rank</strong> 跨进程重载（2 rank 约 47 分钟；估算）</td>
+          </tr>
+          <tr>
+            <td>磁盘缓存前置</td>
+            <td>e1–e4 每次重算 435 图 VAE latent，e5 才命中缓存</td>
+            <td><code>03_build_cache</code> 先把 27 图 latent / TE 写成 54 个 npz；预检通过再开训</td>
+            <td>避免 V1 前 4 轮约 <strong>18–20 分钟</strong> 重算</td>
+          </tr>
+          <tr>
+            <td>GPU 互斥锁</td>
+            <td><code>eval_5seed</code> 与主流程并发 51m13s，主链被拖慢 1.8–2.1×</td>
+            <td>全卡 <code>flock</code>，训练与评测串行</td>
+            <td>消除 V1 并发拖慢约 <strong>15–20 分钟</strong></td>
+          </tr>
+          <tr>
+            <td>脚本语法预检</td>
+            <td><code>generate_anima_samples.sh:54</code> 语法错误 rc=2，损失约 25 分钟</td>
+            <td>部署前 <code>bash -n</code> 预检</td>
+            <td>规避约 <strong>25 分钟</strong> 同类事故</td>
+          </tr>
+          <tr>
+            <td>拼图 O(N²) → 增量</td>
+            <td>每轮 / 复检重扫全部 epoch 图片；10 epoch 合计 2m33s，最终复检 10m09s</td>
+            <td>只按当前目录 / 增量生成；V3 共 3 张展示拼图</td>
+            <td>省 V1 全量重算约 <strong>7.5–8 分钟</strong>；复检从 10m09s 压到约 1 分钟量级（复盘估算）</td>
+          </tr>
+          <tr>
+            <td>评测矩阵瘦身</td>
+            <td>每 rank 372 格 ×2 + 5-seed 120 = <strong>864 PNG</strong>；每 epoch 扫 6 档权重</td>
+            <td>只评 ep10 / ep20 × 0.8 / 1.0 / 1.2；快验 4 prompt；5-seed 120</td>
+            <td>V3 总 PNG <strong>220 张</strong>，较 V1 少 644 张（<strong>−74.5%</strong>）；0.2–0.6 不再测</td>
+          </tr>
+          <tr>
+            <td>增量拉取 + 自动关机</td>
+            <td>完成后需人工接管；长跑结束到关机之间存在空闲窗口</td>
+            <td>生成中边生边拉；本地校验 ok 后 1 秒内远程 <code>/usr/bin/shutdown</code></td>
+            <td>V3 11:45:10 verify → 11:45:11 shutdown → 11:45:12 rc=0；避免结束后 idle 计费</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cost-highlight">
+      <div class="cost-box">
+        <div class="label">V1 全链</div>
+        <div class="value">8:23:20</div>
+        <div class="sub">435 图 · 2 rank · 10 epoch · 全量评测</div>
+      </div>
+      <div class="cost-box">
+        <div class="label">V3 全链</div>
+        <div class="value">2:04:02</div>
+        <div class="sub">27 图 · 1 rank · 20 epoch · 精简评测</div>
+      </div>
+      <div class="cost-box best">
+        <div class="label">墙钟差值</div>
+        <div class="value">−6:19:18</div>
+        <div class="sub">−75.3%；非同口径，不能全部归因流程优化</div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <strong>口径</strong>
+      <div>V1 复盘中可直接归因的工程浪费约 <strong>50–55 分钟</strong>，再加前 4 轮缓存重算 <strong>18–20 分钟</strong>，合计约 <strong>68–75 分钟</strong>（按 ¥1.66/h 约 ¥1.9–2.1）。这些耗时分布在不同 rank / 阶段，部分互相重叠，不能简单相加成某一次运行的“净节省”；V1→V3 的 6 小时 19 分差主要还来自数据量、rank 数量、epoch 与评测矩阵的主动收敛。</div>
+    </div>
+  </section>
+
+  <!-- ===== 05 Tuning ===== -->
   <section id="tuning" aria-labelledby="h-tuning">
     <div class="section-head">
-      <span class="section-no">03 / TUNING</span>
+      <span class="section-no">05 / TUNING</span>
       <h2 id="h-tuning">调参问题</h2>
     </div>
     <p class="section-desc">V2 的 293 秒 / 100 步不是单一参数出错，而是数据重复、分辨率分桶、学习率、LoRA 缩放与验收口径同时偏低。V3 按下面 6 项逐条修正。</p>
@@ -1065,12 +1310,16 @@
       <strong>判断</strong>
       <div>以上修正基于 V2 复盘与本次单次运行验证，<strong>没有做完整超参搜索</strong>；<code>lr=6e-5</code> 与 rank32 是基于小数据和 V2 动量的工程判断，不是穷举最优。若后续出现不稳定，优先回退 lr 到 4e-5，并先补留出集验证。</div>
     </div>
+    <div class="note-box" style="border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.06)">
+      <strong style="color:#ff9bae">结论</strong>
+      <div><strong style="color:#fff">LoRA 权重 0.2–0.6 没有测试必要。</strong>V1 早期已经出过 0.2 / 0.4 / 0.6 各 12 张（共 36 张）后放弃；低权重段风格差异弱，只会增加出图与审图成本。默认评测直接从 0.8 起步，只保留 <code>0.8 / 1.0 / 1.2</code> 三档。</div>
+    </div>
   </section>
 
   <!-- ===== 04 Parameters ===== -->
   <section id="config" aria-labelledby="h-config">
     <div class="section-head">
-      <span class="section-no">04 / PARAMETERS</span>
+      <span class="section-no">06 / PARAMETERS</span>
       <h2 id="h-config">参数选择</h2>
     </div>
     <p class="section-desc">本次实例实际执行的配置来自 <code>configs/train.env</code> 与 V3 数据清单；训练只使用 02_pixiv 补图，跳过主数据集与 LUKS 解包。</p>
@@ -1127,7 +1376,7 @@
   <!-- ===== 05 Effect ===== -->
   <section id="effect" aria-labelledby="h-effect">
     <div class="section-head">
-      <span class="section-no">05 / EFFECT</span>
+      <span class="section-no">07 / EFFECT</span>
       <h2 id="h-effect">效果分析</h2>
     </div>
     <p class="section-desc">分析依据：本次训练日志与下方 06 展示区的 6 张拼图（4 条快验 prompt + 12 条常驻 prompt）。以下为定性视觉观察，没有人工盲评、FID、CLIP 等量化评分，不能替代正式评估。</p>
@@ -1165,10 +1414,95 @@
     </div>
   </section>
 
-  <!-- ===== 06 Showcase ===== -->
+  <!-- ===== 08 GPU ===== -->
+  <section id="gpu" aria-labelledby="h-gpu">
+    <div class="section-head">
+      <span class="section-no">08 / GPU</span>
+      <h2 id="h-gpu">显卡优化方案与最终选择</h2>
+    </div>
+    <p class="section-desc">V3 训练实测显存约 <strong>8.6GB / 24GB</strong>；V1 的 vGPU-32GB 实测约 9.4GB / 32GB。显存不是本任务瓶颈，优化目标是“24G 级内选快且够用的卡 + 用流程减少无效 GPU 时间”。</p>
+
+    <div class="config-grid">
+      <div class="kv-card">
+        <h3>显卡侧优化方案</h3>
+        <div class="kv-row"><span class="k">显存常驻</span><span class="v">单进程全显存常驻训练 / 评测 + LoRA 低秩热切；消除 V1 跨进程重载（复盘估算约 23–24 分钟 / rank）</span></div>
+        <div class="kv-row"><span class="k">精度 / 优化器</span><span class="v">bf16 + AdamW8bit + gradient checkpointing；Anima 必须 bf16（fp16 会 NaN）；实测约 8.6GB</span></div>
+        <div class="kv-row"><span class="k">调度互斥</span><span class="v">全卡 <code>flock</code> 串行；不再让 <code>eval_5seed</code> 与训练并发抢卡</span></div>
+        <div class="kv-row"><span class="k">评测裁剪</span><span class="v">只评 ep10 / ep20 × 0.8 / 1.0 / 1.2；0.2–0.6 不测；总 PNG 220 张 vs V1 的 864 张</span></div>
+        <div class="kv-row"><span class="k">计费控制</span><span class="v">按量开机；最终校验通过后 1 秒内远程 shutdown；避免结束后 idle 计费</span></div>
+      </div>
+      <div class="kv-card">
+        <h3>最终选择</h3>
+        <div class="kv-row"><span class="k">卡型</span><span class="v"><strong>RTX 4090 24GB</strong>（AutoDL，实例价 2.08 元 / 时）</span></div>
+        <div class="kv-row"><span class="k">显存余量</span><span class="v">8.6GB / 24GB ≈ 36% 占用；训练全程无 OOM / 重启</span></div>
+        <div class="kv-row"><span class="k">为什么不是 48GB+</span><span class="v">V3 只需 8.6GB；vGPU-48GB / 5090D 32GB 的额外显存用不到，单价更高</span></div>
+        <div class="kv-row"><span class="k">为什么不选更便宜</span><span class="v">3090 / vGPU-32GB 每小时便宜约 0.42–0.69 元，2 小时任务总价差约 ¥1；4090 墙钟更快（规格 / 复盘估算）</span></div>
+        <div class="kv-row"><span class="k">vGPU-32GB 评价</span><span class="v">V1 实际使用（4080 SUPER 魔改 32G）；显存宽裕、单价低；魔改卡 / 无 ECC 是稳定性顾虑</span></div>
+      </div>
+    </div>
+    <div class="note-box">
+      <strong>说明</strong>
+      <div>不同卡的速度倍数为规格与 V1 复盘估算，<strong>不是本任务同条件 benchmark</strong>；价格是 2026-12-29 02:04 CST 的 AutoDL 市场快照，最终以当时的实例页 / 账单为准。</div>
+    </div>
+  </section>
+
+  <!-- ===== 09 Pricing ===== -->
+  <section id="pricing" aria-labelledby="h-pricing">
+    <div class="section-head">
+      <span class="section-no">09 / PRICING</span>
+      <h2 id="h-pricing">价格性价比</h2>
+    </div>
+    <p class="section-desc">按 AutoDL 算力市场 2026-12-29 02:04 CST 快照（人民币、按量单卡价；不同地区 / 机器有价差），以 V3 全链 2h04m02s 估算成本；不含额外存储 / 流量，最终以账单为准。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>显卡</th><th>显存</th><th>按量价（元 / h）</th><th>V3 同等时长估算</th><th>适配判断</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>RTX A4000</td><td>16G</td><td>0.97</td><td>≈ ¥2.0</td><td>最便宜；但 16GB 对 8.6–9.4GB 占用余量较紧，速度规格较低（非本任务实测）</td></tr>
+          <tr><td>RTX 3090</td><td>24G</td><td>1.39–1.66</td><td>≈ ¥2.9–3.4</td><td>预算友好，24GB 够用；速度低于 4090（规格估算）</td></tr>
+          <tr><td>vGPU-32GB</td><td>32G</td><td>1.66</td><td>≈ ¥3.4</td><td>V1 使用（4080 SUPER 魔改）；显存宽裕、单价低；魔改卡 / 无 ECC 风险</td></tr>
+          <tr><td>RTX 4090D</td><td>24G</td><td>1.98</td><td>≈ ¥4.1</td><td>与 4090 接近；核心略少、规格略低</td></tr>
+          <tr><td><strong>RTX 4090</strong></td><td>24G</td><td>1.98–2.29（实例 2.08）</td><td><strong>≈ ¥4.3</strong></td><td><strong>最终选择：</strong>24GB 足够 + 单次墙钟更短，和便宜档总差价仅约 ¥1</td></tr>
+          <tr><td>RTX 5090D</td><td>32G</td><td>3.14</td><td>≈ ¥6.5</td><td>显存 / 算力过剩；单价较 4090 高约 51%，本任务不需要</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-note">vGPU-48GB / A800 / H800 等档位未列入：本任务实测只需 8.6GB，额外显存不会提高当前 2B LoRA 的速度。</div>
+
+    <div class="cost-highlight">
+      <div class="cost-box best">
+        <div class="label">V3 全链估算（2h04m02s × 2.08）</div>
+        <div class="value">≈ ¥4.30</div>
+        <div class="sub">训练约 ¥2.96 + 评测 / 归档 / 拉取约 ¥1.34</div>
+      </div>
+      <div class="cost-box">
+        <div class="label">V1 全链估算（8h23m20s × 1.66）</div>
+        <div class="value">≈ ¥13.93</div>
+        <div class="sub">不同工作量；可避免浪费 68–75 分钟 ≈ ¥1.9–2.1</div>
+      </div>
+      <div class="cost-box">
+        <div class="label">V2 失败运行（293s × 2.08）</div>
+        <div class="value">≈ ¥0.17</div>
+        <div class="sub">100 步无有效产出；时间短但决策代价高</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <ul class="check-list">
+        <li><span class="ok">✓</span><span><strong>按量 vs 包日：</strong>RTX 4090 包日约 43.5–53 元 / 天、包周 290–350 元、包月 1052–1300 元；V3 全链按量约 ¥4.3，远低于包日 43.5 元起。短任务按量最省，只有连续多日训练才考虑包日 / 包月。</span></li>
+        <li><span class="ok">✓</span><span><strong>4090 的性价比：</strong>比 3090 / vGPU-32GB 每小时贵约 0.42–0.69 元，2 小时仅多约 ¥1；但墙钟更短、显存 24GB 对 8.6GB 占用有约 2.8 倍余量，且标准卡无需承担魔改卡顾虑。</span></li>
+        <li><span class="ok">✓</span><span><strong>结论：</strong>低频、单次 2 小时级的 2B LoRA，AutoDL 按量 <strong>RTX 4090 24GB</strong> 是当前最稳的性价比选择；极限控费可退 3090 / vGPU-32GB，需要更大模型或显存时再上 48GB+。</span></li>
+      </ul>
+      <div class="table-note" style="margin-top:12px">以上成本为按实例单价与墙钟时间的估算，不是最终账单；速度排序来自规格与 V1 复盘，不是本任务同条件实测。我的判断：4090 的溢价在 2 小时级任务里可接受，长时间批量训练则 3090 / vGPU-32GB 更省。</div>
+    </div>
+  </section>
+
+  <!-- ===== 10 Showcase ===== -->
   <section id="gallery" aria-labelledby="h-gallery">
     <div class="section-head">
-      <span class="section-no">06 / SHOWCASE</span>
+      <span class="section-no">10 / SHOWCASE</span>
       <h2 id="h-gallery">成果展示</h2>
     </div>
     <p class="section-desc">展示图片均从本地归档拼图原图上传至 <code>upload.moonchan.xyz</code>，由页面直接引用；点击任意图片可放大查看。</p>
@@ -1238,7 +1572,7 @@
   <!-- ===== 04 Evaluation ===== -->
   <section id="eval" aria-labelledby="h-eval">
     <div class="section-head">
-      <span class="section-no">07 / EVALUATION</span>
+      <span class="section-no">11 / EVALUATION</span>
       <h2 id="h-eval">评测矩阵</h2>
     </div>
     <p class="section-desc">本次实例按旧链路顺序完成 05fast、05 常驻评测、06 拼图与 07 5-seed；所有评测产出于 <code>/root/autodl-tmp/tsukiyo_v3/outputs/rank_32</code>，并在生成过程中增量拉回本地。</p>
@@ -1303,7 +1637,7 @@
   <!-- ===== 05 Timeline ===== -->
   <section id="timeline" aria-labelledby="h-timeline">
     <div class="section-head">
-      <span class="section-no">08 / TIMELINE</span>
+      <span class="section-no">12 / TIMELINE</span>
       <h2 id="h-timeline">运行时间线</h2>
     </div>
     <p class="section-desc">从 04 训练启动到自动关机共约 <strong>2 小时 04 分 02 秒</strong>；其中 04 训练占全链约 68.8%。</p>
@@ -1357,7 +1691,7 @@
   <!-- ===== 06 Artifacts ===== -->
   <section id="artifacts" aria-labelledby="h-artifacts">
     <div class="section-head">
-      <span class="section-no">09 / ARTIFACTS</span>
+      <span class="section-no">13 / ARTIFACTS</span>
       <h2 id="h-artifacts">产物与校验</h2>
     </div>
     <p class="section-desc">产物已完整归档到本地 <code>E:\knowledge-base\archives\tsukiyo_v3-2026-12-29\current_rank32\</code>，远程 <code>/root/autodl-tmp</code> 保留不删。</p>
@@ -1410,7 +1744,7 @@
   <!-- ===== 07 Watchdog ===== -->
   <section id="watchdog" aria-labelledby="h-watchdog">
     <div class="section-head">
-      <span class="section-no">10 / WATCHDOG</span>
+      <span class="section-no">14 / WATCHDOG</span>
       <h2 id="h-watchdog">Watchdog 门禁</h2>
     </div>
     <p class="section-desc">针对 V2“训练总时间过低”的复盘，V3 将时长与步数纳入强制排查名单；命中异常会终止 05/06/08 后续步骤并直接关机。</p>
