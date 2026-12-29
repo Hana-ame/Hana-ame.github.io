@@ -617,6 +617,35 @@
   }
   .note-box strong { color: var(--amber); flex: 0 0 auto; }
 
+  .calc-box {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(244, 114, 182, 0.24);
+    background: rgba(244, 114, 182, 0.055);
+  }
+  .calc-box h3 { margin: 0 0 8px; font-size: 14px; color: var(--pink-soft); }
+  .calc-box p { margin: 0 0 10px; font-size: 12.8px; line-height: 1.75; color: var(--muted); }
+  .calc-formula {
+    margin: 8px 0 12px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.26);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: var(--mono);
+    font-size: 12.8px;
+    line-height: 1.9;
+    color: #ffd9ec;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .calc-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .calc-mini .item { padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); }
+  .calc-mini .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .calc-mini .v { font-size: 16px; font-weight: 700; color: var(--pink-soft); }
+  .calc-mini .s { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.55; }
+  @media (max-width: 640px) { .calc-mini { grid-template-columns: 1fr; } .calc-formula { white-space: normal; } }
+
   .badge-sev {
     display: inline-flex;
     align-items: center;
@@ -1572,7 +1601,7 @@
       <span class="section-no">09 / GPU</span>
       <h2 id="h-gpu">显卡优化方案与最终选择</h2>
     </div>
-    <p class="section-desc">V3 训练实测显存约 <strong>8.6GB / 24GB</strong>；V1 的 vGPU-32GB 实测约 9.4GB / 32GB。显存不是本任务瓶颈，优化目标是“24G 级内选快且够用的卡 + 用流程减少无效 GPU 时间”。</p>
+    <p class="section-desc">V3 训练实测显存约 <strong>8.6GB / 24GB</strong>；V1 的 vGPU-32GB 实测约 9.4GB / 32GB。显存不是本任务瓶颈；优化目标是“24G 级内选 BF16 算力足够且不浪费的卡 + 用流程减少无效 GPU 时间”。</p>
 
     <div class="config-grid">
       <div class="kv-card">
@@ -1586,15 +1615,31 @@
       <div class="kv-card">
         <h3>最终选择</h3>
         <div class="kv-row"><span class="k">卡型</span><span class="v"><strong>RTX 4090 24GB</strong>（AutoDL，实例价 2.08 元 / 时）</span></div>
+        <div class="kv-row"><span class="k">BF16 算力</span><span class="v"><strong>165.2 TFLOPS</strong> BF16 Tensor 稠密（FP32 累加）；V3 第 04 训练 5,120s / 1,620 步</span></div>
         <div class="kv-row"><span class="k">显存余量</span><span class="v">8.6GB / 24GB ≈ 36% 占用；训练全程无 OOM / 重启</span></div>
-        <div class="kv-row"><span class="k">为什么不是 48GB+</span><span class="v">V3 只需 8.6GB；vGPU-48GB / 5090D 32GB 的额外显存用不到，单价更高</span></div>
-        <div class="kv-row"><span class="k">为什么不选更便宜</span><span class="v">3090 / vGPU-32GB 每小时便宜约 0.42–0.69 元，2 小时任务总价差约 ¥1；4090 墙钟更快（规格 / 复盘估算）</span></div>
-        <div class="kv-row"><span class="k">vGPU-32GB 评价</span><span class="v">V1 实际使用（4080 SUPER 魔改 32G）；显存宽裕、单价低；魔改卡 / 无 ECC 是稳定性顾虑</span></div>
+        <div class="kv-row"><span class="k">为什么不是 48GB+</span><span class="v">V3 只需 8.6GB；vGPU-48GB 为 4090D 48GB 核心，BF16 同为 147 TFLOPS（估算训练 1h36m）；5090D 官方只公布 2375 AI TOPS、未给 BF16 分项，无法按同一口径算；32GB 显存用不到，时价 ¥3.14/h 比 4090 高约 51%</span></div>
+        <div class="kv-row"><span class="k">为什么不选更便宜</span><span class="v">按 BF16 稠密峰值反比：3090（71 TFLOPS）训练估 3h18m、vGPU-32GB（104.4）2h15m、4090（165.2）1h25m；全链估 4h49m / 3h16m vs 2h04m。3090 即使按 ¥1.39/h 估算也约 ¥6.69–7.98，高于 4090 的 ¥4.30</span></div>
+        <div class="kv-row"><span class="k">vGPU-32GB 评价</span><span class="v">V1 实机（4080 SUPER 魔改 32G）；BF16 104.4 TFLOPS，约为 4090 的 63%；显存宽裕、时价低，但算力折算全链约 3h16m；魔改卡 / 无 ECC 是稳定性顾虑</span></div>
+      </div>
+    </div>
+
+    <div class="calc-box">
+      <h3>BF16 FLOPS 时间估算（统一口径）</h3>
+      <p>只比 <strong>BF16 Tensor 稠密算力（FP32 累加）</strong>：不采用 FP16 累加的翻倍数字，也不采用 2:4 稀疏峰值。以 V3 在 RTX 4090 上实测训练 <strong>5,120s</strong> 作标定；同模型、同 batch、同优化器，假设候选卡达到相同 BF16 利用率，则时间与峰值算力成反比：</p>
+      <div class="calc-formula">
+        t_train(G) = 5120 s × 165.2 / F_BF16(G)<br>
+        t_chain(G) ≈ 7442 s × 165.2 / F_BF16(G)　（V3 全链 2h04m02s 同比例缩放）<br>
+        cost(G) ≈ t_chain(G) / 3600 × 时价
+      </div>
+      <div class="calc-mini">
+        <div class="item"><div class="k">V3 实测（4090 24GB）</div><div class="v">5,120s / 1,620 步</div><div class="s">BF16 稠密 165.2 TFLOPS · 显存 8.6GB / 24GB</div></div>
+        <div class="item"><div class="k">训练估算示例</div><div class="v">vGPU-32GB: 2h15m</div><div class="s">104.4 TFLOPS → 5120 × 1.582 ≈ 8,102s</div></div>
+        <div class="item"><div class="k">训练估算示例</div><div class="v">3090: 3h18m</div><div class="s">71.0 TFLOPS → 5120 × 2.327 ≈ 11,913s</div></div>
       </div>
     </div>
     <div class="note-box">
-      <strong>说明</strong>
-      <div>不同卡的速度倍数为规格与 V1 复盘估算，<strong>不是本任务同条件 benchmark</strong>；价格是 2026-12-29 02:04 CST 的 AutoDL 市场快照，最终以当时的实例页 / 账单为准。</div>
+      <strong>口径与来源</strong>
+      <div>BF16 稠密（FP32 累加）峰值：RTX 4090 165.2、RTX 4090D 147.1、RTX 3090 71.0、RTX A4000 76.7（官方 153.4 含稀疏，稠密取 1/2）、RTX 4080 SUPER 104.4 TFLOPS；RTX 5090D 官方只公布 2375 AI TOPS（FP4 口径），未给 BF16 分项，不纳入 FLOPS 时间表。来源：NVIDIA Ada / GA102 / Blackwell 架构白皮书、RTX A4000 datasheet 与 NVIDIA 产品页。以上为同效率一阶估算，<strong>不是本任务同条件 benchmark</strong>；显存带宽、CPU、存储、驱动与框架差异未计入。价格是 2026-12-29 02:04 CST 的 AutoDL 市场快照，最终以当时的实例页 / 账单为准。</div>
     </div>
   </section>
 
@@ -1604,24 +1649,24 @@
       <span class="section-no">10 / PRICING</span>
       <h2 id="h-pricing">价格性价比</h2>
     </div>
-    <p class="section-desc">按 AutoDL 算力市场 2026-12-29 02:04 CST 快照（人民币、按量单卡价；不同地区 / 机器有价差），以 V3 全链 2h04m02s 估算成本；不含额外存储 / 流量，最终以账单为准。</p>
+    <p class="section-desc">按 AutoDL 算力市场 2026-12-29 02:04 CST 快照（人民币、按量单卡价；不同地区 / 机器有价差），时间与成本统一按 <strong>BF16 稠密峰值反比</strong>估算（公式见 09 / GPU），以 V3 在 4090 的实测训练 5,120s 为标定；不含额外存储 / 流量，最终以账单为准。</p>
 
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>显卡</th><th>显存</th><th>按量价（元 / h）</th><th>V3 同等时长估算</th><th>适配判断</th></tr>
+          <tr><th>显卡</th><th>显存</th><th>BF16 稠密（TFLOPS）</th><th>按量价（元 / h）</th><th>估算训练 / 全链</th><th>估算成本</th><th>适配判断</th></tr>
         </thead>
         <tbody>
-          <tr><td>RTX A4000</td><td>16G</td><td>0.97</td><td>≈ ¥2.0</td><td>最便宜；但 16GB 对 8.6–9.4GB 占用余量较紧，速度规格较低（非本任务实测）</td></tr>
-          <tr><td>RTX 3090</td><td>24G</td><td>1.39–1.66</td><td>≈ ¥2.9–3.4</td><td>预算友好，24GB 够用；速度低于 4090（规格估算）</td></tr>
-          <tr><td>vGPU-32GB</td><td>32G</td><td>1.66</td><td>≈ ¥3.4</td><td>V1 使用（4080 SUPER 魔改）；显存宽裕、单价低；魔改卡 / 无 ECC 风险</td></tr>
-          <tr><td>RTX 4090D</td><td>24G</td><td>1.98</td><td>≈ ¥4.1</td><td>与 4090 接近；核心略少、规格略低</td></tr>
-          <tr><td><strong>RTX 4090</strong></td><td>24G</td><td>1.98–2.29（实例 2.08）</td><td><strong>≈ ¥4.3</strong></td><td><strong>最终选择：</strong>24GB 足够 + 单次墙钟更短，和便宜档总差价仅约 ¥1</td></tr>
-          <tr><td>RTX 5090D</td><td>32G</td><td>3.14</td><td>≈ ¥6.5</td><td>显存 / 算力过剩；单价较 4090 高约 51%，本任务不需要</td></tr>
+          <tr><td>RTX A4000</td><td>16G</td><td>76.7</td><td>0.97</td><td>3h04m / 4h27m</td><td>≈ ¥4.32</td><td>估算总成本几乎与 4090 持平，但墙钟要 4h27m；16GB 对 8.6–9.4GB 占用余量更紧</td></tr>
+          <tr><td>RTX 3090</td><td>24G</td><td>71.0</td><td>1.39–1.66</td><td>3h19m / 4h49m</td><td>≈ ¥6.69–7.98</td><td>时价低，但 BF16 算力只有 4090 的 43%；按单位工作量算，总成本反而最高</td></tr>
+          <tr><td>vGPU-32GB</td><td>32G</td><td>104.4</td><td>1.66</td><td>2h15m / 3h16m</td><td>≈ ¥5.43</td><td>V1 实机（4080 SUPER 魔改 32G）；算力约为 4090 的 63%，总成本仍高于 4090；魔改卡 / 无 ECC 风险</td></tr>
+          <tr><td>RTX 4090D</td><td>24G</td><td>147.1</td><td>1.98</td><td>1h36m / 2h19m</td><td>≈ ¥4.60</td><td>算力为 4090 的 89%；时价低约 5%，但估算墙钟多约 12%，总成本略高</td></tr>
+          <tr><td><strong>RTX 4090</strong></td><td>24G</td><td><strong>165.2</strong></td><td>1.98–2.29（实例 2.08）</td><td><strong>1h25m / 2h04m</strong></td><td><strong>≈ ¥4.30</strong></td><td><strong>最终选择：</strong>估算总成本最低 + 墙钟最短；24GB 对 8.6GB 占用有约 2.8 倍余量</td></tr>
+          <tr><td>RTX 5090D</td><td>32G</td><td>未公布 BF16 分项</td><td>3.14</td><td>不估算（缺 BF16 口径）</td><td>—</td><td>官方只公布 2375 AI TOPS（FP4 口径），无法按 BF16 同口径折算；32GB 过剩、单价高约 51%，不选</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="table-note">vGPU-48GB / A800 / H800 等档位未列入：本任务实测只需 8.6GB，额外显存不会提高当前 2B LoRA 的速度。</div>
+    <div class="table-note">vGPU-48GB（4090D 48GB 核心）BF16 与 4090D 同为 147.1 TFLOPS，估算训练 1h36m；A800 / H800 的 BF16 峰值更高（312 / 989.5 TFLOPS），但 2B 任务未必线性吃满，且时价 5.88 / 10.50 元、固定开销占比上升，本报告不将其作为 24GB 消费级推荐。全链估算把训练 / 评测 / 拼图都按同一 BF16 比例缩放，忽略几十秒级网络 / 归档固定开销。</div>
 
     <div class="cost-highlight">
       <div class="cost-box best">
@@ -1644,10 +1689,10 @@
     <div class="panel">
       <ul class="check-list">
         <li><span class="ok">✓</span><span><strong>按量 vs 包日：</strong>RTX 4090 包日约 43.5–53 元 / 天、包周 290–350 元、包月 1052–1300 元；V3 全链按量约 ¥4.3，远低于包日 43.5 元起。短任务按量最省，只有连续多日训练才考虑包日 / 包月。</span></li>
-        <li><span class="ok">✓</span><span><strong>4090 的性价比：</strong>比 3090 / vGPU-32GB 每小时贵约 0.42–0.69 元，2 小时仅多约 ¥1；但墙钟更短、显存 24GB 对 8.6GB 占用有约 2.8 倍余量，且标准卡无需承担魔改卡顾虑。</span></li>
-        <li><span class="ok">✓</span><span><strong>结论：</strong>低频、单次 2 小时级的 2B LoRA，AutoDL 按量 <strong>RTX 4090 24GB</strong> 是当前最稳的性价比选择；极限控费可退 3090 / vGPU-32GB，需要更大模型或显存时再上 48GB+。</span></li>
+        <li><span class="ok">✓</span><span><strong>4090 的性价比：</strong>按 BF16 稠密算力 165.2 TFLOPS，是 3090（71.0）的 2.33 倍、vGPU-32GB（104.4）的 1.58 倍、4090D（147.1）的 1.12 倍。4090 时价虽不是最低，但估算单位工作量总成本 <strong>¥4.30</strong> 最低：A4000 ¥4.32（但需 4h27m，16GB 余量更紧）、4090D ¥4.60、vGPU-32GB ¥5.43、3090 ¥6.69–7.98。</span></li>
+        <li><span class="ok">✓</span><span><strong>结论：</strong>低频、单次 2 小时级的 2B LoRA，AutoDL 按量 <strong>RTX 4090 24GB</strong> 是当前最稳的性价比选择：估算时间最短（约 2h04m）、总成本最低（约 ¥4.30）、24GB 显存余量充足。愿意用 4h+ 墙钟换低时价可看 A4000，但总成本几乎持平；3090 / vGPU-32GB 按 BF16 FLOPS 折算后总成本反而更高，不作为首选。</span></li>
       </ul>
-      <div class="table-note" style="margin-top:12px">以上成本为按实例单价与墙钟时间的估算，不是最终账单；速度排序来自规格与 V1 复盘，不是本任务同条件实测。我的判断：4090 的溢价在 2 小时级任务里可接受，长时间批量训练则 3090 / vGPU-32GB 更省。</div>
+      <div class="table-note" style="margin-top:12px">以上成本为按实例单价 × BF16 FLOPS 估算墙钟时间的乘积，不是最终账单；估算假设候选卡与 4090 达到相同 BF16 利用率，未计显存带宽 / CPU / 存储 / 框架差异，更不是同条件 benchmark。我的判断：4090 的优势不只是每小时差价，而是按 BF16 算力折算后的单位工作量时间和总成本都最低。</div>
     </div>
   </section>
 
