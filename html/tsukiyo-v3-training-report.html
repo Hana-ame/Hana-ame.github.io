@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tsukiyo V3 LoRA 训练报告 · 2026-12-29</title>
-<meta name="description" content="Tsukiyo V3 Anima-style LoRA 训练报告：27 张 Pixiv 图，20 epoch / 1,620 优化步，5,120 秒训练，2 份 LoRA，完整评测与校验记录。">
+<title>Tsukiyo LoRA V1 → V3 训练全报告 · 2026-12-29</title>
+<meta name="description" content="Tsukiyo Anima-style LoRA V1/V2/V3 三版训练全报告：完整结论、结果对比、三版时间线、配置取舍、流程与显卡优化、复现方案及 HF/GitHub 链接。">
 <style>
   :root {
     --bg: #090910;
@@ -489,6 +489,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+    align-items: start;
   }
   .shot {
     display: block;
@@ -652,6 +653,69 @@
     font-weight: 600;
   }
   .matrix-table .tag-line { display: block; margin-top: 4px; }
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .res-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 22px;
+    border-top: 2px solid var(--line-strong);
+  }
+  .res-card.v1 { border-top-color: var(--pink); }
+  .res-card.v2 { border-top-color: #fb7185; }
+  .res-card.v3 { border-top-color: var(--green); }
+  .res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .res-head .ver { font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1; }
+  .res-head .status { font-size: 11px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .status.ok { color: #baf7cb; background: rgba(134,239,172,.09); border: 1px solid rgba(134,239,172,.3); }
+  .status.bad { color: #ffd7de; background: rgba(251,113,133,.12); border: 1px solid rgba(251,113,133,.4); }
+  .status.mid { color: #ffe8b3; background: rgba(252,211,77,.1); border: 1px solid rgba(252,211,77,.32); }
+  .res-sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .res-card ul { margin: 10px 0 0; padding-left: 18px; color: #cfc9dd; font-size: 13px; line-height: 1.75; }
+  .res-card li { margin: 4px 0; }
+  .res-conclusion {
+    margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line);
+    color: #f0ecf8; font-size: 13px; line-height: 1.7;
+  }
+  .res-conclusion strong { color: #fff; }
+  .tl-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .tl-panel { padding: 24px; }
+  .tl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+  .tl-head h3 { margin: 0; font-family: var(--serif); font-size: 22px; }
+  .tl-head .meta { color: var(--muted); font-size: 12px; }
+  .timeline.v1::before { background: linear-gradient(180deg, rgba(255,141,199,.8), rgba(255,141,199,.15)); }
+  .timeline.v1 .t-item::before { border-color: var(--pink); }
+  .timeline.v2::before { background: linear-gradient(180deg, rgba(251,113,133,.8), rgba(251,113,133,.15)); }
+  .timeline.v2 .t-item::before { border-color: #fb7185; box-shadow: 0 0 0 4px rgba(251,113,133,.1); }
+  .timeline.v3::before { background: linear-gradient(180deg, rgba(134,239,172,.8), rgba(134,239,172,.15)); }
+  .timeline.v3 .t-item::before { border-color: var(--green); box-shadow: 0 0 0 4px rgba(134,239,172,.09); }
+  .link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .link-card {
+    display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 13px;
+    background: rgba(255,255,255,.03); color: var(--fg);
+  }
+  .link-card:hover { text-decoration: none; border-color: var(--line-strong); background: rgba(255,255,255,.055); }
+  .link-card .lk { display: block; color: var(--pink-soft); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+  .link-card .lt { display: block; margin-top: 3px; font-size: 13.5px; color: #f1edf9; }
+  .link-card .lu { display: block; margin-top: 4px; color: var(--dim); font-size: 11.5px; font-family: var(--mono); overflow-wrap: anywhere; }
+  .code-block {
+    margin: 12px 0; padding: 16px 18px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.1); background: rgba(4,4,10,.62);
+    color: #e7e1f4; font-family: var(--mono); font-size: 12px; line-height: 1.75;
+    overflow-x: auto; white-space: pre; tab-size: 2;
+  }
+  .code-block .c { color: #8d879f; }
+  .repro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .repro-step { border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.03); padding: 20px 22px; }
+  .repro-step .step-tag { font-family: var(--mono); font-size: 11px; color: var(--pink); letter-spacing: .1em; }
+  .repro-step h3 { margin: 5px 0 8px; font-size: 17px; font-family: var(--serif); }
+  .repro-step p { margin: 0; color: var(--muted); font-size: 13px; }
+  .repro-wide { grid-column: 1 / -1; }
+  .repro-step .table-note { margin-top: 8px; }
   .cost-highlight {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -839,6 +903,7 @@
     .pm-card { grid-template-columns: 1fr; gap: 14px; }
     .pm-arrow { display: none; }
     .cost-highlight { grid-template-columns: 1fr; }
+    .res-grid, .repro-grid, .link-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 640px) {
     .wrap { padding: 0 16px; }
@@ -864,10 +929,11 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#top"><span class="brand-mark"></span>TSUKIYO / V3</a>
+    <a class="brand" href="#top"><span class="brand-mark"></span>TSUKIYO / V1→V3</a>
     <nav class="nav" aria-label="报告目录">
       <a href="#verdict">结论</a>
       <a href="#postmortem">翻车史</a>
+      <a href="#compare">结果对比</a>
       <a href="#config-matrix">三版配置</a>
       <a href="#workflow">流程优化</a>
       <a href="#tuning">调参</a>
@@ -877,6 +943,8 @@
       <a href="#pricing">性价比</a>
       <a href="#gallery">成果</a>
       <a href="#eval">评测</a>
+      <a href="#timeline">时间线</a>
+      <a href="#repro">复现</a>
     </nav>
   </div>
 </header>
@@ -885,48 +953,49 @@
 
   <!-- ===== Hero ===== -->
   <section class="hero" aria-labelledby="report-title">
-    <div class="eyebrow">Training Report · 2026.12.29</div>
-    <h1 id="report-title">Tsukiyo V3<span class="grad">LoRA 训练报告</span></h1>
+    <div class="eyebrow">Training Report · V1 → V2 → V3 · 2026.12.28–29</div>
+    <h1 id="report-title">Tsukiyo LoRA<span class="grad">三版训练全报告</span></h1>
     <p class="lead">
-      以 <strong>27 张 Pixiv 补图（<code>02_pixiv_supplement</code>）</strong>为唯一训练材料的 Anima-style LoRA 收敛训练。
-      完整跑满 <strong>20 epoch / 1,620 优化步</strong>，仅保留 epoch 10 与 epoch 20 两份 LoRA；
-      全链完成后本地校验通过，并已自动关机。报告同时整理 V1→V2→V3 翻车复盘、调参取舍与本次效果分析。
+      从 <strong>V1（435 图全量 × 双 rank，8h23m）</strong>、<strong>V2（27 图仅 100 步的“rc=0 假成功”）</strong>，
+      到 <strong>V3（27 图 / 20 epoch / 1,620 优化步，全链 2h04m02s，校验通过并自动关机）</strong>。
+      本报告补齐三版的<strong>完整结论、结果对比与时间线</strong>，并给出带 <strong>HuggingFace / GitHub 链接</strong>的完整复现方案；
+      原有调参取舍、流程优化、显卡与价格性价比分析一并保留。
     </p>
     <div class="chips" aria-label="运行状态">
-      <span class="chip"><span class="dot"></span>训练完成</span>
-      <span class="chip violet"><span class="dot"></span>Watchdog 门禁通过</span>
-      <span class="chip pink"><span class="dot"></span>实例已自动关机</span>
-      <span class="chip"><span class="dot"></span>图片：upload.moonchan.xyz</span>
+      <span class="chip"><span class="dot"></span>V1：跑完但工程翻车</span>
+      <span class="chip pink"><span class="dot"></span>V2：严重欠拟合失败</span>
+      <span class="chip"><span class="dot"></span>V3：修复验证通过</span>
+      <span class="chip violet"><span class="dot"></span>最终交付：V3 ep20 · w1.0</span>
     </div>
 
-    <div class="metrics" aria-label="核心指标">
+    <div class="metrics" aria-label="V3 核心指标">
       <div class="metric">
-        <div class="metric-label">优化步数</div>
+        <div class="metric-label">V3 优化步数</div>
         <div class="metric-value">1,620<small>steps</small></div>
         <div class="metric-sub">20 epoch · 324 样本/epoch<br>Global Batch Size 2×2 = 4</div>
       </div>
       <div class="metric">
-        <div class="metric-label">04 训练耗时</div>
+        <div class="metric-label">V3 04 训练耗时</div>
         <div class="metric-value">5,120<small>s</small></div>
         <div class="metric-sub">85 分 20 秒 · 约 3.1 s/it<br>11:06:30 完成，rc=0</div>
       </div>
       <div class="metric">
-        <div class="metric-label">训练数据</div>
+        <div class="metric-label">V3 训练数据</div>
         <div class="metric-value">27<small>张</small></div>
         <div class="metric-sub">仅 02_pixiv_supplement · 54 个 npz<br>触发词 <code>tsukiyo_style</code></div>
       </div>
       <div class="metric">
-        <div class="metric-label">LoRA 产物</div>
+        <div class="metric-label">V3 LoRA 产物</div>
         <div class="metric-value">2<small>份</small></div>
         <div class="metric-sub">epoch 10 / 810 步<br>epoch 20 / 1,620 步</div>
       </div>
       <div class="metric">
-        <div class="metric-label">硬件占用</div>
+        <div class="metric-label">V3 硬件占用</div>
         <div class="metric-value">8.6<small>GB VRAM</small></div>
         <div class="metric-sub">RTX 4090 24GB · 71–72°C<br>功率约 405–413W</div>
       </div>
       <div class="metric">
-        <div class="metric-label">全链总耗时</div>
+        <div class="metric-label">V3 全链总耗时</div>
         <div class="metric-value">2:04:02</div>
         <div class="metric-sub">09:41:10 → 11:45:12<br>训练 + 评测 + 归档 + 拉取</div>
       </div>
@@ -937,19 +1006,19 @@
   <section id="verdict" aria-labelledby="h-verdict">
     <div class="section-head">
       <span class="section-no">01 / VERDICT</span>
-      <h2 id="h-verdict">结论：V3 全链有效完成</h2>
+      <h2 id="h-verdict">三版总判定：V1 工程翻车，V2 失败，V3 最终有效</h2>
     </div>
     <div class="verdict">
       <div class="panel verdict-main">
-        <div class="verdict-label">TRAINING SIGNAL</div>
-        <h3>步数、时长与产物全部命中预期</h3>
+        <div class="verdict-label">THREE-RUN VERDICT</div>
+        <h3>V1 能训出方向，V2 证明“跑完”会骗人，V3 才是可用交付</h3>
         <p>
-          V3 以 V2 的异常为反例重建了训练门禁：V2 实际只跑 <strong>100 优化步 / 293 秒</strong>即结束，被判定为训练异常；
-          V3 本次实际为 <strong>1,620 优化步 / 5,120 秒</strong>，通过“训练总时间 ≥ 1200s、优化步数 ≥ 1500”的强制门禁。
+          三版串起来是一条完整收敛链：<strong>V1</strong> 用 435 图全量跑出可见风格位移，但 8h23m 的墙钟里混入脚本事故、重复缓存、并发抢卡与全量拼图重算，且 rank 间评测口径不齐；
+          <strong>V2</strong> 改用 27 图后只跑了 <strong>293 秒 / 100 优化步</strong>，rc=0 却是严重欠拟合的假成功；
+          <strong>V3</strong> 重建为 <strong>1,620 优化步 / 5,120 秒</strong>并通过“训练总时长 ≥ 1200s、优化步数 ≥ 1500”的门禁，是本轮<strong>最终交付版本</strong>。
         </p>
         <p>
-          训练期间约 3.1 秒/步稳定推进，日志中 1,441 步的 loss 为 <strong>0.0788</strong>（最终 loss 未单独记录）。
-          04 结束后 05fast、05 常驻评测、06 拼图、07 5-seed、08 归档依次自动完成。
+          V3 训练期约 3.1 秒/步稳定推进，日志中 1,441 步 loss 为 <strong>0.0788</strong>（最终 loss 未单独记录）；04 结束后评测与归档依次自动完成。
         </p>
       </div>
       <div class="panel">
@@ -967,13 +1036,13 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>对照项</th><th>V2（异常复盘）</th><th>V3（本次运行）</th></tr>
+          <tr><th>对照项</th><th>V1（435 图基线）</th><th>V2（异常复盘）</th><th>V3（最终运行）</th></tr>
         </thead>
         <tbody>
-          <tr><td>优化步数</td><td>100 步</td><td><strong>1,620 步</strong></td></tr>
-          <tr><td>训练时间</td><td>293 秒（约 4 分 53 秒）</td><td><strong>5,120 秒（85 分 20 秒）</strong></td></tr>
-          <tr><td>数据与配置</td><td>旧口径，存在欠拟合与对照组混杂问题</td><td>27 图纯 Pixiv，<code>num_repeats=12</code>，324 样本/epoch</td></tr>
-          <tr><td>Watchdog 结果</td><td>判定为异常，纳入排查名单</td><td><strong>通过</strong>（实际时长/步数均高于阈值）</td></tr>
+          <tr><td>优化步数</td><td>4,350 步 / rank（10 epoch × 435 图，BS 1）</td><td>100 步</td><td><strong>1,620 步</strong></td></tr>
+          <tr><td>时长</td><td>全链 8h23m20s；rank64 干净基线 3h23m31s</td><td>训练 293 秒（约 4 分 53 秒）</td><td><strong>训练 5,120 秒；全链 2h04m02s</strong></td></tr>
+          <tr><td>数据与配置</td><td>435 张 <code>01_dataset</code>，<code>num_repeats=1</code>，rank32/64（rank128 59 秒终止）</td><td>27 图 / <code>num_repeats=1</code>；rank64/alpha32（scale=0.5），lr=2e-5</td><td>27 图纯 Pixiv，<code>num_repeats=12</code>，324 样本/epoch；rank32/alpha32，lr=6e-5</td></tr>
+          <tr><td>结果</td><td>有可见风格化；22 份 LoRA 在 HF；但工程噪声大、评测口径不齐</td><td>严重欠拟合，RMS 仅 +0.079%，无有效风格 LoRA</td><td><strong>220 张评测图、2 份 LoRA，校验 <code>ok=True</code>，自动关机</strong></td></tr>
         </tbody>
       </table>
     </div>
@@ -1071,10 +1140,92 @@
     </div>
   </section>
 
-  <!-- ===== 03 Config Matrix ===== -->
+  <!-- ===== 03 Results Compare ===== -->
+  <section id="compare" aria-labelledby="h-compare">
+    <div class="section-head">
+      <span class="section-no">03 / RESULTS</span>
+      <h2 id="h-compare">V1 / V2 / V3 结果对比与完整结论</h2>
+    </div>
+    <p class="section-desc">三版使用同一底模与触发词 <code>tsukiyo_style</code>，但数据规模、优化步数与产物状态完全不同。以下把每一版的“训练信号 → 产物 → 视觉结论 → 最终去向”写完整；V1/V2 不是附录，而是 V3 参数与门禁的直接依据。</p>
+
+    <div class="res-grid">
+      <article class="res-card v1">
+        <div class="res-head"><span class="ver">V1</span><span class="status mid">完成 · 非最终交付</span></div>
+        <div class="res-sub">2026-12-28 · <code>main</code> · vGPU-32GB · 435 图全量</div>
+        <ul>
+          <li><strong>训练：</strong>rank32、rank64 各 10 epoch；BS 1、<code>num_repeats=1</code>，每 rank 4,350 步。rank128 被 watchdog 在启动 59 秒后以 rc=143 终止。</li>
+          <li><strong>信号：</strong>loss 在 0.090–0.094 平台波动，无 validation loss；不能从 loss 选最佳 epoch，也不能判定过拟合。</li>
+          <li><strong>产物：</strong>HF 公开仓库实测可查 <strong>22 份 LoRA</strong>（rank32 / rank64 各 11 份）+ <strong>4 张拼图</strong>；本地归档 864 PNG（rank32 372 + 120 五 seed；rank64 372，无 5-seed）。</li>
+          <li><strong>视觉观察（我的判断）：</strong>HF 归档拼图显示 epoch 1→10 有渐进风格化；ep10 权重拼图 baseline → w0.8 → 1.0 → 1.2 的风格强度递增，w1.2 更柔化/简化。方向有效，但口径与 V3 不同，不能据此说优于 V3。</li>
+        </ul>
+        <div class="res-conclusion"><strong>完整结论：</strong>V1 证明 435 图能训出风格位移，但 8h23m 里工程噪声和评测口径不齐掩盖了效果判断；作为历史基线保留，<strong>不作最终交付</strong>。<br><a href="https://huggingface.co/Hana-ame/anima-tsukiyo-lora" target="_blank" rel="noopener">HF 产物仓库 ↗</a></div>
+      </article>
+
+      <article class="res-card v2">
+        <div class="res-head"><span class="ver">V2</span><span class="status bad">失败 · 严重欠拟合</span></div>
+        <div class="res-sub">2026-12-29 07:17–07:22 · <code>v2-clean-pipeline</code> · 27 图</div>
+        <ul>
+          <li><strong>训练：</strong><code>num_repeats=1</code>、Global BS 4；27 图分 13 个 bucket，其中 8 个单图 bucket；10 epoch 名义上完成，实际仅 <strong>100 优化步 / 293 秒</strong>。</li>
+          <li><strong>信号：</strong>rank64 / alpha32（scale=0.5）、lr=2e-5；280 层 LoRA 权重 RMS <code>0.00806819 → 0.00807460</code>，仅涨 <strong>+0.079%</strong>；loss 0.088–0.107 横盘。</li>
+          <li><strong>产物：</strong>公开渠道无 V2 归档（<code>HF_REPO_ID</code> 为空，仅落本机数据盘）；未形成可用风格 LoRA，本报告不展示 V2 成果图。</li>
+          <li><strong>定性：</strong>已排查加载与合并链路，确认不是加载 bug，而是步数、重复数与更新强度同时过小导致的严重欠拟合；<code>rc=0</code> 是假成功。</li>
+        </ul>
+        <div class="res-conclusion"><strong>完整结论：</strong>V2 是失败运行、不可交付；唯一价值是作为反例直接催生 V3 的 <code>num_repeats=12</code>、1,620 步目标与 watchdog 时长/步数硬门禁。</div>
+      </article>
+
+      <article class="res-card v3">
+        <div class="res-head"><span class="ver">V3</span><span class="status ok">最终交付 · 校验通过</span></div>
+        <div class="res-sub">2026-12-29 09:41–11:45 · <code>v3-clean-pipeline</code> · RTX 4090 24GB</div>
+        <ul>
+          <li><strong>训练：</strong>27 图仅 <code>02_pixiv_supplement</code>，<code>num_repeats=12</code> → 324 样本/epoch；20 epoch → <strong>1,620 优化步 / 5,120 秒</strong>；仅留 ep10 / ep20 两份 LoRA。</li>
+          <li><strong>信号：</strong>step 34 loss 0.0956 → step 1441 loss 0.0788（约 −17.6%，仅供参考；无 validation loss）；显存约 8.6GB / 24GB，无 OOM / 重启。</li>
+          <li><strong>产物：</strong>2 份 LoRA（183,741,560 bytes）+ 220 PNG（84 常驻 + 16 快验 + 120 五 seed）+ 6 张拼图；<code>FINAL VERIFY: ok=True</code>，<code>autodl-fs</code> 图片 0。</li>
+          <li><strong>视觉观察（我的判断）：</strong>跨 prompt 风格迁移明确，白底粉彩与暗夜/室内场景都被拉向粉紫奶油化；ep20 强于 ep10，w1.2 构图/服饰漂移更明显；推荐 <strong>ep20 w1.0</strong>，保守取 w0.8。</li>
+        </ul>
+        <div class="res-conclusion"><strong>完整结论：</strong>V3 是当前<strong>最终交付版本</strong>；但仍是 27 图小数据风格偏置结果，缺 validation loss，下一轮应补固定留出集后再谈泛化与外推。<br><a href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/v3-clean-pipeline" target="_blank" rel="noopener">V3 GitHub 分支 ↗</a></div>
+      </article>
+    </div>
+
+    <div style="height:16px"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>结果维度</th><th>V1（435 图 · main）</th><th>V2（27 图 · 失败）</th><th>V3（27 图 · 最终）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>有效优化</td><td>10 epoch × 2 rank，各 4,350 步；rank128 终止</td><td>10 epoch 名义，仅 <strong>100 步</strong></td><td>20 epoch，<strong>1,620 步</strong></td></tr>
+          <tr><td>训练信号</td><td>loss 0.090–0.094 平台；无 validation</td><td>loss 0.088–0.107；RMS 仅 +0.079%</td><td>0.0956 → 0.0788（约 −17.6%）；无 validation</td></tr>
+          <tr><td>产物 / 归档</td><td>HF：22 LoRA + 4 拼图；本地归档 864 PNG</td><td>无有效公开归档</td><td>2 LoRA + 220 PNG + 6 拼图；本地 <code>ok=True</code></td></tr>
+          <tr><td>视觉 / 效果</td><td>有渐进风格化；评测口径不齐，无法公平定优劣</td><td>几乎无风格变化，严重欠拟合</td><td>风格迁移明确；小数据粉紫奶油化偏置，w1.2 漂移</td></tr>
+          <tr><td>时长 / 估算成本</td><td>8h23m20s / ≈¥13.93</td><td>293s / ≈¥0.17（失败运行）</td><td>2h04m02s / ≈¥4.30</td></tr>
+          <tr><td>最终判定</td><td>完成但工程翻车；保留历史基线</td><td>失败；不可交付</td><td><strong>修复验证通过；最终交付 ep20 w1.0</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-note">口径：V1 视觉观察取自 HF 仓库公开拼图；V3 视觉观察取自本地归档拼图；V2 无有效图可评。成本为按当时实例价估算，不是账单；视觉结论为我的判断 / 推论，不是自动评测分数。</div>
+
+    <div style="height:18px"></div>
+    <div class="group-head" style="margin-bottom:12px">
+      <h3>V1 归档拼图（HF 原图 · 用于验证“方向有效”）</h3>
+      <span>rank32 / rank64 全 epoch 对比 + rank32 ep10 权重扫描</span>
+    </div>
+    <div class="shots two-up">
+      <a class="shot" href="https://upload.moonchan.xyz/i.imgur.com/TVVHl29.jpeg" target="_blank" rel="noopener" data-lightbox>
+        <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/TVVHl29.jpeg" alt="V1 rank32 全 epoch 对比拼图" loading="lazy"></div>
+        <figcaption><div class="shot-title"><span>V1 rank32 · epoch 00–10</span><span class="hint">HF 原图</span></div><div class="shot-desc">从 baseline 到 epoch10 的渐进风格化对照。</div></figcaption>
+      </a>
+      <a class="shot" href="https://upload.moonchan.xyz/i.imgur.com/79Trz2v.jpeg" target="_blank" rel="noopener" data-lightbox>
+        <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/79Trz2v.jpeg" alt="V1 rank32 epoch10 权重对比拼图" loading="lazy"></div>
+        <figcaption><div class="shot-title"><span>V1 rank32 ep10 · 权重扫描</span><span class="hint">baseline / 0.8 / 1.0 / 1.2</span></div><div class="shot-desc">同一 prompt 下权重增加时风格增强，w1.2 更柔化。</div></figcaption>
+      </a>
+    </div>
+    <div class="gallery-foot">另：rank64 全 epoch 对比拼图见 <a href="https://upload.moonchan.xyz/i.imgur.com/9bW4F0d.jpeg" target="_blank" rel="noopener">upload.moonchan.xyz/i.imgur.com/9bW4F0d.jpeg ↗</a>（已上传至同一图床；V1 原图来自 <a href="https://huggingface.co/Hana-ame/anima-tsukiyo-lora/tree/main/samples" target="_blank" rel="noopener">HF 仓库 samples/</a>）。</div>
+  </section>
+
+  <!-- ===== 04 Config Matrix ===== -->
   <section id="config-matrix" aria-labelledby="h-matrix">
     <div class="section-head">
-      <span class="section-no">03 / CONFIG MATRIX</span>
+      <span class="section-no">04 / CONFIG MATRIX</span>
       <h2 id="h-matrix">三版训练配置对照</h2>
     </div>
     <p class="section-desc">V1 / V2 / V3 的全部关键训练配置如下，并按影响程度标注 <strong>严重不可取</strong> 与 <strong>不可取</strong>。V3 的“可取 / 已修正”是相对前两版而言；V3 自身仍缺 validation loss（见末两行）。</p>
@@ -1172,7 +1323,7 @@
   <!-- ===== 04 Workflow ===== -->
   <section id="workflow" aria-labelledby="h-workflow">
     <div class="section-head">
-      <span class="section-no">04 / WORKFLOW</span>
+      <span class="section-no">05 / WORKFLOW</span>
       <h2 id="h-workflow">流程优化与取得的优化时间</h2>
     </div>
     <p class="section-desc">V1 的 8h23m 里既有核心计算，也有大量可避免的工程开销；V2/V3 把重复启动、重复缓存、并发抢卡、全量拼图和过量采样逐项消掉。以下数字来自 V1 日志复盘与 V3 实际运行；标注“估算”的不是同条件 A/B benchmark。</p>
@@ -1256,7 +1407,7 @@
   <!-- ===== 05 Tuning ===== -->
   <section id="tuning" aria-labelledby="h-tuning">
     <div class="section-head">
-      <span class="section-no">05 / TUNING</span>
+      <span class="section-no">06 / TUNING</span>
       <h2 id="h-tuning">调参问题</h2>
     </div>
     <p class="section-desc">V2 的 293 秒 / 100 步不是单一参数出错，而是数据重复、分辨率分桶、学习率、LoRA 缩放与验收口径同时偏低。V3 按下面 6 项逐条修正。</p>
@@ -1319,7 +1470,7 @@
   <!-- ===== 04 Parameters ===== -->
   <section id="config" aria-labelledby="h-config">
     <div class="section-head">
-      <span class="section-no">06 / PARAMETERS</span>
+      <span class="section-no">07 / PARAMETERS</span>
       <h2 id="h-config">参数选择</h2>
     </div>
     <p class="section-desc">本次实例实际执行的配置来自 <code>configs/train.env</code> 与 V3 数据清单；训练只使用 02_pixiv 补图，跳过主数据集与 LUKS 解包。</p>
@@ -1376,7 +1527,7 @@
   <!-- ===== 05 Effect ===== -->
   <section id="effect" aria-labelledby="h-effect">
     <div class="section-head">
-      <span class="section-no">07 / EFFECT</span>
+      <span class="section-no">08 / EFFECT</span>
       <h2 id="h-effect">效果分析</h2>
     </div>
     <p class="section-desc">分析依据：本次训练日志与下方 06 展示区的 6 张拼图（4 条快验 prompt + 12 条常驻 prompt）。以下为定性视觉观察，没有人工盲评、FID、CLIP 等量化评分，不能替代正式评估。</p>
@@ -1417,7 +1568,7 @@
   <!-- ===== 08 GPU ===== -->
   <section id="gpu" aria-labelledby="h-gpu">
     <div class="section-head">
-      <span class="section-no">08 / GPU</span>
+      <span class="section-no">09 / GPU</span>
       <h2 id="h-gpu">显卡优化方案与最终选择</h2>
     </div>
     <p class="section-desc">V3 训练实测显存约 <strong>8.6GB / 24GB</strong>；V1 的 vGPU-32GB 实测约 9.4GB / 32GB。显存不是本任务瓶颈，优化目标是“24G 级内选快且够用的卡 + 用流程减少无效 GPU 时间”。</p>
@@ -1449,7 +1600,7 @@
   <!-- ===== 09 Pricing ===== -->
   <section id="pricing" aria-labelledby="h-pricing">
     <div class="section-head">
-      <span class="section-no">09 / PRICING</span>
+      <span class="section-no">10 / PRICING</span>
       <h2 id="h-pricing">价格性价比</h2>
     </div>
     <p class="section-desc">按 AutoDL 算力市场 2026-12-29 02:04 CST 快照（人民币、按量单卡价；不同地区 / 机器有价差），以 V3 全链 2h04m02s 估算成本；不含额外存储 / 流量，最终以账单为准。</p>
@@ -1502,8 +1653,8 @@
   <!-- ===== 10 Showcase ===== -->
   <section id="gallery" aria-labelledby="h-gallery">
     <div class="section-head">
-      <span class="section-no">10 / SHOWCASE</span>
-      <h2 id="h-gallery">成果展示</h2>
+      <span class="section-no">11 / SHOWCASE</span>
+      <h2 id="h-gallery">V3 最终交付成果展示</h2>
     </div>
     <p class="section-desc">展示图片均从本地归档拼图原图上传至 <code>upload.moonchan.xyz</code>，由页面直接引用；点击任意图片可放大查看。</p>
 
@@ -1572,7 +1723,7 @@
   <!-- ===== 04 Evaluation ===== -->
   <section id="eval" aria-labelledby="h-eval">
     <div class="section-head">
-      <span class="section-no">11 / EVALUATION</span>
+      <span class="section-no">12 / EVALUATION</span>
       <h2 id="h-eval">评测矩阵</h2>
     </div>
     <p class="section-desc">本次实例按旧链路顺序完成 05fast、05 常驻评测、06 拼图与 07 5-seed；所有评测产出于 <code>/root/autodl-tmp/tsukiyo_v3/outputs/rank_32</code>，并在生成过程中增量拉回本地。</p>
@@ -1634,64 +1785,295 @@
     </div>
   </section>
 
-  <!-- ===== 05 Timeline ===== -->
+  <!-- ===== 13 Timeline ===== -->
   <section id="timeline" aria-labelledby="h-timeline">
     <div class="section-head">
-      <span class="section-no">12 / TIMELINE</span>
-      <h2 id="h-timeline">运行时间线</h2>
+      <span class="section-no">13 / TIMELINE</span>
+      <h2 id="h-timeline">三版运行时间线 · V1 / V2 / V3</h2>
     </div>
-    <p class="section-desc">从 04 训练启动到自动关机共约 <strong>2 小时 04 分 02 秒</strong>；其中 04 训练占全链约 68.8%。</p>
+    <p class="section-desc">按实际发生顺序列出三次运行：V1（2026-12-28，8h23m20s）→ V2（2026-12-29 07:17–07:22，293s）→ V3（2026-12-29 09:41–11:45，2h04m02s）。V1 与 V3 不是同口径，时间差不能全部归因于流程优化。</p>
 
-    <div class="panel">
-      <div class="split-bar" role="img" aria-label="04 训练占全链约 68.8%，其余评测归档与拉取约占 31.2%">
-        <div class="train"></div><div class="rest"></div>
+    <div class="cost-highlight">
+      <div class="cost-box">
+        <div class="label">V1 全链 · 2026-12-28</div>
+        <div class="value">8:23:20</div>
+        <div class="sub">14:13:31 → 22:36:51 · 2 rank + rank128 尝试 · 864 PNG 口径</div>
       </div>
-      <div class="split-legend">
-        <span class="legend-train"><i></i>04 训练 5,120s · 68.8%</span>
-        <span class="legend-rest"><i></i>评测 / 拼图 / 5-seed / 归档 / 拉取 2,322s · 31.2%</span>
+      <div class="cost-box">
+        <div class="label">V2 训练 · 2026-12-29</div>
+        <div class="value">4m53s</div>
+        <div class="sub">07:17:57 → 07:22:50 · 100 步 · rc=0 假成功</div>
+      </div>
+      <div class="cost-box best">
+        <div class="label">V3 全链 · 2026-12-29</div>
+        <div class="value">2:04:02</div>
+        <div class="sub">09:41:10 → 11:45:12 · 1,620 步 · 220 PNG · 自动关机</div>
+      </div>
+    </div>
+
+    <div class="tl-grid">
+      <div class="panel tl-panel">
+        <div class="tl-head">
+          <h3>V1 · 435 图全量长跑</h3>
+          <span class="meta">2026-12-28 · main · vGPU-32GB 32G · 8h23m20s</span>
+        </div>
+        <div class="timeline v1">
+          <div class="t-item">
+            <div class="t-time">14:13:31</div>
+            <div class="t-title">V1 全链启动</div>
+            <div class="t-desc">435 张 <code>01_dataset</code>；rank32 / rank64 / rank128 串行；固定 1024 分辨率、bucket 512–1536（步长 64）、BS 1、<code>num_repeats=1</code>。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">14:16:48 → 14:20:23</div>
+            <div class="t-title">e1 VAE latent 重算 · 3m35s</div>
+            <div class="t-desc">日志显示 Loading VAE → move vae to cpu；前 4 个 epoch 每次重算，合计多花约 18–20 分钟，直到 e5 才命中磁盘缓存。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">14:36:57 → 15:28:10</div>
+            <div class="t-title">eval_5seed 并发 51m13s</div>
+            <div class="t-desc">独立进程与主链同卡争抢，主链多段降速 1.8–2.1×，复盘估算拖慢约 15–20 分钟（日志无 GPU 进程列表，只能定性）。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">~14:37 → 14:51:44</div>
+            <div class="t-title">脚本语法错误 rc=2 · 初始失败段</div>
+            <div class="t-desc"><code>generate_anima_samples.sh:54</code> 报错；初始失败段 14:13:31–14:51:44 约 38m13s，其中约 25 分钟有效浪费；rank32 于 14:51:44 恢复。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">15:54:41 → 16:03:08</div>
+            <div class="t-title">e3 两次尝试</div>
+            <div class="t-desc">15:54:41→15:58:25 被 rc=143 终止；15:59:24→16:03:08 重试；日志可见 <code>Loading VAE</code> 3m44s。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">16:51:00 → 16:51:02</div>
+            <div class="t-title">e5 首次命中磁盘缓存</div>
+            <div class="t-desc">初始化从分钟级骤降至约 2 秒；rank64 后续稳定在 32–41s。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">17:50:34 → 18:10:01</div>
+            <div class="t-title">外部降速窗口约 20 分钟</div>
+            <div class="t-desc">e7 末采样单图从 14s 跳到 27→42s，e8 训练 1.59 s/it；同期无并发任务记录，根因未确认（宿主机/温控/I-O 均无法由日志定论）。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">19:02:12</div>
+            <div class="t-title">rank32 完成，rank64 干净基线启动</div>
+            <div class="t-desc">rank32 正式恢复段 14:51:44–19:02:12（4h10m28s）；rank64 干净段 19:02:12–22:25:43（3h23m31s）。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">22:25:43 → 22:26:42</div>
+            <div class="t-title">rank64 完成；rank128 误拉起 59 秒</div>
+            <div class="t-desc"><code>RANKS=32 64 128</code> 与 watchdog <code>target_ranks=32 64</code> 双源冲突；rank128 启动 59 秒即被 rc=143 终止。</div>
+          </div>
+          <div class="t-item final">
+            <div class="t-time">22:26:42 → 22:36:51</div>
+            <div class="t-title">全量复检 10m09s · V1 结束</div>
+            <div class="t-desc">复检主力是 O(N²) 拼图重算（浪费约 7.5–8 分钟）；22:36:51 结束，总跨度 <strong>8h23m20s</strong>；rank32 有 5-seed、rank64 没有。</div>
+          </div>
+        </div>
       </div>
 
-      <div style="height:24px"></div>
+      <div class="panel tl-panel">
+        <div class="tl-head">
+          <h3>V2 · 27 图小数据“假成功”</h3>
+          <span class="meta">2026-12-29 · v2-clean-pipeline · 27 图 · 4m53s</span>
+        </div>
+        <div class="timeline v2">
+          <div class="t-item">
+            <div class="t-time">07:17:57</div>
+            <div class="t-title">START 04_train_rank64</div>
+            <div class="t-desc">27 张 <code>02_pixiv_supplement</code>、<code>num_repeats=1</code>、Global BS 4（batch 2 × grad-accum 2）、rank64 / alpha32（scale=0.5）、lr=2e-5。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">07:22:50</div>
+            <div class="t-title">END 04_train_rank64 · rc=0 · 293s</div>
+            <div class="t-desc">实际日志 <code>total optimization steps: 100</code>、<code>num batches per epoch: 19</code>、epoch 10/10；27 图分 13 bucket，8 个单图 bucket；loss 0.088–0.107 横盘。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">随后（复盘）</div>
+            <div class="t-title">定性：严重欠拟合，不是加载 bug</div>
+            <div class="t-desc">280 层 LoRA RMS 仅 +0.079%（0.00806819→0.00807460）；无公开归档、无有效风格 LoRA。V2 的 <code>rc=0</code> 直接触发 V3 的 1200s / 1500 步硬门禁。</div>
+          </div>
+          <div class="t-item final">
+            <div class="t-time">V3 启动前</div>
+            <div class="t-title">配置改写完成</div>
+            <div class="t-desc">V3 把 <code>num_repeats</code> 提到 12（324 样本/epoch）、epoch 提到 20（1,620 步）、lr 提到 6e-5、rank32/alpha32（scale=1.0）。</div>
+          </div>
+        </div>
+      </div>
 
-      <div class="timeline">
-        <div class="t-item">
-          <div class="t-time">2026-12-29 09:41:10</div>
-          <div class="t-title">04 训练启动</div>
-          <div class="t-desc">watchdog 记录 <code>&gt;&gt;&gt; START 04_train_rank32</code>，运行于 RTX 4090 24GB。</div>
+      <div class="panel tl-panel">
+        <div class="tl-head">
+          <h3>V3 · 27 图纯 Pixiv 收敛训练</h3>
+          <span class="meta">2026-12-29 · v3-clean-pipeline · RTX 4090 24GB · 2h04m02s</span>
         </div>
-        <div class="t-item">
-          <div class="t-time">11:06:30</div>
-          <div class="t-title">04 训练完成 · rc=0 · 5,120s</div>
-          <div class="t-desc">共 1,620 优化步，watchdog 时长/步数自检通过；两份 LoRA 均已生成。</div>
+        <div class="panel" style="padding:0;border:0;background:transparent">
+          <div class="split-bar" role="img" aria-label="04 训练占全链约 68.8%，其余评测归档与拉取约占 31.2%">
+            <div class="train"></div><div class="rest"></div>
+          </div>
+          <div class="split-legend">
+            <span class="legend-train"><i></i>04 训练 5,120s · 68.8%</span>
+            <span class="legend-rest"><i></i>评测 / 拼图 / 5-seed / 归档 / 拉取 2,322s · 31.2%</span>
+          </div>
         </div>
-        <div class="t-item">
-          <div class="t-time">11:06:30 → 11:09:15</div>
-          <div class="t-title">05fast 完成 · 165s</div>
-          <div class="t-desc">生成 16 张 PNG（含 4 张基线副本）与 3 张快验拼图；期间本地继续增量拉取。</div>
-        </div>
-        <div class="t-item">
-          <div class="t-time">11:09:15 → 11:44:45</div>
-          <div class="t-title">05 常驻评测 → 06 拼图 → 07 5-seed → 08 归档</div>
-          <div class="t-desc">生成 84 张常驻评测 PNG 与 3 张拼图、120 张 5-seed PNG；watchdog 在 11:44:45 进入 DONE。</div>
-        </div>
-        <div class="t-item">
-          <div class="t-time">11:45:10</div>
-          <div class="t-title">本地最终校验通过</div>
-          <div class="t-desc"><code>FINAL VERIFY: ok=True</code>；各目录文件计数与字节和一致；<code>autodl-fs</code> 图片为 0。</div>
-        </div>
-        <div class="t-item final">
-          <div class="t-time">11:45:11 → 11:45:12</div>
-          <div class="t-title">立即执行远程关机</div>
-          <div class="t-desc">拉取完成后直接调用 <code>/usr/bin/shutdown</code>，rc=0；随后 SSH 复查为 Connection refused，实例已关闭。</div>
+        <div style="height:20px"></div>
+        <div class="timeline v3">
+          <div class="t-item">
+            <div class="t-time">2026-12-29 09:41:10</div>
+            <div class="t-title">04 训练启动</div>
+            <div class="t-desc">watchdog 记录 <code>&gt;&gt;&gt; START 04_train_rank32</code>，RTX 4090 24GB；27 图 <code>num_repeats=12</code>、324 样本/epoch、20 epoch。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">11:06:30</div>
+            <div class="t-title">04 训练完成 · rc=0 · 5,120s</div>
+            <div class="t-desc">共 1,620 优化步，约 3.1 s/it；watchdog 时长 / 步数门禁通过；仅保留 ep10（810 步）/ ep20（1,620 步）两份 LoRA。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">11:06:30 → 11:09:15</div>
+            <div class="t-title">05fast 快验 · 165s</div>
+            <div class="t-desc">4 条精选 prompt + 净底模对照，产出 16 张 PNG 与 3 张快验拼图；期间本地继续增量拉取。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">11:09:15 → 11:44:45</div>
+            <div class="t-title">05 常驻评测 → 06 拼图 → 07 5-seed → 08 归档</div>
+            <div class="t-desc">84 张常驻评测 PNG + 3 张拼图；120 张 5-seed PNG；watchdog 在 11:44:45 进入 DONE。</div>
+          </div>
+          <div class="t-item">
+            <div class="t-time">11:45:10</div>
+            <div class="t-title">本地最终校验通过</div>
+            <div class="t-desc"><code>FINAL VERIFY: ok=True</code>；各目录文件计数与字节和一致；<code>autodl-fs</code> 图片为 0。</div>
+          </div>
+          <div class="t-item final">
+            <div class="t-time">11:45:11 → 11:45:12</div>
+            <div class="t-title">立即执行远程关机</div>
+            <div class="t-desc">拉取完成后直接调用 <code>/usr/bin/shutdown</code>，rc=0；随后 SSH 复查 Connection refused，实例已关闭。全链 <strong>2h04m02s</strong>。</div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== 06 Artifacts ===== -->
+  <!-- ===== 14 Reproducible Runbook ===== -->
+  <section id="repro" aria-labelledby="h-repro">
+    <div class="section-head">
+      <span class="section-no">14 / REPRO</span>
+      <h2 id="h-repro">完整复现的操作方案</h2>
+    </div>
+    <p class="section-desc">按 <strong>V3 最终交付配置</strong>复现：RTX 4090 24GB、27 张 <code>02_pixiv_supplement</code>、rank32/alpha32、lr 6e-5、20 epoch / 1,620 步。数据与代码全部来自公开 HF / GitHub；不依赖私有远端盘，因此<strong>跳过 01_stage_to_tmp.sh</strong>，直接准备本地目录后从 02 预检开始。以下为按仓库 README 与 <code>configs/train.env</code> 整理的复现步骤，不是本次运行日志的逐条回放。</p>
+
+    <div class="repro-grid">
+      <div class="repro-step">
+        <div class="step-tag">STEP 00 · HARDWARE</div>
+        <h3>硬件、镜像与目录</h3>
+        <p>AutoDL RTX 4090 24GB（本次实例价 2.08 元/时，显存实测约 8.6GB / 24GB）；镜像选 <strong>PyTorch 2.5.1 + Python 3.12 + CUDA 12.4</strong>；数据盘 ≥ 50GB。全部工作目录放到 <code>/root/autodl-tmp/tsukiyo_v3/</code>，预检要求零软链。</p>
+      </div>
+      <div class="repro-step">
+        <div class="step-tag">STEP 01 · CODE</div>
+        <h3>clone V3 分支 + 锁定上游 sd-scripts</h3>
+        <p>代码：<a href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/v3-clean-pipeline" target="_blank" rel="noopener">Hana-ame/illustrious-lora-pipeline @ v3-clean-pipeline</a>；上游 sd-scripts 固定在 commit <code>88ff6b5391e89822d0463df8769591273d0d28b1</code>。</p>
+        <div class="code-block">git clone -b v3-clean-pipeline \
+  https://github.com/Hana-ame/illustrious-lora-pipeline.git \
+  /root/autodl-tmp/tsukiyo_v3/anima-style-lora
+git clone -b sd3 https://github.com/kohya-ss/sd-scripts.git /root/autodl-tmp/sd-scripts
+git -C /root/autodl-tmp/sd-scripts checkout 88ff6b5391e89822d0463df8769591273d0d28b1
+<span class="c"># 按 sd-scripts requirements 安装依赖；镜像需带 torch / accelerate / huggingface_hub</span></div>
+      </div>
+
+      <div class="repro-step repro-wide">
+        <div class="step-tag">STEP 02 · DATA + MODELS</div>
+        <h3>同步配置，拉取 27 张 02 数据与 3 个底模（HF）</h3>
+        <p>数据集仓库实测含 <code>data/01_dataset</code> 435 图 + 435 字幕、<code>data/02_pixiv_supplement</code> 27 图 + 27 字幕；本方案只取 02。底模来自 <code>circlestone-labs/Anima</code>。国内网络可先 <code>export HF_ENDPOINT=https://hf-mirror.com</code>。</p>
+        <div class="code-block">export HF_ENDPOINT=https://hf-mirror.com
+WORK=/root/autodl-tmp/tsukiyo_v3
+cd "$WORK/anima-style-lora"
+
+<span class="c"># 跳过 01 时，手动把配置与 dataset.toml 同步到 WORK_ROOT</span>
+mkdir -p "$WORK/configs" "$WORK/data/training" "$WORK/data/01_dataset" "$WORK/data/02_pixiv_supplement"
+cp -a configs/*.txt configs/train.env "$WORK/configs/"
+cp -a data/training/dataset.toml "$WORK/data/training/dataset.toml"
+
+<span class="c"># 27 张 Pixiv 补图 + 同名 .txt 字幕（仅 02）</span>
+hf download Hana-ame/anima-tsukiyo-lora-dataset --repo-type dataset \
+  --include "data/02_pixiv_supplement/*" --local-dir "$WORK/_hf_dataset"
+cp -a "$WORK/_hf_dataset/data/02_pixiv_supplement/." "$WORK/data/02_pixiv_supplement/"
+
+<span class="c"># 底模到 train.env 指定的三个真实路径</span>
+hf download circlestone-labs/Anima \
+  split_files/diffusion_models/anima-base-v1.0.safetensors \
+  split_files/text_encoders/qwen_3_06b_base.safetensors \
+  split_files/vae/qwen_image_vae.safetensors \
+  --local-dir "$WORK/_hf_anima"
+mkdir -p "$WORK/models/diffusion_models" "$WORK/models/text_encoders" "$WORK/models/vae"
+mv "$WORK/_hf_anima/split_files/diffusion_models/anima-base-v1.0.safetensors" "$WORK/models/diffusion_models/"
+mv "$WORK/_hf_anima/split_files/text_encoders/qwen_3_06b_base.safetensors" "$WORK/models/text_encoders/"
+mv "$WORK/_hf_anima/split_files/vae/qwen_image_vae.safetensors" "$WORK/models/vae/"</div>
+        <div class="table-note">第 02 步预检会校验：零软链、路径都在 <code>/root/autodl-tmp/</code>、sd-scripts commit、三底模 SHA256、27 图 + 27 字幕 + <code>tsukiyo_style</code> 触发词，以及 <code>train.env</code> 与 <code>dataset.toml</code> 的 batch_size 一致性。</div>
+      </div>
+
+      <div class="repro-step repro-wide">
+        <div class="step-tag">STEP 03 · PREFLIGHT → CACHE → TRAIN</div>
+        <h3>预检 → 建 54 个 npz 缓存 → 单进程训练</h3>
+        <div class="code-block">cd /root/autodl-tmp/tsukiyo_v3/anima-style-lora
+bash -n scripts/*.sh                   <span class="c"># 语法预检（V1 rc=2 事故门禁）</span>
+bash scripts/02_preflight_check.sh     <span class="c"># 必须全部 PASS</span>
+bash scripts/03_build_cache.sh         <span class="c"># 27 图 × (latent + TE) = 54 个 .npz</span>
+bash scripts/04_train_rank32.sh        <span class="c"># 本次实测 1,620 步 / 5,120s</span></div>
+        <p>配置要点：<code>num_repeats=12</code> → 324 样本/epoch；Global BS = 2×2 = 4；20 epoch → 1,620 步；<code>lr=6e-5 constant</code>、<code>rank32/alpha32</code>（scale=1.0）、AdamW8bit + bf16 + seed 42；只保留 ep10（810 步）与 ep20（1,620 步）两份 LoRA。评测权重只用 0.8 / 1.0 / 1.2，<strong>不要测 0.2–0.6</strong>。</p>
+      </div>
+
+      <div class="repro-step repro-wide">
+        <div class="step-tag">STEP 04 · EVAL → GRIDS → ARCHIVE → SHUTDOWN</div>
+        <h3>常驻评测、拼图与自动关机</h3>
+        <p>当前 <code>v3-clean-pipeline</code> 已将 05fast、05 全量与 07 5-seed 合并为单进程 <code>05_eval_resident_rank32.sh</code>，<code>07_eval_5seed_rank32.sh</code> 为兼容包装；同一进程只加载一次 DiT / VAE，LoRA 低秩热切。</p>
+        <div class="code-block">bash scripts/05_eval_resident_rank32.sh   <span class="c"># 快验 + 全量 84 + 5-seed 120，同一常驻进程</span>
+bash scripts/06_build_grids.sh 32         <span class="c"># 增量生成展示拼图</span>
+bash scripts/08_archive_to_remote.sh 32 --skip-hf --shutdown
+
+<span class="c"># 或用 watchdog 托管全链：异常终止后续 + 直接关机</span>
+WATCHDOG_ARCHIVE_ARGS="--skip-hf --shutdown" bash scripts/watchdog.sh
+tail -f /root/autodl-tmp/tsukiyo_v3/watchdog_run.log   <span class="c"># 查看状态与门禁日志</span></div>
+        <div class="table-note">说明：本次实测运行的是实例上旧链路 <code>05fast → 05 → 06 → 07 → 08</code>（05fast 16 + 05 常驻 84 + 07 5-seed 120 = 220 PNG + 6 拼图）；上面的合并入口是当前分支的标准做法，评测总数与耗时以实际导出为准。<code>--skip-hf</code> 避免把 V3 产物写进 V1 的 HF 仓库；若要上传请先显式改 <code>HF_REPO_ID</code>。</div>
+      </div>
+    </div>
+
+    <div style="height:20px"></div>
+    <div class="panel">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:4px">
+        <strong style="font-size:15px">HuggingFace / GitHub 链接</strong>
+        <span style="color:var(--dim);font-size:11.5px">2026-12-29 实测 HTTP 200 / HF API 可查</span>
+      </div>
+      <div class="link-grid">
+        <a class="link-card" href="https://huggingface.co/datasets/Hana-ame/anima-tsukiyo-lora-dataset" target="_blank" rel="noopener">
+          <span class="lk">HuggingFace Dataset</span><span class="lt">Tsukiyo 训练数据集（435 张 01 + 27 张 02，含字幕）</span><span class="lu">huggingface.co/datasets/Hana-ame/anima-tsukiyo-lora-dataset</span>
+        </a>
+        <a class="link-card" href="https://huggingface.co/circlestone-labs/Anima" target="_blank" rel="noopener">
+          <span class="lk">HuggingFace Base</span><span class="lt">Anima 官方底模（anima-base v1.0 / Qwen3 TE / Qwen-Image VAE）</span><span class="lu">huggingface.co/circlestone-labs/Anima</span>
+        </a>
+        <a class="link-card" href="https://huggingface.co/Hana-ame/anima-tsukiyo-lora" target="_blank" rel="noopener">
+          <span class="lk">HuggingFace Model · V1 Archive</span><span class="lt">V1 产物：22 份 LoRA（rank32 / 64）+ 4 张拼图</span><span class="lu">huggingface.co/Hana-ame/anima-tsukiyo-lora</span>
+        </a>
+        <a class="link-card" href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/main/anima-style-lora" target="_blank" rel="noopener">
+          <span class="lk">GitHub · V1 分支</span><span class="lt">main / anima-style-lora：V1 全量训练流水线</span><span class="lu">github.com/Hana-ame/illustrious-lora-pipeline/tree/main/anima-style-lora</span>
+        </a>
+        <a class="link-card" href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/v2-clean-pipeline" target="_blank" rel="noopener">
+          <span class="lk">GitHub · V2 分支</span><span class="lt">v2-clean-pipeline：27 图 100 步失败版的完整代码与复盘</span><span class="lu">github.com/Hana-ame/illustrious-lora-pipeline/tree/v2-clean-pipeline</span>
+        </a>
+        <a class="link-card" href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/v3-clean-pipeline" target="_blank" rel="noopener">
+          <span class="lk">GitHub · V3 分支</span><span class="lt">v3-clean-pipeline：最终交付版代码、配置、watchdog 与本报告源文件</span><span class="lu">github.com/Hana-ame/illustrious-lora-pipeline/tree/v3-clean-pipeline</span>
+        </a>
+        <a class="link-card" href="https://github.com/Hana-ame/illustrious-lora-pipeline/blob/v3-clean-pipeline/docs/tsukiyo-v3-training-report.html" target="_blank" rel="noopener">
+          <span class="lk">GitHub · Report Source</span><span class="lt">本报告 HTML 源文件（v3-clean-pipeline/docs/）</span><span class="lu">github.com/Hana-ame/illustrious-lora-pipeline/blob/v3-clean-pipeline/docs/tsukiyo-v3-training-report.html</span>
+        </a>
+        <a class="link-card" href="https://hana-ame.github.io/html/tsukiyo-v3-training-report.html" target="_blank" rel="noopener">
+          <span class="lk">GitHub Pages · 在线阅读</span><span class="lt">本报告在线地址（hana-ame.github.io 同步）</span><span class="lu">hana-ame.github.io/html/tsukiyo-v3-training-report.html</span>
+        </a>
+      </div>
+      <div class="table-note">核对记录：HF 模型 API 返回 28 个文件（22 个 <code>.safetensors</code> + 4 张拼图 + README + .gitattributes）；HF 数据集 API 返回 435 张 01 + 27 张 02 及各自 435 / 27 份 <code>.txt</code>。V2 无公开 HF 归档；V3 产物保存在本地 knowledge-base 归档与 GitHub 分支文档中。</div>
+    </div>
+  </section>
+
+  <!-- ===== 15 Artifacts ===== -->
   <section id="artifacts" aria-labelledby="h-artifacts">
     <div class="section-head">
-      <span class="section-no">13 / ARTIFACTS</span>
+      <span class="section-no">15 / ARTIFACTS</span>
       <h2 id="h-artifacts">产物与校验</h2>
     </div>
     <p class="section-desc">产物已完整归档到本地 <code>E:\knowledge-base\archives\tsukiyo_v3-2026-12-29\current_rank32\</code>，远程 <code>/root/autodl-tmp</code> 保留不删。</p>
@@ -1744,7 +2126,7 @@
   <!-- ===== 07 Watchdog ===== -->
   <section id="watchdog" aria-labelledby="h-watchdog">
     <div class="section-head">
-      <span class="section-no">14 / WATCHDOG</span>
+      <span class="section-no">16 / WATCHDOG</span>
       <h2 id="h-watchdog">Watchdog 门禁</h2>
     </div>
     <p class="section-desc">针对 V2“训练总时间过低”的复盘，V3 将时长与步数纳入强制排查名单；命中异常会终止 05/06/08 后续步骤并直接关机。</p>
@@ -1775,10 +2157,12 @@
 
   <footer>
     <div class="foot-row">
-      <span>Tsukiyo V3 LoRA Training Report · 2026-12-29 · 数据来源：本次 V3 运行日志与本地归档校验</span>
+      <span>Tsukiyo LoRA V1 → V3 训练全报告 · 2026-12-29 · 来源：V1 HF 归档拼图、V2 复盘日志、V3 运行与归档校验</span>
       <span>
-        <a href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/v3-clean-pipeline" target="_blank" rel="noopener">illustrious-lora-pipeline @ v3-clean-pipeline</a>
-        · <a href="https://github.com/Hana-ame/hana-ame.github.io" target="_blank" rel="noopener">hana-ame.github.io</a>
+        <a href="https://huggingface.co/Hana-ame/anima-tsukiyo-lora" target="_blank" rel="noopener">HF 产物</a>
+        · <a href="https://huggingface.co/datasets/Hana-ame/anima-tsukiyo-lora-dataset" target="_blank" rel="noopener">HF 数据集</a>
+        · <a href="https://github.com/Hana-ame/illustrious-lora-pipeline" target="_blank" rel="noopener">GitHub</a>
+        · <a href="https://hana-ame.github.io" target="_blank" rel="noopener">hana-ame.github.io</a>
       </span>
     </div>
     <div style="margin-top:8px">展示图片托管：upload.moonchan.xyz · 报告内未内嵌图片数据，全部通过图片 URL 加载。</div>
