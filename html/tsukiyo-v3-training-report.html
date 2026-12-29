@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsukiyo V3 LoRA 训练报告 · 2026-12-29</title>
+<meta name="description" content="Tsukiyo V3 Anima-style LoRA 训练报告：27 张 Pixiv 图，20 epoch / 1,620 优化步，5,120 秒训练，2 份 LoRA，完整评测与校验记录。">
+<style>
+  :root {
+    --bg: #090910;
+    --bg-soft: #10101a;
+    --card: rgba(255, 255, 255, 0.045);
+    --card-strong: rgba(255, 255, 255, 0.075);
+    --line: rgba(255, 255, 255, 0.11);
+    --line-strong: rgba(255, 255, 255, 0.2);
+    --fg: #f6f4fb;
+    --muted: #a7a3b7;
+    --dim: #777387;
+    --pink: #ff8dc7;
+    --pink-soft: #ffc2e2;
+    --violet: #a78bfa;
+    --cyan: #7dd3fc;
+    --green: #86efac;
+    --amber: #fcd34d;
+    --radius: 20px;
+    --max: 1160px;
+    --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--fg);
+    font: 15px/1.75 var(--sans);
+    background:
+      radial-gradient(900px 600px at 12% -8%, rgba(255, 141, 199, 0.16), transparent 60%),
+      radial-gradient(800px 560px at 92% 8%, rgba(167, 139, 250, 0.15), transparent 64%),
+      radial-gradient(700px 460px at 50% 100%, rgba(125, 211, 252, 0.06), transparent 70%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: rgba(255, 141, 199, 0.32); color: #fff; }
+  a { color: var(--pink-soft); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    color: #eadffb;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    padding: 0.12em 0.4em;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(18px);
+    background: rgba(9, 9, 16, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .topbar-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .brand-mark {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 16px rgba(255, 141, 199, 0.9);
+  }
+  .nav {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .nav a {
+    color: var(--muted);
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+  }
+  .nav a:hover { color: var(--fg); text-decoration: none; }
+
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  .hero { padding: 72px 0 28px; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--pink-soft);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 34px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--pink), transparent);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(42px, 8vw, 86px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+  h1 .grad {
+    display: block;
+    background: linear-gradient(100deg, #fff 0%, var(--pink-soft) 38%, var(--violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    max-width: 780px;
+    margin: 24px 0 0;
+    color: #d7d3e2;
+    font-size: clamp(15px, 2vw, 17px);
+    line-height: 1.85;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 24px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #ddd7e8;
+    font-size: 12.5px;
+  }
+  .chip .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px rgba(134, 239, 172, 0.7);
+  }
+  .chip.violet .dot { background: var(--violet); box-shadow: 0 0 10px rgba(167, 139, 250, 0.7); }
+  .chip.pink .dot { background: var(--pink); box-shadow: 0 0 10px rgba(255, 141, 199, 0.7); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 40px 0 12px;
+  }
+  .metric {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, rgba(255,255,255,0.075), rgba(255,255,255,0.03));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px 22px 20px;
+    min-height: 154px;
+  }
+  .metric::after {
+    content: "";
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    right: -50px;
+    top: -50px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 141, 199, 0.18), transparent 68%);
+    pointer-events: none;
+  }
+  .metric:nth-child(2)::after { background: radial-gradient(circle, rgba(167, 139, 250, 0.2), transparent 68%); }
+  .metric:nth-child(3)::after { background: radial-gradient(circle, rgba(125, 211, 252, 0.15), transparent 68%); }
+  .metric-label {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+  .metric-value {
+    font-family: var(--serif);
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-weight: 700;
+  }
+  .metric-value small {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0;
+    margin-left: 5px;
+  }
+  .metric-sub {
+    margin-top: 12px;
+    color: #c8c3d6;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  section { padding: 64px 0 8px; }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .section-no {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--pink);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(26px, 4vw, 40px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  .section-desc {
+    margin: 0 0 24px;
+    max-width: 820px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .verdict {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .verdict-main {
+    background: linear-gradient(145deg, rgba(255, 141, 199, 0.105), rgba(167, 139, 250, 0.07) 56%, rgba(255,255,255,0.03));
+    border-color: rgba(255, 141, 199, 0.22);
+    padding: 28px;
+  }
+  .verdict-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--pink-soft);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .verdict-main h3 {
+    margin: 0 0 12px;
+    font-family: var(--serif);
+    font-size: clamp(22px, 3vw, 30px);
+    line-height: 1.3;
+  }
+  .verdict-main p { margin: 0; color: #d5d0e1; }
+  .verdict-main p + p { margin-top: 10px; }
+  .check-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .check-list li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    font-size: 13px;
+    color: #ded9e9;
+  }
+  .check-list .ok {
+    color: var(--green);
+    font-weight: 700;
+    flex: 0 0 auto;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.028);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 600px;
+  }
+  th, td {
+    padding: 13px 16px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  }
+  tr:last-child td { border-bottom: 0; }
+  th {
+    color: var(--pink-soft);
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.035);
+    white-space: nowrap;
+  }
+  td:first-child { color: #cfcada; font-weight: 500; white-space: nowrap; }
+  td { color: #eae7f1; }
+  .table-note { margin-top: 10px; font-size: 12px; color: var(--dim); }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .kv-card {
+    background: rgba(255, 255, 255, 0.032);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .kv-card h3 {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--pink-soft);
+    letter-spacing: 0.1em;
+    font-weight: 700;
+  }
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 8px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.09);
+    font-size: 13px;
+  }
+  .kv-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .kv-row .k { color: var(--muted); }
+  .kv-row .v { text-align: right; color: #f1eef7; }
+
+  .gallery-group { margin-top: 28px; }
+  .gallery-group:first-of-type { margin-top: 0; }
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .group-head h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+  .group-head span { color: var(--muted); font-size: 12px; }
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .shot {
+    display: block;
+    margin: 0;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    color: inherit;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  }
+  .shot:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 141, 199, 0.35);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+    text-decoration: none;
+  }
+  .shot.wide { grid-column: 1 / -1; }
+  .shot-img {
+    display: block;
+    width: 100%;
+    background: #12121b;
+    overflow: hidden;
+  }
+  .shot-img img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .shot figcaption {
+    padding: 13px 16px 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.075);
+  }
+  .shot-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f4f1f9;
+  }
+  .shot-title .hint {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .shot-desc {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .gallery-foot {
+    margin-top: 12px;
+    color: var(--dim);
+    font-size: 12px;
+  }
+
+  .eval-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .eval-card {
+    background: rgba(255, 255, 255, 0.032);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .eval-tag {
+    display: inline-flex;
+    border: 1px solid rgba(255, 141, 199, 0.24);
+    background: rgba(255, 141, 199, 0.09);
+    color: var(--pink-soft);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-bottom: 12px;
+  }
+  .eval-card h3 { margin: 0 0 8px; font-size: 17px; }
+  .eval-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .eval-card .big {
+    margin-top: 14px;
+    font-family: var(--serif);
+    font-size: 28px;
+    color: #fff;
+    line-height: 1;
+  }
+  .eval-card .big small {
+    font-family: var(--sans);
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 4px;
+  }
+  .eval-settings {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tag {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 9px;
+    color: #cdc7dc;
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .note-box {
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(252, 211, 77, 0.18);
+    background: rgba(252, 211, 77, 0.055);
+    color: #dfd9c5;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+  .note-box strong { color: var(--amber); flex: 0 0 auto; }
+
+  .split-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin: 14px 0 8px;
+  }
+  .split-bar .train { width: 68.8%; background: linear-gradient(90deg, var(--pink), var(--violet)); }
+  .split-bar .rest { width: 31.2%; background: rgba(125, 211, 252, 0.45); }
+  .split-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .split-legend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 7px;
+  }
+  .legend-train i { background: var(--pink); }
+  .legend-rest i { background: rgba(125, 211, 252, 0.8); }
+
+  .timeline {
+    position: relative;
+    margin: 4px 0 0;
+    padding: 4px 0 4px 28px;
+  }
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: linear-gradient(180deg, rgba(255,141,199,.75), rgba(167,139,250,.4), rgba(125,211,252,.25));
+  }
+  .t-item { position: relative; padding: 0 0 22px; }
+  .t-item:last-child { padding-bottom: 0; }
+  .t-item::before {
+    content: "";
+    position: absolute;
+    left: -25px;
+    top: 7px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bg-soft);
+    border: 2px solid var(--pink);
+    box-shadow: 0 0 0 4px rgba(255, 141, 199, 0.09);
+  }
+  .t-item.final::before { border-color: var(--green); box-shadow: 0 0 0 4px rgba(134, 239, 172, 0.09); }
+  .t-time {
+    font-family: var(--mono);
+    color: var(--pink-soft);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    margin-bottom: 3px;
+  }
+  .t-title { font-size: 14.5px; font-weight: 600; color: #f4f1f9; }
+  .t-desc { margin-top: 3px; color: var(--muted); font-size: 12.5px; }
+
+  .files-table td:nth-child(2), .files-table td:nth-child(3), .files-table td:nth-child(4) { white-space: nowrap; }
+  .mono { font-family: var(--mono); font-size: 12px; color: #dcd5eb; }
+  .hash { font-family: var(--mono); font-size: 11.5px; color: #bbb2d3; }
+
+  .final-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(134, 239, 172, 0.22);
+    background: linear-gradient(110deg, rgba(134, 239, 172, 0.08), rgba(255,255,255,0.03));
+  }
+  .final-card .k {
+    font-family: var(--mono);
+    color: var(--green);
+    font-size: 12.5px;
+  }
+  .final-card .v { color: #d9d4e5; font-size: 13px; }
+  .final-card .v strong { color: #fff; }
+
+  .gate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .gate {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(255,255,255,0.03);
+    padding: 18px 20px;
+  }
+  .gate .label { color: var(--muted); font-size: 12px; }
+  .gate .value { margin-top: 7px; font-family: var(--serif); font-size: 28px; line-height: 1.1; }
+  .gate .value.pass { color: var(--green); }
+  .gate .sub { margin-top: 7px; color: var(--dim); font-size: 12px; }
+
+  footer {
+    margin-top: 72px;
+    padding: 26px 0 48px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--dim);
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  footer .foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  footer a { color: #c7bfda; }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(4, 4, 9, 0.9);
+    backdrop-filter: blur(12px);
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 96vw;
+    max-height: 92vh;
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.65);
+  }
+  .lightbox-close {
+    position: absolute;
+    right: 22px;
+    top: 18px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.24);
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .lightbox-close:hover { background: rgba(255,255,255,.16); }
+
+  @media (max-width: 900px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .verdict { grid-template-columns: 1fr; }
+    .eval-grid { grid-template-columns: 1fr; }
+    .config-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .topbar-inner { padding: 10px 16px; }
+    .nav { gap: 12px; }
+    .nav a { font-size: 11.5px; }
+    .hero { padding: 44px 0 18px; }
+    .metrics { grid-template-columns: 1fr; }
+    .metric { min-height: 0; }
+    .shots { grid-template-columns: 1fr; }
+    .shot.wide { grid-column: auto; }
+    .gate-grid { grid-template-columns: 1fr; }
+    .section-head { gap: 10px; }
+    section { padding-top: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-mark"></span>TSUKIYO / V3</a>
+    <nav class="nav" aria-label="报告目录">
+      <a href="#verdict">结论</a>
+      <a href="#config">配置</a>
+      <a href="#gallery">成果</a>
+      <a href="#eval">评测</a>
+      <a href="#timeline">时间线</a>
+      <a href="#artifacts">校验</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+
+  <!-- ===== Hero ===== -->
+  <section class="hero" aria-labelledby="report-title">
+    <div class="eyebrow">Training Report · 2026.12.29</div>
+    <h1 id="report-title">Tsukiyo V3<span class="grad">LoRA 训练报告</span></h1>
+    <p class="lead">
+      以 <strong>27 张 Pixiv 补图（<code>02_pixiv_supplement</code>）</strong>为唯一训练材料的 Anima-style LoRA 收敛训练。
+      完整跑满 <strong>20 epoch / 1,620 优化步</strong>，仅保留 epoch 10 与 epoch 20 两份 LoRA；
+      全链完成后本地校验通过，并已自动关机。
+    </p>
+    <div class="chips" aria-label="运行状态">
+      <span class="chip"><span class="dot"></span>训练完成</span>
+      <span class="chip violet"><span class="dot"></span>Watchdog 门禁通过</span>
+      <span class="chip pink"><span class="dot"></span>实例已自动关机</span>
+      <span class="chip"><span class="dot"></span>图片：upload.moonchan.xyz</span>
+    </div>
+
+    <div class="metrics" aria-label="核心指标">
+      <div class="metric">
+        <div class="metric-label">优化步数</div>
+        <div class="metric-value">1,620<small>steps</small></div>
+        <div class="metric-sub">20 epoch · 324 样本/epoch<br>Global Batch Size 2×2 = 4</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">04 训练耗时</div>
+        <div class="metric-value">5,120<small>s</small></div>
+        <div class="metric-sub">85 分 20 秒 · 约 3.1 s/it<br>11:06:30 完成，rc=0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">训练数据</div>
+        <div class="metric-value">27<small>张</small></div>
+        <div class="metric-sub">仅 02_pixiv_supplement · 54 个 npz<br>触发词 <code>tsukiyo_style</code></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">LoRA 产物</div>
+        <div class="metric-value">2<small>份</small></div>
+        <div class="metric-sub">epoch 10 / 810 步<br>epoch 20 / 1,620 步</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">硬件占用</div>
+        <div class="metric-value">8.6<small>GB VRAM</small></div>
+        <div class="metric-sub">RTX 4090 24GB · 71–72°C<br>功率约 405–413W</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">全链总耗时</div>
+        <div class="metric-value">2:04:02</div>
+        <div class="metric-sub">09:41:10 → 11:45:12<br>训练 + 评测 + 归档 + 拉取</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 01 Verdict ===== -->
+  <section id="verdict" aria-labelledby="h-verdict">
+    <div class="section-head">
+      <span class="section-no">01 / VERDICT</span>
+      <h2 id="h-verdict">结论：V3 全链有效完成</h2>
+    </div>
+    <div class="verdict">
+      <div class="panel verdict-main">
+        <div class="verdict-label">TRAINING SIGNAL</div>
+        <h3>步数、时长与产物全部命中预期</h3>
+        <p>
+          V3 以 V2 的异常为反例重建了训练门禁：V2 实际只跑 <strong>100 优化步 / 293 秒</strong>即结束，被判定为训练异常；
+          V3 本次实际为 <strong>1,620 优化步 / 5,120 秒</strong>，通过“训练总时间 ≥ 1200s、优化步数 ≥ 1500”的强制门禁。
+        </p>
+        <p>
+          训练期间约 3.1 秒/步稳定推进，日志中 1,441 步的 loss 为 <strong>0.0788</strong>（最终 loss 未单独记录）。
+          04 结束后 05fast、05 常驻评测、06 拼图、07 5-seed、08 归档依次自动完成。
+        </p>
+      </div>
+      <div class="panel">
+        <ul class="check-list">
+          <li><span class="ok">✓</span><span>数据口径收敛为 27 张 Pixiv 图，零软链，预检全部 PASS</span></li>
+          <li><span class="ok">✓</span><span>仅保存 epoch 10 与 epoch 20 两份 LoRA，无 state / 中间 LoRA</span></li>
+          <li><span class="ok">✓</span><span>Watchdog 运行期无 ALERT，最终状态 DONE</span></li>
+          <li><span class="ok">✓</span><span>本地最终校验 <code>ok=True</code>，字节和全部一致</span></li>
+          <li><span class="ok">✓</span><span><code>autodl-fs</code> 图片检查为 0，远程 <code>/usr/bin/shutdown</code> rc=0</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="height:16px"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>对照项</th><th>V2（异常复盘）</th><th>V3（本次运行）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>优化步数</td><td>100 步</td><td><strong>1,620 步</strong></td></tr>
+          <tr><td>训练时间</td><td>293 秒（约 4 分 53 秒）</td><td><strong>5,120 秒（85 分 20 秒）</strong></td></tr>
+          <tr><td>数据与配置</td><td>旧口径，存在欠拟合与对照组混杂问题</td><td>27 图纯 Pixiv，<code>num_repeats=12</code>，324 样本/epoch</td></tr>
+          <tr><td>Watchdog 结果</td><td>判定为异常，纳入排查名单</td><td><strong>通过</strong>（实际时长/步数均高于阈值）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 02 Config ===== -->
+  <section id="config" aria-labelledby="h-config">
+    <div class="section-head">
+      <span class="section-no">02 / CONFIGURATION</span>
+      <h2 id="h-config">训练配置</h2>
+    </div>
+    <p class="section-desc">本次实例实际执行的配置来自 <code>configs/train.env</code> 与 V3 数据清单；训练只使用 02_pixiv 补图，跳过主数据集与 LUKS 解包。</p>
+
+    <div class="config-grid">
+      <div class="kv-card">
+        <h3>DATA &amp; BASE MODELS</h3>
+        <div class="kv-row"><span class="k">训练数据</span><span class="v">02_pixiv_supplement · 27 张</span></div>
+        <div class="kv-row"><span class="k">磁盘缓存</span><span class="v">54 个 .npz</span></div>
+        <div class="kv-row"><span class="k">Repeats</span><span class="v">12 → 324 样本 / epoch</span></div>
+        <div class="kv-row"><span class="k">触发词</span><span class="v"><code>tsukiyo_style</code></span></div>
+        <div class="kv-row"><span class="k">DiT 底模</span><span class="v">anima-base-v1.0.safetensors</span></div>
+        <div class="kv-row"><span class="k">Text Encoder</span><span class="v">qwen_3_06b_base.safetensors</span></div>
+        <div class="kv-row"><span class="k">VAE</span><span class="v">qwen_image_vae.safetensors</span></div>
+      </div>
+      <div class="kv-card">
+        <h3>SCHEDULE &amp; OPTIMIZATION</h3>
+        <div class="kv-row"><span class="k">Epoch / Steps</span><span class="v">20 epoch · 1,620 优化步</span></div>
+        <div class="kv-row"><span class="k">Batch</span><span class="v">2 × grad-accum 2 = Global BS 4</span></div>
+        <div class="kv-row"><span class="k">Learning rate</span><span class="v">6e-5 · constant · warmup 0</span></div>
+        <div class="kv-row"><span class="k">Optimizer / Precision</span><span class="v">AdamW8bit · bf16</span></div>
+        <div class="kv-row"><span class="k">Timestep / Flow</span><span class="v">sigmoid · discrete_flow_shift 1.0</span></div>
+        <div class="kv-row"><span class="k">Seed / Workers</span><span class="v">42 / 2</span></div>
+        <div class="kv-row"><span class="k">Attention</span><span class="v">torch</span></div>
+      </div>
+      <div class="kv-card">
+        <h3>LORA</h3>
+        <div class="kv-row"><span class="k">Rank / Alpha</span><span class="v">32 / 32（scale = 1.0）</span></div>
+        <div class="kv-row"><span class="k">保存节点</span><span class="v">仅 epoch 10 与 epoch 20</span></div>
+        <div class="kv-row"><span class="k">保存内容</span><span class="v">LoRA 权重（bf16）· 不保存 state</span></div>
+        <div class="kv-row"><span class="k">文件大小</span><span class="v">91,870,776 / 91,870,784 bytes</span></div>
+      </div>
+      <div class="kv-card">
+        <h3>PREFLIGHT</h3>
+        <div class="kv-row"><span class="k">底模</span><span class="v">3 个本地副本，零软链</span></div>
+        <div class="kv-row"><span class="k">图片与字幕</span><span class="v">27 / 27 通过，均含触发词</span></div>
+        <div class="kv-row"><span class="k">剩余磁盘</span><span class="v">约 31 GB</span></div>
+        <div class="kv-row"><span class="k">实例环境</span><span class="v">AutoDL · RTX 4090 24GB</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 03 Gallery ===== -->
+  <section id="gallery" aria-labelledby="h-gallery">
+    <div class="section-head">
+      <span class="section-no">03 / SHOWCASE</span>
+      <h2 id="h-gallery">成果展示</h2>
+    </div>
+    <p class="section-desc">展示图片均从本地归档拼图原图上传至 <code>upload.moonchan.xyz</code>，由页面直接引用；点击任意图片可放大查看。</p>
+
+    <div class="gallery-group">
+      <div class="group-head">
+        <h3>常驻全量评测 · 12 条正式 prompt</h3>
+        <span>ep10 / ep20 × w=0.8 / 1.0 / 1.2 · 共 84 张 PNG + 3 张拼图</span>
+      </div>
+      <div class="shots">
+        <a class="shot wide" href="https://upload.moonchan.xyz/i.imgur.com/YETxtEu.jpeg" target="_blank" rel="noopener" data-lightbox>
+          <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/YETxtEu.jpeg" alt="常驻全量评测总览：同一 prompt 的基线与各 epoch LoRA 生成结果拼图" loading="lazy"></div>
+          <figcaption>
+            <div class="shot-title"><span>全 epoch 总览 · w=1.0</span><span class="hint">overview_all_epochs_w1.0.jpg · 点击放大</span></div>
+            <div class="shot-desc">同一批 prompt 下，基线与 epoch 10 / epoch 20 的生成结果并排对照，用于观察风格收敛与跨域泛化。</div>
+          </figcaption>
+        </a>
+        <a class="shot" href="https://upload.moonchan.xyz/i.imgur.com/rt2RVbO.jpeg" target="_blank" rel="noopener" data-lightbox>
+          <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/rt2RVbO.jpeg" alt="常驻评测 epoch 10 对比拼图" loading="lazy"></div>
+          <figcaption>
+            <div class="shot-title"><span>Epoch 10 对比（810 步）</span><span class="hint">epoch_10_compare.jpg</span></div>
+            <div class="shot-desc">epoch 10 LoRA 与同 prompt 基线的对照拼图。</div>
+          </figcaption>
+        </a>
+        <a class="shot" href="https://upload.moonchan.xyz/i.imgur.com/gY92dDB.jpeg" target="_blank" rel="noopener" data-lightbox>
+          <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/gY92dDB.jpeg" alt="常驻评测 epoch 20 对比拼图" loading="lazy"></div>
+          <figcaption>
+            <div class="shot-title"><span>Epoch 20 对比（1,620 步）</span><span class="hint">epoch_20_compare.jpg</span></div>
+            <div class="shot-desc">epoch 20 最终 LoRA 与同 prompt 基线的对照拼图。</div>
+          </figcaption>
+        </a>
+      </div>
+    </div>
+
+    <div class="gallery-group">
+      <div class="group-head">
+        <h3>快速筛选评测 · 4 条精选 prompt</h3>
+        <span>2 条白底粉彩同域 + 2 条暗夜 / 室内跨域 · 共 16 张 PNG + 3 张拼图</span>
+      </div>
+      <div class="shots">
+        <a class="shot wide" href="https://upload.moonchan.xyz/i.imgur.com/hhPX7bB.jpeg" target="_blank" rel="noopener" data-lightbox>
+          <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/hhPX7bB.jpeg" alt="快速评测总览拼图" loading="lazy"></div>
+          <figcaption>
+            <div class="shot-title"><span>快验全 epoch 总览 · w=1.0</span><span class="hint">fast overview · 点击放大</span></div>
+            <div class="shot-desc">4 条精选 prompt 上，净底模（w=0.0）、epoch 10 与 epoch 20 的整体对照。</div>
+          </figcaption>
+        </a>
+        <a class="shot" href="https://upload.moonchan.xyz/i.imgur.com/nV4lFsy.jpeg" target="_blank" rel="noopener" data-lightbox>
+          <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/nV4lFsy.jpeg" alt="快速评测 epoch 10 对比拼图" loading="lazy"></div>
+          <figcaption>
+            <div class="shot-title"><span>Epoch 10 快验对比</span><span class="hint">fast epoch_10_compare.jpg</span></div>
+            <div class="shot-desc">4 条精选 prompt 的基线 / epoch 10 对照。</div>
+          </figcaption>
+        </a>
+        <a class="shot" href="https://upload.moonchan.xyz/i.imgur.com/87XgBXd.jpeg" target="_blank" rel="noopener" data-lightbox>
+          <div class="shot-img"><img src="https://upload.moonchan.xyz/i.imgur.com/87XgBXd.jpeg" alt="快速评测 epoch 20 对比拼图" loading="lazy"></div>
+          <figcaption>
+            <div class="shot-title"><span>Epoch 20 快验对比</span><span class="hint">fast epoch_20_compare.jpg</span></div>
+            <div class="shot-desc">4 条精选 prompt 的基线 / epoch 20 对照。</div>
+          </figcaption>
+        </a>
+      </div>
+    </div>
+    <div class="gallery-foot">另保留 07 5-seed 评测 120 张（60 张无触发词 Base + 60 张 ep20 LoRA w=1.0），未生成拼图。</div>
+  </section>
+
+  <!-- ===== 04 Evaluation ===== -->
+  <section id="eval" aria-labelledby="h-eval">
+    <div class="section-head">
+      <span class="section-no">04 / EVALUATION</span>
+      <h2 id="h-eval">评测矩阵</h2>
+    </div>
+    <p class="section-desc">本次实例按旧链路顺序完成 05fast、05 常驻评测、06 拼图与 07 5-seed；所有评测产出于 <code>/root/autodl-tmp/tsukiyo_v3/outputs/rank_32</code>，并在生成过程中增量拉回本地。</p>
+
+    <div class="eval-grid">
+      <div class="eval-card">
+        <div class="eval-tag">05fast</div>
+        <h3>快速筛选评测</h3>
+        <p>4 条精选 prompt：2 条白底粉彩同域 + 2 条暗夜/室内跨域。同 prompt 下输出净底模对照与 ep10/20 LoRA 结果。</p>
+        <div class="big">16<small>PNG</small></div>
+        <div class="eval-settings">
+          <span class="tag">4 prompts</span><span class="tag">ep10 / ep20</span><span class="tag">w=1.0</span><span class="tag">3 grids</span>
+        </div>
+      </div>
+      <div class="eval-card">
+        <div class="eval-tag">05 RESIDENT</div>
+        <h3>常驻全量评测</h3>
+        <p>12 条正式 prompt × ep10/20 × 3 档权重，另加 12 条基线 prompt 对照；单进程常驻完成全部采样。</p>
+        <div class="big">84<small>PNG</small></div>
+        <div class="eval-settings">
+          <span class="tag">12 + 12 prompts</span><span class="tag">w=0.8 / 1.0 / 1.2</span><span class="tag">3 grids</span>
+        </div>
+      </div>
+      <div class="eval-card">
+        <div class="eval-tag">07 5-SEED</div>
+        <h3>5-seed 稳定性评测</h3>
+        <p>无触发词 Base 与 epoch 20 LoRA（w=1.0）各 60 张，共 120 张，用于观察多 seed 下的一致性。</p>
+        <div class="big">120<small>PNG</small></div>
+        <div class="eval-settings">
+          <span class="tag">60 Base</span><span class="tag">60 ep20 w=1.0</span><span class="tag">no grid</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:14px"></div>
+    <div class="panel">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+        <strong style="font-size:14px;letter-spacing:.02em">统一推理参数</strong>
+        <span style="color:var(--dim);font-size:12px">05fast / 05 / 07 共用</span>
+      </div>
+      <div class="eval-settings" style="margin-top:0">
+        <span class="tag">832 × 1216</span>
+        <span class="tag">30 infer steps</span>
+        <span class="tag">CFG 4.5</span>
+        <span class="tag">flow_shift 5.0</span>
+        <span class="tag">infer batch 2</span>
+        <span class="tag">LoRA apply: merge</span>
+        <span class="tag">negative prompt: 内置质量负面词</span>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <strong>注</strong>
+      <div>
+        本次实际运行的是实例上此前部署的链路：<code>05fast → 05 → 06 → 07 → 08</code>。
+        GitHub 后续提交 <code>983886f</code> 与 <code>ca64cce</code> 已将 05fast、05 与 07 合并到同一个常驻进程，
+        但该优化<strong>未部署到本次实例</strong>；因此上面的耗时与文件数按真实运行记录呈现，未把合并改造计入本次运行。
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 05 Timeline ===== -->
+  <section id="timeline" aria-labelledby="h-timeline">
+    <div class="section-head">
+      <span class="section-no">05 / TIMELINE</span>
+      <h2 id="h-timeline">运行时间线</h2>
+    </div>
+    <p class="section-desc">从 04 训练启动到自动关机共约 <strong>2 小时 04 分 02 秒</strong>；其中 04 训练占全链约 68.8%。</p>
+
+    <div class="panel">
+      <div class="split-bar" role="img" aria-label="04 训练占全链约 68.8%，其余评测归档与拉取约占 31.2%">
+        <div class="train"></div><div class="rest"></div>
+      </div>
+      <div class="split-legend">
+        <span class="legend-train"><i></i>04 训练 5,120s · 68.8%</span>
+        <span class="legend-rest"><i></i>评测 / 拼图 / 5-seed / 归档 / 拉取 2,322s · 31.2%</span>
+      </div>
+
+      <div style="height:24px"></div>
+
+      <div class="timeline">
+        <div class="t-item">
+          <div class="t-time">2026-12-29 09:41:10</div>
+          <div class="t-title">04 训练启动</div>
+          <div class="t-desc">watchdog 记录 <code>&gt;&gt;&gt; START 04_train_rank32</code>，运行于 RTX 4090 24GB。</div>
+        </div>
+        <div class="t-item">
+          <div class="t-time">11:06:30</div>
+          <div class="t-title">04 训练完成 · rc=0 · 5,120s</div>
+          <div class="t-desc">共 1,620 优化步，watchdog 时长/步数自检通过；两份 LoRA 均已生成。</div>
+        </div>
+        <div class="t-item">
+          <div class="t-time">11:06:30 → 11:09:15</div>
+          <div class="t-title">05fast 完成 · 165s</div>
+          <div class="t-desc">生成 16 张 PNG（含 4 张基线副本）与 3 张快验拼图；期间本地继续增量拉取。</div>
+        </div>
+        <div class="t-item">
+          <div class="t-time">11:09:15 → 11:44:45</div>
+          <div class="t-title">05 常驻评测 → 06 拼图 → 07 5-seed → 08 归档</div>
+          <div class="t-desc">生成 84 张常驻评测 PNG 与 3 张拼图、120 张 5-seed PNG；watchdog 在 11:44:45 进入 DONE。</div>
+        </div>
+        <div class="t-item">
+          <div class="t-time">11:45:10</div>
+          <div class="t-title">本地最终校验通过</div>
+          <div class="t-desc"><code>FINAL VERIFY: ok=True</code>；各目录文件计数与字节和一致；<code>autodl-fs</code> 图片为 0。</div>
+        </div>
+        <div class="t-item final">
+          <div class="t-time">11:45:11 → 11:45:12</div>
+          <div class="t-title">立即执行远程关机</div>
+          <div class="t-desc">拉取完成后直接调用 <code>/usr/bin/shutdown</code>，rc=0；随后 SSH 复查为 Connection refused，实例已关闭。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 06 Artifacts ===== -->
+  <section id="artifacts" aria-labelledby="h-artifacts">
+    <div class="section-head">
+      <span class="section-no">06 / ARTIFACTS</span>
+      <h2 id="h-artifacts">产物与校验</h2>
+    </div>
+    <p class="section-desc">产物已完整归档到本地 <code>E:\knowledge-base\archives\tsukiyo_v3-2026-12-29\current_rank32\</code>，远程 <code>/root/autodl-tmp</code> 保留不删。</p>
+
+    <div class="table-wrap">
+      <table class="files-table">
+        <thead>
+          <tr><th>目录 / 产物</th><th>数量</th><th>字节和</th><th>校验结果</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>lora/</code></td><td>2 份 LoRA</td><td>183,741,560 bytes</td><td>ep10 / ep20 齐全</td></tr>
+          <tr><td><code>samples/</code></td><td>84 PNG + 3 拼图</td><td>104,303,344 / 104,303,344</td><td>一致</td></tr>
+          <tr><td><code>samples_fast/</code></td><td>16 PNG + 3 拼图</td><td>15,314,102 / 15,314,102</td><td>一致</td></tr>
+          <tr><td><code>eval_5seed/</code></td><td>120 PNG</td><td>143,763,109 / 143,763,109</td><td>一致</td></tr>
+          <tr><td><code>autodl-fs</code> 图片</td><td>0</td><td>—</td><td>无残留</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-note">说明：字节和为“本地 / 远端”计数对比；lora 字节和为两份文件之和。</div>
+
+    <div style="height:16px"></div>
+    <div class="table-wrap">
+      <table class="files-table">
+        <thead>
+          <tr><th>LoRA 文件</th><th>训练步数</th><th>大小</th><th>MD5</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>tsukiyo_style_anima_v3_r32-000010.safetensors</code></td>
+            <td>810</td>
+            <td>91,870,776 bytes</td>
+            <td class="hash">e7f3505c6c2decd12b7afb04bb7fbc7b</td>
+          </tr>
+          <tr>
+            <td><code>tsukiyo_style_anima_v3_r32-000020.safetensors</code></td>
+            <td>1,620</td>
+            <td>91,870,784 bytes</td>
+            <td class="hash">224e2c4f0cf9aa4652494c2f07f46bd4</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="final-card">
+      <span class="k">FINAL VERIFY: ok=True</span>
+      <span class="v">lora=2 · samples=84 · samples grids=3 · fast=16 · fast grids=3 · eval5seed=120 · <strong>autodl-fs images = 0</strong></span>
+    </div>
+  </section>
+
+  <!-- ===== 07 Watchdog ===== -->
+  <section id="watchdog" aria-labelledby="h-watchdog">
+    <div class="section-head">
+      <span class="section-no">07 / WATCHDOG</span>
+      <h2 id="h-watchdog">Watchdog 门禁</h2>
+    </div>
+    <p class="section-desc">针对 V2“训练总时间过低”的复盘，V3 将时长与步数纳入强制排查名单；命中异常会终止 05/06/08 后续步骤并直接关机。</p>
+
+    <div class="gate-grid">
+      <div class="gate">
+        <div class="label">训练总时长下限</div>
+        <div class="value pass">5,120s ≥ 1,200s</div>
+        <div class="sub">实际 85 分 20 秒，通过</div>
+      </div>
+      <div class="gate">
+        <div class="label">优化步数下限</div>
+        <div class="value pass">1,620 ≥ 1,500</div>
+        <div class="sub">实际 1,620 步，通过</div>
+      </div>
+    </div>
+
+    <div style="height:14px"></div>
+    <div class="panel">
+      <ul class="check-list">
+        <li><span class="ok">✓</span><span>异常动作：写入 <code>watchdog_investigation_list.txt</code> 与 <code>ALERT.txt</code>，终止后续阶段，不归档，直接 <code>/usr/bin/shutdown -h now</code></span></li>
+        <li><span class="ok">✓</span><span>本次运行：watchdog 持续刷新状态，阶段依次推进，运行期无 ALERT</span></li>
+        <li><span class="ok">✓</span><span>11:44:45：watchdog 状态进入 DONE；随后本地完成最终校验并触发关机</span></li>
+      </ul>
+      <div class="table-note" style="margin-top:12px">关机后本地 SSH 监视器出现的 <code>CONN_FAIL</code> 属于实例已离线的预期结果，不是训练期告警。</div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-row">
+      <span>Tsukiyo V3 LoRA Training Report · 2026-12-29 · 数据来源：本次 V3 运行日志与本地归档校验</span>
+      <span>
+        <a href="https://github.com/Hana-ame/illustrious-lora-pipeline/tree/v3-clean-pipeline" target="_blank" rel="noopener">illustrious-lora-pipeline @ v3-clean-pipeline</a>
+        · <a href="https://github.com/Hana-ame/hana-ame.github.io" target="_blank" rel="noopener">hana-ame.github.io</a>
+      </span>
+    </div>
+    <div style="margin-top:8px">展示图片托管：upload.moonchan.xyz · 报告内未内嵌图片数据，全部通过图片 URL 加载。</div>
+  </footer>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+  <button class="lightbox-close" id="lightbox-close" aria-label="关闭预览">×</button>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<script>
+(function () {
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lightbox-img');
+  var closeBtn = document.getElementById('lightbox-close');
+  var links = document.querySelectorAll('[data-lightbox]');
+
+  function openLightbox(link) {
+    var img = link.querySelector('img');
+    if (!img) return;
+    lbImg.src = link.getAttribute('href');
+    lbImg.alt = img.getAttribute('alt') || '';
+    lb.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lb.classList.remove('open');
+    lbImg.src = '';
+    document.body.style.overflow = '';
+  }
+
+  links.forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      openLightbox(link);
+    });
+  });
+
+  closeBtn.addEventListener('click', closeLightbox);
+  lb.addEventListener('click', function (event) {
+    if (event.target === lb) closeLightbox();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && lb.classList.contains('open')) closeLightbox();
+  });
+})();
+</script>
+</body>
+</html>
