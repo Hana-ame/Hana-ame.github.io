@@ -807,7 +807,9 @@
     <nav class="nav" aria-label="报告目录">
       <a href="#verdict">结论</a>
       <a href="#postmortem">翻车史</a>
-      <a href="#config">配置</a>
+      <a href="#tuning">调参</a>
+      <a href="#config">参数</a>
+      <a href="#effect">效果</a>
       <a href="#gallery">成果</a>
       <a href="#eval">评测</a>
       <a href="#timeline">时间线</a>
@@ -825,7 +827,7 @@
     <p class="lead">
       以 <strong>27 张 Pixiv 补图（<code>02_pixiv_supplement</code>）</strong>为唯一训练材料的 Anima-style LoRA 收敛训练。
       完整跑满 <strong>20 epoch / 1,620 优化步</strong>，仅保留 epoch 10 与 epoch 20 两份 LoRA；
-      全链完成后本地校验通过，并已自动关机。
+      全链完成后本地校验通过，并已自动关机。报告同时整理 V1→V2→V3 翻车复盘、调参取舍与本次效果分析。
     </p>
     <div class="chips" aria-label="运行状态">
       <span class="chip"><span class="dot"></span>训练完成</span>
@@ -1006,11 +1008,70 @@
     </div>
   </section>
 
-  <!-- ===== 03 Config ===== -->
+  <!-- ===== 03 Tuning ===== -->
+  <section id="tuning" aria-labelledby="h-tuning">
+    <div class="section-head">
+      <span class="section-no">03 / TUNING</span>
+      <h2 id="h-tuning">调参问题</h2>
+    </div>
+    <p class="section-desc">V2 的 293 秒 / 100 步不是单一参数出错，而是数据重复、分辨率分桶、学习率、LoRA 缩放与验收口径同时偏低。V3 按下面 6 项逐条修正。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>调参问题</th><th>V2 / 早期现场</th><th>V3 处理</th><th>目的</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>样本量 / 重复次数</td>
+            <td>27 图，<code>num_repeats=1</code>；每 epoch 仅 27 张，10 epoch 只有 100 优化步</td>
+            <td><code>num_repeats=12</code> → 324 样本 / epoch</td>
+            <td>把每轮样本数拉回有效训练量，避免 5 分钟跑完“假收敛”。</td>
+          </tr>
+          <tr>
+            <td>分桶与批大小</td>
+            <td>27 图切成 13 个 bucket，其中 8 个单图 bucket；<code>batch_size=2</code> 大半退化为单图批</td>
+            <td>保留 27 图口径，Global BS 2 × 2 = 4</td>
+            <td>配合 repeats 12 消除单图桶的有效样本不足，稳定梯度。</td>
+          </tr>
+          <tr>
+            <td>学习率</td>
+            <td><code>lr=2e-5</code> constant，warmup 0；权重 RMS 全程仅涨 +0.079%</td>
+            <td><code>lr=6e-5</code> constant，warmup 0</td>
+            <td>提高到 3×，让 1,620 步内形成可见的风格位移。</td>
+          </tr>
+          <tr>
+            <td>Rank / Alpha</td>
+            <td>rank64 / alpha32（scale=0.5），280 层 LoRA</td>
+            <td>rank32 / alpha32（scale=1.0）</td>
+            <td>27 张小数据降低容量防过拟合；alpha=rank 不再被 0.5 缩放。</td>
+          </tr>
+          <tr>
+            <td>轮数 / 步数</td>
+            <td>10 epoch → 100 优化步，rc=0 但严重欠拟合</td>
+            <td>20 epoch → 1,620 优化步，仅保存 ep10 / ep20</td>
+            <td>给出足够收敛窗口，同时保留中点和终点作对照。</td>
+          </tr>
+          <tr>
+            <td>验收口径</td>
+            <td>只看 rc=0；无时长 / 步数告警，无 validation loss</td>
+            <td>Watchdog 1200s / 1500 步硬门禁；同 prompt w=0 基线对照</td>
+            <td>把“跑完”升级为“步数、时长、视觉变化都通过”。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note-box">
+      <strong>判断</strong>
+      <div>以上修正基于 V2 复盘与本次单次运行验证，<strong>没有做完整超参搜索</strong>；<code>lr=6e-5</code> 与 rank32 是基于小数据和 V2 动量的工程判断，不是穷举最优。若后续出现不稳定，优先回退 lr 到 4e-5，并先补留出集验证。</div>
+    </div>
+  </section>
+
+  <!-- ===== 04 Parameters ===== -->
   <section id="config" aria-labelledby="h-config">
     <div class="section-head">
-      <span class="section-no">03 / CONFIGURATION</span>
-      <h2 id="h-config">训练配置</h2>
+      <span class="section-no">04 / PARAMETERS</span>
+      <h2 id="h-config">参数选择</h2>
     </div>
     <p class="section-desc">本次实例实际执行的配置来自 <code>configs/train.env</code> 与 V3 数据清单；训练只使用 02_pixiv 补图，跳过主数据集与 LUKS 解包。</p>
 
@@ -1050,12 +1111,64 @@
         <div class="kv-row"><span class="k">实例环境</span><span class="v">AutoDL · RTX 4090 24GB</span></div>
       </div>
     </div>
+
+    <div style="height:14px"></div>
+    <div class="panel">
+      <strong style="display:block;font-size:14px;margin-bottom:12px">关键选择的依据</strong>
+      <ul class="check-list">
+        <li><span class="ok">01</span><span><strong>27 × 12 × 20 ÷ 4 = 1,620 步：</strong>repeat 12 解决 27 张图样本太少；20 epoch 给足步数；只存 ep10 / ep20，用 810 步与 1,620 步作轻量 / 强风格对照。</span></li>
+        <li><span class="ok">02</span><span><strong>lr 6e-5 + rank32/alpha32（scale 1.0）：</strong>相对 V2 的 lr 2e-5、rank64/alpha32（scale 0.5），同时提高学习率与有效缩放、降低小数据容量；这是基于 V2 权重几乎不动的修正。</span></li>
+        <li><span class="ok">03</span><span><strong>batch 2 × grad-accum 2：</strong>Global Batch Size 4 兼顾显存与梯度稳定；实测训练显存约 8.6GB / 24GB，71–72°C、405–413W，留有余量。</span></li>
+        <li><span class="ok">04</span><span><strong>评测固定 832×1216 / 30 步 / CFG 4.5 / flow_shift 5.0：</strong>基线与 LoRA 使用同一套推理设置与同 prompt 对照；权重扫 0.8 / 1.0 / 1.2，另有 5-seed 稳定性组。</span></li>
+      </ul>
+    </div>
   </section>
 
-  <!-- ===== 03 Gallery ===== -->
+  <!-- ===== 05 Effect ===== -->
+  <section id="effect" aria-labelledby="h-effect">
+    <div class="section-head">
+      <span class="section-no">05 / EFFECT</span>
+      <h2 id="h-effect">效果分析</h2>
+    </div>
+    <p class="section-desc">分析依据：本次训练日志与下方 06 展示区的 6 张拼图（4 条快验 prompt + 12 条常驻 prompt）。以下为定性视觉观察，没有人工盲评、FID、CLIP 等量化评分，不能替代正式评估。</p>
+
+    <div class="config-grid">
+      <div class="kv-card">
+        <h3>TRAINING SIGNAL</h3>
+        <div class="kv-row"><span class="k">Loss 读数</span><span class="v">step 34: 0.0956 → step 1441: 0.0788（约 −17.6%，仅过程参考）</span></div>
+        <div class="kv-row"><span class="k">Loss 边界</span><span class="v">单点读数受随机时间步影响；最终 loss 未单独记录；无 validation loss</span></div>
+        <div class="kv-row"><span class="k">速度 / 稳定性</span><span class="v">1,620 步 / 5,120s ≈ 3.1 s/it；无 OOM / 重启记录</span></div>
+        <div class="kv-row"><span class="k">硬件占用</span><span class="v">~8.6GB / 24GB · 71–72°C · 405–413W</span></div>
+        <div class="kv-row"><span class="k">门禁 / 校验</span><span class="v">时长、步数、文件数、字节和、<code>ok=True</code> 全部通过</span></div>
+      </div>
+      <div class="kv-card">
+        <h3>VISUAL OBSERVATION</h3>
+        <div class="kv-row"><span class="k">风格方向</span><span class="v">低饱和粉彩 / 紫粉奶油色；线条更柔；蕾丝、褶边、玫瑰饰物与发丝细节增加</span></div>
+        <div class="kv-row"><span class="k">Epoch 10 vs 20</span><span class="v">ep10 已有清晰风格位移；ep20 风格更强、衣物与阴影细节更完整</span></div>
+        <div class="kv-row"><span class="k">跨题材</span><span class="v">暗夜哥特、室内咖啡、铠甲、男角色均被柔和化 / 粉紫化；纯夜景风景 p12 几乎不变</span></div>
+        <div class="kv-row"><span class="k">权重</span><span class="v">w=0.8 更保构图；w=1.0 平衡；w=1.2 色偏与构图漂移更明显</span></div>
+        <div class="kv-row"><span class="k">代价</span><span class="v">白底粉彩训练集带来色彩偏置；w=1.0 下姿态 / 服饰也会随风格变化</span></div>
+      </div>
+    </div>
+
+    <div style="height:14px"></div>
+    <div class="panel verdict-main" style="border-radius:16px">
+      <div class="verdict-label">EFFECT CONCLUSION</div>
+      <h3>V3 已经产生可见、跨多条 prompt 一致的风格迁移，但仍是小数据风格偏置</h3>
+      <p>
+        与 V2 的“权重几乎不动、loss 横盘”相比，V3 在多数人物 prompt 上已能稳定改变线条、配色、服饰细节与光影气质；ep10 与 ep20 存在可见差异，说明训练仍在改变产出，ep20 不是 ep10 的重复。
+        <strong>ep20 w=1.0</strong> 可作为展示默认值；需要更贴近原构图时用 w=0.8，只追求更强风格时再考虑 w=1.2。这是基于当前 6 张拼图的<strong>我的判断 / 推论</strong>。
+      </p>
+      <p>
+        边界同样明确：训练集以白底粉彩为主，暗色 / 室内场景会被拉向粉紫奶油色；纯风景（p12）几乎无变化；w≥1.0 时构图与服饰漂移明显。当前只有 27 张训练图、单次训练、无留出集和量化评分，因此不应把结论外推到其他画风、写实题材或更大规模数据。
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== 06 Showcase ===== -->
   <section id="gallery" aria-labelledby="h-gallery">
     <div class="section-head">
-      <span class="section-no">04 / SHOWCASE</span>
+      <span class="section-no">06 / SHOWCASE</span>
       <h2 id="h-gallery">成果展示</h2>
     </div>
     <p class="section-desc">展示图片均从本地归档拼图原图上传至 <code>upload.moonchan.xyz</code>，由页面直接引用；点击任意图片可放大查看。</p>
@@ -1125,7 +1238,7 @@
   <!-- ===== 04 Evaluation ===== -->
   <section id="eval" aria-labelledby="h-eval">
     <div class="section-head">
-      <span class="section-no">05 / EVALUATION</span>
+      <span class="section-no">07 / EVALUATION</span>
       <h2 id="h-eval">评测矩阵</h2>
     </div>
     <p class="section-desc">本次实例按旧链路顺序完成 05fast、05 常驻评测、06 拼图与 07 5-seed；所有评测产出于 <code>/root/autodl-tmp/tsukiyo_v3/outputs/rank_32</code>，并在生成过程中增量拉回本地。</p>
@@ -1190,7 +1303,7 @@
   <!-- ===== 05 Timeline ===== -->
   <section id="timeline" aria-labelledby="h-timeline">
     <div class="section-head">
-      <span class="section-no">06 / TIMELINE</span>
+      <span class="section-no">08 / TIMELINE</span>
       <h2 id="h-timeline">运行时间线</h2>
     </div>
     <p class="section-desc">从 04 训练启动到自动关机共约 <strong>2 小时 04 分 02 秒</strong>；其中 04 训练占全链约 68.8%。</p>
@@ -1244,7 +1357,7 @@
   <!-- ===== 06 Artifacts ===== -->
   <section id="artifacts" aria-labelledby="h-artifacts">
     <div class="section-head">
-      <span class="section-no">07 / ARTIFACTS</span>
+      <span class="section-no">09 / ARTIFACTS</span>
       <h2 id="h-artifacts">产物与校验</h2>
     </div>
     <p class="section-desc">产物已完整归档到本地 <code>E:\knowledge-base\archives\tsukiyo_v3-2026-12-29\current_rank32\</code>，远程 <code>/root/autodl-tmp</code> 保留不删。</p>
@@ -1297,7 +1410,7 @@
   <!-- ===== 07 Watchdog ===== -->
   <section id="watchdog" aria-labelledby="h-watchdog">
     <div class="section-head">
-      <span class="section-no">08 / WATCHDOG</span>
+      <span class="section-no">10 / WATCHDOG</span>
       <h2 id="h-watchdog">Watchdog 门禁</h2>
     </div>
     <p class="section-desc">针对 V2“训练总时间过低”的复盘，V3 将时长与步数纳入强制排查名单；命中异常会终止 05/06/08 后续步骤并直接关机。</p>
