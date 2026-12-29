@@ -945,6 +945,7 @@
       <a href="#eval">评测</a>
       <a href="#timeline">时间线</a>
       <a href="#repro">复现</a>
+      <a href="#autodl">AutoDL避坑</a>
     </nav>
   </div>
 </header>
@@ -2070,10 +2071,153 @@ tail -f /root/autodl-tmp/tsukiyo_v3/watchdog_run.log   <span class="c"># 查看�
     </div>
   </section>
 
-  <!-- ===== 15 Artifacts ===== -->
+  <!-- ===== 15 AutoDL Guide ===== -->
+  <section id="autodl" aria-labelledby="h-autodl">
+    <div class="section-head">
+      <span class="section-no">15 / AUTODL GUIDE</span>
+      <h2 id="h-autodl">AutoDL 避坑指南：存储、计费、显卡、SSH 与收尾</h2>
+    </div>
+    <p class="section-desc">依据三套材料整理：<strong>AutoDL 官方帮助文档 93 页（2026-12-28 全量抓取）</strong>、<strong>2026-12-29 02:04 算力市场快照</strong>，以及本项目 V1 / V2 / V3 的真实运行与事故记录。价格、库存和条款会变，最终以控制台 / 官方最新页面为准；带“建议 / 优先”的是我的判断。</p>
+
+    <div class="cost-highlight">
+      <div class="cost-box">
+        <div class="label">最大计费坑：关机 ≠ 释放</div>
+        <div class="value">关机仍可能扣</div>
+        <div class="sub">关机停 GPU 费；系统盘 30GB ¥0.10/日、扩容数据盘按日计；连续关机 15 天释放并清空数据</div>
+      </div>
+      <div class="cost-box">
+        <div class="label">存储别放反：网络盘 ≠ 训练盘</div>
+        <div class="value">fs 慢 / tmp 快</div>
+        <div class="sub"><code>/root/autodl-fs</code> 网络盘 20GB 内免费，超出 ¥0.01/GB/日；<code>/root/autodl-tmp</code> 本地盘快但无冗余</div>
+      </div>
+      <div class="cost-box">
+        <div class="label">卡名坑：vGPU 不是数据中心切分</div>
+        <div class="value">看芯片再下单</div>
+        <div class="sub"><code>vGPU-32GB</code> 多为魔改 RTX 4080 / 4080 SUPER 32GB；显存翻倍 ≠ 算力翻倍</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px">
+        <strong style="font-size:15px">开卡前 / 运行中 / 收尾：60 秒检查清单</strong>
+        <span style="color:var(--dim);font-size:11.5px">照这个顺序做，能避开本项目绝大多数事故</span>
+      </div>
+      <ul class="check-list">
+        <li><span class="ok">✓</span><span><strong>开卡前：</strong>确认任务真的需要 GPU；只传文件 / 改脚本用<strong>无卡模式（¥0.10/时，不是免费）</strong>，不要误点 GPU 模式开机。</span></li>
+        <li><span class="ok">✓</span><span><strong>开卡前：</strong>按控制台实时价确认卡型 / 区域 / 存储；<code>HF_HOME</code>、<code>TMPDIR</code>、输出目录全部指到 <code>/root/autodl-tmp</code>，别塞 30GB 系统盘。</span></li>
+        <li><span class="ok">✓</span><span><strong>开卡前：</strong>文件存储与实例<strong>同区</strong>；<code>autodl-fs</code> 只放压缩包 / 备份，不直接在上面解压或训练；检查 20GB 免费线与 inode 余量。</span></li>
+        <li><span class="ok">✓</span><span><strong>启动：</strong>核对实例实际部署 commit 与分支一致；<code>bash -n scripts/*.sh</code>；<code>02_preflight_check.sh</code> 全 PASS；同一时间只跑一个占卡任务（<code>flock</code>）。</span></li>
+        <li><span class="ok">✓</span><span><strong>运行中：</strong>用 <code>screen</code>/<code>tmux</code>/watchdog 托管；watchdog 有独立心跳、报警、时长 / 步数硬门禁；异常时终止后续并直接关机，避免空转计费。</span></li>
+        <li><span class="ok">✓</span><span><strong>收尾：</strong>本地 <code>FINAL VERIFY</code> 通过、产物已边生边拉回 → <code>/usr/bin/shutdown</code> → 确认 SSH Connection refused / 控制台已关机 → 不再需要实例时再点释放（先拉完再释放）。</span></li>
+      </ul>
+    </div>
+
+    <div style="height:16px"></div>
+    <div class="table-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr><th>阶段 / 主题</th><th>坑（官方条款 / 实测现场）</th><th>避坑动作</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>计费 · 关机</td>
+            <td>关机≠停费：按量计费关机停 GPU 费，但系统盘 30GB 收 ¥0.10/日、扩容数据盘按当日最高容量按日计（关机照收）；普通容器连续关机 <strong>15 天</strong>释放并清空数据；包年包月关机仍算租期。</td>
+            <td>短任务只用按量；结束立即 <code>/usr/bin/shutdown</code>；不再需要就释放实例（先备份）。代金券不退现，别为券充大额。</td>
+          </tr>
+          <tr>
+            <td>计费 · 无卡模式</td>
+            <td>无卡模式约 <strong>¥0.10/时</strong>（0.5 核 / 2GB / 无 GPU），不是免费；同一主账号同时只能一个；无卡会释放 GPU，下次开机可能没卡或换机器。</td>
+            <td>只在只传数据 / 改脚本时用无卡模式；要训练时先确认卡库存再关机；不要把无卡当免费网盘。</td>
+          </tr>
+          <tr>
+            <td>计费 · 误开 GPU</td>
+            <td>本项目真实事故：2026-12-29 05:35 看到控制台“已关机”，误以为训练被打断，用 GPU 模式开机约 13 分钟（2.08 元/时）空烧约 ¥0.45。</td>
+            <td>开卡前先看状态 / 日志 / 任务是否需要 GPU；“已关机”不是错误；不需要 GPU 时不要点 GPU 开机。</td>
+          </tr>
+          <tr>
+            <td>显卡 · vGPU 命名</td>
+            <td>AutoDL 帮助文档明确“GPU 非共享，每个实例对 GPU 独占”。商品名 <code>vGPU-32GB</code> 实际多为魔改 RTX 4080 / 4080 SUPER 32GB；<code>vGPU-48GB</code> 多为 4090D 48GB 魔改；显存翻倍不等于算力翻倍，可能有 vBIOS / 驱动 / 批次差异。</td>
+            <td>2B LoRA 优先标准 <strong>RTX 4090 24GB</strong>（本次实测显存 8.6 / 24GB 足够）；不要为显存盲买 48GB 改装卡；5090D 需更新 CUDA 且价格更高。</td>
+          </tr>
+          <tr>
+            <td>存储 · 文件存储</td>
+            <td><code>/root/autodl-fs</code> 是网络盘：小文件 / 高频 IO 慢（大文件约 100MB/s），inode 上限 20 万；20GB 内免费、超出 ¥0.01/GB/日；与实例<strong>同区</strong>才能使用；3 个月未登录或欠费 &gt;¥50 会被清空。</td>
+            <td>只放压缩包、模型备份、最终归档；训练前复制到本地盘；不要把训练集直接解压到 <code>autodl-fs</code> 跑；本项目 V3 最终检查 <code>autodl-fs</code> 图片 = 0。</td>
+          </tr>
+          <tr>
+            <td>存储 · 本地数据盘</td>
+            <td><code>/root/autodl-tmp</code> 是本地盘，默认 50GB、快但<strong>无冗余</strong>；实例释放或硬盘故障会丢；普通关机保留 15 天；扩容约 ¥0.0066/GB/日（会员价，按当日最高容量计，关机也计）。</td>
+            <td>训练数据 / 模型 / 输出都写本地盘；边生成边拉回本地或同步备份；不要把 <code>autodl-tmp</code> 当唯一长期存储；<code>HF_HOME</code>、<code>TMPDIR</code> 也放这里。</td>
+          </tr>
+          <tr>
+            <td>存储 · 上传残片</td>
+            <td>网页上传大文件会在 <code>/root/autodl-fs/data/.sys/uploads/&lt;uuid&gt;/</code> 留下 5MiB 分片残渣：本项目实测 3 个 uuid 目录、492 个文件 ≈ <strong>2.5GB</strong>；分片不自动清理，可能吃掉 20GB 免费额度。</td>
+            <td>定期检查并清理旧 <code>.sys</code> 分片；上传前留足余量；大文件先 tar/7z 打包再传；上传脚本设配额预警（本项目曾设 19.5GB 安全线）。</td>
+          </tr>
+          <tr>
+            <td>系统盘 / 镜像</td>
+            <td>系统盘只有 30GB；pip / HuggingFace 缓存默认写系统盘容易爆；<strong>保存镜像只含系统盘，不含数据盘</strong>；重置 / 更换镜像只清系统盘，数据盘和文件存储仍保留。</td>
+            <td>镜像选 PyTorch 2.5.1 + Python 3.12 + CUDA 12.4；<code>export HF_HOME=/root/autodl-tmp/cache</code>；数据盘不要指望打进镜像。</td>
+          </tr>
+          <tr>
+            <td>SSH / 进程</td>
+            <td>关浏览器不影响 JupyterLab 任务，但 <strong>SSH 断线会杀前台进程</strong>；控制台命令 <code>ssh -p &lt;端口&gt; root@&lt;主机&gt;</code> 的端口可能随重启变化；运行中的实例新增 SSH key 需重启实例才生效；无独立公网 IP，开任意端口需企业认证。</td>
+            <td>用 screen / tmux / watchdog 托管并重定向日志；先配好 SSH 公钥；不要把私钥 / token 写进仓库；公网访问用 SSH 隧道。</td>
+          </tr>
+          <tr>
+            <td>网络 / 下载</td>
+            <td>学术加速只代理 github / huggingface，且用完要 unset；无卡或国内直连 HF 可能慢；大文件下载中断没有断点续传（项目实测 xfer 断线需重传）。</td>
+            <td>按需 <code>source /etc/network_turbo</code>，用完 <code>unset</code>；慢时用 <code>HF_ENDPOINT=https://hf-mirror.com</code> 或分块上传；下载后核对大小 / SHA256。</td>
+          </tr>
+          <tr>
+            <td>部署 / 编排</td>
+            <td>分支合并 ≠ 实例已部署：本次 V3 实例实际跑旧链路 <code>05fast→05→06→07→08</code>，GitHub 合并 <code>983886f</code>/<code>ca64cce</code> 未部署；V1 <code>RANKS=32 64 128</code> 与 watchdog <code>target_ranks=32 64</code> 双源冲突；V1 eval_5seed 并发 51m13s 拖慢主链 15–20 分钟；<code>generate_anima_samples.sh:54</code> 语法错误损失约 25 分钟。</td>
+            <td>开跑前 <code>git rev-parse HEAD</code> 核对部署版本；<code>bash -n scripts/*.sh</code>；配置保持单一来源；所有占卡脚本用 <code>flock</code> 串行；部署后先跑短程 smoke test。</td>
+          </tr>
+          <tr>
+            <td>训练门禁</td>
+            <td>V2 只跑 <strong>293 秒 / 100 优化步</strong>就 <code>rc=0</code>，被当成功；实际 LoRA RMS 仅 +0.079%，严重欠拟合。只看返回码会被“假成功”骗。</td>
+            <td>watchdog 增加时长 / 步数硬门禁：V3 设为 <code>≥1200s</code> 且 <code>≥1500 步</code>，实际 5,120s / 1,620 步通过；异常立即终止 05/06/08 并直接关机。</td>
+          </tr>
+          <tr>
+            <td>收尾 / 合规</td>
+            <td>训练结束只停脚本不关机 → GPU 继续按秒计费；未拉完就释放 → 数据丢失；关机后本地监视器显示 <code>CONN_FAIL</code> 是实例已离线的预期结果。官方服务协议 4.2.7 禁止散布淫秽、色情内容；4.3.1 禁止侵害知识产权；6.1 / 6.2 要求上传 / 处理数据合法且有授权；5.3 违规可封号 / 终止服务、预缴费用作违约金、数据可能被清空。</td>
+            <td>成功即 <code>/usr/bin/shutdown</code>（V3：11:45:10 verify → 11:45:11 shutdown → 11:45:12 rc=0）；边生边拉 + 本地 final verify；停掉本地监视器；只上传有权使用且平台合规的数据——<strong>加密不等于平台合规</strong>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-note">来源：AutoDL 官方帮助文档 93 页（含《文件存储》《实例中的目录》《计费》等，2026-12-28 抓取）、AutoDL 算力市场 2026-12-29 02:04 CST 快照、以及本项目 V1–V3 的日志 / 消息记录。表中判断性建议为我的判断 / 推论；“官方条款”仅摘述已读文档，不替代平台最新协议。</div>
+
+    <div style="height:18px"></div>
+    <div class="repro-grid">
+      <div class="repro-step">
+        <div class="step-tag">INCIDENT 01 · 2026-12-29 05:35</div>
+        <h3>误把“已关机”当训练被打断</h3>
+        <p>控制台显示已关机，误以为训练链被打断，用 GPU 模式开机约 13 分钟（2.08 元/时），空烧约 ¥0.45；数据盘仍在，01_dataset 当时 407/435 张。教训：先看状态和日志，再决定是否开卡；不需要 GPU 就不开 GPU。</p>
+      </div>
+      <div class="repro-step">
+        <div class="step-tag">INCIDENT 02 · V3 运行期</div>
+        <h3>GitHub 已合并，实例还在跑旧链路</h3>
+        <p>仓库已把 05fast / 05 / 07 合并成同一常驻进程（<code>983886f</code> / <code>ca64cce</code>），但 V3 实例实际运行的是旧链路 <code>05fast → 05 → 06 → 07 → 08</code>。报告按真实运行呈现，不把合并优化冒充已发生。教训：启动前核对部署 commit。</p>
+      </div>
+      <div class="repro-step">
+        <div class="step-tag">INCIDENT 03 · V1 8h23m20s</div>
+        <h3>工程连环坑把 8h 拉长</h3>
+        <p><code>generate_anima_samples.sh:54</code> 语法错误损失约 25 分钟；前 4 epoch 重算 VAE latent 多花 18–20 分钟；eval_5seed 并发 51m13s 拖慢 15–20 分钟；rank128 与 watchdog 双源冲突被 59 秒终止并触发 10m09s 复检；O(N²) 拼图重算约 7.5–8 分钟。教训：<code>bash -n</code>、单一配置源、GPU flock、增量拼图。</p>
+      </div>
+      <div class="repro-step">
+        <div class="step-tag">INCIDENT 04 · 存储专项</div>
+        <h3>autodl-fs 没有图，却有 2.5GB 上传残片</h3>
+        <p>V3 最终检查 <code>/root/autodl-fs</code> 图片为 0；但网页上传在 <code>data/.sys/uploads/</code> 留下 3 个 uuid、492 个 5MiB 分片 ≈ 2.5GB。训练输出全部走 <code>/root/autodl-tmp/tsukiyo_v3/outputs/rank_32</code>。教训：fs 只放备份包，定期清 <code>.sys</code>，不要拿它直接跑训练。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 16 Artifacts ===== -->
   <section id="artifacts" aria-labelledby="h-artifacts">
     <div class="section-head">
-      <span class="section-no">15 / ARTIFACTS</span>
+      <span class="section-no">16 / ARTIFACTS</span>
       <h2 id="h-artifacts">产物与校验</h2>
     </div>
     <p class="section-desc">产物已完整归档到本地 <code>E:\knowledge-base\archives\tsukiyo_v3-2026-12-29\current_rank32\</code>，远程 <code>/root/autodl-tmp</code> 保留不删。</p>
@@ -2126,7 +2270,7 @@ tail -f /root/autodl-tmp/tsukiyo_v3/watchdog_run.log   <span class="c"># 查看�
   <!-- ===== 07 Watchdog ===== -->
   <section id="watchdog" aria-labelledby="h-watchdog">
     <div class="section-head">
-      <span class="section-no">16 / WATCHDOG</span>
+      <span class="section-no">17 / WATCHDOG</span>
       <h2 id="h-watchdog">Watchdog 门禁</h2>
     </div>
     <p class="section-desc">针对 V2“训练总时间过低”的复盘，V3 将时长与步数纳入强制排查名单；命中异常会终止 05/06/08 后续步骤并直接关机。</p>
