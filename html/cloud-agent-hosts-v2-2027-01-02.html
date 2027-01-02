@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云 Agent 主机配置对比 v2 · 2027-01-02</title>
+<style>
+  :root {
+    --paper: #ffffff;
+    --band: #f4f6f8;
+    --ink: #0f172a;
+    --ink2: #334155;
+    --mute: #64748b;
+    --hair: #cbd5e1;
+    --line: #e2e8f0;
+    --accent: #1e40af;
+    --accent-soft: #eff6ff;
+    --ok: #115e59;
+    --ok-soft: #f0fdfa;
+    --warn: #92400e;
+    --warn-soft: #fffbeb;
+    --miss: #9f1239;
+    --miss-soft: #fff1f2;
+    --pad-x: clamp(20px, 6vw, 96px);
+    --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-family: var(--sans); font-size: 16px; line-height: 1.7; color: var(--ink); background: var(--band); -webkit-font-smoothing: antialiased; }
+  body { margin: 0; padding: clamp(24px, 4vw, 56px) var(--pad-x) 72px; }
+  main { max-width: 1160px; margin: 0 auto; }
+
+  h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); line-height: 1.3; }
+  h1 { font-size: clamp(26px, 3.4vw, 40px); }
+  h2 { font-size: clamp(19px, 2.2vw, 25px); margin: 0 0 18px; }
+  h3 { font-size: 17px; margin: 0 0 10px; }
+  p { margin: 0 0 12px; color: var(--ink2); }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(30, 64, 175, .28); }
+  a:hover { border-bottom-color: var(--accent); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--band); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--ink); }
+  strong { color: var(--ink); }
+
+  /* Hero */
+  .hero { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: clamp(22px, 3vw, 40px); margin-bottom: 20px; position: relative; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(180deg, #1e40af, #0d9488); }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .hero .lede { max-width: 820px; font-size: 15.5px; color: var(--ink2); margin: 14px 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--band); color: var(--ink2); white-space: nowrap; }
+  .chip.ok { background: var(--ok-soft); border-color: #99f6e4; color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); border-color: #fde68a; color: var(--warn); }
+  .chip.miss { background: var(--miss-soft); border-color: #fecdd3; color: var(--miss); }
+  .chip b { font-family: var(--mono); font-weight: 600; }
+
+  /* Cards */
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: clamp(18px, 2.6vw, 30px); margin-bottom: 20px; }
+  .card-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .card-head h2 { margin: 0; }
+  .num { font-family: var(--mono); font-size: 12px; color: var(--mute); letter-spacing: .08em; }
+
+  /* Overview table */
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 820px; }
+  thead th { background: var(--band); text-align: left; font-weight: 600; color: var(--ink2); padding: 11px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 13px; }
+  tbody td { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #fafcff; }
+  td.host { color: var(--ink); font-weight: 600; min-width: 150px; }
+  .val { font-family: var(--mono); font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .none { color: var(--mute); font-weight: 500; }
+  .tag { display: inline-block; font-size: 11.5px; line-height: 1.5; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+  .tag.ok { background: var(--ok-soft); border-color: #99f6e4; color: var(--ok); }
+  .tag.warn { background: var(--warn-soft); border-color: #fde68a; color: var(--warn); }
+  .tag.miss { background: var(--miss-soft); border-color: #fecdd3; color: var(--miss); }
+  .tag.info { background: var(--accent-soft); border-color: #bfdbfe; color: var(--accent); }
+
+  /* Details */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+  .fact { background: var(--band); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .fact h3 { font-size: 14.5px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .fact p:last-child { margin-bottom: 0; }
+  ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink2); }
+  li { margin-bottom: 7px; }
+  li::marker { color: var(--accent); }
+  .quote { border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 11px 14px; margin: 10px 0; font-size: 14px; color: var(--ink2); }
+  .quote .src { display: block; font-size: 12px; color: var(--mute); margin-top: 4px; }
+  .callout { border: 1px dashed var(--hair); border-radius: 10px; padding: 12px 15px; font-size: 14px; color: var(--ink2); background: #fff; }
+  .callout.miss { border-color: #fecdd3; background: var(--miss-soft); color: #881337; }
+  .callout.ok { border-color: #99f6e4; background: var(--ok-soft); color: #134e4a; }
+  .muted { color: var(--mute); font-size: 13px; }
+
+  /* Status grid */
+  .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 6px 0 16px; }
+  .stat { background: var(--band); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat .k { font-size: 12px; color: var(--mute); margin-bottom: 4px; }
+  .stat .v { font-size: 14px; color: var(--ink); font-weight: 600; line-height: 1.5; word-break: break-word; }
+  .stat .v code { background: #fff; }
+
+  footer { color: var(--mute); font-size: 12.5px; text-align: center; padding-top: 8px; }
+  footer a { color: var(--mute); }
+
+  @media print {
+    html, body { background: #fff; }
+    body { padding: 0; }
+    .card, .hero { break-inside: avoid; border-color: #ddd; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <div class="eyebrow">Cloud Agent Hosts · Comparison v2 · 2027-01-02</div>
+    <h1>云 Agent 主机配置对比 v2</h1>
+    <p class="lede">口径：能核实的写数值并标来源；查不到的写「未找到」，不拿别的云机顶替。ModelScope 魔搭按补充单列一栏。WorkBuddy 的「专属常开主机」是你自己的电脑，不是云电脑，已单独区分。</p>
+    <div class="chips">
+      <span class="chip ok">GitHub Actions 默认 <b>4C / 16GB / 14GB SSD</b></span>
+      <span class="chip ok">ModelScope 免费 CPU <b>8 核 / 32GB / 100GB</b></span>
+      <span class="chip warn">豆包云主机 实测内存上限 <b>≈4GB</b></span>
+      <span class="chip miss">WorkBuddy 云电脑 CPU/内存/磁盘 <b>未找到</b></span>
+    </div>
+  </header>
+
+  <section class="card" id="overview">
+    <div class="card-head"><span class="num">01</span><h2>四台主机一览</h2></div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>主机</th><th>CPU</th><th>内存</th><th>存储</th><th>形态 / 限制</th><th>证据等级</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="host">WorkBuddy 云电脑（BETA）</td>
+            <td class="none">未找到</td>
+            <td class="none">未找到</td>
+            <td class="none">未找到</td>
+            <td>官方确认「云电脑（BETA）」是云端运行位置，可跨设备共享；发起云端任务无需选择云端资源；云端定时任务跑在云端沙箱，电脑离线也能执行</td>
+            <td><span class="tag info">官方产品文档，无配置数值</span></td>
+          </tr>
+          <tr>
+            <td class="host">豆包工作云主机</td>
+            <td class="none">未找到</td>
+            <td><span class="val">实测上限约 4GB</span><br><span class="muted">非官方套餐标称</span></td>
+            <td class="none">未找到</td>
+            <td>沙箱无公网入站；全量 Flutter 分析涨到约 3.97GB 被 <code>SIGKILL (-9)</code></td>
+            <td><span class="tag warn">本机会话实测</span></td>
+          </tr>
+          <tr>
+            <td class="host">GitHub Actions 托管主机</td>
+            <td><span class="val">4 CPU</span><br><span class="muted">默认 Linux ubuntu-latest</span></td>
+            <td><span class="val">16GB RAM</span></td>
+            <td><span class="val">14GB SSD</span><br><span class="muted">x64</span></td>
+            <td>平台托管临时 VM，不是长期独享机</td>
+            <td><span class="tag ok">官方文档</span></td>
+          </tr>
+          <tr>
+            <td class="host">ModelScope 魔搭 Notebook</td>
+            <td><span class="val">8 核</span><br><span class="muted">官方免费 CPU 档</span></td>
+            <td><span class="val">32GB</span><br><span class="muted">官方免费 CPU 档</span></td>
+            <td><span class="val">100GB 持久化</span><br><span class="muted">挂在 /mnt/workspace</span></td>
+            <td>网页入口为 JupyterLab / Web-IDE；官方 FAQ 写单次启动超 4 小时静默关闭（intro 另写 10 小时，口径不一致）；空闲超 1 小时自动关闭</td>
+            <td><span class="tag ok">官方文档</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin-top:10px">表内每个数值的出处见下方逐台说明。四台里只有 GitHub Actions 与 ModelScope 有完整的 CPU / 内存 / 存储官方数值。</p>
+  </section>
+
+  <section class="card" id="workbuddy">
+    <div class="card-head"><span class="num">02</span><h2>WorkBuddy 云电脑（BETA）—— 官方确认形态，没有硬件配置</h2></div>
+    <div class="split">
+      <div class="fact">
+        <h3><span class="tag info">官方</span> 云电脑是什么</h3>
+        <p>「云电脑是 WorkBuddy 的一种任务运行位置：任务在云端运行，可在不同设备间共享」，标注 <strong>BETA</strong>，「部分能力与本地任务不完全一致，请以实际界面为准」。</p>
+        <p>云端任务固定发到当前账号默认空间；「在办公场景下，发起云端任务不需要选择任何云端资源」。</p>
+        <p class="muted">来源：<a href="https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Cloud-Computer">官方《云电脑》</a></p>
+      </div>
+      <div class="fact">
+        <h3><span class="tag info">官方</span> 能力差异</h3>
+        <ul>
+          <li>云电脑暂不支持专家团。</li>
+          <li>本地专家、技能使用前自动上传到云端。</li>
+          <li>套件技能依赖本地运行环境，暂不支持上传。</li>
+          <li>云端产物存在云端，「打开文件夹」灰色不可用，可另存为、分享；HTML 产物用内置浏览器打开。</li>
+        </ul>
+      </div>
+      <div class="fact">
+        <h3><span class="tag info">官方</span> 云端定时任务</h3>
+        <p>「云端定时任务在云端沙箱中执行，电脑关机或离线时也能按时运行」，编辑时不需要选择工作空间和权限，无法访问本机文件。</p>
+        <p>任务「受任务频率、最大执行时长与系统并发控制限制」——但文档<strong>没有给出具体时长或并发数字</strong>。</p>
+        <p class="muted">来源：<a href="https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Automation-Guide">官方《定时任务指南》</a></p>
+      </div>
+      <div class="fact">
+        <h3><span class="tag miss">别混淆</span> 专属常开主机不是云电脑</h3>
+        <p>官方<a href="https://www.workbuddy.cn/docs/workbuddy/Assistant-Guide">《助理接入指南》</a>里说的是用户自己准备「一台专用的 Mac 或 Windows 电脑」来跑 WorkBuddy，属于本地常开主机，不能当云端配置。</p>
+        <p>官方 FAQ 只提到「Windows Server 安装后连接失败」「SSH 连接云端失败」，并说服务器端能力仍在完善中——没查到不等于禁止，但也不能据此写任何配置。</p>
+      </div>
+    </div>
+    <div class="callout miss" style="margin-top:16px"><strong>规格缺口：</strong>2027-01-02 拉取官方文档站 <strong>86 个页面</strong>（侧栏全部链接），没有找到云电脑或云端沙箱的 CPU、内存、磁盘、公网端口或 SSH 规格。Changelog 里「优化轮次结束后及时释放沙箱，降低峰值占用」是运行管理行为，不是硬件上限；定价页的「资料库容量 5/10/20/50GB」「项目存储 5GB」是网盘存储配额，不是云电脑磁盘。</div>
+    <p class="muted" style="margin-top:10px">知识库只记录：WorkBuddy 以本地工作空间为主，定时任务另有云端沙箱类型。指定网站 hana-ame.github.io 约 230 个归档页、前端脚本、notes 分支 100 个文件、关联仓库均未找到规格。</p>
+  </section>
+
+  <section class="card" id="doubao">
+    <div class="card-head"><span class="num">03</span><h2>豆包工作云主机 —— 只有内存上限的实测</h2></div>
+    <div class="quote">未通过 / 未完成：云主机内存上限 4GB，分析服务每次涨到～3.97GB 被 SIGKILL (-9)<span class="src">来源：本机会话日志 session-905123ac-42d3-404e-bae5-d44b739f6d65</span></div>
+    <ul>
+      <li>这只能说明<strong>那次任务所在环境</strong>的上限约 4GB，不能推出 CPU、磁盘，也不能说所有豆包云主机套餐都是这个配置。</li>
+      <li>沙箱形态：无公网入站、容器无 systemd（见知识库 facts-p2ptun-turn-relay-sandbox-ssh-2027-01-02.md）。</li>
+    </ul>
+    <div class="callout">豆包官方帮助中心与豆包工作官网首页为前端渲染页面，本次未取得硬件规格文档。CPU、磁盘、官方套餐标称均<strong>未找到</strong>。</div>
+  </section>
+
+  <section class="card" id="gh">
+    <div class="card-head"><span class="num">04</span><h2>GitHub Actions 托管主机 —— 官方有规格</h2></div>
+    <p class="muted" style="margin-bottom:10px">来源：<a href="https://docs.github.com/en/actions/reference/runners/github-hosted-runners">GitHub-hosted runners reference</a> 表格（2027-01-02 拉取）。</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>标签</th><th>CPU</th><th>RAM</th><th>SSD</th><th>架构</th></tr></thead>
+        <tbody>
+          <tr><td><code>ubuntu-latest</code> / <code>ubuntu-24.04</code> / <code>ubuntu-22.04</code> / <code>ubuntu-26.04</code>（公库）</td><td class="val">4</td><td class="val">16GB</td><td class="val">14GB</td><td>x64</td></tr>
+          <tr><td><code>windows-latest</code> / <code>windows-2025</code> / <code>windows-2022</code>（公库）</td><td class="val">4</td><td class="val">16GB</td><td class="val">14GB</td><td>x64</td></tr>
+          <tr><td><code>macos-latest</code> / <code>macos-15</code> / <code>macos-26</code>（公库）</td><td class="val">3（M1）</td><td class="val">7GB</td><td class="val">14GB</td><td>arm64</td></tr>
+          <tr><td><code>macos-15-intel</code> / <code>macos-26-intel</code>（公库）</td><td class="val">4</td><td class="val">14GB</td><td class="val">14GB</td><td>Intel</td></tr>
+          <tr><td>私库标准 Linux / Windows</td><td class="val">2</td><td class="val">8GB</td><td class="val">14GB</td><td>x64</td></tr>
+          <tr><td><code>ubuntu-slim</code></td><td class="val">1</td><td class="val">5GB</td><td class="val">14GB</td><td>x64，共享 VM 里的非特权容器</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin-top:10px">公库标准 runner 是每次新建的 GitHub 托管 VM，不是长期独享服务器；更大规格、GPU runner 要另配另计费。</p>
+  </section>
+
+  <section class="card" id="modelscope">
+    <div class="card-head"><span class="num">05</span><h2>ModelScope 魔搭 Notebook —— 按补充新增</h2></div>
+    <ul>
+      <li><a href="https://www.modelscope.cn/docs/notebook/intro.md">Notebook 介绍</a>：新用户免费 PAI-DSW 资源，<strong>CPU 环境 8 核 32G、长期使用</strong>；GPU 环境 8 核 32GB 内存 + 24GB 显存、免费限额 36 小时；免费 <strong>100G 持久化存储</strong>，挂 <code>/mnt/workspace</code>，其他路径关闭实例后自动清除；默认 root；外网访问受限（含 Hugging Face）。同页「使用限制」写「实例单次运行最大时长不超过 10 小时」、空闲超 1 小时自动关闭。</li>
+      <li><a href="https://www.modelscope.cn/docs/faq/notebooks.md">Notebook 常见问题</a>：<strong>「系统设置了 4 个小时的静默关闭」</strong>，并写明「打开这个实例的时长不超过 4 小时，并且 idle 时间不超过 1 个小时，实例不会关闭」。即「限制 4 小时」在官方 FAQ 有原文，和 intro 的 10 小时是两份官方文档口径不一致，以实际实例页面倒计时为准。</li>
+      <li><a href="https://www.modelscope.cn/docs/notebook/web-ide.md">通过 Web-IDE 使用 VS-Code</a>：入口在 Notebook 里的 JupyterLab / Web-IDE。官方 Notebook 文档里没找到 SSH 或公网端口映射说明——只说明没查到，不等于官方禁止。</li>
+      <li>第三方实测（<a href="https://vpslu.com/yangmao/modelscope-notebook-free-compute.html">VPS 录</a>、<a href="https://blog.csdn.net/qq_46630249/article/details/173381597">CSDN</a>、<a href="https://zhuanlan.zhihu.com/p/2106135706305290432">知乎</a>，未注册实测）：新用户 CPU 8 核 32G 长期免费、GPU 24G 显存 36 小时；AMD 开发者计划另有 192G 显存 / 100 小时档，单次上限 4 小时、空闲 1 小时关机。AMD 档为第三方说法，未见官方原文。</li>
+      <li>另外 <a href="https://www.modelscope.cn/docs/studios/resource-selections.md">创空间资源规格</a>：新用户免费 CPU 机器 <strong>2 vCPU / 16GB</strong>，用于部署创空间应用，闲置休眠。这是另一种产品，不是 Notebook。</li>
+    </ul>
+  </section>
+
+  <section class="card" id="site">
+    <div class="card-head"><span class="num">06</span><h2>网站更新状态（2027-01-02 22:52 +08:00 复查）</h2></div>
+    <div class="callout ok" style="margin-bottom:16px"><strong>结论：hana-ame.github.io 自 2026-12-29 18:07 之后没有更新，仍找不到那三台机器的配置。</strong></div>
+    <div class="status">
+      <div class="stat"><div class="k">仓库最近推送</div><div class="v">pushed_at 2026-12-29T10:08:11Z（北京时间 18:08:11）；最新提交 <code>8b49e89</code> archive: add image generation time to BF16 FLOPS estimate；只有 <code>main</code> 一个分支</div></div>
+      <div class="stat"><div class="k">线上响应头</div><div class="v">首页、<code>html/index.html</code>、<code>10-devices-cpu-memory-comparison.html</code> 的 Last-Modified 都是 Tue, 29 Dec 2026 10:08:45 GMT，Age: 0（非缓存旧页）</div></div>
+      <div class="stat"><div class="k">内容比对</div><div class="v">线上归档索引与本地 clone 逐字节一致，页面写 <strong>230 pages</strong>；10 台设备对比页也与本地逐字节一致</div></div>
+      <div class="stat"><div class="k">仓库文件树</div><div class="v">上游 <code>main</code> 共 727 个条目，其中 <code>html/*.html</code> 231 个（230 篇归档 + 索引页），未出现新页面</div></div>
+      <div class="stat"><div class="k">最近提交内容</div><div class="v">12 月 29 日几次提交改的是 Tsukiyo V3 LoRA 训练报告、AutoDL 踩坑指南、GPU 估算，不是设备对比页</div></div>
+      <div class="stat"><div class="k">站点首页</div><div class="v"><code>https://hana-ame.github.io/</code> 是 React 单页应用（标题「月桂树」），正文由 JS 渲染；入口脚本 <code>main.1e5047d8.js</code> 里没有 WorkBuddy / 云主机 / 豆包 / ModelScope 字样</div></div>
+      <div class="stat"><div class="k">仓库其他分支</div><div class="v"><code>notes</code> 分支最近提交 <code>9e4ac42c</code>，2026-06-01，无变化</div></div>
+      <div class="stat"><div class="k">账号近期活动</div><div class="v">2027-01-02 的公开事件都在 <code>dsh-remocon</code>、<code>dsh-compaction-handoff</code> 两个仓库，没有动站点仓库</div></div>
+    </div>
+    <p class="muted">相关页面：<a href="https://hana-ame.github.io/html/index.html">归档索引</a> · <a href="https://hana-ame.github.io/html/10-devices-cpu-memory-comparison.html">10 台设备 CPU 与内存全景对比</a></p>
+  </section>
+
+  <section class="card" id="coverage">
+    <div class="card-head"><span class="num">07</span><h2>覆盖度与仍未找到</h2></div>
+    <div class="split">
+      <div class="fact">
+        <h3><span class="tag ok">已覆盖</span></h3>
+        <ul>
+          <li>指定网站：约 230 个归档页、前端脚本、notes 分支 100 个文件、关联仓库；未找到这三台机器的配置。复查时网站无更新。</li>
+          <li>GitHub Actions：官方 runner 表格公库、私库两段。</li>
+          <li>WorkBuddy：官方文档站 86 个页面全部拉取扫描（含云电脑、定时任务、助理接入指南、Changelog、定价、FAQ），只有形态与行为描述，没有硬件规格。</li>
+          <li>ModelScope：Notebook intro、FAQ、实例管理、环境配置、存储、Web-IDE、创空间资源规格、魔粒说明共 9 篇官方文档。</li>
+          <li>豆包：官方帮助中心与豆包工作官网首页为前端渲染页面，未取得硬件规格文档。</li>
+        </ul>
+      </div>
+      <div class="fact">
+        <h3><span class="tag miss">仍未找到</span></h3>
+        <ul>
+          <li>WorkBuddy 云电脑 / 云端沙箱的 CPU、内存、磁盘。</li>
+          <li>豆包工作云主机的 CPU、磁盘、官方套餐标称。</li>
+        </ul>
+        <p class="muted">这两项在报告与表中都明确标成「未找到」，没有用其他云机顶替。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    云 Agent 主机配置对比 v2 · 生成于 2027-01-02 · 数据来源见各节链接与知识库路径
+  </footer>
+
+</main>
+</body>
+</html>
